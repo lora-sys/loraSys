@@ -31,7 +31,9 @@ async function walk(directory, extensions) {
   let entries
   try {
     entries = await readdir(path.join(root, directory), { withFileTypes: true })
-  } catch {
+  } catch (error) {
+    if (error.code === 'ENOENT') return files
+    errors.push(`${directory}: cannot inspect documentation directory: ${error.message}`)
     return files
   }
   for (const entry of entries) {
@@ -42,8 +44,14 @@ async function walk(directory, extensions) {
   return files
 }
 
+const rootDocs = ['AGENTS.md', 'README.md', 'README-zh-CN.md', 'UPSTREAM.md']
+if (!(await exists('AGENTS.md'))) errors.push('AGENTS.md: required file is missing')
 const docFiles = [
-  ...['AGENTS.md', 'README.md', 'README-zh-CN.md', 'UPSTREAM.md'].filter((file) => file),
+  ...(
+    await Promise.all(
+      rootDocs.map(async (file) => ((await exists(file)) ? file : null))
+    )
+  ).filter(Boolean),
   ...(await walk('docs', ['.md'])),
   ...(await walk('.agents', ['.md'])),
   ...(await walk('evals', ['.md'])),
@@ -57,7 +65,7 @@ const docFiles = [
 const packageScripts = Object.keys((await readJson('package.json')).scripts ?? {})
 
 const machinePath =
-  /(?:file:\/\/\/|\/Users\/[^/\s]+\/|\/home\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\\\Users\\\\)/
+  /(?:file:\/\/\/|\/Users\/[^/\s]+\/|\/home\/[A-Za-z0-9._-]+\/|(?:^|[\s"'`(])\/(?:tmp|var\/tmp|private\/tmp)\/|[A-Za-z]:\\\\Users\\\\)/
 const markdownLink = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
 const inlineCode = /`([^`\n]+)`/g
 const bunRun = /\bbun run ([A-Za-z][\w:-]*)/g
@@ -71,7 +79,7 @@ const normalizeInlinePath = (raw) =>
     .trim()
 
 const isPathReference = (value) =>
-  /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test)\b/.test(value) &&
+  /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test|evals)\b/.test(value) &&
   !/[*<>{}?|\\\s]/.test(value) &&
   (value.includes('/') || /\.(?:mjs|ts|json|md|yml|yaml|astro)$/.test(value))
 
@@ -159,7 +167,7 @@ const pageCode = [
   ...(await walk('src/pages', ['.ts', '.tsx', '.astro'])),
   ...(await walk('src/components', ['.ts', '.tsx', '.astro'])),
   ...(await walk('src/layouts', ['.ts', '.tsx', '.astro'])),
-  ...(await walk('src/utils', ['.ts'])),
+  ...(await walk('src/utils', ['.ts', '.tsx'])),
   ...(await walk('src/data', ['.ts']))
 ]
 

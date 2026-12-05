@@ -38,7 +38,8 @@ old_blog
 ignore.*
 bunfig.toml
 /src/content/blog/test.*
-/test/
+/test/*
+!/test/agent-context-*.test.mjs
 .playwright-cli/
 /output/
 
