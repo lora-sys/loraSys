@@ -104,6 +104,48 @@ async function check(name, fn) {
   }
 }
 
+// The shelf renders every item twice around a ring and keeps one JSON inventory for
+// the stage, the viewer and the no-JS cards. Tests address items by that inventory.
+const shelfItems = (page, id) =>
+  page
+    .locator(`[data-showcase-id="${id}"] [data-shelf-items]`)
+    .evaluate((element) => JSON.parse(element.textContent || '[]'))
+const shelfReady = async (page, id) => {
+  const shelf = page.locator(`[data-showcase-id="${id}"]`)
+  await shelf.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+  await page.waitForFunction(
+    (shelfId) => {
+      const element = document.querySelector(`[data-showcase-id="${shelfId}"]`)
+      if (!element?.classList.contains('is-ready')) return false
+      const bounds = element.getBoundingClientRect()
+      return bounds.top < innerHeight && bounds.bottom > 0
+    },
+    id
+  )
+  // The intersection observer pauses the shelf loop; give it a frame to resume.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  return shelf
+}
+const shelfSettled = (page, id, expected) =>
+  page.waitForFunction(
+    ([shelfId, index]) => {
+      const trigger = document.querySelector(`[data-showcase-id="${shelfId}"] [data-cover-trigger]`)
+      return Number(trigger?.dataset.itemIndex) === index && !trigger.classList.contains('is-moving')
+    },
+    [id, expected]
+  )
+const shelfIndex = async (page, id, index) => {
+  const trigger = page.locator(`[data-showcase-id="${id}"] [data-cover-trigger]`)
+  await trigger.focus()
+  await page.keyboard.press('Home')
+  await shelfSettled(page, id, 0)
+  for (let step = 1; step <= index; step += 1) {
+    await page.keyboard.press('ArrowRight')
+    await shelfSettled(page, id, step)
+  }
+  return trigger
+}
+
 try {
   await check('Collection original links work without JavaScript in both languages', async () => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
@@ -111,8 +153,8 @@ try {
       await context.route('**/*', (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
       const page = await context.newPage()
       const expected = [
-        'https://www.youtube.com/watch?v=Sy7cLG6XHRY',
         'https://www.youtube.com/watch?v=nLdeQHeuHck',
+        'https://www.youtube.com/watch?v=Sy7cLG6XHRY',
         'https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp',
         'https://www.bilibili.com/video/BV1oH4y1c7Kk/'
       ]
@@ -133,121 +175,85 @@ try {
       }
     } finally { await context.close() }
   })
-  await check('Touch artwork keeps native scrolling and tap-to-open in both languages', async () => {
+  await check('Touch shelf keeps native scrolling and tap-to-open in both languages', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
       const page = await context.newPage()
+      page.setDefaultTimeout(12000)
+      const cdp = await context.newCDPSession(page)
+      const swipe = async (fromX, fromY, toX, toY) => {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y: fromY }] })
+        for (let step = 1; step <= 10; step += 1) {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x: fromX + ((toX - fromX) * step) / 10, y: fromY + ((toY - fromY) * step) / 10 }]
+          })
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
       for (const route of ['', 'en/']) {
         await page.goto(`${origin}${base}${route}`, { waitUntil: 'load' })
         await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' })
         for (const id of ['anime', 'favorites']) {
-          const shelf = page.locator(`[data-showcase-id="${id}"]`)
-          const trigger = shelf.locator('[data-archive-card] [data-viewer-trigger]').first()
-          const art = trigger.locator('[data-magnifier]')
-          await art.scrollIntoViewIfNeeded()
-          assert.equal(await art.evaluate(element => getComputedStyle(element).touchAction), 'auto')
-          await art.tap()
+          const shelf = await shelfReady(page, id)
+          const trigger = shelf.locator('[data-cover-trigger]')
+          assert.equal(await shelf.locator('[data-shelf]').evaluate((element) => getComputedStyle(element).touchAction), 'pan-y', 'Vertical swipes must keep scrolling the page')
+          assert.equal(await trigger.evaluate((element) => getComputedStyle(element).touchAction), 'pan-y', 'A swipe that starts on the cover must reach the shelf')
+          assert.equal(await shelf.evaluate((element) => element.classList.contains('is-cursor-on')), false, 'Touch devices keep the native pointer')
+          const box = await shelf.locator('[data-shelf-frame]').boundingBox()
+          const cx = box.x + box.width / 2
+          const cy = box.y + box.height / 2
+          // Start on the cover button, where a visitor is most likely to swipe.
+          await swipe(cx + 60, cy, cx - 10, cy)
+          await page.waitForFunction((shelfId) => Number(document.querySelector(`[data-showcase-id="${shelfId}"] [data-cover-trigger]`).dataset.itemIndex) > 0, id)
+          assert.equal(await page.locator('[data-archive-viewer]').evaluate((element) => element.open), false, 'A swipe must not open the viewer')
+          const before = await page.evaluate(() => scrollY)
+          await swipe(cx, cy - 40, cx, cy - 200)
+          await page.waitForFunction((previous) => scrollY > previous, before)
+          await trigger.tap()
           const viewer = page.locator('[data-archive-viewer]')
           await viewer.waitFor({ state: 'visible' })
-          assert.equal(await art.locator('[data-artwork-lens]').isVisible(), false)
           assert.equal(await viewer.locator('iframe[src]').count(), 0)
           await viewer.locator('[data-viewer-close]').tap()
           await viewer.waitFor({ state: 'hidden' })
-          assert.ok(await trigger.evaluate(element => element === document.activeElement))
-          const track = shelf.locator('[data-track]')
-          await track.evaluate(element => { element.scrollLeft += 100 })
-          await page.waitForFunction(element => element.scrollLeft > 0, await track.elementHandle())
-          assert.equal(await art.locator('[data-artwork-lens]').isVisible(), false)
+          assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Closing the viewer returns focus to the cover')
         }
       }
     } finally { await context.close() }
   })
-  await check('Delayed artwork preserves keyboard focus through native scrolling, Escape, blur and a dialog', async () => {
+  await check('Shelf reserves its height while cover images load late', async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
     try {
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
       const page = await context.newPage()
       page.setDefaultTimeout(12000)
-      const waitForScrollToSettle = () => page.evaluate(() => new Promise((resolve, reject) => {
-        const started = performance.now()
-        let previous = scrollY
-        let stableFrames = 0
-        const check = () => {
-          if (performance.now() - started > 12000) {
-            reject(new Error('Native page scroll did not settle'))
-            return
-          }
-          stableFrames = scrollY === previous ? stableFrames + 1 : 0
-          previous = scrollY
-          if (stableFrames >= 3) resolve()
-          else requestAnimationFrame(check)
-        }
-        requestAnimationFrame(check)
-      }))
-      for (const language of ['', 'en/']) {
-        for (const state of ['focused', 'dismissed', 'blurred', 'dialog']) {
-          const pendingImages = []
-          let released = false
-          const holdImages = route => {
-            if (released) return route.continue()
-            pendingImages.push(route)
-          }
-          await page.route('**/images/anime/*', holdImages)
-          try {
-            await page.goto('about:blank')
-            await page.goto(`${origin}${base}${language}`, { waitUntil: 'load' })
-            const trigger = page.locator('[data-showcase-id="anime"] [data-archive-card] [data-viewer-trigger]').first()
-            const art = trigger.locator('[data-magnifier]')
-            const artwork = art.locator('img')
-            const lens = art.locator('[data-artwork-lens]')
-            const initialScroll = await page.evaluate(() => scrollY)
-            await page.keyboard.press('Tab')
-            await trigger.focus()
-            await page.waitForFunction(previous => scrollY !== previous, initialScroll)
-            assert.ok(await trigger.evaluate(element => element === document.activeElement && element.matches(':focus-visible')))
-            assert.equal(await artwork.evaluate(image => image.complete && image.naturalWidth > 0), false)
-            assert.equal(await lens.isVisible(), false)
-            if (state === 'dismissed') await trigger.press('Escape')
-            if (state === 'blurred') await page.keyboard.press('Tab')
-            if (state === 'dialog') {
-              await trigger.press('Enter')
-              await page.locator('[data-archive-viewer]').waitFor({ state: 'visible' })
-            }
-            // Observe the real load event after the production listener, not a timed delay.
-            await artwork.evaluate(image => image.addEventListener('load', () => { image.dataset.testLoaded = 'true' }, { once: true }))
-            released = true
-            await Promise.all(pendingImages.splice(0).map(route => route.continue()))
-            await page.waitForFunction(image => image.dataset.testLoaded === 'true' && image.complete && image.naturalWidth > 0, await artwork.elementHandle())
-            await waitForScrollToSettle()
-            if (state !== 'dialog') {
-              const before = await page.evaluate(() => scrollY)
-              await page.evaluate(() => scrollBy(0, -120))
-              await page.waitForFunction(previous => scrollY !== previous, before)
-              await waitForScrollToSettle()
-            }
-            if (state === 'focused') {
-              await lens.waitFor({ state: 'visible' })
-              const centered = await art.evaluate(element => {
-                const lens = element.querySelector('[data-artwork-lens]')
-                const bounds = element.getBoundingClientRect()
-                return Math.abs(parseFloat(lens.style.getPropertyValue('--lens-x')) - bounds.width / 2) < 1 && Math.abs(parseFloat(lens.style.getPropertyValue('--lens-y')) - bounds.height / 2) < 1
-              })
-              assert.ok(centered, 'A focused lazy image must retain its centered lens after loading and native page scrolling')
-            } else {
-              assert.equal(await lens.isVisible(), false, `Late image load must not reopen a ${state} lens`)
-            }
-            if (state === 'dialog') {
-              assert.ok(await page.locator('[data-viewer-close]').evaluate(element => element === document.activeElement))
-              await page.keyboard.press('Escape')
-              await page.locator('[data-archive-viewer]').waitFor({ state: 'hidden' })
-            }
-          } finally {
-            released = true
-            await Promise.all(pendingImages.map(route => route.abort().catch(() => {})))
-            await page.unroute('**/images/anime/*', holdImages)
-          }
-        }
+      const pending = []
+      let released = false
+      const holdImages = (route) => {
+        if (released) return route.continue()
+        pending.push(route)
+      }
+      await page.route('**/images/anime/*', holdImages)
+      try {
+        // Covers are held open below, so the load event can never fire; the shelf only needs the DOM.
+        await page.goto(`${origin}${base}`, { waitUntil: 'domcontentloaded' })
+        const shelf = await shelfReady(page, 'anime')
+        const frame = shelf.locator('[data-shelf-frame]')
+        const before = await frame.boundingBox()
+        const loaded = await frame.locator('.cover img').evaluateAll((images) => images.filter((image) => image.complete && image.naturalWidth > 0).length)
+        assert.equal(loaded, 0, 'Held covers must still be pending')
+        released = true
+        await Promise.all(pending.splice(0).map((route) => route.continue()))
+        await page.waitForFunction(() => [...document.querySelectorAll('[data-showcase-id="anime"] .cover img')].every((image) => image.complete))
+        const after = await frame.boundingBox()
+        assert.equal(after.y, before.y, 'Late covers must not shift the section')
+        assert.equal(after.height, before.height, 'Late covers must not resize the stage')
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The shelf cannot create horizontal overflow')
+      } finally {
+        released = true
+        await Promise.all(pending.map((route) => route.abort().catch(() => {})))
+        await page.unroute('**/images/anime/*', holdImages)
       }
     } finally { await context.close() }
   })
@@ -402,9 +408,11 @@ try {
 
       await check(`${label}: Anime Archive opens and returns from its keyboard-accessible viewer`, async () => {
         await open()
-        const shelf = page.locator('[data-showcase-id="anime"]')
-        const trigger = shelf.locator('[data-viewer-trigger]').first()
-        await trigger.scrollIntoViewIfNeeded()
+        const shelf = await shelfReady(page, 'anime')
+        const trigger = shelf.locator('[data-cover-trigger]')
+        const items = await shelfItems(page, 'anime')
+        const startIndex = Number(await trigger.getAttribute('data-item-index'))
+        assert.equal(startIndex, Math.floor(items.length / 2), 'The shelf should open on its middle item')
         assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog')
         await trigger.press('Enter')
         const viewer = page.locator('[data-archive-viewer]')
@@ -413,130 +421,150 @@ try {
         assert.ok(await viewer.locator('[data-viewer-close]').evaluate((element) => element === document.activeElement), 'Opening the viewer should focus its close button')
         assert.ok(await viewer.locator('[data-viewer-image]').getAttribute('alt'), 'Archive poster needs alt text')
         assert.equal(await viewer.locator('[data-viewer-image]').evaluate((element) => getComputedStyle(element).objectFit), 'contain', 'Archive posters should remain uncropped')
+        // This item's remote poster is blocked here, so the sheet must show the same local fallback as the shelf.
+        await page.waitForFunction(() => {
+          const image = document.querySelector('[data-archive-viewer] [data-viewer-image]')
+          return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
+        }, null, { timeout: 8000 })
         assert.equal(await viewer.locator('[data-viewer-status]').getAttribute('role'), 'status')
         assert.equal(await viewer.locator('.viewer-artwork').count(), 1, 'Archive viewer needs a dedicated artwork panel around the uncropped poster')
         assert.equal(await viewer.getAttribute('aria-labelledby'), 'archive-viewer-title', 'Archive dialog must be named by its visible title')
-        assert.equal(await viewer.locator('[data-viewer-detail]').getAttribute('href'), await trigger.getAttribute('href'), 'Viewer details should retain the originating card destination')
-        assert.equal(await viewer.locator('[data-viewer-source]').textContent(), '作品资料：zh.wikipedia.org', 'Chinese visitors should see the actual details hostname')
+        assert.equal(await viewer.locator('[data-viewer-detail]').getAttribute('href'), items[startIndex].href, 'Viewer details should retain the shelf item destination')
+        assert.equal(await viewer.locator('[data-viewer-source]').textContent(), `作品资料：${new URL(items[startIndex].href).hostname}`, 'Chinese visitors should see the actual details hostname')
         assert.doesNotMatch(await viewer.innerText(), /Local archive (?:asset|artwork)|detail source is the linked title page/, 'Internal archive metadata must not appear in the viewer')
-        assert.equal(await viewer.locator('[data-viewer-prev]').isDisabled(), true)
+        assert.equal(await viewer.locator('[data-viewer-prev]').isDisabled(), false)
+        assert.equal(await viewer.locator('[data-viewer-next]').isDisabled(), false)
+        if (reducedMotion === 'reduce') {
+          assert.equal(await viewer.evaluate((element) => getComputedStyle(element).clipPath), 'none', 'Reduced motion opens the sheet without its clip animation')
+        }
         const initial = await viewer.locator('[data-viewer-count]').textContent()
-        const secondTitle = (await shelf.locator('[data-archive-card] [data-viewer-trigger] h3').nth(1).textContent()).trim()
         await page.keyboard.press('ArrowRight')
         assert.notEqual(await viewer.locator('[data-viewer-count]').textContent(), initial, 'Arrow navigation should change the archive item')
-        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), secondTitle)
-        assert.equal(await viewer.locator('[data-viewer-prev]').isDisabled(), false)
+        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), items[startIndex + 1].name)
         await page.keyboard.press('ArrowLeft')
-        assert.equal(await viewer.locator('[data-viewer-count]').textContent(), initial, 'Left arrow should return to the first item')
+        assert.equal(await viewer.locator('[data-viewer-count]').textContent(), initial, 'Left arrow should return to the previous item')
+        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), items[startIndex].name)
+        await page.keyboard.press('ArrowRight')
         await page.keyboard.press('Escape')
         await viewer.waitFor({ state: 'hidden' })
-        await page.waitForFunction((element) => element === document.activeElement, await trigger.elementHandle())
-        assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Closing the viewer should restore focus to the originating card')
+        assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Closing the viewer should restore focus to the cover')
+        await shelfSettled(page, 'anime', startIndex + 1)
         if (reducedMotion === 'reduce') {
-          assert.equal(await shelf.locator('[data-track]').evaluate((element) => getComputedStyle(element).scrollBehavior), 'auto', 'Reduced motion should disable smooth archive scrolling')
+          assert.equal(await shelf.evaluate((element) => element.classList.contains('is-cursor-on')), false, 'Reduced motion disables the custom cursor')
         }
       })
 
-      await check(`${label}: original circular artwork lens preserves archive actions`, async () => {
+      await check(`${label}: archive shelf follows drag, arrows, keyboard and the year ruler`, async () => {
         for (const route of ['', 'en/']) {
           await open(route)
-          for (const [id, size, zoom, count] of [['anime', 75, 1.5, 11], ['favorites', 60, 1.4, 5]]) {
-            const shelf = page.locator(`[data-showcase-id="${id}"]`)
-            assert.equal(await shelf.locator('[data-archive-card] [data-magnifier]').count(), count)
-            const trigger = shelf.locator('[data-archive-card] [data-viewer-trigger]').first()
-            const art = trigger.locator('[data-magnifier]')
-            const lens = art.locator('[data-artwork-lens]')
-            await art.scrollIntoViewIfNeeded()
-            const artwork = art.locator('img')
-            try {
-              await page.waitForFunction(image => image.complete && image.naturalWidth > 0, await artwork.elementHandle())
-            } catch (error) {
-              const state = await artwork.evaluate(image => ({ src: image.src, currentSrc: image.currentSrc, complete: image.complete, naturalWidth: image.naturalWidth }))
-              throw new Error(`Artwork did not load: ${JSON.stringify(state)}`, { cause: error })
-            }
-            await art.hover({ position: { x: 45, y: 65 } })
-            await lens.waitFor({ state: 'visible' })
-            const state = await lens.evaluate(element => {
-              const style = getComputedStyle(element)
-              const copy = getComputedStyle(element.firstElementChild)
-              return { radius: element.style.getPropertyValue('--lens-radius'), x: element.style.getPropertyValue('--lens-x'), y: element.style.getPropertyValue('--lens-y'), clip: style.clipPath, events: style.pointerEvents, transform: copy.transform, background: copy.backgroundImage, animation: copy.animationName, duration: copy.transitionDuration }
-            })
-            assert.equal(state.radius, `${size}px`)
-            const bounds = await art.boundingBox()
-            assert.ok(Math.abs(parseFloat(state.x) - (reducedMotion === 'reduce' ? bounds.width / 2 : 45)) < 1)
-            assert.ok(Math.abs(parseFloat(state.y) - (reducedMotion === 'reduce' ? bounds.height / 2 : 65)) < 1)
-            assert.match(state.clip, /circle\(/)
-            assert.equal(state.events, 'none')
-            assert.ok(state.transform.startsWith(`matrix(${zoom},`))
-            assert.notEqual(state.background, 'none')
-            assert.equal(state.animation, 'none')
-            assert.ok(state.duration.split(',').every(duration => parseFloat(duration) <= 0.00001), 'Lens must have no perceptible transition; respect the global reduced-motion 0.01ms rule')
-            assert.equal(await lens.getAttribute('aria-hidden'), 'true')
-            if (viewport.width === 1440 && reducedMotion === 'no-preference' && route === '')
-              await capture(`${id}-original-circular-lens`)
-            await page.keyboard.press('Escape')
-            assert.equal(await lens.isVisible(), false, 'Escape dismisses a hovered lens even without focus')
-            await art.hover({ position: { x: 50, y: 70 } })
-            assert.equal(await lens.isVisible(), false, 'Pointer movement must not reopen an Escape-dismissed lens')
-            await trigger.locator('h3').hover()
-            await art.hover({ position: { x: 45, y: 65 } })
-            await lens.waitFor({ state: 'visible' })
-            await page.emulateMedia({ reducedMotion: reducedMotion === 'reduce' ? 'no-preference' : 'reduce' })
-            await lens.waitFor({ state: 'hidden' })
-            await page.emulateMedia({ reducedMotion })
-            await page.waitForFunction(mode => matchMedia('(prefers-reduced-motion: reduce)').matches === (mode === 'reduce'), reducedMotion)
-            await art.hover({ position: { x: 55, y: 75 } })
-            await lens.waitFor({ state: 'visible' })
-            await art.dispatchEvent('pointerdown', { pointerType: 'mouse', buttons: 1 })
-            assert.equal(await lens.isVisible(), false, 'Pressing or dragging must hide the decorative lens')
-            await art.dispatchEvent('pointermove', { pointerType: 'touch', buttons: 0, clientX: 45, clientY: 65 })
-            assert.equal(await lens.isVisible(), false, 'Touch keeps native swipe and the full-image archive path')
-            await art.hover({ position: { x: 60, y: 80 } })
-            await lens.waitFor({ state: 'visible' })
-            await art.click({ position: { x: 55, y: 75 } })
-            const viewer = page.locator('[data-archive-viewer]')
-            await viewer.waitFor({ state: 'visible' })
-            assert.equal(await lens.isVisible(), false)
-            assert.equal(await viewer.locator('iframe[src]').count(), 0)
-            await page.keyboard.press('Escape')
-            await viewer.waitFor({ state: 'hidden' })
-            await page.waitForFunction(element => element === document.activeElement, await trigger.elementHandle())
-            await page.keyboard.press('Tab')
+          for (const [id, count] of [['anime', 11], ['favorites', 5]]) {
+            const shelf = await shelfReady(page, id)
+            const trigger = shelf.locator('[data-cover-trigger]')
+            const items = await shelfItems(page, id)
+            assert.equal(items.length, count)
+            const start = Math.floor(count / 2)
+            assert.equal(Number(await trigger.getAttribute('data-item-index')), start)
+            assert.equal(await shelf.locator('[data-tape]').count(), count * 2, 'Every item is rendered twice so the ring never shows a gap')
+            const activeTapes = await shelf.locator('[data-tape]').evaluateAll(
+              (tapes, active) => tapes.filter((tape) => getComputedStyle(tape).visibility !== 'hidden' && Number(tape.dataset.v) % active.count === active.index).length,
+              { count, index: start }
+            )
+            assert.equal(activeTapes, 1, 'The active tape appears exactly once; its ring duplicate stays hidden')
+            const openCovers = await shelf.locator('[data-tape]').evaluateAll((tapes) =>
+              tapes
+                .filter((tape) => getComputedStyle(tape).visibility !== 'hidden')
+                .map((tape) => Number(getComputedStyle(tape.querySelector('.cover')).opacity))
+            )
+            assert.equal(openCovers.filter((opacity) => opacity > 0.5).length, 1, 'Only the active tape shows a front cover, so both arcs read as spines')
+            const visibleFilms = await shelf.locator('[data-tape]').evaluateAll((tapes, filmCount) =>
+              tapes
+                .filter((tape) => getComputedStyle(tape).visibility !== 'hidden')
+                .map((tape) => Number(tape.dataset.v) % filmCount), count)
+            assert.equal(visibleFilms.length, count, 'Every film keeps one slot on the shelf')
+            assert.equal(new Set(visibleFilms).size, count, 'No film appears twice on the shelf')
+            const timeline = shelf.locator('[data-shelf-timeline]')
+            assert.equal(await timeline.getAttribute('role'), 'slider')
+            assert.equal(await timeline.getAttribute('aria-valuemin'), String(items[0].year))
+            assert.equal(await timeline.getAttribute('aria-valuemax'), String(items[count - 1].year))
+            assert.equal(await timeline.getAttribute('aria-valuenow'), String(items[start].year))
+            assert.equal(await timeline.getAttribute('aria-valuetext'), `${items[start].name} · ${items[start].year}`)
+            assert.match(await shelf.locator('[data-shelf-status]').textContent(), new RegExp(`(?:第 ${start + 1} 项，共 ${count} 项|item ${start + 1} of ${count})`))
+
+            await shelf.locator('[data-shelf-next]').click()
+            await shelfSettled(page, id, start + 1)
+            // The caption swaps after the shelf settles; wait for the mask slide to finish.
+            await page.waitForFunction(([shelfId, title]) => document.querySelector(`[data-showcase-id="${shelfId}"] [data-caption-title]`).textContent === title, [id, items[start + 1].name])
+            await shelf.locator('[data-shelf-prev]').click()
+            await shelfSettled(page, id, start)
+
             await trigger.focus()
-            await lens.waitFor({ state: 'visible' })
-            await trigger.press('Escape')
-            assert.equal(await lens.isVisible(), false)
-            await trigger.press('Enter')
-            await viewer.waitFor({ state: 'visible' })
-            await page.keyboard.press('Escape')
-            await viewer.waitFor({ state: 'hidden' })
-            await art.hover({ position: { x: 60, y: 80 } })
-            await lens.waitFor({ state: 'visible' })
-            const track = shelf.locator('[data-track]')
-            const canScroll = await track.evaluate(element => element.scrollWidth > element.clientWidth + 2)
-            if (canScroll) {
-              const before = await track.evaluate(element => element.scrollLeft)
-              await track.evaluate(element => { element.scrollLeft = element.scrollLeft >= element.scrollWidth - element.clientWidth - 2 ? 0 : element.scrollWidth })
-              await page.waitForFunction(({ element, previous }) => Math.abs(element.scrollLeft - previous) > 2, { element: await track.elementHandle(), previous: before })
-            } else {
-              // A fully visible collection has no horizontal scroll event; exercise page scroll instead.
-              const before = await page.evaluate(() => scrollY)
-              await page.evaluate(() => scrollBy(0, -100))
-              await page.waitForFunction(previous => scrollY !== previous, before)
+            await page.keyboard.press('Home')
+            await shelfSettled(page, id, 0)
+            const rulerHome = await shelf.locator('[data-shelf-timeline]').boundingBox()
+            for (let index = 1; index < count; index += 1) {
+              await page.keyboard.press('ArrowRight')
+              await shelfSettled(page, id, index)
             }
-            await lens.waitFor({ state: 'hidden' })
+            // The caption swaps after the shelf settles; measure the ruler with the final caption in place.
+            await page.waitForFunction(([shelfId, title]) => document.querySelector(`[data-showcase-id="${shelfId}"] [data-caption-title]`).textContent === title, [id, items[count - 1].name])
+            const rulerEnd = await shelf.locator('[data-shelf-timeline]').boundingBox()
+            assert.equal(rulerEnd.y, rulerHome.y, 'A long caption must not push the year ruler while stepping')
+            assert.equal(rulerEnd.height, rulerHome.height)
+            await page.keyboard.press('End')
+            await shelfSettled(page, id, count - 1)
+            assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Stepping the shelf keeps keyboard focus in place')
+
+            const track = shelf.locator('[data-timeline-track]')
+            const ruler = await track.boundingBox()
+            await page.mouse.click(ruler.x + 2, ruler.y + ruler.height / 2)
+            await shelfSettled(page, id, 0)
+            await page.mouse.click(ruler.x + ruler.width - 2, ruler.y + ruler.height / 2)
+            await shelfSettled(page, id, count - 1)
+
+            await page.keyboard.press('Home')
+            await shelfSettled(page, id, 0)
+            // One spine step is 0.169H wide plus a 0.035H gap; three steps must land on the third item.
+            const frame = shelf.locator('[data-shelf-frame]')
+            const box = await frame.boundingBox()
+            const step = (await shelf.locator('[data-shelf-probe]').boundingBox()).height * 0.204
+            const cx = box.x + box.width / 2
+            const cy = box.y + box.height / 2
+            const from = cx + Math.min(260, box.width * 0.4)
+            await page.mouse.move(from, cy)
+            await page.mouse.down()
+            for (let n = 1; n <= 12; n += 1) await page.mouse.move(from - (step * 3 * n) / 12, cy)
+            await page.mouse.up()
+            await shelfSettled(page, id, 3)
+            assert.equal(await page.locator('[data-archive-viewer]').evaluate((element) => element.open), false, 'A drag must not open the viewer')
+            // A drag that starts on the cover must not open it either.
+            await page.mouse.move(cx, cy)
+            await page.mouse.down()
+            for (let n = 1; n <= 12; n += 1) await page.mouse.move(cx + (step * 2 * n) / 12, cy)
+            await page.mouse.up()
+            await shelfSettled(page, id, 1)
+            assert.equal(await page.locator('[data-archive-viewer]').evaluate((element) => element.open), false, 'A drag that starts on the cover must not open the viewer')
+
+            await page.mouse.move(cx, cy)
+            const before = await page.evaluate(() => scrollY)
+            await page.mouse.wheel(0, 240)
+            const scrolled = await page.waitForFunction((previous) => scrollY !== previous, before, { timeout: 1500 }).then(() => true, () => false)
+            if (!scrolled) {
+              await page.mouse.wheel(0, -240)
+              await page.waitForFunction((previous) => scrollY !== previous, before)
+            }
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The shelf cannot create horizontal overflow')
+            if (viewport.width === 1440 && reducedMotion === 'no-preference' && route === '') await capture(`${id}-shelf`)
           }
         }
       })
 
       await check(`${label}: official trailer stays optional and never outlives its archive item`, async () => {
         await open()
-        const cards = page.locator('[data-showcase-id="anime"] [data-archive-card]')
-        const videoIds = await cards.evaluateAll((elements) => elements.map((element) => element.dataset.videoId ?? ''))
-        const videoIndex = videoIds.findIndex((id, index) => id && index + 1 < videoIds.length && !videoIds[index + 1])
+        const items = await shelfItems(page, 'anime')
+        const videoIndex = items.findIndex((item, index) => item.video?.id && index + 1 < items.length && !items[index + 1].video)
         assert.ok(videoIndex >= 0, 'Archive should provide a verified trailer followed by a poster-only item to exercise media changes')
-        const trigger = cards.nth(videoIndex).locator('[data-viewer-trigger]')
-        await trigger.scrollIntoViewIfNeeded()
+        await shelfReady(page, 'anime')
+        const trigger = await shelfIndex(page, 'anime', videoIndex)
         await trigger.click()
         const viewer = page.locator('[data-archive-viewer]')
         await viewer.waitFor({ state: 'visible' })
@@ -549,11 +577,15 @@ try {
         await viewer.locator('[data-viewer-next]').click()
         assert.equal(await playButton.isVisible(), false, 'Items without a verified video must hide the trailer control')
         assert.equal(await viewer.locator('[data-viewer-media]').isVisible(), false)
+        assert.equal(await viewer.evaluate((element) => element.classList.contains('is-text-only')), true, 'A media-less sheet marks itself text-only')
+        const posterHeight = await viewer.locator('[data-viewer-image]').evaluate((element) => parseFloat(getComputedStyle(element).height))
+        assert.ok(posterHeight <= 200, `A media-less sheet drops the poster to a compact strip (got ${posterHeight}px)`)
         assert.equal(await player.getAttribute('src'), null)
         await viewer.locator('[data-viewer-prev]').click()
+        assert.equal(await viewer.evaluate((element) => element.classList.contains('is-text-only')), false, 'Returning to a media item restores the top-aligned sheet')
         await playButton.click()
         await player.waitFor({ state: 'visible' })
-        assert.equal(await player.getAttribute('src'), `https://www.youtube.com/embed/${videoIds[videoIndex]}?autoplay=0&rel=0`)
+        assert.equal(await player.getAttribute('src'), `https://www.youtube.com/embed/${items[videoIndex].video.id}?autoplay=0&rel=0`)
         assert.equal(await viewer.locator('iframe[src]').count(), 1, 'Only one player may be active')
         assert.equal(await playButton.isVisible(), false)
         await viewer.locator('[data-viewer-next]').click()
@@ -575,13 +607,13 @@ try {
 
       await check(`${label}: collection media sources and external-only Bilibili`, async () => {
         await open()
-        const favorites = page.locator('[data-showcase-id="favorites"]')
-        const cards = favorites.locator('[data-archive-card]')
-        assert.equal(await cards.count(), 5, 'All five favorites must remain')
-        assert.ok((await cards.nth(3).locator('img').getAttribute('src')).endsWith('/images/favorites/bitcoin-mark.webp'), 'Bitcoin must use the corrected BTC illustration')
-        const wukong = cards.filter({ has: page.locator('[data-viewer-trigger]') }).nth(4)
-        await wukong.locator('[data-viewer-trigger]').click()
+        const favorites = await shelfReady(page, 'favorites')
+        const items = await shelfItems(page, 'favorites')
+        assert.equal(items.length, 5, 'All five favorites must remain')
+        assert.ok(await favorites.locator('img[src$="/images/favorites/bitcoin-mark.webp"]').count() > 0, 'Bitcoin must use the corrected BTC illustration')
         const viewer = page.locator('[data-archive-viewer]')
+        const trigger = await shelfIndex(page, 'favorites', items.findIndex((item) => item.video?.provider === 'bilibili'))
+        await trigger.click()
         await viewer.waitFor({ state: 'visible' })
         assert.equal(await viewer.locator('[data-viewer-original]').getAttribute('href'), 'https://www.bilibili.com/video/BV1oH4y1c7Kk/')
         assert.equal(await viewer.locator('[data-viewer-play]').isVisible(), false, 'Bilibili must remain external-only without the new frame host')
@@ -589,7 +621,9 @@ try {
         assert.equal(await viewer.locator('[data-media-checked]').textContent(), '2026-10-02')
         assert.ok((await viewer.locator('[data-media-source]').textContent()).includes('Game Science'))
         await viewer.locator('[data-viewer-close]').click()
-        await cards.nth(2).locator('[data-viewer-trigger]').click()
+        await viewer.waitFor({ state: 'hidden' })
+        await shelfIndex(page, 'favorites', items.findIndex((item) => item.spotify))
+        await trigger.click()
         await viewer.waitFor({ state: 'visible' })
         assert.equal(await viewer.locator('[data-viewer-original]').getAttribute('href'), 'https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp')
         assert.equal(await viewer.locator('iframe[src]').count(), 0, 'Spotify must also wait for activation')
@@ -599,19 +633,24 @@ try {
         assert.equal(await viewer.locator('iframe[src]').count(), 0, 'Stop must unload the player')
         assert.equal(await viewer.locator('[data-viewer-play]').isVisible(), true)
         await viewer.locator('[data-viewer-close]').click()
+        await viewer.waitFor({ state: 'hidden' })
       })
 
       await check(`${label}: English media dialog repeat activation Tab and history`, async () => {
         await open('en/')
-        const trigger = page.locator('[data-showcase-id="anime"] [data-viewer-trigger]').first()
+        const items = await shelfItems(page, 'anime')
+        const trailerIndex = items.findIndex((item) => item.video?.provider === 'youtube' && item.video.embed !== false)
+        assert.ok(trailerIndex >= 0 && trailerIndex + 1 < items.length, 'English archive needs an embedded trailer with a following item')
+        await shelfReady(page, 'anime')
+        const trigger = await shelfIndex(page, 'anime', trailerIndex)
         const viewer = page.locator('[data-archive-viewer]')
         const initialOverflow = await page.evaluate(() => document.documentElement.style.overflow)
         await trigger.evaluate((element) => { element.click(); element.click() })
         await viewer.waitFor({ state: 'visible' })
         assert.equal(await viewer.locator('[data-viewer-play]').textContent(), 'Load YouTube player')
         assert.match(await viewer.locator('[data-media-title]').textContent(), /official trailer/)
-        assert.match(await viewer.locator('[data-media-source]').textContent(), /KADOKAWAanime/)
-        assert.equal(await viewer.locator('[data-viewer-source]').textContent(), 'Title details: zh.wikipedia.org', 'English visitors should see a localized details source')
+        assert.equal(await viewer.locator('[data-media-source]').textContent(), `${items[trailerIndex].video.sourceLabel} · ${items[trailerIndex].video.uploader}`)
+        assert.equal(await viewer.locator('[data-viewer-source]').textContent(), `Title details: ${new URL(items[trailerIndex].href).hostname}`, 'English visitors should see a localized details source')
         assert.doesNotMatch(await viewer.innerText(), /Local archive (?:asset|artwork)|detail source is the linked title page/, 'English media UI must not expose internal archive metadata')
         assert.equal(await viewer.locator('iframe[src]').count(), 0)
         await viewer.locator('[data-viewer-close]').focus()
@@ -627,41 +666,32 @@ try {
         await viewer.waitFor({ state: 'hidden' })
         assert.equal(await page.evaluate(() => document.documentElement.style.overflow), initialOverflow, 'Repeated activation must not leave scroll locked')
         assert.ok(await trigger.evaluate((element) => element === document.activeElement))
+
+        // Repeated close requests collapse into one clean close; the next session starts from scratch.
         await trigger.click()
+        await viewer.waitFor({ state: 'visible' })
         await viewer.locator('[data-viewer-play]').click()
-        const rapidCycle = await trigger.evaluate((element) => {
-          const dialog = document.querySelector('[data-archive-viewer]')
-          const close = dialog.querySelector('[data-viewer-close]')
-          const play = dialog.querySelector('[data-viewer-play]')
-          return new Promise((resolve) => {
-            let closedState
-            dialog.addEventListener('close', () => resolve({
-              closedState,
-              reopened: dialog.open,
-              overflow: document.documentElement.style.overflow,
-              loadedPlayers: dialog.querySelectorAll('iframe[src]').length
-            }), { once: true })
-            close.click()
-            close.click()
-            closedState = {
-              open: dialog.open,
-              overflow: document.documentElement.style.overflow,
-              loadedPlayers: dialog.querySelectorAll('iframe[src]').length,
-              focusRestored: document.activeElement === element
-            }
-            element.click()
-            play.click()
-          })
-        })
-        assert.deepEqual(rapidCycle.closedState, { open: false, overflow: initialOverflow, loadedPlayers: 0, focusRestored: true }, 'Repeated close must clean up synchronously')
-        assert.equal(rapidCycle.reopened, true, 'A queued close event must not dismiss the reopened dialog')
-        assert.equal(rapidCycle.overflow, 'hidden', 'A queued close event must not unlock an open dialog')
-        assert.equal(rapidCycle.loadedPlayers, 1, 'A queued close event must not unload the new player')
+        assert.equal(await viewer.locator('iframe[src]').count(), 1)
+        await viewer.locator('[data-viewer-close]').evaluate((close) => { close.click(); close.click() })
+        await viewer.waitFor({ state: 'hidden' })
+        assert.equal(await page.evaluate(() => document.documentElement.style.overflow), initialOverflow, 'Repeated close must restore page scroll')
+        assert.equal(await viewer.locator('iframe[src], audio, video').count(), 0, 'Repeated close must unload the player')
+        assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Repeated close must restore focus once')
+        await trigger.click()
+        await viewer.waitFor({ state: 'visible' })
+        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), items[trailerIndex].name, 'The reopened session must retain its shelf inventory')
+        await viewer.locator('[data-viewer-play]').click()
+        assert.equal(await viewer.locator('iframe[src]').count(), 1)
         await viewer.locator('[data-viewer-next]').click()
-        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), 'Maison Ikkoku', 'The reopened session must retain its card inventory')
+        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), items[trailerIndex + 1].name)
+        assert.equal(await viewer.locator('iframe[src]').count(), 0, 'Changing archive items must unload the player')
         await viewer.locator('[data-viewer-close]').click()
+        await viewer.waitFor({ state: 'hidden' })
         assert.equal(await page.evaluate(() => document.documentElement.style.overflow), initialOverflow)
         await trigger.click()
+        await viewer.waitFor({ state: 'visible' })
+        assert.equal(await viewer.locator('[data-viewer-title]').textContent(), items[trailerIndex + 1].name, 'The shelf stays on the item the viewer last showed')
+        await viewer.locator('[data-viewer-prev]').click()
         await viewer.locator('[data-viewer-play]').click()
         assert.equal(await viewer.locator('iframe[src]').count(), 1)
         await page.goto(`${origin}${base}en/work/`, { waitUntil: 'load' })

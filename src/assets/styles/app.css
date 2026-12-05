@@ -263,7 +263,7 @@ html.dark .eyebrow {
   to { opacity:1; transform:none; }
 }
 @media (prefers-reduced-motion:no-preference) {
-  :is([data-archive-viewer], [data-article-media-viewer])[open] {
+  [data-article-media-viewer][open] {
     animation:field-dialog-open var(--motion-story) var(--motion-spring);
   }
 }

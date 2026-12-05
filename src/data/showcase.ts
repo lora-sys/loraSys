@@ -1,14 +1,16 @@
 export interface ShowcaseItem {
   name: string
   nameEn?: string
+  /** Title in the other language, set by `localizeShowcase` for the shelf caption. */
+  altName?: string
   description: string
   descriptionEn?: string
   image: string
   /** Local path (with base) used when the remote `image` fails to load. */
   imageFallback?: string
-  /** Force eager loading for posters that must be available without scroll, e.g. third-party CDN. */
-  imageEager?: boolean
   href: string
+  /** Release year of the work. Each archive is ordered by it, oldest first. */
+  year: number
   medium?: string
   mediumEn?: string
   mediaKind?: 'poster' | 'cover' | 'artwork'
@@ -17,7 +19,6 @@ export interface ShowcaseItem {
   sourceLabel?: string
   sourceLabelEn?: string
   broadcastPalette?: [string, string]
-  broadcastMotion?: { duration: number; x: number; y: number; scale: number }
   video?: {
     provider: 'youtube' | 'bilibili'
     id: string
@@ -35,38 +36,12 @@ export interface ShowcaseItem {
   artist?: string
 }
 
-// Details and poster artwork: https://kitsu.io/anime/kimagure-orange-road
-// Poster source: https://media.kitsu.app/anime/poster_images/972/large.jpg
-// Details and poster artwork: https://kitsu.io/anime/city-hunter
-// Poster source: https://media.kitsu.app/anime/poster_images/1316/large.jpg
 export const anime: ShowcaseItem[] = [
   {
-    name: 'Made in Abyss',
-    description: 'Even if it costs my humanity, I want to see the truth of the Abyss.',
-    image: '/images/anime/made-in-abyss.webp',
-    href: 'https://zh.wikipedia.org/wiki/%E4%BE%86%E8%87%AA%E6%B7%B1%E6%B7%B5',
-    mediaKind: 'poster',
-    objectPosition: '50% 50%',
-    posterSource: 'https://zh.wikipedia.org/wiki/%E4%BE%86%E8%87%AA%E6%B7%B1%E6%B7%B5',
-    sourceLabel: '本地归档图片，作品资料见维基百科页面',
-    sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#d99a33', '#4c8177'],
-    broadcastMotion: { duration: 9, x: 0.7, y: -0.4, scale: 1.055 },
-    video: {
-      provider: 'youtube',
-      id: 'Sy7cLG6XHRY',
-      sourceLabel: 'miabyss.com',
-      title: '《来自深渊 觉醒的神秘》正式预告',
-      titleEn: 'Awakening Mystery · official trailer',
-      sourceUrl: 'https://miabyss.com/movie_part1/movie.html',
-      watchUrl: 'https://www.youtube.com/watch?v=Sy7cLG6XHRY',
-      uploader: 'KADOKAWAanime',
-      checkedAt: '2026-10-02',
-      embed: true
-    }
-  },
-  {
     name: '相聚一刻',
+    year: 1986,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: '即使在最平凡的日子里，也有人在默默守护着你。',
     image: '/images/anime/xiangjuyike.webp',
     href: 'https://zh.wikipedia.org/wiki/%E7%9B%B8%E8%81%9A%E4%B8%80%E5%88%BB',
@@ -76,10 +51,14 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
     broadcastPalette: ['#a76550', '#d99a33'],
-    broadcastMotion: { duration: 9, x: -0.5, y: 0.3, scale: 1.055 }
   },
+  // Details and poster artwork: https://kitsu.io/anime/kimagure-orange-road
+  // Poster source: https://media.kitsu.app/anime/poster_images/972/large.jpg
   {
     name: 'Kimagure Orange☆Road / 橙路',
+    year: 1987,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: '夏日、超能力与摇摆不定的青春。',
     image: '/images/anime/kimagure-orange-road.jpg',
     href: 'https://kitsu.io/anime/kimagure-orange-road',
@@ -89,10 +68,14 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '本地归档图片，作品资料见 Kitsu 页面',
     sourceLabelEn: 'Local archive image; title details on Kitsu',
     broadcastPalette: ['#d99a33', '#a76550'],
-    broadcastMotion: { duration: 9, x: 0.4, y: -0.5, scale: 1.055 }
   },
+  // Details and poster artwork: https://kitsu.io/anime/city-hunter
+  // Poster source: https://media.kitsu.app/anime/poster_images/1316/large.jpg
   {
     name: 'City Hunter / 城市猎人',
+    year: 1987,
+    medium: '动画',
+    mediumEn: 'Anime',
     video: {
       provider: 'youtube',
       id: 'nLdeQHeuHck',
@@ -114,36 +97,12 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '本地归档图片，作品资料见 Kitsu 页面',
     sourceLabelEn: 'Local archive image; title details on Kitsu',
     broadcastPalette: ['#4c8177', '#d99a33'],
-    broadcastMotion: { duration: 9, x: -0.6, y: 0.2, scale: 1.055 }
-  },
-  {
-    name: 'Steins;Gate',
-    description: 'No one knows what the future holds; its potential is infinite.',
-    image: '/images/anime/steins-gate.webp',
-    href: 'https://zh.wikipedia.org/wiki/%E5%91%BD%E9%81%8B%E7%9F%B3%E4%B9%8B%E9%96%80',
-    mediaKind: 'poster',
-    objectPosition: '50% 50%',
-    posterSource: 'https://zh.wikipedia.org/wiki/%E5%91%BD%E9%81%8B%E7%9F%B3%E4%B9%8B%E9%96%80',
-    sourceLabel: '本地归档图片，作品资料见维基百科页面',
-    sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#4c8177', '#755f48'],
-    broadcastMotion: { duration: 9, x: 0.5, y: -0.3, scale: 1.055 }
-  },
-  {
-    name: 'Attack on Titan',
-    description: 'The world is merciless, and it is also very beautiful.',
-    image: '/images/anime/attack-on-titan.webp',
-    href: 'https://zh.wikipedia.org/wiki/%E9%80%B2%E6%93%8A%E7%9A%84%E5%B7%A8%E4%BA%BA',
-    mediaKind: 'poster',
-    objectPosition: '50% 50%',
-    posterSource: 'https://zh.wikipedia.org/wiki/%E9%80%B2%E6%93%8A%E7%9A%84%E5%B7%A8%E4%BA%BA',
-    sourceLabel: '本地归档图片，作品资料见维基百科页面',
-    sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#a76550', '#4c8177'],
-    broadcastMotion: { duration: 9, x: -0.4, y: 0.4, scale: 1.055 }
   },
   {
     name: 'Eureka Seven',
+    year: 2005,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: 'Freedom is something that you need to actively acquire.',
     image: '/images/anime/eureka-seven.webp',
     href: 'https://zh.wikipedia.org/wiki/%E4%BA%A4%E5%93%8D%E8%AF%97%E7%AF%87',
@@ -153,23 +112,12 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
     broadcastPalette: ['#4c8177', '#d99a33'],
-    broadcastMotion: { duration: 9, x: 0.6, y: -0.2, scale: 1.055 }
-  },
-  {
-    name: 'Bakuman',
-    description: 'Work hard and make the thing you wish for your reality.',
-    image: '/images/anime/bakuman.webp',
-    href: 'https://zh.wikipedia.org/wiki/%E7%88%B6%E6%BC%AB%E7%8E%8B',
-    mediaKind: 'poster',
-    objectPosition: '50% 50%',
-    posterSource: 'https://zh.wikipedia.org/wiki/%E7%88%B6%E6%BC%AB%E7%8E%8B',
-    sourceLabel: '本地归档图片，作品资料见维基百科页面',
-    sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#d99a33', '#4c8177'],
-    broadcastMotion: { duration: 9, x: -0.3, y: 0.5, scale: 1.055 }
   },
   {
     name: 'Death Note',
+    year: 2006,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: 'A tense study of justice, power, and consequence.',
     image: '/images/anime/death-note.webp',
     href: 'https://zh.wikipedia.org/wiki/%E6%AD%BB%E4%BA%A1%E7%AC%94%E8%AE%B0',
@@ -179,13 +127,14 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
     broadcastPalette: ['#755f48', '#a76550'],
-    broadcastMotion: { duration: 9, x: 0.4, y: -0.4, scale: 1.055 }
   },
   {
     name: '天元突破红莲螺岩',
+    year: 2007,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: '从地底钻出自己的天空。',
     image: 'https://cdn.myanimelist.net/images/anime/4/5123l.jpg',
-    imageEager: true,
     imageFallback: '/images/anime/gurren-lagann.jpg',
     href: 'https://zh.wikipedia.org/wiki/%E5%A4%A9%E5%85%83%E7%AA%81%E7%A0%B4_%E7%BA%A2%E8%8E%B2%E8%9E%BA%E5%B2%A9',
     mediaKind: 'poster',
@@ -194,13 +143,59 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '海报来源：MyAnimeList',
     sourceLabelEn: 'Poster source: MyAnimeList',
     broadcastPalette: ['#a76550', '#d99a33'],
-    broadcastMotion: { duration: 9, x: 0.7, y: 0.2, scale: 1.055 }
+  },
+  {
+    name: 'Bakuman',
+    year: 2010,
+    medium: '动画',
+    mediumEn: 'Anime',
+    description: 'Work hard and make the thing you wish for your reality.',
+    image: '/images/anime/bakuman.webp',
+    href: 'https://zh.wikipedia.org/wiki/%E7%88%B6%E6%BC%AB%E7%8E%8B',
+    mediaKind: 'poster',
+    objectPosition: '50% 50%',
+    posterSource: 'https://zh.wikipedia.org/wiki/%E7%88%B6%E6%BC%AB%E7%8E%8B',
+    sourceLabel: '本地归档图片，作品资料见维基百科页面',
+    sourceLabelEn: 'Local archive image; title details on Wikipedia',
+    broadcastPalette: ['#d99a33', '#4c8177'],
+  },
+  {
+    name: 'Steins;Gate',
+    year: 2011,
+    medium: '动画',
+    mediumEn: 'Anime',
+    description: 'No one knows what the future holds; its potential is infinite.',
+    image: '/images/anime/steins-gate.webp',
+    href: 'https://zh.wikipedia.org/wiki/%E5%91%BD%E9%81%8B%E7%9F%B3%E4%B9%8B%E9%96%80',
+    mediaKind: 'poster',
+    objectPosition: '50% 50%',
+    posterSource: 'https://zh.wikipedia.org/wiki/%E5%91%BD%E9%81%8B%E7%9F%B3%E4%B9%8B%E9%96%80',
+    sourceLabel: '本地归档图片，作品资料见维基百科页面',
+    sourceLabelEn: 'Local archive image; title details on Wikipedia',
+    broadcastPalette: ['#4c8177', '#755f48'],
+  },
+  {
+    name: 'Attack on Titan',
+    year: 2013,
+    medium: '动画',
+    mediumEn: 'Anime',
+    description: 'The world is merciless, and it is also very beautiful.',
+    image: '/images/anime/attack-on-titan.webp',
+    href: 'https://zh.wikipedia.org/wiki/%E9%80%B2%E6%93%8A%E7%9A%84%E5%B7%A8%E4%BA%BA',
+    mediaKind: 'poster',
+    objectPosition: '50% 50%',
+    posterSource: 'https://zh.wikipedia.org/wiki/%E9%80%B2%E6%93%8A%E7%9A%84%E5%B7%A8%E4%BA%BA',
+    sourceLabel: '本地归档图片，作品资料见维基百科页面',
+    sourceLabelEn: 'Local archive image; title details on Wikipedia',
+    broadcastPalette: ['#a76550', '#4c8177'],
   },
   {
     name: '四月是你的谎言',
+    year: 2014,
+    medium: '动画',
+    mediumEn: 'Anime',
     description: '有些旋律，会把青春重新点亮。',
     image: 'https://cdn.myanimelist.net/images/anime/1405/143284l.jpg',
-    imageEager: true,
     imageFallback: '/images/anime/your-lie-in-april.jpg',
     href: 'https://zh.wikipedia.org/wiki/%E5%9B%9B%E6%9C%88%E6%98%AF%E4%BD%A0%E7%9A%84%E8%B0%8E%E8%A8%80',
     mediaKind: 'poster',
@@ -209,44 +204,43 @@ export const anime: ShowcaseItem[] = [
     sourceLabel: '海报来源：MyAnimeList',
     sourceLabelEn: 'Poster source: MyAnimeList',
     broadcastPalette: ['#d99a33', '#4c8177'],
-    broadcastMotion: { duration: 9, x: -0.5, y: -0.3, scale: 1.055 }
+  },
+  {
+    name: 'Made in Abyss',
+    year: 2017,
+    medium: '动画',
+    mediumEn: 'Anime',
+    description: 'Even if it costs my humanity, I want to see the truth of the Abyss.',
+    image: '/images/anime/made-in-abyss.webp',
+    href: 'https://zh.wikipedia.org/wiki/%E4%BE%86%E8%87%AA%E6%B7%B1%E6%B7%B5',
+    mediaKind: 'poster',
+    objectPosition: '50% 50%',
+    posterSource: 'https://zh.wikipedia.org/wiki/%E4%BE%86%E8%87%AA%E6%B7%B1%E6%B7%B5',
+    sourceLabel: '本地归档图片，作品资料见维基百科页面',
+    sourceLabelEn: 'Local archive image; title details on Wikipedia',
+    broadcastPalette: ['#d99a33', '#4c8177'],
+    video: {
+      provider: 'youtube',
+      id: 'Sy7cLG6XHRY',
+      sourceLabel: 'miabyss.com',
+      title: '《来自深渊 觉醒的神秘》正式预告',
+      titleEn: 'Awakening Mystery · official trailer',
+      sourceUrl: 'https://miabyss.com/movie_part1/movie.html',
+      watchUrl: 'https://www.youtube.com/watch?v=Sy7cLG6XHRY',
+      uploader: 'KADOKAWAanime',
+      checkedAt: '2026-10-02',
+      embed: true
+    }
   }
 ]
 
-// Spotify verified track: Living Inside Of Your Love — Yutaka Yokokura
-// https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp
-// Artwork source: https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025673b6305b503f473b26e2fb
 export const favorites: ShowcaseItem[] = [
-  // Official series header artwork: https://dw9to29mmj727.cloudfront.net/promo/2016/5433-Tier03_SeriesHeader_20C_2000x800.jpg
-  {
-    name: '20世纪少年',
-    medium: '漫画',
-    mediumEn: 'Manga',
-    nameEn: '20th Century Boys',
-    description: '童年暗号、友情与末日预言，交织成一场跨越二十年的谜局。',
-    descriptionEn:
-      'Childhood codes, old friendships, and a doomsday mystery unfolding across decades.',
-    image: '/images/favorites/20th-century-boys.webp',
-    href: 'https://www.viz.com/naoki-urasawa-s-20th-century-boys',
-    posterSource:
-      'https://dw9to29mmj727.cloudfront.net/promo/2016/5433-Tier03_SeriesHeader_20C_2000x800.jpg',
-    sourceLabel: 'VIZ 官方系列横幅',
-    sourceLabelEn: 'Official series banner from VIZ'
-  },
-  {
-    name: 'The Shawshank Redemption',
-    medium: '电影',
-    mediumEn: 'Film',
-    description: 'Hope is a good thing, maybe the best of things.',
-    image: '/images/favorites/shawshank.webp',
-    href: 'https://zh.wikipedia.org/wiki/%E8%82%96%E7%94%B3%E5%85%8B%E7%9A%84%E6%95%91%E8%B5%8E',
-    posterSource:
-      'https://zh.wikipedia.org/wiki/%E8%82%96%E7%94%B3%E5%85%8B%E7%9A%84%E6%95%91%E8%B5%8E',
-    sourceLabel: '本地归档图片，作品资料见维基百科页面',
-    sourceLabelEn: 'Local archive image; title details on Wikipedia'
-  },
+  // Spotify verified track: Living Inside Of Your Love — Yutaka Yokokura
+  // https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp
+  // Artwork source: https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025673b6305b503f473b26e2fb
   {
     name: 'Living Inside Of Your Love',
+    year: 1988,
     medium: '音乐',
     mediumEn: 'Music',
     artist: 'Yutaka Yokokura',
@@ -261,7 +255,38 @@ export const favorites: ShowcaseItem[] = [
     spotify: true
   },
   {
+    name: 'The Shawshank Redemption',
+    year: 1994,
+    medium: '电影',
+    mediumEn: 'Film',
+    description: 'Hope is a good thing, maybe the best of things.',
+    image: '/images/favorites/shawshank.webp',
+    href: 'https://zh.wikipedia.org/wiki/%E8%82%96%E7%94%B3%E5%85%8B%E7%9A%84%E6%95%91%E8%B5%8E',
+    posterSource:
+      'https://zh.wikipedia.org/wiki/%E8%82%96%E7%94%B3%E5%85%8B%E7%9A%84%E6%95%91%E8%B5%8E',
+    sourceLabel: '本地归档图片，作品资料见维基百科页面',
+    sourceLabelEn: 'Local archive image; title details on Wikipedia'
+  },
+  // Official series header artwork: https://dw9to29mmj727.cloudfront.net/promo/2016/5433-Tier03_SeriesHeader_20C_2000x800.jpg
+  {
+    name: '20世纪少年',
+    year: 1999,
+    medium: '漫画',
+    mediumEn: 'Manga',
+    nameEn: '20th Century Boys',
+    description: '童年暗号、友情与末日预言，交织成一场跨越二十年的谜局。',
+    descriptionEn:
+      'Childhood codes, old friendships, and a doomsday mystery unfolding across decades.',
+    image: '/images/favorites/20th-century-boys.webp',
+    href: 'https://www.viz.com/naoki-urasawa-s-20th-century-boys',
+    posterSource:
+      'https://dw9to29mmj727.cloudfront.net/promo/2016/5433-Tier03_SeriesHeader_20C_2000x800.jpg',
+    sourceLabel: 'VIZ 官方系列横幅',
+    sourceLabelEn: 'Official series banner from VIZ'
+  },
+  {
     name: 'Bitcoin',
+    year: 2008,
     medium: '想法',
     mediumEn: 'Ideas',
     description: 'Digital scarcity, open networks, and programmable money.',
@@ -273,6 +298,7 @@ export const favorites: ShowcaseItem[] = [
   },
   {
     name: 'Black Myth: Wukong',
+    year: 2024,
     video: {
       provider: 'bilibili',
       id: 'BV1oH4y1c7Kk',
@@ -394,6 +420,7 @@ export const localizeShowcase = (item: ShowcaseItem, en: boolean): ShowcaseItem 
   return {
     ...item,
     name: entry ? entry[en ? 2 : 0] : en ? (item.nameEn ?? item.name) : item.name,
+    altName: entry ? entry[en ? 0 : 2] : en ? item.name : (item.nameEn ?? item.name),
     sourceLabel: en ? (item.sourceLabelEn ?? item.sourceLabel) : item.sourceLabel,
     description: entry
       ? entry[en ? 3 : 1]

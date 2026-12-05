@@ -10,7 +10,10 @@ const groups = [
 
 const errors = []
 
+const currentYear = new Date().getUTCFullYear()
+
 for (const [group, items] of groups) {
+  let previousYear = 0
   for (const item of items) {
     const label = `${group}: ${item.name}`
     if (!item.image) {
@@ -23,6 +26,12 @@ for (const [group, items] of groups) {
       errors.push(`${label} is missing archive identity copy`)
     if (item.href && /^https:\/\//.test(item.href) === false)
       errors.push(`${label} has a non-HTTPS external destination`)
+    // The shelf timeline places every item by year, so the year must exist and stay ordered.
+    if (!Number.isInteger(item.year) || item.year < 1900 || item.year > currentYear)
+      errors.push(`${label} needs a release year between 1900 and ${currentYear}`)
+    else if (item.year < previousYear)
+      errors.push(`${label} is out of chronological order after ${previousYear}`)
+    else previousYear = item.year
     if (isRemote) {
       if (!item.posterSource)
         errors.push(`${label} uses remote media without posterSource provenance`)
@@ -44,12 +53,6 @@ for (const [group, items] of groups) {
       if (!item.objectPosition) errors.push(`${label} is missing a focal point`)
       if (!item.broadcastPalette || item.broadcastPalette.length !== 2)
         errors.push(`${label} needs two broadcast palette colors`)
-      if (
-        !item.broadcastMotion ||
-        item.broadcastMotion.duration < 6 ||
-        item.broadcastMotion.duration > 14
-      )
-        errors.push(`${label} needs a bounded broadcast motion duration`)
     }
 
     if (group === 'anime' && /-card\.svg$/i.test(item.image)) {
