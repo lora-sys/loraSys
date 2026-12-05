@@ -127,7 +127,7 @@ const payload = items.map((item) => ({
         <div class='shelf-live'>
           <div class='shelf-frame' data-shelf-frame>
             <i class='shelf-probe' data-shelf-probe aria-hidden='true' />
-            <div class='shelf-backdrop' aria-hidden='true'>
+            <div class='shelf-backdrop' aria-hidden='true' lang='zh-CN'>
               <span>{backdrop[0]}</span>
               <span>{backdrop[1]}</span>
             </div>
@@ -199,7 +199,7 @@ const payload = items.map((item) => ({
                 <p class='caption-title' data-caption-line data-caption-title>{startItem.name}</p>
               </div>
               <div class='caption-mask'>
-                <p class='caption-sub' data-caption-line data-caption-sub>{startItem.altName}</p>
+                <p class='caption-sub' data-caption-line data-caption-sub lang={isEnglish ? 'zh-CN' : 'en'}>{startItem.altName}</p>
               </div>
               <div class='caption-mask'>
                 <span class='caption-rule' data-caption-line aria-hidden='true' />
@@ -253,8 +253,8 @@ const payload = items.map((item) => ({
           <span class='cursor-ring' />
           <span class='cursor-dot' />
           <span class='cursor-label'>
-            <b>{labels.cursor[0]}</b>
-            <i>{labels.cursor[1]}</i>
+            <b lang={isEnglish ? 'en' : 'zh-CN'}>{labels.cursor[0]}</b>
+            <i lang={isEnglish ? 'zh-CN' : 'en'}>{labels.cursor[1]}</i>
           </span>
         </div>
         <noscript>
