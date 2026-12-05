@@ -15,6 +15,7 @@ async function fixture(files) {
     'src/pages/index.astro': '<h1>Fixture</h1>\n'
   }
   for (const [file, source] of Object.entries({ ...base, ...files })) {
+    if (source === null) continue
     await mkdir(path.dirname(path.join(root, file)), { recursive: true })
     await writeFile(path.join(root, file), source)
   }
@@ -34,6 +35,12 @@ test('accepts a minimal valid repository', async () => {
   const result = await check({})
   assert.equal(result.status, 0, result.stderr)
   assert.match(result.stdout, /Validated 1 docs/)
+})
+
+test('requires the resident AGENTS.md contract', async () => {
+  const result = await check({ 'AGENTS.md': null })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /AGENTS.md: required file is missing/)
 })
 
 test('rejects broken links, unknown scripts, and missing referenced files', async () => {
