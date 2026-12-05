@@ -1,40 +1,22 @@
 # Blog MDX content contract
 
-`src/content/blog` accepts Markdown and MDX. New Notion-synchronized articles should use `.mdx`. Existing `.md` articles can stay unchanged until they need a content update.
+`src/content/blog` accepts Markdown and MDX. New Notion-synchronized articles use `.mdx`; existing `.md` articles can stay unchanged until they need a content update.
 
 ## Writing classification
 
-Every published Markdown or MDX article must declare `contentType` and `topics` in frontmatter. `series` is optional. The canonical IDs, Chinese/English labels, and supported source-type mappings live in `src/data/writing-taxonomy.json`. Astro and `bun run content:validate` reject missing or unknown types, unknown/duplicate topics, empty topics, and unknown series. Choose one to five specific topics.
+Every published article declares `contentType`, `topics`, and `publishDate`. `series` is optional. The canonical IDs, labels, and source mappings live in `src/data/writing-taxonomy.json`; `src/content.config.ts` and `bun run content:validate` reject missing or unknown values, empty topic lists, duplicate topics, and more than five topics.
 
-```yaml
-contentType: technical
-topics: [agents, evaluation]
-```
-
-The three content types are `technical` (技术文章), `projects` (项目与实践), and `guides` (学习指南). A type describes what the reader will get; a topic describes the subject; a series groups installments. Language remains a separate field. Preserve existing `tags` and their historical URLs, but use normalized topics for new navigation and related-reading selection. (Note: daily news aggregation and `agent-engineering-reading` have been retired from the site's taxonomy).
-
-The editorial source task 有趣项目介绍 maps to `projects`; 科技内容主包 maps to `technical`. 产品机会雷达 is not an automatic publication source. Source metadata has priority over title/tag guesses. If the source type is absent, unknown, or conflicts with a reviewed article, block that candidate for review rather than defaulting to technical.
-
-For existing articles, preserve the reviewed classification unless the source changes its purpose. A superseded source record must not overwrite a current dedicated article's classification. The one-time reviewed mapping is `content-sync/writing-classification.json`. It records only public-safe categorical metadata, never private page IDs or URLs. The stable source identity, existing slug, publication date, article body, and site-side reading enhancements remain unchanged during classification updates.
-
-Run `bun scripts/migrate-writing-classification.mjs` to verify the reviewed migration. `--apply` adds classification only to wholly unclassified entries and refuses to overwrite conflicting metadata. It does not fetch Notion or publish anything. Run `bun scripts/test-writing-classification.mjs`, `bun run content:validate`, `bun run check`, and the normal production build after changes. Existing CI runs the same validation through `check` and `build`; no new workflow is needed.
+A type describes what the reader gets (`technical`, `projects`, `guides`); a topic describes the subject; a series groups installments. Language stays a separate field. Source metadata has priority over title or tag guesses. If a source type is absent, unknown, or conflicts with a reviewed article, block the candidate for review instead of defaulting to `technical`. Preserve reviewed classifications and historical `tags`; do not rewrite an article's purpose to fit a source record.
 
 ## Security boundary
 
-Synchronized MDX is declarative content, not executable application code.
-
-- Do not add `import` or `export` statements inside an article.
-- Do not add JavaScript expressions with `{}`.
-- Do not add scripts, inline event handlers, client directives, iframes, objects, embeds, `set:html`, or `is:inline`.
-- Custom article components are injected by `src/pages/blog/[...id].astro` and must stay on the allowlist enforced by `scripts/validate-blog-mdx.mjs`.
-- Native Markdown blockquotes and tables are mapped to site-level renderers. Articles keep ordinary Markdown syntax while the route supplies the visual shell.
-- Keep Mermaid in fenced `mermaid` code blocks. `BlogPost.astro` already renders those blocks with Mermaid's strict security level.
+Synchronized MDX is declarative content, not application code. `scripts/validate-blog-mdx.mjs` enforces the mechanical part: no `import`/`export`, no JavaScript expressions, no scripts, inline handlers, client directives, iframes, objects, embeds, `set:html`, or `is:inline`; custom components must be on its allowlist. Mermaid stays in fenced `mermaid` blocks rendered by the route with strict security. Native Markdown blockquotes and tables are mapped to site renderers, so articles keep ordinary syntax.
 
 ## Approved components
 
 ### Callout
 
-Use for a source-backed warning, limitation, definition, or implementation note.
+Use for a source-backed warning, limitation, definition, or implementation note. Allowed tones are `note`, `tip`, `warning`, and `data`.
 
 ```mdx
 <Callout tone="warning" title="边界">
@@ -42,11 +24,9 @@ Use for a source-backed warning, limitation, definition, or implementation note.
 </Callout>
 ```
 
-Allowed tones are `note`, `tip`, `warning`, and `data`.
-
 ### StatStrip
 
-Use when the source already contains two to four compact headline values. Do not invent or estimate numbers just to fill the component.
+Use when the source already contains two to four compact headline values. Do not invent or estimate numbers to fill the component. Each item uses `value::label`; items are separated with `|`.
 
 ```mdx
 <StatStrip
@@ -55,11 +35,9 @@ Use when the source already contains two to four compact headline values. Do not
 />
 ```
 
-Each item uses `value::label`; items are separated with `|`.
-
 ### KeyPoints
 
-Use for three to five compact takeaways that are already supported by the article.
+Use for three to five takeaways already supported by the article.
 
 ```mdx
 <KeyPoints
@@ -95,9 +73,7 @@ Use when the article already contrasts two approaches or states.
 
 ### OptionTabs
 
-Use when the article has two to four real alternatives, layers, modes, or framework choices that readers benefit from inspecting one at a time. This is progressive disclosure, not a scoring widget.
-
-Each item uses `label::summary::detail one;;detail two`; items are separated with `|`.
+Use for two to four real alternatives, layers, or modes that readers benefit from inspecting one at a time. Each item uses `label::summary::detail one;;detail two`; items are separated with `|`. Do not use it when a list or table is easier to scan.
 
 ```mdx
 <OptionTabs
@@ -106,11 +82,9 @@ Each item uses `label::summary::detail one;;detail two`; items are separated wit
 />
 ```
 
-Do not use `OptionTabs` when a normal list or table is easier to scan.
-
 ### DataChart
 
-Use for a small numeric comparison or ordered series with values that are explicit in the source or are clearly labeled derived arithmetic.
+Use for a small numeric comparison or ordered series with values explicit in the source or clearly labeled derived arithmetic. `labels` and `values` use `|`; the component accepts at most 12 non-negative values and renders a compact interactive bar chart.
 
 ```mdx
 <DataChart
@@ -123,23 +97,17 @@ Use for a small numeric comparison or ordered series with values that are explic
 />
 ```
 
-`labels` and `values` use `|` as the separator. The component accepts at most 12 non-negative values and renders a compact interactive bar chart.
-
 ### MediaVideo
 
-Use for a local article video stored under `public/media/blog/<slug>/`. The component accepts only `/media/blog/` paths, uses native controls and `preload="metadata"`, and never autoplays or loops.
+Use for a local video under `public/media/blog/<slug>/`. The component accepts only `/media/blog/` paths and uses native controls with `preload="metadata"`; it never autoplays or loops.
 
 ```mdx
-<MediaVideo
-  src="/media/blog/example/demo.mp4"
-  title="Demo"
-  caption="Source note"
-/>
+<MediaVideo src="/media/blog/example/demo.mp4" title="Demo" caption="Source note" />
 ```
 
 ### InteractiveHtml
 
-Use for a self-contained interactive HTML artifact stored under `public/artifacts/blog/<slug>/`. The component accepts only `/artifacts/blog/` paths and renders the artifact in a sandboxed frame with scripts allowed but without same-origin privileges.
+Use for a self-contained artifact under `public/artifacts/blog/<slug>/`. The component accepts only `/artifacts/blog/` paths and renders a sandboxed frame with scripts allowed but no same-origin privileges. Artifacts must not contain secrets, analytics, remote scripts, form submission, or privileged browser APIs. Keep a readable text or table fallback for RSS and accessibility.
 
 ```mdx
 <InteractiveHtml
@@ -150,26 +118,18 @@ Use for a self-contained interactive HTML artifact stored under `public/artifact
 />
 ```
 
-Do not use either component for arbitrary remote embeds. Interactive HTML must be self-contained and must not contain secrets, analytics, remote scripts, form submission, or privileged browser APIs. Keep a readable text/table fallback in the article for RSS and accessibility.
-
 ## Conversion rules for Notion
 
-- Headings, paragraphs, lists, quotes, links, GFM tables, code blocks, equations, images, and `details` should stay native Markdown or HTML where possible.
-- Remove Notion-only placeholders such as `<table_of_contents/>`; the site already generates its own table of contents.
-- Before declaring a Notion page fully synchronized, build a media inventory for image, file, video, audio, embed, and HTML-attachment blocks.
-- Preserve reviewed site-side hero overrides in `content-sync/blog-visuals.json`. They are original editorial explanatory illustrations, not original source attachments or measured evidence. Do not restore retired duplicate lead-body covers during a prose sync. Keep research figures, numeric diagrams, official demos, and source media independent. Content validation rejects changes that silently discard a reviewed hero override. Continue accounting for the original source block in the media inventory, mapped to its approved editorial replacement; do not claim the replacement is the original attachment. A genuinely updated source visual may supersede the override after content and image QA, with the article and visual manifest updated together. A missing source cover is never a reason to discard the reviewed site cover.
-- Copy source images into `src/assets/blog/<slug>/` and reference the local asset exactly as the current sync flow does.
-- Copy videos into `public/media/blog/<slug>/` and render them with `MediaVideo`. Copy self-contained interactive HTML into `public/artifacts/blog/<slug>/` and render it with `InteractiveHtml`.
-- If a historical Notion attachment is exposed only as an internal `file://` reference and its bytes cannot be retrieved, record that limitation. A source-backed site reconstruction may restore the reader experience, but it must be labeled as a reconstruction and never represented as the original file.
-- Use Mermaid only for a real flow, sequence, state model, or architecture already described by the article.
-- Use `StatStrip` or `DataChart` only when the source provides suitable numbers. If the article has no suitable data, omit them.
-- Do not change the author's factual claims or add unsupported numbers for presentation.
-
+- Keep headings, paragraphs, lists, quotes, links, GFM tables, code blocks, equations, images, and `details` native. Remove Notion-only placeholders such as `<table_of_contents/>`; the site generates its own table of contents.
+- Invent media before claiming a page is synchronized: image, file, video, audio, embed, and HTML attachment. A missing attachment is `blocked`; a rebuilt experience is `reconstruction` and must say it is not the original.
+- Copy images to `src/assets/blog/<slug>/`, videos to `public/media/blog/<slug>/`, and interactive HTML to `public/artifacts/blog/<slug>/`. Render videos and HTML with their dedicated components.
+- Preserve reviewed hero overrides in `content-sync/blog-visuals.json`; they are editorial illustrations, not source evidence. `content:validate` rejects silent removal. A genuinely updated source visual may replace an override after image QA, with the article and manifest updated together.
+- Use Mermaid only for a flow, sequence, state model, or architecture the article already explains. Use `StatStrip` or `DataChart` only when the source provides suitable numbers; otherwise omit them.
+- Do not change factual claims or add unsupported numbers for presentation.
 
 ## Legacy article maintenance
 
-- Existing published articles may move from `.md` to the same-slug `.mdx` file. The route and public URL must not change.
-- Prefer Mermaid, local images, `Callout`, `StatStrip`, and `DataChart` over large hand-written inline SVG blocks.
-- Editorial maintenance may shorten repetitive prose, split long paragraphs, remove promotional claims, and clarify whether numbers are measured, illustrative, or source-reported.
-- Do not silently turn illustrative numbers into measured results. Remove unsupported precision or label the teaching example.
-- Record completed reviews in `content-sync/editorial-maintenance.json`. Reopen an entry only for source changes, factual corrections, broken media, or a documented content-contract violation.
+- An article may move from `.md` to the same-slug `.mdx`; the public URL must not change.
+- Prefer Mermaid, local images, `Callout`, `StatStrip`, and `DataChart` over large inline SVG blocks.
+- Editorial review may shorten repetitive prose, split long paragraphs, remove promotional claims, and clarify whether numbers are measured, illustrative, or source-reported. Do not turn illustrative numbers into measured results.
+- Record completed reviews in `content-sync/editorial-maintenance.json`. Reopen an entry only for source changes, factual corrections, broken media, or a documented contract violation.

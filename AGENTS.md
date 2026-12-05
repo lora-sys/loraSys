@@ -12,7 +12,7 @@
 
 ### 2. 静态数据有明确来源边界
 
-`src/data/github-projects.json`、`src/data/contributions.json`、`src/data/external-contributions.json` 和 `src/data/sync-report.json` 是同步快照。项目排序、精选资格、人工摘要和本地封面映射由 `scripts/fetch-github-projects.mjs` 管理；不要手工改快照来绕过脚本规则。普通手动导入的 HTML 或外部文章先进入 `content-drafts/review/`。已被维护者明确授权的 Notion→网站自动发布任务可以按 `content-sync/` 清单、当前 MDX contract 和发布检查直接更新 `src/content/blog/`，但不能借此修改 CI、部署或站点框架。
+`src/data/github-projects.json`、`src/data/contributions.json`、`src/data/external-contributions.json` 和 `src/data/sync-report.json` 是同步快照。快照里的排序与精选资格由 `scripts/fetch-github-projects.mjs` 生成，站点侧的首页策展覆盖在 `src/data/project-curation.ts`；不要手工改快照来绕过脚本规则。普通手动导入的 HTML 或外部文章先进入 `content-drafts/review/`。已被维护者明确授权的 Notion→网站自动发布任务可以按 `content-sync/` 清单、当前 MDX contract 和发布检查直接更新 `src/content/blog/`，但不能借此修改 CI、部署或站点框架。
 
 ### 3. 视觉资产必须原创、真实、轻量
 
@@ -57,12 +57,11 @@
 
 撰写、导入、同步、翻译或维护博客文章时，使用 `.agents/skills/lorasys-blog-writing/SKILL.md`。文字采用其中 `references/writing.md` 的 unslop 规则，维护者当前指令优先。MDX 展示与媒体处理同时遵守 `docs/mdx-content-contract.md`。此 skill 不授权推送或发布。
 
-- 安装依赖：`bun install --frozen-lockfile`。
 - 本地开发：`bun run dev`。不要假设端口，读取 Astro 控制台输出的实际地址。
 - 生产构建：`NODE_OPTIONS=--max-old-space-size=3072 bun run build`。
 - 生产预览：先完成构建，再执行 `bun run preview --host 0.0.0.0`；同样以控制台打印的地址为准。
-- GitHub 数据同步：`bun run sync:github`。它会更新贡献、项目、外部贡献、校验和同步报告；网络凭据不可用时应保留当前快照，而不是伪造新数据。
-- HTML 文章导入：`bun run article:import --input /path/to/article.html --title "标题"`。输出只能进入审核候选区，不得自动移动到公开内容目录。
+- GitHub 数据同步：`bun run sync:github` 更新贡献、项目、外部贡献、校验和同步报告；网络凭据不可用时应保留当前快照，而不是伪造新数据。
+- HTML 文章导入：`bun run article:import --input /path/to/article.html --title "标题"` 只写入审核候选区，不得自动移动到公开内容目录。
 - 停止服务时只停止本次启动并记录过的 PID，不要使用宽泛的 `pkill` 模式。
 
 ## 测试数据和内容安全
@@ -83,6 +82,8 @@
 
 异步交互要等待真实的状态完成或 DOM 状态变化，不能用任意 `sleep` 让测试看上去通过。
 
+文档链接、脚本引用、工作流白名单和页面代码中的本地地址/`any` 由 `bun run docs:check` 机械校验。这些规则不再靠文字提醒维护；需要放宽时先改校验器和理由，而不是绕过它。
+
 ## 自动内容同步与 CI 边界
 
 - 内容自动化只能复用仓库已经存在的验证命令、测试脚本和 GitHub Actions。不得创建日期型 `.github/workflows/verify-*.yml`、临时 Playwright workflow 或复制整套 CI。
@@ -102,26 +103,18 @@
 - 只有维护者明确说“推送”“合并”或“部署”时，才推送 `main` 或触发公开发布。
 - `.github/workflows/deploy.yml` 的真实顺序是：同步与质量门 → 验证构建 → GitHub Pages 部署。不要跳过同步校验，也不要让构建使用未经验证的快照。
 
-## 系统如何工作
+## 仓库边界
 
-Astro 负责把 `src/pages/` 和 `src/layouts/` 渲染为静态页面。`src/components/` 提供可复用的页面模块和渐进增强的客户端交互；`src/data/` 保存经过校验的静态快照与站点配置；`src/content/blog/` 保存已经审核并可公开构建的文章。
+构建和内容流程的事实来源是 `README-zh-CN.md` 与 `package.json`；以下只列容易越界的归属：
 
-`scripts/` 负责从 GitHub 获取或整理项目与贡献元数据、校验同步数据、生成审计报告、导入 HTML 候选和执行发布前审计。GitHub Actions 由两套核心流程构成：`deploy.yml` 在 `main` 推送或手动触发时运行同步、质量门、构建和 GitHub Pages 部署；PR 到 `main` 由 `verify.yml` 构建一次生产站点，再并行运行浏览器回归与本地化/Lighthouse 审计。站点没有数据库和后端写操作，任何访客可见更新都来自提交后的静态构建。
-
-## 代码在哪里
-
-- `src/pages/`：路由级页面。首页重点是 `src/pages/index.astro`；作品、写作、About、Contact、搜索和多语言路由应一起检查。
-- `src/layouts/`：页面骨架、文章布局、元数据和全局导航装配。
-- `src/components/`：可复用 UI。`components/projects/` 管理项目卡片与媒体，`components/lora/` 管理贡献和收藏体验，`components/layout/` 管理导航与页脚。
-- `src/components/talks/`：活动与证书档案组件。
-- `src/data/`：站点配置、项目与贡献同步快照、社交链接、当前关注方向与展示数据。
-- `src/data/certificates.ts`：证书元数据；证书原图位于 `src/assets/certificates/`。
-- `src/content/blog/`：已经审核、会被构建为公开文章的内容。
-- `src/assets/`：项目封面、原创视觉资产和其他随构建优化的媒体。
-- `scripts/`：同步、校验、报告、内容导入和发布审计脚本。
-- `packages/pure/`：本仓库使用的 Astro Pure 主题源；不要把站点定制和上游主题改动混在同一个提交。
-- `.github/workflows/`：CI 定义。`deploy.yml` 负责同步、构建和 GitHub Pages 部署；`verify.yml` 在 PR 上构建一次并行运行浏览器回归与本地化/Lighthouse 审计。
-- `content-drafts/review/`：被忽略的本地审核候选区；其中内容不应被当作已经发布。
+- `src/pages/`、`src/layouts/`、`src/components/`：站点呈现与渐进增强。首页改动同时检查作品、写作、About、Contact、搜索和多语言路由。
+- `src/data/`：经过校验的静态快照、站点配置与策展层。展示组件不直接消化 GitHub 原始字段。
+- `src/content/blog/`：已审核并会公开构建的文章；本地候选只放 `content-drafts/review/`。
+- `scripts/`：同步、校验、报告、导入与发布审计。外部 API、原始字段和导入格式在这一层消化。
+- `packages/pure/`：锁定的 Astro Pure 主题源；站点定制与上游主题改动不要混在同一提交。
+- `.github/workflows/`：只有 `deploy.yml` 与 `verify.yml`。不要新增日期型或临时验证 workflow。
+- `evals/agent-context/`：文档消融实验的隔离运行器；运行结果写入临时目录，不提交。
+- 站点没有数据库或后端写操作；访客可见更新都来自提交后的静态构建。
 
 ## 品味与工程取舍
 
