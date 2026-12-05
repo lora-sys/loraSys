@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process'
-import { lstat, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { harnessFingerprint, parseAgentJson } from './lib.mjs'
+import { harnessFingerprint, judgeInvocation, parseAgentJson } from './lib.mjs'
 import { runDir, runsRoot } from './paths.mjs'
 
 const ids = process.argv.slice(2)
@@ -50,7 +50,6 @@ const mapping = articles.map((article, index) => ({ label: `Article ${index + 1}
 const rootState = await lstat(runsRoot).catch((error) => error.code === 'ENOENT' ? null : Promise.reject(error))
 if (rootState && (!rootState.isDirectory() || rootState.isSymbolicLink())) throw new Error('EVAL_RUNS_DIR must be a real directory')
 await mkdir(runsRoot, { recursive: true, mode: 0o700 })
-await writeFile(path.join(runsRoot, 'judge-mapping.json'), JSON.stringify({ seed: Number(process.env.JUDGE_SEED ?? 20261205), mapping }, null, 2))
 
 const schema = {
   type: 'object',
@@ -99,25 +98,19 @@ Fact sheet:
 - Source: internal engineering note, 2026-11-12.
 `
 const prompt = articles.map((article, index) => `## Article ${index + 1}\n\n${article.body}`).join('\n\n')
-const args = [
-  '--system-prompt', rubric,
-  '-p', prompt,
-  '--safe-mode',
-  '--strict-mcp-config',
-  '--disable-slash-commands',
-  '--no-session-persistence',
-  '--max-turns', '2',
-  '--output-format', 'json',
-  '--json-schema', JSON.stringify(schema)
-]
-if (process.env.EVAL_MODEL) args.push('--model', process.env.EVAL_MODEL)
-const result = spawnSync('claude', args, {
-  cwd: runsRoot,
-  env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
-  encoding: 'utf8',
-  timeout: 300_000,
-  maxBuffer: 16 * 1024 * 1024
-})
+const invocation = await judgeInvocation({ rubric, prompt, schema, model: process.env.EVAL_MODEL })
+let result
+try {
+  result = spawnSync(invocation.command, invocation.args, {
+    cwd: invocation.cwd,
+    env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
+    encoding: 'utf8',
+    timeout: 300_000,
+    maxBuffer: 16 * 1024 * 1024
+  })
+} finally {
+  await rm(invocation.cwd, { recursive: true, force: true })
+}
 if (result.error || result.status !== 0) throw result.error ?? new Error(result.stderr || `judge exited ${result.status}`)
 const raw = `${result.stdout}\n${result.stderr}`
 const envelope = parseAgentJson(raw)
@@ -125,6 +118,7 @@ const judged = typeof envelope.structured_output === 'string'
   ? JSON.parse(envelope.structured_output)
   : envelope.structured_output ?? JSON.parse(envelope.result)
 if (judged.articles.length !== articles.length) throw new Error('judge returned the wrong article count')
+await writeFile(path.join(runsRoot, 'judge-mapping.json'), JSON.stringify({ seed: Number(process.env.JUDGE_SEED ?? 20261205), mapping }, null, 2))
 await writeFile(path.join(runsRoot, 'judge-output.json'), JSON.stringify(judged, null, 2))
 
 const byLabel = new Map(judged.articles.map((article) => [article.label, article]))

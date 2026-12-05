@@ -1,8 +1,7 @@
-import { spawnSync } from 'node:child_process'
 import { cp, lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { excludedEvalFile, snapshot } from './lib.mjs'
+import { repositoryInputFiles, snapshot } from './lib.mjs'
 import { here, root, runDir, runsRoot } from './paths.mjs'
 
 const id = process.argv[2]
@@ -21,14 +20,7 @@ await mkdir(runsRoot, { recursive: true, mode: 0o700 })
 await rm(runDir(id), { recursive: true, force: true })
 await mkdir(destination, { recursive: true, mode: 0o700 })
 
-const listed = spawnSync('git', ['ls-files', '-z'], {
-  cwd: root,
-  encoding: 'utf8'
-})
-if (listed.status !== 0) throw new Error(listed.stderr || 'cannot list repository files')
-const files = [...new Set(listed.stdout.split('\0').filter(Boolean))]
-  .filter((file) => !excludedEvalFile(file))
-  .sort()
+const files = await repositoryInputFiles(root)
 
 for (const file of files) {
   const source = path.join(root, file)

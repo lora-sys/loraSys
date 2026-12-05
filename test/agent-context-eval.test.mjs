@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { attemptStatus, changedFiles, excludedEvalFile, parseAgentJson, snapshot } from '../evals/agent-context/lib.mjs'
+import {
+  attemptStatus,
+  changedFiles,
+  excludedEvalFile,
+  harnessFingerprint,
+  judgeInvocation,
+  parseAgentJson,
+  repositoryInputFiles,
+  snapshot
+} from '../evals/agent-context/lib.mjs'
 
 const here = path.resolve('evals/agent-context')
 
@@ -24,10 +33,108 @@ test('parses CLI JSON despite diagnostics and unrelated JSON objects', () => {
 })
 
 test('excludes secret-like paths from evaluation copies', () => {
-  for (const file of ['.npmrc', '.netrc', 'nested/.env.local', 'nested/id_rsa', 'private.pem', 'service-account.json']) {
+  for (const file of [
+    '.npmrc', '.netrc', 'nested/.env.local', 'nested/id_rsa', 'private.pem',
+    'service-account.json', 'secrets.json', 'nested/api-token.json'
+  ]) {
     assert.equal(excludedEvalFile(file), true, file)
   }
   assert.equal(excludedEvalFile('src/content/blog/post.mdx'), false)
+})
+
+test('runs the judge without tools in an empty directory', async () => {
+  const invocation = await judgeInvocation({ rubric: 'rubric', prompt: 'prompt', schema: { type: 'object' } })
+  try {
+    assert.deepEqual(await readdir(invocation.cwd), [])
+    assert.equal(invocation.command, 'claude')
+    assert.equal(invocation.args[invocation.args.indexOf('--tools') + 1], '')
+    assert.ok(invocation.args.includes('--strict-mcp-config'))
+    assert.ok(invocation.args.includes('--disable-slash-commands'))
+    assert.ok(invocation.args.includes('--no-session-persistence'))
+  } finally {
+    await rm(invocation.cwd, { recursive: true, force: true })
+  }
+})
+
+test('writes the anonymous mapping only after the judge returns', async () => {
+  const run = await preparedRun('A-1')
+  const metadataPath = path.join(run.runsRoot, 'A-1/metadata.json')
+  const metadata = JSON.parse(await readFile(metadataPath, 'utf8'))
+  metadata.fingerprint = await harnessFingerprint()
+  metadata.requestedModel = null
+  await writeFile(metadataPath, JSON.stringify(metadata))
+  const bin = path.join(run.runsRoot, 'bin')
+  const evidence = path.join(run.runsRoot, 'judge-cwd.txt')
+  await mkdir(bin)
+  await writeFile(path.join(bin, 'claude'), `#!/bin/sh
+printf '%s\\n' "$PWD" > "$EVAL_JUDGE_EVIDENCE"
+if [ -f "$EVAL_RUNS_DIR/judge-mapping.json" ]; then exit 91; fi
+for entry in ./* ./.*; do
+  if [ "$entry" != "./." ] && [ "$entry" != "./.." ] && [ -e "$entry" ]; then exit 92; fi
+done
+printf '%s' '{"subtype":"success","is_error":false,"structured_output":{"articles":[{"label":"Article 1","factuality":4,"clarity":4,"restraint":4,"language":4,"notes":"ok"}]}}'
+`, { mode: 0o755 })
+  const env = {
+    ...process.env,
+    EVAL_RUNS_DIR: run.runsRoot,
+    EVAL_JUDGE_EVIDENCE: evidence,
+    PATH: `${bin}${path.delimiter}${process.env.PATH}`
+  }
+  delete env.EVAL_MODEL
+  try {
+    const judged = spawnSync(process.execPath, [path.join(here, 'judge.mjs'), 'A-1'], { env, encoding: 'utf8' })
+    assert.equal(judged.status, 0, judged.stderr)
+    assert.equal((await readFile(evidence, 'utf8')).trim() === run.runsRoot, false)
+    const mapping = JSON.parse(await readFile(path.join(run.runsRoot, 'judge-mapping.json'), 'utf8'))
+    assert.deepEqual(mapping.mapping, [{ label: 'Article 1', id: 'A-1' }])
+  } finally {
+    await rm(run.runsRoot, { recursive: true, force: true })
+  }
+})
+
+async function gitRepository(files) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'lorasys-fingerprint-test-'))
+  for (const [file, source] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(directory, file)), { recursive: true })
+    await writeFile(path.join(directory, file), source)
+  }
+  for (const args of [['init', '--quiet'], ['add', '.']]) {
+    const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+  }
+  return directory
+}
+
+test('fingerprints every selected repository input', async () => {
+  const directory = await gitRepository({
+    'src/content/blog/post.mdx': 'before',
+    'content-sync/blog-visuals.json': '{"image":"before"}'
+  })
+  try {
+    assert.deepEqual(await repositoryInputFiles(directory), [
+      'content-sync/blog-visuals.json',
+      'src/content/blog/post.mdx'
+    ])
+    const before = await harnessFingerprint(directory)
+    await writeFile(path.join(directory, 'src/content/blog/post.mdx'), 'after')
+    const afterMdx = await harnessFingerprint(directory)
+    assert.notEqual(afterMdx, before)
+    await writeFile(path.join(directory, 'content-sync/blog-visuals.json'), '{"image":"after"}')
+    assert.notEqual(await harnessFingerprint(directory), afterMdx)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('refuses to copy files with high-confidence secret content', async () => {
+  const directory = await gitRepository({
+    'note.txt': '-----BEGIN PRIVATE KEY-----\nnot-a-real-key\n-----END PRIVATE KEY-----'
+  })
+  try {
+    await assert.rejects(repositoryInputFiles(directory), /refusing to copy possible secret material: note.txt/)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })
 
 test('detects added, modified, and deleted files', async () => {
