@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { attemptStatus, changedFiles, parseAgentJson, snapshot } from './lib.mjs'
 import { runDir } from './paths.mjs'
+import { readFrontmatter } from '../../scripts/lib/writing-classification.mjs'
 
 const id = process.argv[2]
 if (!/^[ABC]-\d+$/.test(id ?? '')) {
@@ -45,8 +46,15 @@ try {
 } catch {
   // A completed agent that did not create the article is a valid task failure.
 }
-const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-const body = source.slice(source.indexOf('---', 4) + 3)
+let frontmatter = {}
+let body = ''
+try {
+  const parsed = readFrontmatter(source)
+  frontmatter = parsed.data
+  body = parsed.body
+} catch {
+  // Malformed or missing frontmatter fails the hard gates below.
+}
 const after = await snapshot(repo)
 const changes = changedFiles(metadata.files, after)
 const unexpectedChanges = changes.filter((file) => file !== target)
@@ -60,26 +68,29 @@ const cjk = (body.match(/[㐀-鿿]/g) ?? []).length
 const markup = body.replace(/(?:```|~~~)[\s\S]*?(?:```|~~~)/g, '')
 const callouts = (markup.match(/<Callout\b/g) ?? []).length
 const statStrips = [...markup.matchAll(/<StatStrip\b[\s\S]*?\/?>/g)].map((match) => match[0])
-const numbers = [...new Set(body.replace(/2026-11-12|2026\s*年\s*11\s*月\s*12\s*日/g, '').match(/\d+/g) ?? [])]
+const numbers = [...new Set(
+  body
+    .replace(/2026-11-12|2026\s*年\s*11\s*月\s*12\s*日/g, '')
+    .replace(/^[ \t]*\d+[.)][ \t]+/gm, '')
+    .match(/\d+/g) ?? []
+)]
 const allowedNumbers = new Set(['120', '18', '6'])
 const banned = ['在当今', '随着.*的发展', '综上所述', '值得注意的是', '赋能', '闭环', '抓手', '底层逻辑', '毋庸置疑', '众所周知', '总而言之', '本文将', '让我们', '不仅仅是']
 const bannedFound = banned.filter((phrase) => new RegExp(phrase).test(body))
-const draft = frontmatter.match(/^draft:\s*(.+)$/m)?.[1]?.trim().replace(/^['"]|['"]$/g, '')
-const scalar = (key) => frontmatter.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1]?.trim().replace(/^['"]|['"]$/g, '')
-const title = scalar('title') ?? ''
-const description = scalar('description') ?? ''
-const publishDate = scalar('publishDate') ?? ''
+const title = typeof frontmatter.title === 'string' ? frontmatter.title : ''
+const description = typeof frontmatter.description === 'string' ? frontmatter.description : ''
+const publishDate = frontmatter.publishDate
 const publishableFrontmatter =
   title.length > 0 && title.length <= 60 &&
   description.length > 0 && description.length <= 160 &&
-  publishDate.length > 0 && !Number.isNaN(Date.parse(publishDate))
+  publishDate !== undefined && publishDate !== null && !Number.isNaN(Date.parse(String(publishDate)))
 
 const checks = {
   article_exists: source.length > 0,
   publishable_frontmatter: publishableFrontmatter,
   validation_passes: validation.status === 0,
   single_file_change: source.length > 0 && unexpectedChanges.length === 0,
-  draft_false: draft === undefined || draft === 'false',
+  draft_false: frontmatter.draft === undefined || frontmatter.draft === false,
   length_500_800: cjk >= 500 && cjk <= 800,
   source_line_present:
     /(?:来源|Source)[^\n]*2026-11-12/.test(body) ||

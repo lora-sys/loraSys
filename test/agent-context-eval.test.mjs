@@ -167,10 +167,32 @@ async function preparedRun(id, mutate) {
   await writeFile(path.join(run, 'attempt.json'), JSON.stringify({ error: null }))
   await writeFile(path.join(run, 'agent.json'), JSON.stringify({ subtype: 'success', is_error: false }))
   await mutate?.(repo, run)
-  const result = spawnSync(process.execPath, [path.join(here, 'score.mjs'), id], { env, encoding: 'utf8' })
+  const result = spawnSync('bun', [path.join(here, 'score.mjs'), id], { env, encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
   return { runsRoot, score: JSON.parse(result.stdout) }
 }
+
+test('parses YAML scalars and ignores ordered-list markers', async () => {
+  const run = await preparedRun('C-1', async (repo) => {
+    const target = path.join(repo, 'src/content/blog/tool-result-truncation-policy.mdx')
+    const source = await readFile(target, 'utf8')
+    const formatted = source
+      .replace('title: 工具结果截断策略', 'title: "工具结果截断策略" # article title')
+      .replace('description: 说明首尾保留、省略标记和完整结果读取之间的关系。', "description: '说明首尾保留、省略标记和完整结果读取之间的关系。' # summary")
+      .replace('publishDate: 2026-11-12', 'publishDate: "2026-11-12" # publication date')
+      .replace('draft: false', 'draft: false # publish this article')
+      .replace('\n\n<Callout', '\n\n1. First policy\n2. Second policy\n3. Third policy\n\n<Callout')
+    await writeFile(target, formatted)
+  })
+  try {
+    assert.equal(run.score.checks.publishable_frontmatter, true, JSON.stringify(run.score))
+    assert.equal(run.score.checks.draft_false, true, JSON.stringify(run.score))
+    assert.equal(run.score.checks.numbers_supported, true, JSON.stringify(run.score))
+    assert.equal(run.score.score, 1, JSON.stringify(run.score))
+  } finally {
+    await rm(run.runsRoot, { recursive: true, force: true })
+  }
+})
 
 test('accepts a known-good article and rejects an out-of-scope edit as a hard failure', async () => {
   const good = await preparedRun('A-1')

@@ -77,7 +77,7 @@ for (const id of ids) {
   await writeFile(path.join(directory, 'attempt.json'), JSON.stringify(attempt, null, 2))
 
   console.log(`== score ${id} ==`)
-  const scored = spawnSync(process.execPath, [path.join(here, 'score.mjs'), id], {
+  const scored = spawnSync('bun', [path.join(here, 'score.mjs'), id], {
     env: process.env,
     stdio: 'inherit'
   })
