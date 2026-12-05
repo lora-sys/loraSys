@@ -1,0 +1,1433 @@
+---
+import { Image } from 'astro:assets'
+
+import loraHeart from '@/assets/lora-visual/v3/lora-icon-heart-v1.webp'
+import loraThinking from '@/assets/lora-visual/v3/lora-icon-thinking-v1.webp'
+
+import type { ShowcaseItem } from '../../data/showcase'
+
+interface Props {
+  id: string
+  title: string
+  eyebrow: string
+  items: ShowcaseItem[]
+  locale?: 'zh-CN' | 'en-US'
+}
+
+const { id, title, eyebrow, items, locale = 'zh-CN' } = Astro.props
+const isEnglish = locale === 'en-US'
+const isAnime = id === 'anime'
+const labels = isEnglish
+  ? {
+      previous: `Previous ${title}`,
+      next: `Next ${title}`,
+      open: 'Open archive: {name}',
+      browse: 'Drag, click a tape or use the arrow keys to browse. Press Enter to open the current item.',
+      timeline: `${title} timeline by year`,
+      status: '{name}, {year}, item {index} of {count}',
+      more: 'Open archive card',
+      watch: (provider: string) => `Watch on ${provider}`,
+      listen: 'Listen on Spotify',
+      empty: 'This archive has no entries yet.',
+      cursor: ['OPEN', '打开']
+    }
+  : {
+      previous: `上一项：${title}`,
+      next: `下一项：${title}`,
+      open: '打开档案：{name}',
+      browse: '左右拖动、点击磁带或使用方向键切换；按回车打开当前档案。',
+      timeline: `${title} 年份刻度`,
+      status: '{name}，{year} 年，第 {index} 项，共 {count} 项',
+      more: '打开档案卡片',
+      watch: (provider: string) => `在 ${provider} 观看原片`,
+      listen: '在 Spotify 收听',
+      empty: '这个档案暂时还没有条目。',
+      cursor: ['打开', 'OPEN']
+    }
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const imageUrl = (path: string) =>
+  path.startsWith('http') ? path : `${base}${path.startsWith('/') ? path : `/${path}`}`
+const mascotMood = isAnime ? loraThinking : loraHeart
+const count = items.length
+// Open on the middle film so both arcs carry tapes. Opening at either end would put the
+// newest release next to the oldest and repeat films on both sides.
+const startIndex = Math.floor(count / 2)
+const startItem = items[startIndex]
+// The ring is doubled so a drag never reaches an end; the geometry window still shows each film once.
+const ring = Array.from({ length: count * 2 }, (_, v) => v)
+const years = items.map((item) => item.year)
+const minYear = years[0] ?? 0
+const maxYear = years[count - 1] ?? 0
+const span = Math.max(1, maxYear - minYear)
+const ticks = Array.from({ length: maxYear - minYear + 1 }, (_, i) => {
+  const year = minYear + i
+  return { year, major: year % 5 === 0, left: ((year - minYear) / span) * 100 }
+})
+const directMediaUrl = (item: ShowcaseItem) =>
+  item.video?.watchUrl ||
+  (item.spotify ? item.href.replace('/embed/track/', '/track/').split('?')[0] : '')
+const directMediaLabel = (item: ShowcaseItem) =>
+  item.spotify
+    ? labels.listen
+    : labels.watch(item.video?.provider === 'bilibili' ? (isEnglish ? 'Bilibili' : 'B站') : 'YouTube')
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''))
+const backdrop = isAnime ? ['动漫', '档案'] : ['私', '藏']
+// The viewer and the shelf read the same list; the no-JS cards below are the same data as HTML.
+const payload = items.map((item) => ({
+  name: item.name,
+  altName: item.altName ?? '',
+  description: item.description,
+  href: item.href,
+  image: imageUrl(item.image),
+  imageFallback: item.imageFallback ? imageUrl(item.imageFallback) : '',
+  objectPosition: item.objectPosition ?? '50% 50%',
+  year: item.year,
+  medium: item.medium ?? '',
+  posterSource: item.posterSource ?? '',
+  sourceLabel: item.sourceLabel ?? '',
+  video: item.video ?? null,
+  spotify: Boolean(item.spotify),
+  artist: item.artist ?? ''
+}))
+---
+
+<archive-shelf
+  class:list={['archive-shelf', { 'archive-shelf--anime': isAnime }]}
+  role='region'
+  aria-labelledby={`${id}-title`}
+  data-showcase-id={id}
+  data-label-open={labels.open}
+  data-label-status={labels.status}
+>
+  <header class='shelf-heading'>
+    <div>
+      <p>{eyebrow}</p>
+      <h2 id={`${id}-title`}>
+        {title}<span class='collection-count'>{String(count).padStart(2, '0')}</span>
+      </h2>
+    </div>
+    <Image
+      src={mascotMood}
+      alt=''
+      aria-hidden='true'
+      class='shelf-mascot'
+      width={108}
+      height={108}
+      loading='lazy'
+    />
+  </header>
+  {count === 0 && <p class='empty-state'>{labels.empty}</p>}
+  {
+    count > 0 && (
+      <>
+        <p id={`${id}-shelf-instructions`} class='sr-only'>
+          {labels.browse}
+        </p>
+        <div class='shelf-live'>
+          <div class='shelf-frame' data-shelf-frame>
+            <i class='shelf-probe' data-shelf-probe aria-hidden='true' />
+            <div class='shelf-backdrop' aria-hidden='true' lang='zh-CN'>
+              <span>{backdrop[0]}</span>
+              <span>{backdrop[1]}</span>
+            </div>
+            <div class='shelf-floor' aria-hidden='true' />
+            <div class='shelf' data-shelf>
+              <div class='shelf-stage'>
+                {ring.map((v) => {
+                  const item = items[v % count]
+                  return (
+                    <div class='tape' data-tape data-v={v} aria-hidden='true'>
+                      <div
+                        class='face spine'
+                        style={item.broadcastPalette ? `--band:${item.broadcastPalette[0]}` : undefined}
+                      >
+                        <span class='spine-index'>{String((v % count) + 1).padStart(2, '0')}</span>
+                        <span class='spine-title'>{item.name}</span>
+                        <span class='spine-medium'>{item.medium}</span>
+                      </div>
+                      <div
+                        class='face cover'
+                        style={`--showcase-object-position:${item.objectPosition ?? '50% 50%'};${
+                          item.imageFallback
+                            ? `background-image:url('${imageUrl(item.imageFallback)}');background-size:cover;background-position:var(--showcase-object-position)`
+                            : ''
+                        }`}
+                      >
+                        <img
+                          src={imageUrl(item.image)}
+                          alt=''
+                          width='600'
+                          height='840'
+                          loading='lazy'
+                          decoding='async'
+                          referrerpolicy={item.image.startsWith('http') ? 'no-referrer' : undefined}
+                          data-fallback={item.imageFallback ? imageUrl(item.imageFallback) : undefined}
+                          onerror={
+                            item.imageFallback
+                              ? `if(this.dataset.fallbackUsed!=='1'){this.dataset.fallbackUsed='1';this.src=this.dataset.fallback}`
+                              : undefined
+                          }
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+            <button
+              type='button'
+              class='cover-trigger'
+              data-cover-trigger
+              data-viewer-trigger
+              data-item-index={startIndex}
+              aria-haspopup='dialog'
+              aria-describedby={`${id}-shelf-instructions`}
+              aria-label={fill(labels.open, { name: startItem.name })}
+            >
+              <span class='play-ring' aria-hidden='true' />
+            </button>
+          </div>
+          <div class='shelf-caption'>
+            <button type='button' class='caption-arrow' data-shelf-prev aria-label={labels.previous}>
+              <svg viewBox='0 0 24 12' width='24' height='12' fill='none' aria-hidden='true'>
+                <path d='M6 1L1 6l5 5M1 6h23' stroke='currentColor' stroke-width='1.2' />
+              </svg>
+            </button>
+            <div class='caption-lines'>
+              <div class='caption-mask'>
+                <p class='caption-title' data-caption-line data-caption-title>{startItem.name}</p>
+              </div>
+              <div class='caption-mask'>
+                <p class='caption-sub' data-caption-line data-caption-sub lang={isEnglish ? 'zh-CN' : 'en'}>{startItem.altName}</p>
+              </div>
+              <div class='caption-mask'>
+                <span class='caption-rule' data-caption-line aria-hidden='true' />
+              </div>
+              <div class='caption-mask'>
+                <p class='caption-meta' data-caption-line data-caption-meta>
+                  {startItem.year} — {startItem.medium}
+                </p>
+              </div>
+            </div>
+            <button type='button' class='caption-arrow' data-shelf-next aria-label={labels.next}>
+              <svg viewBox='0 0 24 12' width='24' height='12' fill='none' aria-hidden='true'>
+                <path d='M18 1l5 5-5 5M23 6H0' stroke='currentColor' stroke-width='1.2' />
+              </svg>
+            </button>
+          </div>
+          <div
+            class='shelf-timeline'
+            role='slider'
+            tabindex='0'
+            aria-orientation='horizontal'
+            aria-label={labels.timeline}
+            aria-valuemin={minYear}
+            aria-valuemax={maxYear}
+            aria-valuenow={startItem.year}
+            aria-valuetext={`${startItem.name} · ${startItem.year}`}
+            data-shelf-timeline
+          >
+            <div class='timeline-track' data-timeline-track>
+              <span class='timeline-line' aria-hidden='true' />
+              {ticks.map((tick) => (
+                <i
+                  class:list={['timeline-tick', { 'is-major': tick.major }]}
+                  style={`left:${tick.left}%`}
+                  aria-hidden='true'
+                />
+              ))}
+              {ticks
+                .filter((tick) => tick.major)
+                .map((tick) => (
+                  <span class='timeline-label' style={`left:${tick.left}%`} aria-hidden='true'>
+                    {tick.year}
+                  </span>
+                ))}
+              <span class='timeline-dot' data-timeline-dot aria-hidden='true' />
+            </div>
+          </div>
+          <p class='sr-only' role='status' aria-live='polite' data-shelf-status />
+        </div>
+        <div class='shelf-cursor' data-shelf-cursor aria-hidden='true'>
+          <span class='cursor-ring' />
+          <span class='cursor-dot' />
+          <span class='cursor-label'>
+            <b lang={isEnglish ? 'en' : 'zh-CN'}>{labels.cursor[0]}</b>
+            <i lang={isEnglish ? 'zh-CN' : 'en'}>{labels.cursor[1]}</i>
+          </span>
+        </div>
+        <noscript>
+          <div class='shelf-static'>
+            {items.map((item) => (
+              <article class='archive-card' data-archive-card>
+                <a
+                  href={item.href}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='archive-card-link'
+                >
+                  <div class='archive-art'>
+                    <img
+                      src={imageUrl(item.image)}
+                      alt=''
+                      width='600'
+                      height='840'
+                      loading='lazy'
+                      decoding='async'
+                      referrerpolicy={item.image.startsWith('http') ? 'no-referrer' : undefined}
+                      style={`--showcase-object-position:${item.objectPosition ?? '50% 50%'}`}
+                    />
+                    <span class='archive-number' aria-hidden='true'>
+                      {item.year}
+                    </span>
+                  </div>
+                  <div class='archive-card-copy'>
+                    <h3>{item.name}</h3>
+                    <p>{item.description}</p>
+                    <span class='archive-card-action'>
+                      {labels.more}
+                      <span aria-hidden='true'>↗</span>
+                    </span>
+                  </div>
+                </a>
+                {directMediaUrl(item) && (
+                  <a
+                    class='direct-media-link'
+                    data-media-direct
+                    href={directMediaUrl(item)}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    aria-label={`${item.name} · ${directMediaLabel(item)}`}
+                  >
+                    {directMediaLabel(item)} <span aria-hidden='true'>↗</span>
+                  </a>
+                )}
+              </article>
+            ))}
+          </div>
+        </noscript>
+        <script
+          is:inline
+          type='application/json'
+          data-shelf-items
+          set:html={JSON.stringify(payload).replace(/</g, '\\u003c')}
+        />
+      </>
+    )
+  }
+</archive-shelf>
+
+<script>
+  import {
+    activeIndex,
+    createScreenX,
+    metricsFor,
+    nearestByYear,
+    relativeIndex,
+    springStep,
+    tapePose,
+    withinWindow,
+    type ShelfMetrics
+  } from '../../utils/shelf-geometry'
+
+  interface ShelfItem {
+    name: string
+    altName: string
+    year: number
+    medium: string
+  }
+
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+  class ArchiveShelf extends HTMLElement {
+    private cleanup?: () => void
+
+    connectedCallback() {
+      if (this.cleanup) return
+      this.cleanup = this.setup()
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.()
+      this.cleanup = undefined
+    }
+
+    private setup() {
+      const data = this.querySelector<HTMLScriptElement>('[data-shelf-items]')
+      const frame = this.querySelector<HTMLElement>('[data-shelf-frame]')
+      const probe = this.querySelector<HTMLElement>('[data-shelf-probe]')
+      const trigger = this.querySelector<HTMLButtonElement>('[data-cover-trigger]')
+      const timeline = this.querySelector<HTMLElement>('[data-shelf-timeline]')
+      const track = this.querySelector<HTMLElement>('[data-timeline-track]')
+      const dot = this.querySelector<HTMLElement>('[data-timeline-dot]')
+      const status = this.querySelector<HTMLElement>('[data-shelf-status]')
+      const cursor = this.querySelector<HTMLElement>('[data-shelf-cursor]')
+      const prev = this.querySelector<HTMLButtonElement>('[data-shelf-prev]')
+      const next = this.querySelector<HTMLButtonElement>('[data-shelf-next]')
+      const lines = [...this.querySelectorAll<HTMLElement>('[data-caption-line]')]
+      const linesBox = this.querySelector<HTMLElement>('.caption-lines')
+      const title = this.querySelector<HTMLElement>('[data-caption-title]')
+      const subtitle = this.querySelector<HTMLElement>('[data-caption-sub]')
+      const meta = this.querySelector<HTMLElement>('[data-caption-meta]')
+      const tapes = [...this.querySelectorAll<HTMLElement>('[data-tape]')]
+      const covers = [...this.querySelectorAll<HTMLImageElement>('.cover img')]
+      if (!data || !frame || !probe || !trigger || !timeline || !track || !dot || !status || !cursor)
+        return
+      if (!prev || !next || !title || !subtitle || !meta || !linesBox || tapes.length === 0) return
+
+      const items: ShelfItem[] = JSON.parse(data.textContent ?? '[]')
+      const count = items.length
+      const total = count * 2
+      const years = items.map((item) => item.year)
+      const minYear = years[0]
+      const span = Math.max(1, years[count - 1] - minYear)
+      const openTemplate = this.dataset.labelOpen ?? ''
+      const statusTemplate = this.dataset.labelStatus ?? ''
+      const motion = matchMedia('(prefers-reduced-motion: reduce)')
+      const finePointer = matchMedia('(hover: hover) and (pointer: fine)')
+      const reduced = () => motion.matches
+
+      let metrics: ShelfMetrics = metricsFor(1, false)
+      let screenX = createScreenX(metrics.U)
+      let trackWidth = 0
+      let s = Math.floor(count / 2)
+      let target = s
+      let index = s
+      let settled = true
+      let raf = 0
+      let last = 0
+      let inView = true
+      let dragging = false
+      let dragId = -1
+      let dragStartX = 0
+      let dragStartS = 0
+      let suppressClick = false
+      let hovered = -1
+      let lift = 0
+      let tilt = 0
+      let tiltTarget = 0
+      let timelineDrag = -1
+      let cursorOn = false
+      let pointerInside = false
+      let pointerX = 0
+      let pointerY = 0
+      let cursorX = 0
+      let cursorY = 0
+      let swapToken = 0
+      let leaving: Animation[] = []
+      let warmed = false
+
+      // Tapes outside the window are hidden, and browsers never start a lazy image that is
+      // hidden. Load the rest once the shelf is on screen so no cover turns up blank.
+      const warm = () => {
+        if (warmed) return
+        warmed = true
+        covers.forEach((image) => (image.loading = 'eager'))
+      }
+
+      const render = () => {
+        for (let v = 0; v < tapes.length; v++) {
+          const tape = tapes[v]
+          const r = relativeIndex(v, s, total)
+          const pose = tapePose(r, metrics, screenX, v === hovered ? lift : 0, tilt)
+          if (!pose.visible || !withinWindow(r, count)) {
+            if (tape.style.visibility !== 'hidden') tape.style.visibility = 'hidden'
+            continue
+          }
+          tape.style.visibility = 'visible'
+          tape.style.transform = `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, ${pose.z.toFixed(2)}px) rotateX(${pose.rotateX.toFixed(2)}deg) rotateY(${pose.rotateY.toFixed(2)}deg)`
+          tape.style.zIndex = String(Math.round(3000 + pose.z))
+          tape.style.setProperty('--shade-spine', pose.shadeSpine.toFixed(3))
+          tape.style.setProperty('--shade-cover', pose.shadeCover.toFixed(3))
+          tape.style.setProperty('--open', pose.o.toFixed(3))
+        }
+      }
+
+      const placeDot = () => {
+        const position = ((items[index].year - minYear) / span) * trackWidth
+        dot.style.transform = `translateX(${position.toFixed(1)}px)`
+      }
+
+      // A second title line would push the year ruler down mid-step. Shrink long titles to one line;
+      // the line box keeps its full height so nothing below the caption moves.
+      const fitTitle = () => {
+        title.style.fontSize = ''
+        const available = linesBox.clientWidth - 2
+        const natural = title.scrollWidth
+        if (natural <= available) return
+        const base = parseFloat(getComputedStyle(title).fontSize)
+        title.style.fontSize = `${((base * available) / natural).toFixed(2)}px`
+      }
+
+      const showCaption = (item: ShelfItem) => {
+        const apply = () => {
+          title.textContent = item.name
+          subtitle.textContent = item.altName
+          meta.textContent = `${item.year} — ${item.medium}`
+          fitTitle()
+        }
+        leaving.forEach((animation) => animation.cancel())
+        leaving = []
+        if (reduced() || !lines[0].animate) {
+          apply()
+          return
+        }
+        const token = ++swapToken
+        leaving = lines.map((line) =>
+          line.animate(
+            [{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }],
+            { duration: 110, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }
+          )
+        )
+        Promise.all(leaving.map((animation) => animation.finished.catch(() => undefined))).then(
+          () => {
+            if (token !== swapToken) return
+            leaving.forEach((animation) => animation.cancel())
+            leaving = []
+            apply()
+            lines.forEach((line, i) =>
+              line.animate(
+                [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }],
+                {
+                  duration: 240,
+                  delay: i * 30,
+                  easing: 'cubic-bezier(.2,.8,.2,1)',
+                  fill: 'backwards'
+                }
+              )
+            )
+          }
+        )
+      }
+
+      const describe = (item: ShelfItem) => {
+        trigger.setAttribute('aria-label', openTemplate.replace('{name}', item.name))
+        timeline.setAttribute('aria-valuenow', String(item.year))
+        timeline.setAttribute('aria-valuetext', `${item.name} · ${item.year}`)
+        status.textContent = statusTemplate
+          .replace('{name}', item.name)
+          .replace('{year}', String(item.year))
+          .replace('{index}', String(index + 1))
+          .replace('{count}', String(count))
+      }
+
+      const setActive = (nextIndex: number) => {
+        if (nextIndex === index) return
+        index = nextIndex
+        const item = items[index]
+        trigger.dataset.itemIndex = String(index)
+        describe(item)
+        showCaption(item)
+        placeDot()
+      }
+
+      const measure = () => {
+        const H = probe.getBoundingClientRect().height
+        metrics = metricsFor(H, window.innerWidth < 768)
+        screenX = createScreenX(metrics.U)
+        trackWidth = track.getBoundingClientRect().width
+        render()
+        placeDot()
+      }
+
+      /** Target `s` for a film, going the short way round the ring. */
+      const targetFor = (film: number) => {
+        const base = Math.round(target)
+        let delta = (((film - activeIndex(base, count)) % count) + count) % count
+        if (delta > count / 2) delta -= count
+        return base + delta
+      }
+
+      const tick = (now: number) => {
+        raf = 0
+        const dt = Math.min(50, now - last)
+        last = now
+        s = reduced() ? target : springStep(s, target, dt, dragging ? 18 : 5.2)
+        if (!dragging && Math.abs(target - s) < 0.002) s = target
+        // Keep the numbers small; the ring looks the same after a whole turn.
+        if (Math.abs(s) > 4) {
+          const shift = Math.trunc(s / total) * total
+          s -= shift
+          target -= shift
+        }
+        const liftTarget = hovered >= 0 ? 1 : 0
+        lift = reduced() ? 0 : springStep(lift, liftTarget, dt, 12)
+        tilt = reduced() ? 0 : springStep(tilt, tiltTarget, dt, 10)
+        if (cursorOn && pointerInside) {
+          const follow = 1 - Math.exp((-16 * dt) / 1000)
+          cursorX += (pointerX - cursorX) * follow
+          cursorY += (pointerY - cursorY) * follow
+          cursor.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0)`
+        }
+        settled = s === target
+        render()
+        setActive(activeIndex(s, count))
+        trigger.classList.toggle('is-moving', !settled)
+        const resting =
+          settled && Math.abs(lift - liftTarget) < 0.01 && Math.abs(tilt - tiltTarget) < 0.05
+        if (!resting || dragging || (cursorOn && pointerInside)) kick()
+      }
+
+      const kick = () => {
+        if (raf || !inView) return
+        last = performance.now()
+        raf = requestAnimationFrame(tick)
+      }
+
+      const updateCursorMode = () => {
+        cursorOn = finePointer.matches && !reduced()
+        this.classList.toggle('is-cursor-on', cursorOn)
+        if (!cursorOn) cursor.classList.remove('is-on')
+      }
+
+      const setCursorState = (element: Element | null) => {
+        cursor.classList.toggle('is-open', Boolean(element?.closest('[data-cover-trigger]')) && settled)
+        cursor.classList.toggle('is-spine', Boolean(element?.closest('[data-tape]')))
+        cursor.classList.toggle('is-btn', Boolean(element?.closest('button, a, [role="slider"]')))
+      }
+
+      const controller = new AbortController()
+      const { signal } = controller
+
+      frame.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+          dragId = event.pointerId
+          dragStartX = event.clientX
+          dragStartS = s
+        },
+        { signal }
+      )
+      frame.addEventListener(
+        'pointermove',
+        (event) => {
+          if (dragId === event.pointerId) {
+            const dx = event.clientX - dragStartX
+            if (!dragging && Math.abs(dx) > 5) {
+              dragging = true
+              hovered = -1
+              frame.setPointerCapture(dragId)
+              frame.classList.add('is-dragging')
+            }
+            if (dragging) {
+              target = dragStartS - dx / (metrics.ws + metrics.gap)
+              kick()
+            }
+            return
+          }
+          if (event.pointerType !== 'mouse') return
+          const tape = (event.target as Element).closest<HTMLElement>('[data-tape]')
+          const v = tape ? Number(tape.dataset.v) : -1
+          // The active tape lifts through its tilt instead.
+          const candidate = v >= 0 && Math.abs(relativeIndex(v, s, total)) >= 0.5 ? v : -1
+          if (candidate !== hovered) {
+            hovered = candidate
+            kick()
+          }
+        },
+        { signal }
+      )
+      const endDrag = (event: PointerEvent, cancelled: boolean) => {
+        if (dragId !== event.pointerId) return
+        if (dragging) {
+          target = Math.round(target)
+          suppressClick = !cancelled
+          setTimeout(() => (suppressClick = false), 0)
+        } else if (!cancelled) {
+          const tape = (event.target as Element).closest<HTMLElement>('[data-tape]')
+          if (tape) {
+            const r = Math.round(relativeIndex(Number(tape.dataset.v), s, total))
+            if (r !== 0) target = Math.round(s) + r
+          }
+        }
+        if (frame.hasPointerCapture(dragId)) frame.releasePointerCapture(dragId)
+        dragging = false
+        dragId = -1
+        frame.classList.remove('is-dragging')
+        kick()
+      }
+      frame.addEventListener('pointerup', (event) => endDrag(event, false), { signal })
+      frame.addEventListener('pointercancel', (event) => endDrag(event, true), { signal })
+      frame.addEventListener(
+        'pointerleave',
+        () => {
+          if (dragging) return
+          hovered = -1
+          kick()
+        },
+        { signal }
+      )
+      // A drag that starts on the cover must not also open the viewer.
+      frame.addEventListener(
+        'click',
+        (event) => {
+          if (!suppressClick) return
+          event.preventDefault()
+          event.stopPropagation()
+        },
+        { capture: true, signal }
+      )
+
+      trigger.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerType !== 'mouse' || reduced()) return
+          const box = trigger.getBoundingClientRect()
+          tiltTarget = clamp(((event.clientY - box.top) / box.height) * 2 - 1, -1, 1) * -5
+          kick()
+        },
+        { signal }
+      )
+      trigger.addEventListener(
+        'pointerleave',
+        () => {
+          tiltTarget = 0
+          kick()
+        },
+        { signal }
+      )
+
+      prev.addEventListener(
+        'click',
+        () => {
+          target = Math.round(target) - 1
+          kick()
+        },
+        { signal }
+      )
+      next.addEventListener(
+        'click',
+        () => {
+          target = Math.round(target) + 1
+          kick()
+        },
+        { signal }
+      )
+
+      const pickYear = (clientX: number) => {
+        const box = track.getBoundingClientRect()
+        const ratio = clamp((clientX - box.left) / Math.max(1, box.width), 0, 1)
+        target = targetFor(nearestByYear(years, minYear + ratio * span))
+        kick()
+      }
+      timeline.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+          timelineDrag = event.pointerId
+          timeline.setPointerCapture(timelineDrag)
+          pickYear(event.clientX)
+        },
+        { signal }
+      )
+      timeline.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerId === timelineDrag) pickYear(event.clientX)
+        },
+        { signal }
+      )
+      const endTimeline = (event: PointerEvent) => {
+        if (event.pointerId !== timelineDrag) return
+        timelineDrag = -1
+        if (timeline.hasPointerCapture(event.pointerId)) timeline.releasePointerCapture(event.pointerId)
+      }
+      timeline.addEventListener('pointerup', endTimeline, { signal })
+      timeline.addEventListener('pointercancel', endTimeline, { signal })
+
+      this.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
+          if (event.key === 'ArrowLeft') target = Math.round(target) - 1
+          else if (event.key === 'ArrowRight') target = Math.round(target) + 1
+          else if (event.key === 'Home') target = targetFor(0)
+          else if (event.key === 'End') target = targetFor(count - 1)
+          else return
+          event.preventDefault()
+          kick()
+        },
+        { signal }
+      )
+
+      // The viewer steps through the same archive; follow it.
+      this.addEventListener(
+        'archive-viewer:index',
+        (event) => {
+          target = targetFor((event as CustomEvent<number>).detail)
+          kick()
+        },
+        { signal }
+      )
+
+      this.addEventListener(
+        'pointerenter',
+        (event) => {
+          if (!cursorOn || event.pointerType !== 'mouse') return
+          cursorX = pointerX = event.clientX
+          cursorY = pointerY = event.clientY
+          pointerInside = true
+          cursor.classList.add('is-on')
+          kick()
+        },
+        { signal }
+      )
+      this.addEventListener(
+        'pointermove',
+        (event) => {
+          if (!cursorOn || event.pointerType !== 'mouse') return
+          pointerX = event.clientX
+          pointerY = event.clientY
+          pointerInside = true
+          setCursorState(event.target as Element)
+          kick()
+        },
+        { signal }
+      )
+      this.addEventListener(
+        'pointerleave',
+        () => {
+          pointerInside = false
+          cursor.classList.remove('is-on')
+        },
+        { signal }
+      )
+
+      const onMotionChange = () => {
+        updateCursorMode()
+        kick()
+      }
+      motion.addEventListener('change', onMotionChange, { signal })
+      finePointer.addEventListener('change', updateCursorMode, { signal })
+
+      const resize = new ResizeObserver(() => {
+        measure()
+        fitTitle()
+        kick()
+      })
+      resize.observe(frame)
+      resize.observe(track)
+      const visibility = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting
+        if (inView) {
+          warm()
+          kick()
+        } else if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+        }
+      })
+      visibility.observe(this)
+
+      updateCursorMode()
+      measure()
+      fitTitle()
+      describe(items[index])
+      this.classList.add('is-ready')
+
+      return () => {
+        controller.abort()
+        resize.disconnect()
+        visibility.disconnect()
+        leaving.forEach((animation) => animation.cancel())
+        if (raf) cancelAnimationFrame(raf)
+      }
+    }
+  }
+  if (!customElements.get('archive-shelf')) customElements.define('archive-shelf', ArchiveShelf)
+</script>
+
+<style>
+  /* Tape proportions mirror `metricsFor` in src/utils/shelf-geometry.ts. */
+  .archive-shelf {
+    --H: min(42vh, 27vw);
+    --ws: calc(var(--H) * 0.169);
+    --d: calc(var(--H) * 0.714);
+    --shelf-halftone: var(--field-indigo);
+    display: grid;
+    min-width: 0;
+    gap: 0.75rem;
+  }
+  :global(.dark) .archive-shelf {
+    --shelf-halftone: 219 24% 66%;
+  }
+  @media (max-width: 767px) {
+    .archive-shelf {
+      --H: min(68vw, 40svh);
+    }
+  }
+
+  .archive-shelf:not(.is-ready) .shelf-live,
+  .archive-shelf:not(.is-ready) .shelf-cursor {
+    display: none;
+  }
+  .archive-shelf.is-cursor-on,
+  .archive-shelf.is-cursor-on * {
+    cursor: none !important;
+  }
+
+  .shelf-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .shelf-heading p {
+    margin: 0;
+    color: hsl(var(--field-amber-strong));
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .shelf-heading h2 {
+    margin: 0.3rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.4vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .collection-count {
+    margin-left: 0.5rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.42em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    vertical-align: 0.9em;
+  }
+  .shelf-mascot {
+    width: clamp(3rem, 7vw, 4.5rem);
+    height: auto;
+    flex: none;
+  }
+  .empty-state {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.85rem;
+  }
+
+  .shelf-live {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .shelf-frame {
+    position: relative;
+    height: calc(var(--H) + 100px);
+    overflow: clip;
+  }
+  .shelf-probe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: var(--H);
+    visibility: hidden;
+  }
+  .shelf-backdrop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+  .shelf-backdrop span {
+    writing-mode: vertical-rl;
+    color: transparent;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+      sans-serif;
+    font-size: min(19vh, 12.5vw);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: 0.02em;
+    background-image:
+      radial-gradient(circle at 50% 50%, hsl(var(--shelf-halftone) / 0.55) 0 36%, transparent 40%),
+      linear-gradient(hsl(var(--shelf-halftone) / 0.2), hsl(var(--shelf-halftone) / 0.2));
+    background-size:
+      3px 3px,
+      100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .shelf-backdrop span:first-child {
+    margin-top: 3%;
+  }
+  .shelf-floor {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--H) * 0.47);
+    width: min(96%, calc(var(--H) * 3.6));
+    height: calc(var(--H) * 0.26);
+    transform: translateX(-50%);
+    background: radial-gradient(
+      50% 50% at 50% 40%,
+      rgb(40 32 20 / 0.3),
+      rgb(40 32 20 / 0.1) 55%,
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+
+  .shelf {
+    position: absolute;
+    inset: 0;
+    perspective: 1400px;
+    perspective-origin: 50% 50%;
+    touch-action: pan-y;
+  }
+  .shelf-frame.is-dragging .shelf {
+    cursor: grabbing;
+  }
+  .shelf-stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+  }
+  .tape {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    visibility: hidden;
+  }
+  .face {
+    position: absolute;
+    top: calc(var(--H) / -2);
+    height: var(--H);
+    overflow: hidden;
+    border-radius: 2px;
+    backface-visibility: hidden;
+  }
+  .face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #000;
+    pointer-events: none;
+  }
+  .spine {
+    left: calc(var(--ws) / -2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: var(--ws);
+    box-sizing: border-box;
+    padding: 0.5rem 0 0.45rem;
+    transform: translateZ(calc(var(--d) / 2));
+    border: 1px solid hsl(var(--field-ink) / 0.28);
+    background:
+      linear-gradient(var(--band, hsl(var(--field-teal))), var(--band, hsl(var(--field-teal))))
+        0 22% / 100% 12% no-repeat,
+      hsl(var(--field-warm));
+    color: hsl(var(--field-ink));
+  }
+  .spine::after {
+    opacity: var(--shade-spine, 0);
+  }
+  .spine-index,
+  .spine-medium {
+    font-size: calc(var(--ws) * 0.17);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .spine-medium {
+    margin-top: auto;
+    color: hsl(var(--muted-foreground));
+    writing-mode: vertical-rl;
+  }
+  .spine-title {
+    max-width: 84%;
+    max-height: 62%;
+    overflow: hidden;
+    font-size: calc(var(--ws) * 0.36);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+    writing-mode: vertical-rl;
+  }
+  .cover {
+    left: calc(var(--d) / -2);
+    width: var(--d);
+    /* Only the opening tape shows a front cover: at rest the neighbours must read as spines on
+       both sides, otherwise the left arc shows dark cover slivers the right arc cannot. */
+    opacity: var(--open, 0);
+    transform: rotateY(90deg) translateZ(calc(var(--ws) / 2));
+    box-shadow: 0 34px 60px -30px rgb(20 16 10 / 0.6);
+    background: hsl(var(--field-warm));
+  }
+  .cover::after {
+    opacity: var(--shade-cover, 0);
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--showcase-object-position, 50% 50%);
+  }
+
+  .cover-trigger {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--H) * 0.012 - var(--H) / 2);
+    width: var(--d);
+    height: var(--H);
+    margin: 0;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    /* The button sits over the active cover, where a drag most often starts. */
+    touch-action: pan-y;
+  }
+  .cover-trigger.is-moving .play-ring {
+    visibility: hidden;
+  }
+  .play-ring {
+    position: absolute;
+    left: -6px;
+    top: calc(var(--H) * 0.86 - 21px);
+    width: 42px;
+    height: 42px;
+    box-sizing: border-box;
+    border: 1px solid hsl(var(--field-teal));
+    border-radius: 50%;
+    background: hsl(var(--field-paper) / 0.82);
+  }
+  .play-ring::after {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 11px;
+    border-width: 10px 0 10px 12px;
+    border-style: solid;
+    border-color: transparent transparent transparent hsl(var(--field-teal));
+  }
+
+  .shelf-caption {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 0.75rem;
+    width: min(100%, 36rem);
+    margin-inline: auto;
+  }
+  .caption-lines {
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    text-align: center;
+  }
+  .caption-mask {
+    max-width: min(80vw, 40rem);
+    overflow: hidden;
+  }
+  .caption-mask > * {
+    margin: 0;
+  }
+  .caption-title {
+    color: hsl(var(--field-teal));
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3.4vw, 2.9rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    /* Fixed in px terms so a shrunk title keeps the same line box. */
+    line-height: calc(clamp(1.6rem, 3.4vw, 2.9rem) * 1.2);
+    white-space: nowrap;
+  }
+  .caption-sub {
+    color: hsl(var(--field-teal));
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .caption-rule {
+    display: block;
+    width: 18px;
+    height: 1px;
+    background: hsl(var(--field-teal));
+  }
+  .caption-meta {
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+  }
+  .caption-arrow {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: hsl(var(--field-teal));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .caption-arrow:hover {
+      background: hsl(var(--field-teal) / 0.1);
+    }
+  }
+  .caption-arrow:active {
+    background: hsl(var(--field-teal) / 0.16);
+  }
+
+  .shelf-timeline {
+    padding: 0 2.25rem;
+    touch-action: pan-y;
+  }
+  /* The ruler is a div with role="slider", so it needs its own visible keyboard focus. */
+  .shelf-timeline:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .timeline-track {
+    position: relative;
+    height: 40px;
+  }
+  .timeline-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 12px;
+    height: 1px;
+    background: hsl(var(--field-teal) / 0.75);
+  }
+  .timeline-tick {
+    position: absolute;
+    top: 12px;
+    width: 1px;
+    height: 7px;
+    background: hsl(var(--field-teal) / 0.4);
+  }
+  .timeline-tick.is-major {
+    height: 13px;
+    background: hsl(var(--field-teal) / 0.75);
+  }
+  .timeline-label {
+    position: absolute;
+    top: 27px;
+    transform: translateX(-50%);
+    color: hsl(var(--field-teal));
+    font-size: 0.6rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .timeline-dot {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%;
+    background: hsl(var(--field-teal));
+    transition: transform 420ms var(--motion-spring);
+  }
+
+  .shelf-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 60;
+    width: 58px;
+    height: 58px;
+    margin: -29px 0 0 -29px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms;
+  }
+  .shelf-cursor.is-on {
+    opacity: 1;
+  }
+  .cursor-ring {
+    position: absolute;
+    inset: 0;
+    border: 1.5px solid hsl(var(--field-ink));
+    border-radius: 50%;
+    transition:
+      transform 500ms var(--motion-spring),
+      background-color 400ms,
+      border-color 400ms;
+  }
+  .cursor-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: hsl(var(--field-ink));
+    transition:
+      transform 400ms,
+      opacity 400ms;
+  }
+  .cursor-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    color: hsl(var(--field-paper));
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 450ms,
+      transform 450ms var(--motion-spring);
+  }
+  .cursor-label b,
+  .cursor-label i {
+    font-style: normal;
+    font-weight: 600;
+  }
+  .shelf-cursor.is-open .cursor-ring {
+    transform: scale(1.75);
+    border-color: hsl(var(--field-teal));
+    background: hsl(var(--field-teal));
+  }
+  .shelf-cursor.is-open .cursor-dot {
+    opacity: 0;
+  }
+  .shelf-cursor.is-open .cursor-label {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .shelf-cursor.is-spine .cursor-ring {
+    transform: scale(0.72);
+  }
+  .shelf-cursor.is-btn .cursor-ring {
+    transform: scale(0.55);
+  }
+  .shelf-cursor.is-btn .cursor-dot {
+    opacity: 0;
+  }
+
+  .shelf-static {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+  .archive-card {
+    display: grid;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.6rem;
+    background: hsl(var(--card));
+  }
+  .archive-card-link {
+    display: grid;
+    gap: 0.8rem;
+    padding: 0.9rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  .archive-art {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    background: hsl(var(--muted));
+  }
+  .archive-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--showcase-object-position, 50% 50%);
+  }
+  .archive-number {
+    position: absolute;
+    left: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.3rem;
+    background: hsl(var(--field-paper) / 0.9);
+    color: hsl(var(--field-ink));
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  .archive-card-copy {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .archive-card-copy h3,
+  .archive-card-copy p {
+    margin: 0;
+  }
+  .archive-card-copy h3 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .archive-card-copy p {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  .archive-card-action {
+    color: hsl(var(--field-teal));
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .direct-media-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.7rem;
+    margin: 0 0.9rem 0.9rem;
+    border-top: 1px solid hsl(var(--border));
+    padding-top: 0.8rem;
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (max-width: 767px) {
+    .shelf-caption {
+      grid-template-columns: 36px minmax(0, 1fr) 36px;
+      gap: 0.25rem;
+    }
+    .caption-arrow {
+      width: 36px;
+      height: 36px;
+    }
+    .shelf-timeline {
+      padding: 0 1rem;
+    }
+    .timeline-label {
+      font-size: 0.55rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .timeline-dot,
+    .shelf-cursor,
+    .cursor-ring,
+    .cursor-dot,
+    .cursor-label {
+      transition: none;
+    }
+  }
+</style>

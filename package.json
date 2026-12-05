@@ -14,7 +14,7 @@
     "article:import": "bun scripts/import-article-html.mjs",
     "preview": "astro preview",
     "sync": "astro sync",
-    "check": "bun run content:validate && bun run test:search && bun run showcase:validate && bun run docs:test && bun run docs:check && astro check",
+    "check": "bun run content:validate && bun run test:search && bun run test:shelf && bun run showcase:validate && bun run docs:test && bun run docs:check && astro check",
     "docs:check": "node scripts/validate-agent-context.mjs",
     "docs:test": "node --test test/agent-context-validator.test.mjs test/agent-context-eval.test.mjs",
     "astro": "astro",
@@ -26,7 +26,8 @@
     "cache:avatars": "tsx preset/scripts/cacheAvatars.ts",
     "content:validate": "bun scripts/validate-blog-mdx.mjs",
     "showcase:validate": "bun scripts/validate-showcase-media.mjs",
-    "test:search": "node --test test/search-routing.test.mjs"
+    "test:search": "node --test test/search-routing.test.mjs",
+    "test:shelf": "node --test test/shelf-geometry.test.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.6",

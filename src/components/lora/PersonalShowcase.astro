@@ -4,15 +4,14 @@ import { Image } from 'astro:assets'
 import favoritesTicket from '@/assets/lora-visual/v2/lora-v2-favorites-ticket.webp'
 
 import { anime, favorites, localizeShowcase, type ShowcaseItem } from '../../data/showcase'
-import ShowcaseCarousel from './ShowcaseCarousel.astro'
+import ArchiveShelf from './ArchiveShelf.astro'
 
 interface Props {
   locale?: 'zh-CN' | 'en-US'
 }
 const { locale = 'zh-CN' } = Astro.props
 const isEnglish = locale === 'en-US'
-const localizeItems = (items: ShowcaseItem[]) =>
-  items.map((item) => ({ ...localizeShowcase(item, isEnglish), imageEager: false }))
+const localizeItems = (items: ShowcaseItem[]) => items.map((item) => localizeShowcase(item, isEnglish))
 const copy = isEnglish
   ? {
       eyebrow: 'Outside the build log',
@@ -101,14 +100,14 @@ const copy = isEnglish
     <h2 id='personal-signals-title'>{copy.title}</h2>
     <span>{copy.intro}</span>
   </header>
-  <ShowcaseCarousel
+  <ArchiveShelf
     id='anime'
     title={copy.animeTitle}
     eyebrow={copy.animeEyebrow}
     items={localizeItems(anime)}
     locale={locale}
   />
-  <ShowcaseCarousel
+  <ArchiveShelf
     id='favorites'
     title={copy.favoritesTitle}
     eyebrow={copy.favoritesEyebrow}
@@ -130,21 +129,24 @@ const copy = isEnglish
       >
     </div>
     <div class='viewer-surface'>
-      <aside class='viewer-artwork'>
-        <img class='viewer-image' data-viewer-image alt='' width='600' height='840' />
-        <span class='viewer-medium' data-viewer-medium></span>
-        <a data-viewer-poster target='_blank' rel='noopener noreferrer'>{copy.poster} ↗</a>
-      </aside>
       <div class='viewer-copy'>
-        <h3 id='archive-viewer-title' data-viewer-title></h3>
-        <p id='archive-viewer-description' data-viewer-description></p>
-        <p class='viewer-source' data-viewer-source></p>
-        <a class='viewer-detail' data-viewer-detail target='_blank' rel='noopener noreferrer'
-          >{copy.detail} ↗</a
+        <h3 id='archive-viewer-title' data-viewer-title data-viewer-reveal></h3>
+        <p
+          id='archive-viewer-description'
+          data-viewer-description
+          data-viewer-reveal></p>
+        <p class='viewer-source' data-viewer-source data-viewer-reveal></p>
+        <a
+          class='viewer-detail'
+          data-viewer-detail
+          data-viewer-reveal
+          target='_blank'
+          rel='noopener noreferrer'>{copy.detail} ↗</a
         >
         <section
           class='viewer-media'
           data-viewer-media
+          data-viewer-reveal
           aria-labelledby='archive-media-title'
           hidden
         >
@@ -186,6 +188,11 @@ const copy = isEnglish
           >
         </section>
       </div>
+      <aside class='viewer-artwork'>
+        <img class='viewer-image' data-viewer-image alt='' width='600' height='840' />
+        <span class='viewer-medium' data-viewer-medium></span>
+        <a data-viewer-poster target='_blank' rel='noopener noreferrer'>{copy.poster} ↗</a>
+      </aside>
     </div>
     <footer class='viewer-footer'>
       <span data-viewer-index aria-live='polite'></span>
@@ -202,6 +209,35 @@ const copy = isEnglish
 </section>
 
 <script>
+  interface ViewerVideo {
+    provider: string
+    id: string
+    sourceLabel?: string
+    title?: string
+    sourceUrl?: string
+    watchUrl?: string
+    uploader?: string
+    checkedAt?: string
+    embed?: boolean
+  }
+
+  // The same list the shelf renders, serialised once per archive by `ArchiveShelf.astro`.
+  interface ViewerItem {
+    name: string
+    description: string
+    href: string
+    image: string
+    imageFallback: string
+    objectPosition: string
+    year: number
+    medium: string
+    posterSource: string
+    sourceLabel: string
+    video: ViewerVideo | null
+    spotify: boolean
+    artist: string
+  }
+
   document.querySelectorAll<HTMLElement>('[data-personal-showcase]').forEach((root) => {
     const viewer = root.querySelector<HTMLDialogElement>('[data-archive-viewer]')
     if (!viewer) return
@@ -260,15 +296,19 @@ const copy = isEnglish
       return
     const labels: Record<string, string> = JSON.parse(viewer.dataset.copy || '{}')
     let activeShelf: HTMLElement | null = null
-    let activeItems: HTMLAnchorElement[] = []
+    let activeItems: ViewerItem[] = []
     let activeIndex = 0
-    let returnTrigger: HTMLAnchorElement | null = null
+    let returnTrigger: HTMLElement | null = null
+    let closing = false
+    let animations: Animation[] = []
     let previousOverflow = ''
     let sessionActive = false
     let loadTimer: number | undefined
     let embedUrl = ''
     let playerTitle = ''
     let loadingPlayer = false
+    const blocks = [...viewer.querySelectorAll<HTMLElement>('[data-viewer-reveal]')]
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
     const httpsUrl = (value: string | undefined) => {
       if (!value) return ''
@@ -291,46 +331,52 @@ const copy = isEnglish
     const syncViewer = (requestedIndex: number) => {
       unload()
       activeIndex = Math.max(0, Math.min(activeItems.length - 1, requestedIndex))
-      const trigger = activeItems[activeIndex]
-      const card = trigger?.closest<HTMLElement>('[data-archive-card]')
-      const image = card?.querySelector<HTMLImageElement>('img')
-      if (!trigger || !card || !image) return
-      const itemTitle = card.querySelector('.archive-card-copy h3')?.textContent?.trim() ?? ''
-      poster.src = image.currentSrc || image.src
-      poster.alt = itemTitle
-      poster.style.objectPosition =
-        image.style.getPropertyValue('--showcase-object-position') || '50% 50%'
-      title.textContent = itemTitle
-      description.textContent =
-        card.querySelector('.archive-card-copy p')?.textContent?.trim() ?? ''
-      const detailsUrl = httpsUrl(trigger.href)
+      const item = activeItems[activeIndex]
+      if (!item) return
+      // The poster mirrors the shelf cover, so a blocked remote CDN must fall back to the same local art.
+      const fallback = item.imageFallback
+      poster.onerror = fallback
+        ? () => {
+            poster.onerror = null
+            poster.src = fallback
+          }
+        : null
+      // Paint the local art behind the remote one: the sheet never opens on a blank rectangle.
+      poster.style.backgroundImage = fallback ? `url("${fallback}")` : ''
+      poster.style.backgroundSize = 'cover'
+      poster.src = item.image
+      poster.alt = item.name
+      poster.style.objectPosition = item.objectPosition || '50% 50%'
+      title.textContent = item.name
+      description.textContent = item.description
+      const detailsUrl = httpsUrl(item.href)
       const detailsHostname = detailsUrl ? new URL(detailsUrl).hostname : ''
       source.hidden = !detailsHostname
       source.textContent = detailsHostname ? `${labels.detailsSource}${detailsHostname}` : ''
-      medium.textContent = card.dataset.medium ?? ''
+      medium.textContent = [item.year, item.medium].filter(Boolean).join(' — ')
       count.textContent = `${activeShelf?.querySelector('h2')?.childNodes[0]?.textContent?.trim() ?? ''} / ${String(activeIndex + 1).padStart(2, '0')}`
       indexLabel.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(activeItems.length).padStart(2, '0')}`
-      detail.href = trigger.href
-      const artworkUrl = httpsUrl(card.dataset.posterSource)
+      detail.href = item.href
+      const artworkUrl = httpsUrl(item.posterSource)
       posterSource.hidden = !artworkUrl
       if (artworkUrl) {
         posterSource.href = artworkUrl
-        posterSource.textContent = `${labels.poster}: ${card.dataset.sourceLabel || new URL(artworkUrl).hostname} ↗`
+        posterSource.textContent = `${labels.poster}: ${item.sourceLabel || new URL(artworkUrl).hostname} ↗`
       } else {
         posterSource.removeAttribute('href')
         posterSource.textContent = labels.poster
       }
 
-      const provider = card.dataset.videoProvider
-      const videoId = card.dataset.videoId ?? ''
-      const spotifyUrl = httpsUrl(card.dataset.spotify)
-      const youtube = provider === 'youtube' && /^[\w-]{11}$/.test(videoId)
-      const bilibili = provider === 'bilibili' && /^BV[0-9A-Za-z]{10}$/.test(videoId)
+      const video = item.video
+      const videoId = video?.id ?? ''
+      const spotifyUrl = item.spotify ? httpsUrl(item.href) : ''
+      const youtube = video?.provider === 'youtube' && /^[\w-]{11}$/.test(videoId)
+      const bilibili = video?.provider === 'bilibili' && /^BV[0-9A-Za-z]{10}$/.test(videoId)
       let watchUrl = ''
       embedUrl = ''
       if (youtube) {
         watchUrl = `https://www.youtube.com/watch?v=${videoId}`
-        if (card.dataset.videoEmbed !== 'false')
+        if (video && video.embed !== false)
           embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=0&rel=0`
       } else if (bilibili) {
         watchUrl = `https://www.bilibili.com/video/${videoId}/`
@@ -345,7 +391,7 @@ const copy = isEnglish
           watchUrl = `https://open.spotify.com${url.pathname.replace('/embed', '')}`
         }
       }
-      const providedWatchUrl = httpsUrl(card.dataset.videoWatchUrl)
+      const providedWatchUrl = httpsUrl(video?.watchUrl)
       if (providedWatchUrl && (youtube || bilibili)) {
         const url = new URL(providedWatchUrl)
         if (
@@ -355,20 +401,25 @@ const copy = isEnglish
           watchUrl = url.href
       }
       media.hidden = !videoId && !spotifyUrl
+      // A text-only entry has no media column to fill the sheet. Its layout changes on wide
+      // screens, where the poster becomes a small strip under the copy.
+      viewer.classList.toggle('is-text-only', media.hidden)
       original.hidden = !watchUrl
       if (watchUrl) original.href = watchUrl
       else original.removeAttribute('href')
       original.textContent = `${labels.original}${bilibili ? ' · Bilibili' : youtube ? ' · YouTube' : spotifyUrl ? ' · Spotify' : ''} ↗`
-      mediaTitle.textContent = card.dataset.videoTitle || card.dataset.mediaTitle || itemTitle
+      mediaTitle.textContent =
+        video?.title ||
+        (item.spotify ? [item.name, item.artist].filter(Boolean).join(' · ') : item.name)
       mediaSource.textContent = [
-        card.dataset.videoSource || (spotifyUrl ? 'Spotify' : ''),
-        card.dataset.videoUploader
+        video?.sourceLabel || (spotifyUrl ? 'Spotify' : ''),
+        video?.uploader
       ]
         .filter(Boolean)
         .join(' · ')
-      mediaCheckedRow.hidden = !card.dataset.videoCheckedAt
-      mediaChecked.textContent = card.dataset.videoCheckedAt || ''
-      const provenanceUrl = httpsUrl(card.dataset.videoSourceUrl)
+      mediaCheckedRow.hidden = !video?.checkedAt
+      mediaChecked.textContent = video?.checkedAt || ''
+      const provenanceUrl = httpsUrl(video?.sourceUrl)
       mediaSourceLink.hidden = !provenanceUrl || provenanceUrl === watchUrl
       if (provenanceUrl) mediaSourceLink.href = provenanceUrl
       else mediaSourceLink.removeAttribute('href')
@@ -382,11 +433,72 @@ const copy = isEnglish
       previous.disabled = activeIndex === 0
       next.disabled = activeIndex === activeItems.length - 1
       viewer.scrollTop = 0
+      if (viewer.open) {
+        stopAnimations()
+        reveal()
+        activeShelf?.dispatchEvent(
+          new CustomEvent<number>('archive-viewer:index', { detail: activeIndex })
+        )
+      }
+    }
+
+    const stopAnimations = () => {
+      animations.forEach((animation) => animation.cancel())
+      animations = []
+    }
+    const clipFrom = (rect: DOMRect) => {
+      const box = viewer.getBoundingClientRect()
+      const inset = (value: number) => Math.max(0, Math.round(value))
+      return `inset(${inset(rect.top - box.top)}px ${inset(box.right - rect.right)}px ${inset(box.bottom - rect.bottom)}px ${inset(rect.left - box.left)}px round 3px)`
+    }
+    // No fades: the sheet grows out of the cover, the poster bleeds in, the text wipes down.
+    const reveal = () => {
+      if (reducedMotion.matches) return
+      animations.push(
+        poster.animate(
+          [
+            { clipPath: 'circle(0% at 50% 60%)', transform: 'scale(1.12)' },
+            { clipPath: 'circle(75% at 50% 50%)', transform: 'scale(1)' }
+          ],
+          { duration: 700, delay: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }
+        )
+      )
+      blocks.forEach((block, i) => {
+        animations.push(
+          block.animate(
+            [
+              { clipPath: 'inset(0 0 100% 0)', transform: 'translateY(14px)' },
+              { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' }
+            ],
+            {
+              duration: 420,
+              delay: 300 + i * 70,
+              easing: 'cubic-bezier(.2,.8,.2,1)',
+              fill: 'backwards'
+            }
+          )
+        )
+      })
+    }
+    const openSheet = (trigger: HTMLElement) => {
+      if (reducedMotion.matches) return
+      const radius = getComputedStyle(viewer).borderTopLeftRadius
+      animations.push(
+        viewer.animate(
+          [
+            { clipPath: clipFrom(trigger.getBoundingClientRect()) },
+            { clipPath: `inset(0px round ${radius})` }
+          ],
+          { duration: 1050, easing: 'cubic-bezier(.76,0,.18,1)' }
+        )
+      )
+      reveal()
     }
 
     const cleanupViewer = (restoreFocus = true) => {
       if (!sessionActive) return
       sessionActive = false
+      stopAnimations()
       unload()
       document.documentElement.style.overflow = previousOverflow
       const trigger = returnTrigger
@@ -395,19 +507,52 @@ const copy = isEnglish
       activeShelf = null
       if (restoreFocus) trigger?.focus({ preventScroll: true })
     }
-    const closeViewer = (restoreFocus = true) => {
-      if (viewer.open) viewer.close()
-      // Native close events are queued. Restore scroll and media before returning.
-      cleanupViewer(restoreFocus)
+    const closeViewer = (restoreFocus = true, animate = true) => {
+      if (closing) return
+      if (!viewer.open) {
+        cleanupViewer(restoreFocus)
+        return
+      }
+      const finish = () => {
+        viewer.close()
+        // Native close events are queued. Restore scroll and media before returning.
+        cleanupViewer(restoreFocus)
+      }
+      if (!animate || reducedMotion.matches) {
+        stopAnimations()
+        finish()
+        return
+      }
+      closing = true
+      stopAnimations()
+      const origin = returnTrigger?.getBoundingClientRect()
+      const radius = getComputedStyle(viewer).borderTopLeftRadius
+      const closingClip = viewer.animate(
+        [
+          { clipPath: `inset(0px round ${radius})` },
+          { clipPath: origin ? clipFrom(origin) : `inset(0px round ${radius})` }
+        ],
+        { duration: 420, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'forwards' }
+      )
+      animations.push(closingClip)
+      closingClip.finished
+        .catch(() => undefined)
+        .then(() => {
+          closing = false
+          stopAnimations()
+          finish()
+        })
     }
 
     root.addEventListener('click', (event) => {
       const target = event.target instanceof Element ? event.target : null
-      const trigger = target?.closest<HTMLAnchorElement>('[data-viewer-trigger]')
-      const shelf = trigger?.closest<HTMLElement>('[data-carousel]')
+      const trigger = target?.closest<HTMLElement>('[data-viewer-trigger]')
+      const shelf = trigger?.closest<HTMLElement>('[data-showcase-id]')
+      const inventory = shelf?.querySelector<HTMLScriptElement>('[data-shelf-items]')
       if (
         !trigger ||
         !shelf ||
+        !inventory ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -421,9 +566,7 @@ const copy = isEnglish
       // Also recover if another caller closed the dialog before its close event ran.
       cleanupViewer(false)
       activeShelf = shelf
-      activeItems = [
-        ...shelf.querySelectorAll<HTMLAnchorElement>('[data-archive-card] [data-viewer-trigger]')
-      ]
+      activeItems = JSON.parse(inventory.textContent || '[]') as ViewerItem[]
       returnTrigger = trigger
       syncViewer(Number(trigger.dataset.itemIndex) || 0)
       previousOverflow = document.documentElement.style.overflow
@@ -431,6 +574,7 @@ const copy = isEnglish
       sessionActive = true
       document.documentElement.style.overflow = 'hidden'
       close.focus()
+      openSheet(trigger)
     })
     play.addEventListener('click', () => {
       if (!embedUrl || loadingPlayer) return
@@ -506,7 +650,7 @@ const copy = isEnglish
       event.preventDefault()
       closeViewer()
     })
-    window.addEventListener('pagehide', () => closeViewer(false))
+    window.addEventListener('pagehide', () => closeViewer(false, false))
     viewer.addEventListener('close', () => {
       // An old queued close event must not clear a newly opened session.
       if (!viewer.open) cleanupViewer()
@@ -623,9 +767,33 @@ const copy = isEnglish
   }
   .viewer-surface {
     display: grid;
-    grid-template-columns: minmax(12rem, 0.7fr) minmax(0, 1.65fr);
+    grid-template-columns: minmax(0, 1.65fr) minmax(12rem, 0.7fr);
     gap: clamp(1.5rem, 4vw, 2.7rem);
     padding: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  /* A text-only entry has no media column to fill the sheet. On wide screens it becomes a
+     single record column: the poster drops under the copy as a small strip, so the paper
+     ends with content instead of a blank slab. */
+  @media (min-width: 641px) {
+    .archive-viewer.is-text-only .viewer-surface {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .archive-viewer.is-text-only .viewer-artwork {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 1rem;
+      row-gap: 0.4rem;
+    }
+    .archive-viewer.is-text-only .viewer-image {
+      grid-row: 1 / 3;
+      width: auto;
+      height: 8rem;
+    }
+    .archive-viewer.is-text-only .viewer-medium {
+      justify-self: start;
+      align-self: end;
+    }
   }
   .viewer-artwork {
     display: flex;

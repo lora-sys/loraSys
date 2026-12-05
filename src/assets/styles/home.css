@@ -13,6 +13,8 @@
 }
 .site-frame .home-page .home-flow {
   display: grid;
+  /* A section's min-content must never widen the page while fonts load. */
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 70rem);
   border-top: 0;
   margin: 0 auto;
