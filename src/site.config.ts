@@ -95,14 +95,6 @@ export const theme: ThemeUserConfig = {
   }
 }
 
-/** Key destinations are also repeated in the footer as a compact end-of-page index. */
-export const secondaryNavigation = [
-  { title: '短笔记 Notes', link: '/notes' },
-  { title: 'Lab', link: '/lab' },
-  { title: 'Archive', link: '/archives' },
-  { title: 'RSS', link: '/rss.xml' }
-] as const
-
 export const integ: IntegrationUserConfig = {
   // [Links]
   // https://astro-pure.js.org/docs/integrations/links
