@@ -1,0 +1,187 @@
+/**
+ * Guards the agent-facing documentation as a maintenance contract.
+ *
+ * The rules that can be checked mechanically live here instead of in prose:
+ * - no machine-specific absolute paths
+ * - relative links and referenced repo paths must resolve
+ * - `bun run <script>` references must exist in package.json
+ * - only the two reviewed CI workflows may exist
+ * - page code may not hardcode local origins or use `any`
+ * - agent docs stay inside a context budget so duplication cannot creep back
+ */
+import { access, readdir, readFile } from 'node:fs/promises'
+import path from 'node:path'
+
+const root = process.cwd()
+const errors = []
+const warnings = []
+
+const readJson = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'))
+const exists = async (target) => {
+  try {
+    await access(path.join(root, target))
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function walk(directory, extensions) {
+  const files = []
+  let entries
+  try {
+    entries = await readdir(path.join(root, directory), { withFileTypes: true })
+  } catch {
+    return files
+  }
+  for (const entry of entries) {
+    const relative = path.join(directory, entry.name)
+    if (entry.isDirectory()) files.push(...(await walk(relative, extensions)))
+    else if (extensions.some((extension) => entry.name.endsWith(extension))) files.push(relative)
+  }
+  return files
+}
+
+const docFiles = [
+  ...['AGENTS.md', 'README.md', 'README-zh-CN.md', 'UPSTREAM.md'].filter((file) => file),
+  ...(await walk('docs', ['.md'])),
+  ...(await walk('.agents', ['.md'])),
+  ...(await walk('evals', ['.md'])),
+  ...(await walk('packages/pure', ['.md'])),
+  ...(await walk('preset', ['.md'])),
+  ...(await exists('content-drafts/review/README.md')
+    ? ['content-drafts/review/README.md']
+    : [])
+]
+
+const packageScripts = Object.keys((await readJson('package.json')).scripts ?? {})
+
+const machinePath =
+  /(?:file:\/\/\/|\/Users\/[^/\s]+\/|\/home\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\\\Users\\\\)/
+const markdownLink = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
+const inlineCode = /`([^`\n]+)`/g
+const bunRun = /\bbun run ([A-Za-z][\w:-]*)/g
+const bunScript = /\bbun (scripts\/[\w./-]+?)(?=['"\s]|$)/g
+
+const normalizeInlinePath = (raw) =>
+  raw
+    .replace(/:\d+(?:-\d+)?$/, '')
+    .replace(/[.,;:]+$/, '')
+    .replace(/^<|>$/g, '')
+    .trim()
+
+const isPathReference = (value) =>
+  /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test)\b/.test(value) &&
+  !/[*<>{}?|\\\s]/.test(value) &&
+  (value.includes('/') || /\.(?:mjs|ts|json|md|yml|yaml|astro)$/.test(value))
+
+const skipInlinePaths = new Set(['evals/agent-context/task.md'])
+
+async function checkDoc(file) {
+  const source = await readFile(path.join(root, file), 'utf8')
+  const lines = source.split('\n')
+
+  lines.forEach((line, index) => {
+    if (machinePath.test(line)) {
+      errors.push(`${file}:${index + 1}: machine-specific absolute path`)
+    }
+  })
+
+  for (const match of source.matchAll(markdownLink)) {
+    const raw = match[1].replace(/^<|>$/g, '')
+    if (/^(?:https?:|mailto:|tel:|#)/.test(raw)) continue
+    if (raw.startsWith('/')) continue
+    const target = raw.split('#')[0]
+    if (!target) continue
+    const resolved = path.normalize(path.join(path.dirname(file), target))
+    if (!(await exists(resolved))) {
+      errors.push(`${file}: link target "${raw}" does not exist`)
+    }
+  }
+
+  for (const match of source.matchAll(inlineCode)) {
+    if (skipInlinePaths.has(file)) break
+    const value = normalizeInlinePath(match[1])
+    if (!isPathReference(value)) continue
+    const candidates = [value, `${value}.mjs`, `${value}.ts`]
+    if (!(await Promise.all(candidates.map(exists))).some(Boolean)) {
+      errors.push(`${file}: referenced path "${value}" does not exist`)
+    }
+  }
+
+  for (const match of source.matchAll(bunRun)) {
+    if (!packageScripts.includes(match[1])) {
+      errors.push(`${file}: "bun run ${match[1]}" is not a package.json script`)
+    }
+  }
+
+  for (const match of source.matchAll(bunScript)) {
+    const value = normalizeInlinePath(match[1])
+    const candidates = [value, `${value}.mjs`, `${value}.ts`]
+    if (!(await Promise.all(candidates.map(exists))).some(Boolean)) {
+      errors.push(`${file}: referenced script "${value}" does not exist`)
+    }
+  }
+
+  return lines.filter((line) => line.trim()).length
+}
+
+const budgets = new Map()
+for (const file of docFiles) budgets.set(file, await checkDoc(file))
+
+const lineCount = (files) => files.reduce((total, file) => total + (budgets.get(file) ?? 0), 0)
+
+const agentsLines = budgets.get('AGENTS.md') ?? 0
+if (agentsLines > 130) {
+  errors.push(`AGENTS.md has ${agentsLines} non-empty lines (budget 130); remove duplication instead of raising it`)
+}
+
+const docsLines = lineCount(docFiles.filter((file) => file.startsWith('docs/')))
+if (docsLines > 320) {
+  errors.push(`docs/ has ${docsLines} non-empty lines (budget 320); consolidate instead of adding a new doc`)
+}
+
+const skillFiles = docFiles.filter((file) => file.startsWith('.agents/'))
+const skillLines = lineCount(skillFiles)
+if (skillLines > 150) {
+  errors.push(`.agents/ has ${skillLines} non-empty lines (budget 150); point to canonical docs instead of repeating them`)
+}
+
+const workflows = await walk('.github/workflows', ['.yml', '.yaml'])
+const allowedWorkflows = ['deploy.yml', 'verify.yml']
+for (const workflow of workflows) {
+  if (!allowedWorkflows.includes(path.basename(workflow))) {
+    errors.push(`${workflow}: temporary or unreviewed workflow; only ${allowedWorkflows.join(', ')} may exist`)
+  }
+}
+
+const pageCode = [
+  ...(await walk('src/pages', ['.ts', '.tsx', '.astro'])),
+  ...(await walk('src/components', ['.ts', '.tsx', '.astro'])),
+  ...(await walk('src/layouts', ['.ts', '.tsx', '.astro'])),
+  ...(await walk('src/utils', ['.ts'])),
+  ...(await walk('src/data', ['.ts']))
+]
+
+for (const file of pageCode) {
+  const source = await readFile(path.join(root, file), 'utf8')
+  const localOrigin = /(?:localhost|127\.0\.0\.1|0\.0\.0\.0|:4321)\b/.exec(source)
+  if (localOrigin) {
+    errors.push(`${file}: hardcoded local origin "${localOrigin[0]}"`)
+  }
+  if (/(?::\s*any\b|\bas any\b|<any>)/.test(source)) {
+    errors.push(`${file}: explicit "any" is not allowed; validate the value instead`)
+  }
+}
+
+const sortedErrors = [...new Set(errors)].sort()
+if (sortedErrors.length) {
+  console.error('Agent context validation failed:')
+  sortedErrors.forEach((error) => console.error(`- ${error}`))
+  process.exit(1)
+}
+
+for (const warning of warnings) console.warn(`warning: ${warning}`)
+console.log(
+  `Validated ${docFiles.length} docs (AGENTS ${agentsLines}, docs ${docsLines}, skill ${skillLines} lines), ${workflows.length} workflows, ${pageCode.length} page files.`
+)
