@@ -8,7 +8,7 @@ Tests whether repository instructions and skills improve an agent's output on on
 - B: task-relevant root instructions in `b-root.md`, `docs/mdx-content-contract.md`, and the blog-writing Skill with its writing and presentation references.
 - C: basic root instructions in `c-root.md` only.
 
-The copies contain Git-tracked files only. They exclude tests, eval answer keys, dependencies, build output, `.claude`, secret-like filenames, and credential files. B and C also remove unrelated Markdown except the retained instructions and blog task data. Each run stores a baseline file hash manifest in `metadata.json`. The fingerprint includes the task, runner, scorer, scoring dependencies, and all tracked repository Markdown. Reuse also requires the same requested model, so context or scorer edits invalidate old results.
+The copies contain Git-tracked files only. They exclude tests, eval answer keys, dependencies, build output, `.claude`, secret-like filenames, and credential files. B and C also remove unrelated Markdown except the retained instructions and blog task data. Each run stores a baseline file hash manifest in `metadata.json`. The fingerprint includes the task, runner, scorer, scoring dependencies, and all other tracked repository Markdown. Reuse also requires the same requested model, so context or scorer edits invalidate old results.
 
 ## Run
 

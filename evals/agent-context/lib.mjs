@@ -48,7 +48,9 @@ export async function harnessFingerprint() {
   ]
   const contextFiles = spawnSync('git', ['ls-files', '-z', '*.md'], { cwd: root, encoding: 'utf8' })
   if (contextFiles.status !== 0) throw new Error(contextFiles.stderr || 'cannot list context files')
-  for (const file of [...new Set([...scoringFiles, ...contextFiles.stdout.split('\0').filter(Boolean)])].sort()) {
+  const harnessPaths = new Set(harnessFiles.map((file) => `evals/agent-context/${file}`))
+  const repositoryMarkdown = contextFiles.stdout.split('\0').filter((file) => file && !harnessPaths.has(file))
+  for (const file of [...new Set([...scoringFiles, ...repositoryMarkdown])].sort()) {
     fingerprint.update(file)
     fingerprint.update(await readFile(path.join(root, file)))
   }
