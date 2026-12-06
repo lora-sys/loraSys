@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { validateArticleTranslations } from './lib/article-translations.mjs'
 
+import { allowedComponents } from './lib/mdx-components.mjs'
 import {
   readFrontmatter,
   validateClassification,
@@ -25,20 +26,6 @@ const reviewedSources = new Map(
 const visualOverrides = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
 const visualsBySlug = new Map(visualOverrides.entries.map((entry) => [entry.slug, entry]))
 const BLOG_DIR = path.resolve('src/content/blog')
-const allowedComponents = new Set([
-  'ArchitectureStack',
-  'Callout',
-  'ComparePanel',
-  'DataChart',
-  'EvidenceFlow',
-  'InteractiveHtml',
-  'KeyPoints',
-  'MediaVideo',
-  'OptionTabs',
-  'ProcessSteps',
-  'StatStrip',
-  'TraceExplorer'
-])
 
 async function collectBlogFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })

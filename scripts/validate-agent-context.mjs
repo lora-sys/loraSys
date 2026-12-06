@@ -12,6 +12,8 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { allowedComponents } from './lib/mdx-components.mjs'
+
 const root = process.cwd()
 const errors = []
 const warnings = []
@@ -153,6 +155,68 @@ const skillFiles = docFiles.filter((file) => file.startsWith('.agents/'))
 const skillLines = lineCount(skillFiles)
 if (skillLines > 150) {
   errors.push(`.agents/ has ${skillLines} non-empty lines (budget 150); point to canonical docs instead of repeating them`)
+}
+
+const skillDirs = await readdir(path.join(root, '.agents/skills'), { withFileTypes: true }).catch(
+  () => []
+)
+for (const entry of skillDirs) {
+  if (!entry.isDirectory()) continue
+  const skillPath = `.agents/skills/${entry.name}/SKILL.md`
+  if (!(await exists(skillPath))) {
+    errors.push(`${skillPath}: missing skill entrypoint`)
+    continue
+  }
+  const source = await readFile(path.join(root, skillPath), 'utf8')
+  const frontmatter = /^---\n([\s\S]*?)\n---/.exec(source)?.[1]
+  if (!frontmatter) {
+    errors.push(`${skillPath}: missing frontmatter`)
+    continue
+  }
+  const name = /^name:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim()
+  const description = /^description:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim()
+  if (name !== entry.name) errors.push(`${skillPath}: frontmatter name must be "${entry.name}"`)
+  if (!description) errors.push(`${skillPath}: frontmatter description is required`)
+}
+
+const contractPath = 'docs/mdx-content-contract.md'
+if (await exists(contractPath)) {
+  const contract = await readFile(path.join(root, contractPath), 'utf8')
+  const documented = new Set(
+    contract
+      .split('\n')
+      .filter((line) => line.startsWith('| `'))
+      .flatMap((line) =>
+        [...line.matchAll(/`([A-Z][A-Za-z0-9]+)`/g)].map((match) => match[1])
+      )
+  )
+  for (const component of allowedComponents) {
+    if (!documented.has(component)) {
+      errors.push(`${contractPath}: approved component ${component} is undocumented`)
+    }
+  }
+  for (const component of documented) {
+    if (!allowedComponents.has(component)) {
+      errors.push(`${contractPath}: documents ${component}, which is not in the MDX allowlist`)
+    }
+  }
+}
+
+const docsIndex = 'docs/README.md'
+if (await exists(docsIndex)) {
+  const index = await readFile(path.join(root, docsIndex), 'utf8')
+  const listed = new Set(
+    [...index.matchAll(/\]\(\.\/([^)#]+\.md)\)/g)].map((match) => `docs/${match[1]}`)
+  )
+  const actual = new Set(
+    docFiles.filter((file) => file.startsWith('docs/') && file !== docsIndex)
+  )
+  for (const file of actual) {
+    if (!listed.has(file)) errors.push(`${docsIndex}: does not list ${file}`)
+  }
+  for (const file of listed) {
+    if (!actual.has(file)) errors.push(`${docsIndex}: lists missing file ${file}`)
+  }
 }
 
 const workflows = await walk('.github/workflows', ['.yml', '.yaml'])
