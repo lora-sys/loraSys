@@ -970,7 +970,7 @@ const heroPreload = await getImage({
       const active = this.media[0]
       if (live && active) live.textContent = active.dataset.stageTitle ?? ''
     }
-    private focusCase() { this.caseUi?.focus({ preventScroll: true }) }
+    private focusCase() { this.querySelector<HTMLElement>('[data-stage-explore]')?.focus({ preventScroll: true }) }
     private step(direction: 1 | -1) {
       if (this.busy) return
       if (this.state === 'hero') {

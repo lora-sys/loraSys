@@ -404,6 +404,19 @@ try {
         assert.equal(await stage.locator('[data-stage-case]').count(), 0, 'Stage contains no project case content')
         assert.equal(await stage.locator('[data-stage-screen] a').count(), 0, 'Desktop contains no project links')
         assert.equal(await stage.locator('[data-stage-toy]').count(), 3, 'Desktop exposes three playful controls')
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.hasAttribute('data-stage-explore')),
+          true,
+          'Desktop opens with focus on its primary action'
+        )
+        for (const toy of ['star', 'heart', 'plane']) {
+          await page.keyboard.press('Tab')
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.getAttribute('data-stage-toy')),
+            toy,
+            `Forward Tab reaches the ${toy} desktop control`
+          )
+        }
         assert.equal(await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).visibility), 'hidden', 'Hero badge exits before the desktop')
         await stage.locator('[data-stage-toy="star"]').press('Enter')
         assert.ok((await stage.locator('[data-stage-toast]').textContent())?.length > 0, 'Toy click gives text feedback')
