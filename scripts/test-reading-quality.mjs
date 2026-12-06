@@ -46,7 +46,7 @@ if (process.env.SITE_TEST_URL) {
   const href = tag?.match(/href=["']([^"']+)/)?.[1]
   assert.ok(href, 'Build needs a canonical homepage URL')
   const base = `${new URL(href).pathname.replace(/\/$/, '')}/`
-  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.xml': 'application/xml', '.ico': 'image/x-icon' }
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.xml': 'application/xml', '.ico': 'image/x-icon' }
   server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')

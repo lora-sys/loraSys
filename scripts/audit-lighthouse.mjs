@@ -14,7 +14,7 @@ const canonical = process.env.SITE_TEST_URL || 'https://lora-sys.github.io/loraS
 const deployment = new URL(canonical)
 const base = `${deployment.pathname.replace(/\/$/, '')}/`
 let site = deployment.href
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf', '.xml': 'application/xml' }
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf', '.xml': 'application/xml' }
 if (!process.env.SITE_TEST_URL) {
   server = createServer(async (req, res) => {
     try {
