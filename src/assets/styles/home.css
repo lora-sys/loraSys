@@ -1,6 +1,9 @@
 /* Both languages share one editorial hierarchy. Reading pages keep their own measure. */
 .site-frame:has(.home-page) .site-header { margin-bottom: 0; }
 
+#main-container:has(.home-page) {
+  overflow-x: clip;
+}
 .home-page {
   width: 100%;
 }

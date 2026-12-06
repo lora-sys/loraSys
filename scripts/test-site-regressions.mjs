@@ -59,7 +59,7 @@ report.checks.push({ name: 'language alternate deployment paths', passed: true, 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
-  '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf',
   '.wasm': 'application/wasm', '.xml': 'application/xml', '.ico': 'image/x-icon'
 }
@@ -304,44 +304,151 @@ try {
         assert.ok(await page.locator('h1').count(), 'Search destination should contain a heading')
       })
 
-      await check(`${label}: paper scene is bounded, pausable and motion safe`, async () => {
-        await open()
-        const scene = page.locator('[data-paper-scene]')
-        const camera = page.locator('[data-scene-camera]')
-        const toggle = page.locator('[data-scene-motion]')
-        await scene.waitFor({state: 'visible'})
-        await scene.scrollIntoViewIfNeeded()
-        await page.waitForFunction(() => {
-          const visibleImages = [...document.querySelectorAll('[data-paper-scene] img')]
-            .filter(image => image.getClientRects().length > 0)
-          return visibleImages.length > 0 && visibleImages.every(image => image.complete && image.naturalWidth > 0)
+      if (viewport.width >= 900) {
+        await check(`${label}: an open header menu does not trigger the home stage`, async () => {
+          await open()
+          const stage = page.locator('[data-home-stage]')
+          const toggle = page.locator('[data-more-toggle]')
+          const menu = page.locator('[data-more-nav]')
+          await toggle.press('Enter')
+          await menu.waitFor({ state: 'visible' })
+          const box = await menu.boundingBox()
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+          await page.mouse.wheel(0, 240)
+          assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Wheel input keeps the header menu open')
+          assert.equal(await stage.getAttribute('data-state'), 'hero', 'Header menu wheel input does not dive into the desktop')
+          await page.keyboard.press('Escape')
+          await menu.waitFor({ state: 'hidden' })
         })
-        assert.equal(await scene.locator('canvas').count(), 0, 'Paper scene remains dependency-free CSS perspective')
+      }
+
+      await check(`${label}: home stage is bounded, pausable and motion safe`, async () => {
+        await open()
+        const stage = page.locator('[data-home-stage]')
+        const toggle = page.locator('[data-stage-toggle]')
+        await stage.waitFor({ state: 'visible' })
+        await page.waitForFunction(() => {
+          const image = document.querySelector('[data-stage-cutout]')
+          return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
+        })
+        assert.equal(await stage.locator('canvas').count(), 0, 'Stage remains dependency-free SVG and CSS')
         assert.equal(await page.locator('#home-title').count(), 1, 'Main title remains HTML')
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Paper scene cannot create horizontal overflow')
-        if (reducedMotion === 'reduce' || viewport.width <= 900) {
+        assert.equal(await page.locator('h1').count(), 1, 'Homepage has one main heading')
+        const metrics = await stage.evaluate((element) => {
+          const bounds = element.getBoundingClientRect()
+          return {
+            bottom: bounds.bottom,
+            innerHeight: window.innerHeight,
+            wordmark: element.querySelector('[data-stage-wordmark]')?.getBoundingClientRect().width ?? 0,
+            cutout: element.querySelector('[data-stage-cutout]')?.getBoundingClientRect().width ?? 0,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            running: element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length
+          }
+        })
+        assert.ok(metrics.overflow <= 1, 'Stage cannot create horizontal overflow')
+        assert.ok(metrics.bottom <= metrics.innerHeight + 1, 'Stage must end inside the first viewport')
+        assert.ok(metrics.wordmark > 0 && metrics.cutout > 0, 'Wordmark and cutout must render')
+        if (reducedMotion === 'reduce') {
           assert.equal(await toggle.isVisible(), false)
-          assert.equal(await scene.getAttribute('data-motion'), 'static')
-          assert.equal(await camera.evaluate(element => getComputedStyle(element).transform), 'none')
+          assert.equal(await stage.getAttribute('data-motion'), 'static')
+          assert.equal(metrics.running, 0, 'No animation or transition runs when motion is disabled')
+        } else if (viewport.width <= 900) {
+          assert.equal(await toggle.isVisible(), false)
+          assert.equal(await stage.getAttribute('data-motion'), 'active')
         } else {
-          await toggle.waitFor({state: 'visible'})
-          const box = await scene.boundingBox()
-          await page.mouse.move(box.x + box.width * .8, box.y + box.height * .4)
-          await page.waitForFunction(() => document.querySelector('[data-scene-camera]').style.getPropertyValue('--scene-x') !== '')
-          const angle = await camera.evaluate(element => parseFloat(element.style.getPropertyValue('--scene-x')))
-          assert.ok(Math.abs(angle) <= 4, 'Pointer angle must stay bounded')
+          await toggle.waitFor({ state: 'visible' })
           await toggle.press('Enter')
           assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-          assert.equal(await scene.getAttribute('data-motion'), 'static')
-          assert.equal(await camera.evaluate(element => element.style.getPropertyValue('--scene-x')), '')
+          assert.equal(await stage.getAttribute('data-motion'), 'static')
           await page.reload()
           assert.equal(await toggle.getAttribute('aria-pressed'), 'true', 'Pause survives navigation')
           await toggle.press('Enter')
-          await page.locator('#writing').scrollIntoViewIfNeeded()
-          await page.waitForFunction(() => document.querySelector('[data-paper-scene]').dataset.motion === 'static')
+          assert.equal(await stage.getAttribute('data-motion'), 'active')
         }
         await open()
-        await capture('paper-depth')
+        await capture('home-stage')
+      })
+
+      await check(`${label}: stage opens a playful desktop and invites further exploration`, async () => {
+        await open()
+        const stage = page.locator('[data-home-stage]')
+        const settle = () => page.waitForFunction(() => document.querySelector('[data-home-stage]')?.getAttribute('aria-busy') === 'false')
+        await settle()
+        assert.equal(
+          await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).animationName),
+          reducedMotion === 'reduce' ? 'none' : 'badge-sway',
+          'Engineer badge sways only when motion is enabled'
+        )
+        assert.equal(
+          await stage.locator('[data-stage-laptop]').evaluate((element) => element.inert),
+          true,
+          'Hidden desktop is excluded from initial tab order'
+        )
+        await stage.locator('[data-stage-badge]').focus()
+        for (let index = 0; index < 8; index += 1) await page.keyboard.press('Tab')
+        assert.equal(
+          await page.evaluate(() => Boolean(document.activeElement?.closest('[data-stage-laptop]'))),
+          false,
+          'Tab never reaches an invisible desktop control'
+        )
+        await stage.locator('[data-stage-badge]').press('Enter')
+        assert.equal(await stage.locator('[data-stage-badge-bubble]').evaluate((element) => element.classList.contains('is-visible')), true, 'Badge click gives visible feedback')
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await page.waitForFunction(() => window.scrollY === 0)
+        const box = await stage.boundingBox()
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+        await page.mouse.wheel(0, 240)
+        await page.waitForFunction(() => document.querySelector('[data-home-stage]')?.getAttribute('data-state') === 'case')
+        await settle()
+        assert.equal(await page.evaluate(() => scrollY), 0, 'Stage captures forward wheel input at the top')
+        assert.equal(await stage.locator('[data-stage-case]').count(), 0, 'Stage contains no project case content')
+        assert.equal(await stage.locator('[data-stage-screen] a').count(), 0, 'Desktop contains no project links')
+        assert.equal(await stage.locator('[data-stage-toy]').count(), 3, 'Desktop exposes three playful controls')
+        assert.equal(
+          await page.evaluate(() => document.activeElement?.hasAttribute('data-stage-explore')),
+          true,
+          'Desktop opens with focus on its primary action'
+        )
+        for (const toy of ['star', 'heart', 'plane']) {
+          await page.keyboard.press('Tab')
+          assert.equal(
+            await page.evaluate(() => document.activeElement?.getAttribute('data-stage-toy')),
+            toy,
+            `Forward Tab reaches the ${toy} desktop control`
+          )
+        }
+        assert.equal(await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).visibility), 'hidden', 'Hero badge exits before the desktop')
+        await stage.locator('[data-stage-toy="star"]').press('Enter')
+        assert.ok((await stage.locator('[data-stage-toast]').textContent())?.length > 0, 'Toy click gives text feedback')
+        await stage.locator('[data-stage-case-ui] [data-stage-back]').click()
+        await settle()
+        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Studio button returns to the hero')
+        assert.equal(
+          await stage.locator('[data-stage-laptop]').evaluate((element) => element.inert),
+          true,
+          'Hidden desktop is excluded from tab order after returning'
+        )
+        await page.keyboard.press('ArrowDown')
+        await settle()
+        assert.equal(await stage.getAttribute('data-state'), 'case')
+        await page.keyboard.press('Escape')
+        await settle()
+        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Escape returns to the hero')
+        await page.keyboard.press('ArrowDown')
+        await settle()
+        assert.equal(await stage.getAttribute('data-state'), 'case')
+        await stage.locator('[data-stage-explore]').click()
+        await page.waitForFunction(() => scrollY > 100)
+        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Explore releases the stage')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'work', 'Explore moves focus to the work section')
+        await open()
+        await settle()
+        await page.keyboard.press('ArrowDown')
+        await settle()
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+        await page.mouse.wheel(0, 240)
+        await page.waitForFunction(() => document.activeElement?.id === 'work' && Math.abs(document.querySelector('#work').getBoundingClientRect().top - 24) < 2)
+        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Forward wheel releases the desktop')
       })
 
       await check(`${label}: homepage evidence and keyboard section navigation`, async () => {
@@ -355,7 +462,7 @@ try {
         assert.equal(await page.locator('.scroll-rail').count(), 0, 'Homepage should not duplicate the header scroll progress')
         assert.equal(await page.locator('[data-site-header]').count(), 1, 'Homepage should retain one consistent navigation header')
         for (const id of ['work', 'writing']) {
-          const link = page.locator(`.intro-index a[href$="#${id}"]`)
+          const link = page.locator(`[data-stage-tags] a[href$="#${id}"]`)
           await link.press('Enter')
           await page.waitForURL((url) => url.hash === `#${id}`)
           await page.waitForFunction((sectionId) => {
@@ -799,12 +906,12 @@ try {
     }
   }
   await check('mobile DPR 1.75: responsive hero sources retain pixel coverage', async () => {
-    const context = await browser.newContext({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 1.75, isMobile: true, reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.75, isMobile: true, reducedMotion: 'reduce' })
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
     const page = await context.newPage()
     try {
       for (const [route, selectors] of [
-        ['', [['.hero-figure img', 480]]],
+        ['', [['[data-stage-cutout]', 768]]],
         ['projects', [['.project-card--lead [data-project-poster]', 640]]],
         ['en/work', [['.project-card--lead [data-project-poster]', 640]]]
       ]) {

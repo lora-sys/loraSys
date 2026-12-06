@@ -139,6 +139,22 @@ export default defineConfig({
         styles: ['normal', 'italic'],
         weights: [400, 500],
         subsets: ['latin']
+      },
+      {
+        provider: fontProviders.local(),
+        name: 'Caveat Brush',
+        cssVariable: '--font-script',
+        options: {
+          variants: [
+            {
+              src: ['./src/assets/fonts/CaveatBrush-Regular.woff2'],
+              weight: 400,
+              style: 'normal'
+            }
+          ]
+        },
+        fallbacks: ['cursive'],
+        optimizedFallbacks: false
       }
     ]
   }

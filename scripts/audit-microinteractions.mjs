@@ -8,7 +8,7 @@ const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).h
 const output = path.resolve(process.env.SITE_TEST_OUTPUT || '/tmp/lorasys-interactions')
 await mkdir(output, { recursive: true })
 const dist = path.resolve('dist')
-const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.wasm':'application/wasm', '.webp':'image/webp', '.png':'image/png', '.svg':'image/svg+xml', '.woff2':'font/woff2' }
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.wasm':'application/wasm', '.webp':'image/webp', '.avif':'image/avif', '.png':'image/png', '.svg':'image/svg+xml', '.woff2':'font/woff2' }
 let server
 let site = process.env.SITE_TEST_URL
 if (!site) {
