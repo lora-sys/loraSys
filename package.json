@@ -7,8 +7,6 @@
     "dev": "astro dev",
     "dev:check": "astro check --watch & astro dev",
     "build": "bun run check && astro-pure check && astro build && node scripts/prefix-base.mjs && node scripts/audit-release.mjs",
-    "quality:install": "node scripts/install-quality-tools.mjs",
-    "quality:audit": "node scripts/run-quality-audits.mjs",
     "sync:github": "bun scripts/fetch-contributions.mjs && bun scripts/fetch-github-projects.mjs && bun scripts/fetch-external-contributions.mjs && bun run report:sync && bun run validate:sync",
     "validate:sync": "bun run test:contributions && bun scripts/validate-sync-data.mjs && bun scripts/validate-sync-report.mjs",
     "test:contributions": "node --test test/external-contributions.test.mjs",

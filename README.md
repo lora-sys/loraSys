@@ -90,8 +90,6 @@ Useful checks:
 bun run check       # Astro type/content diagnostics
 bun run build       # static build + base-path handling + release audit
 bun run sync:github # refresh and validate public GitHub snapshots
-bun run quality:install # install pinned browser audit tools
-bun run quality:audit   # run interaction, accessibility and Lighthouse audits after a build
 bun preview         # preview production output
 ```
 

@@ -89,8 +89,6 @@ bun dev
 bun run check       # Astro 类型和内容诊断
 bun run build       # 静态构建 + base 路径处理 + 发布审计
 bun run sync:github # 刷新并验证公开 GitHub 快照
-bun run quality:install # 安装锁定的浏览器审计工具
-bun run quality:audit   # 构建后运行交互、无障碍与 Lighthouse 审计
 bun preview         # 预览生产构建
 ```
 
