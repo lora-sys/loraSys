@@ -146,6 +146,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/locale-tools/node_modules/playwright/index.mjs
           QUALITY_TOOLS: ${{ runner.temp }}/locale-tools/node_modules
           SITE_TEST_OUTPUT: ${{ runner.temp }}/site-locale-evidence/lighthouse
+          LIGHTHOUSE_STRICT: '1'
         run: node scripts/audit-lighthouse.mjs
       - name: Preserve quality evidence
         if: always()

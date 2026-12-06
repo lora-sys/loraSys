@@ -8,7 +8,7 @@ const dist = path.resolve(process.argv[2] || 'dist')
 const output = path.resolve(process.env.SITE_TEST_OUTPUT || '/tmp/lorasys-locale-audit')
 await mkdir(output, { recursive: true })
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright')
-const report = { startedAt: new Date().toISOString(), checks: [], routes: [], screenshots: [], accessibility: [], network: [], languageCandidates: [] }
+const report = { startedAt: new Date().toISOString(), thresholds: { performance: 0.98, 'total-blocking-time': 100, 'cumulative-layout-shift': 0.03 }, checks: [], routes: [], screenshots: [], accessibility: [], network: [], languageCandidates: [], failures: [], warnings: [] }
 let server
 const canonical = process.env.SITE_TEST_URL || 'https://lora-sys.github.io/loraSys/'
 const deployment = new URL(canonical)
@@ -47,8 +47,44 @@ try {
   await writeFile(path.join(output,`${name}-${sample}.json`),result.report)
   report.checks.push({route,sample,scores:Object.fromEntries(Object.entries(result.lhr.categories).map(([k,v])=>[k,v.score])),metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift'].map(k=>[k,result.lhr.audits[k]?.numericValue]))})
  }
+ const median = (values) => {
+  const sorted = values.filter(Number.isFinite).sort((left, right) => left - right)
+  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : Number.NaN
+ }
+ for (const route of [...new Set(report.checks.map((check) => check.route))]) {
+  const samples = report.checks.filter((check) => check.route === route)
+  const performance = median(samples.map((sample) => sample.scores.performance))
+  const blocking = median(samples.map((sample) => sample.metrics['total-blocking-time']))
+  const layoutShift = median(samples.map((sample) => sample.metrics['cumulative-layout-shift']))
+  if (![performance, blocking, layoutShift].every(Number.isFinite)) {
+   report.warnings.push(`${route || '/'}: Lighthouse returned no metrics`)
+   continue
+  }
+  if (!(performance >= report.thresholds.performance)) {
+   report.failures.push(`${route || '/'}: performance ${performance} < ${report.thresholds.performance}`)
+  }
+  if (!(blocking <= report.thresholds['total-blocking-time'])) {
+   report.failures.push(`${route || '/'}: total-blocking-time ${blocking}ms > ${report.thresholds['total-blocking-time']}ms`)
+  }
+  if (!(layoutShift <= report.thresholds['cumulative-layout-shift'])) {
+   report.failures.push(`${route || '/'}: cumulative-layout-shift ${layoutShift} > ${report.thresholds['cumulative-layout-shift']}`)
+  }
+ }
  await writeFile(path.join(output,'summary.json'),JSON.stringify(report,null,2))
 }finally{
  await chrome.kill()
  if(server)await new Promise(resolve=>server.close(resolve))
 }
+
+if (report.failures.length) {
+ const message = `Lighthouse thresholds failed (${report.failures.length})`
+ if (process.env.LIGHTHOUSE_STRICT === '1') {
+  console.error(`${message}:`)
+  for (const failure of report.failures) console.error(`- ${failure}`)
+  process.exit(1)
+ }
+ console.warn(`${message} (not strict):`)
+ for (const failure of report.failures) console.warn(`- ${failure}`)
+}
+for (const warning of report.warnings) console.warn(`warning: ${warning}`)
+console.log(`Lighthouse measured ${report.checks.length} samples across ${new Set(report.checks.map((check) => check.route)).size} routes.`)
