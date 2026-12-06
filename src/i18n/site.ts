@@ -1,7 +1,5 @@
 export type SiteLocale = 'zh-CN' | 'en-US'
 
-export const DEFAULT_LOCALE: SiteLocale = 'zh-CN'
-
 const siteBase = import.meta.env.BASE_URL.replace(/\/$/, '')
 export const withBasePath = (href: string): string => {
   if (!href.startsWith('/') || href.startsWith('//')) return href
