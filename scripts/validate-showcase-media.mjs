@@ -32,14 +32,9 @@ for (const [group, items] of groups) {
     else if (item.year < previousYear)
       errors.push(`${label} is out of chronological order after ${previousYear}`)
     else previousYear = item.year
-    if (isRemote) {
-      if (!item.posterSource)
-        errors.push(`${label} uses remote media without posterSource provenance`)
-      if (!item.sourceLabel)
-        errors.push(`${label} uses remote media without sourceLabel provenance`)
-    } else {
-      if (!item.posterSource) errors.push(`${label} is missing posterSource provenance`)
-      if (!item.sourceLabel) errors.push(`${label} is missing sourceLabel provenance`)
+    if (!item.posterSource) errors.push(`${label} is missing posterSource provenance`)
+    if (!item.sourceLabel) errors.push(`${label} is missing sourceLabel provenance`)
+    if (!isRemote) {
       const relative = item.image.replace(/^\//, '')
       const file = path.resolve('public', relative)
       try {

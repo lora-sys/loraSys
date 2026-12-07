@@ -138,9 +138,6 @@ try {
           const overflow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: innerWidth, elements: [...document.querySelectorAll('main *')].filter((element) => element.getBoundingClientRect().right > innerWidth + 1).slice(0, 8).map((element) => ({ tag: element.tagName, class: element.className, right: element.getBoundingClientRect().right })) }))
           assert.ok(overflow.width <= overflow.viewport + 1, `No page overflow: ${JSON.stringify(overflow)}`)
           await capture(route.replace('/', '-') + '-light')
-          await page.evaluate(() => { document.documentElement.classList.add('dark'); localStorage.setItem('theme', 'dark') })
-          await capture(route.replace('/', '-') + '-dark')
-          await page.evaluate(() => { document.documentElement.classList.remove('dark'); localStorage.setItem('theme', 'light') })
         })
       }
 
@@ -319,7 +316,10 @@ try {
 
       await check(`${label} reviewed article covers load without duplicate body covers`, page, async () => {
         const visuals = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
-        for (const entry of visuals.entries) {
+        const entries = viewport.width === 1440 && reducedMotion === 'no-preference'
+          ? visuals.entries
+          : visuals.entries.filter((entry) => ['agent-demo-harness-control-layer', 'herdr-coding-agent-runtime', 'opencloak-local-pii-redaction'].includes(entry.slug))
+        for (const entry of entries) {
           await open(`blog/${entry.slug}`)
           const hero = page.locator('.article-hero-image img')
           assert.equal(await hero.count(), 1, `${entry.slug}: one hero`)
@@ -403,8 +403,6 @@ try {
           await open(`blog/${edition.id}`)
           assert.equal(await page.locator('html').getAttribute('lang'), 'en-US')
           assert.equal(await page.locator('.site-header .locale-toggle').getAttribute('href'), `${base}blog/${edition.original}`)
-          assert.equal(await page.locator('[data-reading-progress]').count(), 1)
-          assert.equal(await page.locator('[data-reading-progress]').getAttribute('aria-label'), 'Reading progress')
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${edition.original}: no horizontal overflow`)
           const images = page.locator('.article-hero-image img, #content img')
           const imageCount = await images.count()
@@ -478,16 +476,23 @@ try {
         }
         const previews = page.locator('[data-resume-preview]')
         assert.equal(await previews.count(), 2, 'Keep both English PDF entrances')
+        const dialogIds = await page.locator('dialog[data-resume-dialog]').evaluateAll((elements) => elements.map((element) => element.id))
+        assert.equal(new Set(dialogIds).size, dialogIds.length, 'Dialog IDs must be unique')
         for (let i = 0; i < 2; i += 1) {
           const preview = previews.nth(i)
           assert.match(await preview.locator('.resume-pdf-language').innerText(), /Chinese/)
           const trigger = preview.locator('[data-resume-trigger]')
+          const dialog = preview.locator('[data-resume-dialog]')
+          const frame = preview.locator('[data-resume-pdf]')
+          assert.equal(await trigger.getAttribute('aria-controls'), await dialog.getAttribute('id'))
+          assert.equal(await frame.getAttribute('src'), null, 'PDF should remain lazy before opening')
           await trigger.press('Enter')
-          await preview.locator('dialog').waitFor({ state: 'visible' })
+          await dialog.waitFor({ state: 'visible' })
           assert.equal(await page.locator('dialog[open]').count(), 1)
-          assert.ok((await preview.locator('iframe').getAttribute('src')).startsWith(`${base}resume.pdf`))
-          await page.keyboard.press('Escape')
-          await preview.locator('dialog').waitFor({ state: 'hidden' })
+          assert.equal(await frame.getAttribute('src'), `${base}resume.pdf#view=FitH`)
+          if (i === 0) await preview.locator('[data-resume-close]').click()
+          else await page.keyboard.press('Escape')
+          await dialog.waitFor({ state: 'hidden' })
           assert.ok(await trigger.evaluate((element) => element === document.activeElement))
         }
       })

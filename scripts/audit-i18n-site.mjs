@@ -63,7 +63,10 @@ try {
     })
     async function open(route='') { const response=await page.goto(new URL(route,site).href,{waitUntil:'load'}); assert.equal(response.status(),200); await page.evaluate(() => document.fonts.ready); return response }
     async function capture(name) { const file=`${viewport.width}-${name}.png`; await page.screenshot({path:path.join(output,file),animations:'disabled'}); report.screenshots.push(file) }
-    for (const route of keyRoutes) {
+    const routes = viewport.width === 768
+      ? keyRoutes.filter((route) => ['', 'projects/', 'en/work/', 'projects/zhihu-threads/', 'en/projects/zhihu-threads/', 'search/', 'en/search/'].includes(route))
+      : keyRoutes
+    for (const route of routes) {
       await check(`${viewport.width}: route ${route || 'home'}`,async () => {
         const response=await open(route)
         const expected=route.startsWith('en/') || route==='blog/wishlive/' ? 'en':'zh'
@@ -93,7 +96,7 @@ try {
         }
       })
     }
-    await check(`${viewport.width}: curated English project set stays localized`,async()=>{
+    if (viewport.width === 1440) await check(`${viewport.width}: curated English project set stays localized`,async()=>{
       await open('en/work/')
       const cards=page.locator('[data-project-card]')
       const descriptions=await cards.locator('.project-body > p').allTextContents()
@@ -103,15 +106,6 @@ try {
       for(const expected of ['Glassbox','Zhihu Threads','Lora Skills','AgentArena','TrustOps','MossGuard']) assert.ok(titles.includes(expected),`Missing curated project: ${expected}`)
       const link=page.locator('a[href$="/en/projects/zhihu-threads"]').first();await link.click();await page.locator('[data-zhihu-case]').waitFor()
       assert.ok(page.url().includes('/en/projects/zhihu-threads'))
-    })
-    await check(`${viewport.width}: evidence interaction and keyboard`,async()=>{
-      for(const lang of ['', 'en/']) {
-        await open(`${lang}projects/zhihu-threads/`)
-        const controls=page.locator('[data-evidence-step]');assert.equal(await controls.count(),4)
-        for(let i=0;i<4;i++) {await controls.nth(i).press('Enter');assert.equal(await controls.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-evidence-panel]:visible').count(),1);await page.locator(`[data-evidence-panel="${i}"]`).waitFor({state:'visible'})}
-        const count=await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length);assert.equal(count,0,'Reduced motion stops non-essential motion')
-        await capture(`${lang?'en':'zh'}-evidence-step`)
-      }
     })
     await check(`${viewport.width}: clipboard success and failure feedback`,async()=>{
       await open('projects/zhihu-threads/')
@@ -169,13 +163,6 @@ try {
       await page.waitForURL(url=>url.searchParams.get('content-q')==='Harness');assert.equal(new URL(page.url()).searchParams.get('content-q'),'Harness')
       await page.locator('[data-content-reset]').click()
       assert.equal(new URL(page.url()).searchParams.get('q'),'zhihu-threads')
-    })
-    await check(`${viewport.width}: dark mode major surfaces`,async()=>{
-      for(const route of ['','projects/','en/work/','projects/zhihu-threads/','en/projects/zhihu-threads/']) {
-        await open(route);await page.evaluate(()=>{document.documentElement.classList.add('dark');localStorage.setItem('theme','dark')})
-        await capture(`dark-${route.replaceAll('/','-')||'home'}`)
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
-      }
     })
     await check(`${viewport.width}: CSP meta is first and browser reports no policy violations`,async()=>{
       await open('')

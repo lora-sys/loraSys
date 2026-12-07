@@ -42,8 +42,10 @@ try {
   for (const width of [1440,390]) for (const reducedMotion of ['no-preference','reduce']) {
     const label = `${width}-${reducedMotion}`
     const context = await browser.newContext({viewport:{width,height:width===390?844:1000},hasTouch:width===390,isMobile:width===390,reducedMotion})
+    const thirdPartyRequests=[]
     await context.route('**/*', route => {
       const request=route.request(), url=new URL(request.url())
+      if(url.origin!==new URL(site).origin && !['data:','blob:'].includes(url.protocol)) thirdPartyRequests.push(request.url())
       return ['GET','HEAD'].includes(request.method()) && (url.origin===new URL(site).origin || ['data:','blob:'].includes(url.protocol)) ? route.continue() : route.abort()
     })
     const page=await context.newPage();page.setDefaultTimeout(12000)
@@ -129,21 +131,27 @@ try {
       assert.equal(await theme.evaluate(el=>document.activeElement===el),true,'Closed menu must not steal Escape from other controls')
     })
     await check(`${label}: disabled statistics do not load or show empty counts`,async()=>{
+      const requestStart=thirdPartyRequests.length
       await open('lab/')
       assert.equal(await page.locator('.waline-pageview-count,.waline-comment-count').count(),0)
-      assert.equal(await page.evaluate(()=>[...document.scripts].some(s=>s.textContent.includes('loadPageview'))),false)
+      assert.deepEqual(thirdPartyRequests.slice(requestStart),[],'Statistics must not request third-party resources')
     })
     await check(`${label}: dark-mode accessibility`,async()=>{
-      if(!process.env.AXE_PATH) return
-      for(const route of ['projects/','en/work/','projects/zhihu-threads/','en/projects/zhihu-threads/']) {
-        await page.evaluate(()=>localStorage.setItem('theme','dark'));await open(route);await page.waitForFunction(()=>document.documentElement.classList.contains('dark') && document.getAnimations().every(a=>a.playState!=='running'))
+      for(const route of ['','projects/','en/work/','projects/zhihu-threads/','en/projects/zhihu-threads/']) {
+        await page.evaluate(()=>localStorage.setItem('theme','dark'));await open(route);await page.waitForFunction(()=>document.documentElement.classList.contains('dark'))
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Dark-mode horizontal overflow on ${route || 'home'}`)
+        if(!process.env.AXE_PATH || route==='') continue
+        await page.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=='running'))
         await page.addScriptTag({path:process.env.AXE_PATH})
         const violations=await page.evaluate(async()=>{const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return result.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))})
         assert.deepEqual(violations,[],route)
       }
     })
     await check(`${label}: visible code labels have no generated English duplicates`,async()=>{
-      for(const [route,expand,collapse] of [['blog/ai-engineering-harness/','展开代码','收起代码'],['blog/eve-agent/','Expand code','Collapse code']]) {
+      const editions = width===1440 && reducedMotion==='no-preference'
+        ? [['blog/ai-engineering-harness/','展开代码','收起代码'],['blog/eve-agent/','Expand code','Collapse code']]
+        : [['blog/ai-engineering-harness/','展开代码','收起代码']]
+      for(const [route,expand,collapse] of editions) {
         await open(route)
         const button=page.locator('[data-code-collapse]').first()
         await button.waitFor()
@@ -161,7 +169,10 @@ try {
       }
     })
     await check(`${label}: localized search filter labels retain selection`,async()=>{
-      for(const [route,labels] of [['search/',['主题','内容类型']],['en/search/',['Topics','Content type']]]) {
+      const locales = width===1440 && reducedMotion==='no-preference'
+        ? [['search/',['主题','内容类型']],['en/search/',['Topics','Content type']]]
+        : [['search/',['主题','内容类型']]]
+      for(const [route,labels] of locales) {
         await open(route)
         const input=page.locator('.pagefind-ui__search-input');await input.waitFor();await input.fill('Agent')
         await page.locator('.pagefind-ui__result-link').first().waitFor()
