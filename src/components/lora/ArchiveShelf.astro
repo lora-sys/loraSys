@@ -342,15 +342,43 @@ const payload = items.map((item) => ({
 
   class ArchiveShelf extends HTMLElement {
     private cleanup?: () => void
+    private observer?: IntersectionObserver
+    private started = false
 
     connectedCallback() {
-      if (this.cleanup) return
-      this.cleanup = this.setup()
+      if (this.cleanup || this.observer || this.started) return
+      if (!('IntersectionObserver' in window)) {
+        this.start()
+        return
+      }
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          this.start()
+        },
+        // Start before the shelf reaches the viewport so covers are measured in time.
+        { rootMargin: '800px 0px' }
+      )
+      this.observer.observe(this)
+      this.addEventListener('focusin', this.start, { once: true })
     }
 
     disconnectedCallback() {
+      this.observer?.disconnect()
+      this.observer = undefined
+      this.removeEventListener('focusin', this.start)
       this.cleanup?.()
       this.cleanup = undefined
+      this.started = false
+    }
+
+    private start = () => {
+      this.observer?.disconnect()
+      this.observer = undefined
+      this.removeEventListener('focusin', this.start)
+      if (this.cleanup || this.started) return
+      this.started = true
+      this.cleanup = this.setup()
     }
 
     private setup() {
