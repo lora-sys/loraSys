@@ -706,7 +706,7 @@ try {
           await page.waitForFunction(
             (shelfId) =>
               !document
-                .querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+                .querySelector(`[data-showcase-id="${shelfId}"]`)
                 ?.classList.contains('is-cursor-active'),
             id,
             { timeout: 2000 }
@@ -716,10 +716,10 @@ try {
           await shelf.evaluate((element) => element.scrollIntoView({ block: 'center' }))
           await page.waitForFunction(
             (shelfId) => {
-              const shelf = document.querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+              const shelf = document.querySelector(`[data-showcase-id="${shelfId}"]`)
               if (!shelf) return false
               const ringOn = shelf.querySelector('.shelf-cursor')?.classList.contains('is-on')
-              return ringOn ? getComputedStyle(shelf).cursor === 'none' : true
+              return ringOn ? getComputedStyle(shelf).cursor === 'none' : getComputedStyle(shelf).cursor !== 'none'
             },
             id,
             { timeout: 2500 }
