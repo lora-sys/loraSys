@@ -680,6 +680,10 @@ try {
       await check(`${label}: shelf cursor stays visible on scroll entry and move entry`, async () => {
         if (reducedMotion !== 'no-preference' || viewport.width <= 900) return
         await open()
+        const eager = await page
+          .locator('[data-showcase-id="anime"]')
+          .evaluate((element) => element.classList.contains('is-ready'))
+        assert.equal(eager, false, 'Below-fold archive must not initialize before it approaches the viewport')
         for (const id of ['anime', 'favorites']) {
           const shelf = await shelfReady(page, id)
           const box = await shelf.boundingBox()
@@ -702,7 +706,7 @@ try {
           await page.waitForFunction(
             (shelfId) =>
               !document
-                .querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+                .querySelector(`[data-showcase-id="${shelfId}"]`)
                 ?.classList.contains('is-cursor-active'),
             id,
             { timeout: 2000 }
@@ -712,10 +716,10 @@ try {
           await shelf.evaluate((element) => element.scrollIntoView({ block: 'center' }))
           await page.waitForFunction(
             (shelfId) => {
-              const shelf = document.querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+              const shelf = document.querySelector(`[data-showcase-id="${shelfId}"]`)
               if (!shelf) return false
               const ringOn = shelf.querySelector('.shelf-cursor')?.classList.contains('is-on')
-              return ringOn ? getComputedStyle(shelf).cursor === 'none' : true
+              return ringOn ? getComputedStyle(shelf).cursor === 'none' : getComputedStyle(shelf).cursor !== 'none'
             },
             id,
             { timeout: 2500 }

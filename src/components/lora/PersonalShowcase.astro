@@ -238,7 +238,7 @@ const copy = isEnglish
     artist: string
   }
 
-  document.querySelectorAll<HTMLElement>('[data-personal-showcase]').forEach((root) => {
+  const startShowcase = (root: HTMLElement) => {
     const viewer = root.querySelector<HTMLDialogElement>('[data-archive-viewer]')
     if (!viewer) return
     const poster = viewer.querySelector<HTMLImageElement>('[data-viewer-image]')
@@ -655,6 +655,38 @@ const copy = isEnglish
       // An old queued close event must not clear a newly opened session.
       if (!viewer.open) cleanupViewer()
     })
+  }
+
+  // The archive sits far below the fold; wiring it on approach keeps first paint free of
+  // hundreds of listener bindings. Focus starts it immediately for keyboard users.
+  document.querySelectorAll<HTMLElement>('[data-personal-showcase]').forEach((root) => {
+    let started = false
+    const start = () => {
+      if (started) return
+      started = true
+      startShowcase(root)
+    }
+    if (!('IntersectionObserver' in window)) {
+      start()
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        start()
+      },
+      { rootMargin: '800px 0px' }
+    )
+    observer.observe(root)
+    root.addEventListener(
+      'focusin',
+      () => {
+        observer.disconnect()
+        start()
+      },
+      { once: true }
+    )
   })
 </script>
 
