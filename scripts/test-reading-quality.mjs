@@ -501,8 +501,23 @@ try {
         await chart.waitFor({ state: 'visible' })
         const points = chart.locator('[data-chart-point]')
         assert.ok(await points.count() >= 2, 'DataChart needs interactive points')
+        await page.evaluate(() => {
+          window.__chartFocusTrace = []
+          for (const type of ['focusin', 'focusout', 'pointerover', 'pointerenter', 'pointermove', 'click']) {
+            document.addEventListener(type, (event) => {
+              const point = event.target?.closest?.('[data-chart-point]')
+              if (point) window.__chartFocusTrace.push({ type, label: point.getAttribute('data-label'), pressed: point.getAttribute('aria-pressed'), x: event.clientX, y: event.clientY })
+            }, true)
+          }
+        })
         await points.nth(1).focus()
-        assert.equal(await points.nth(1).getAttribute('aria-pressed'), 'true')
+        const chartFocusState = await points.nth(1).getAttribute('aria-pressed')
+        assert.equal(chartFocusState, 'true', `DataChart focus state: ${JSON.stringify(await page.evaluate(() => ({
+          activeElement: document.activeElement?.outerHTML,
+          chartReady: document.querySelector('[data-mdx-chart]')?.getAttribute('data-chart-ready'),
+          scrollY,
+          trace: window.__chartFocusTrace
+        })))}`)
         const selected = (await chart.locator('[data-chart-readout]').innerText()).trim()
         assert.ok(selected.length > 0, 'DataChart readout should update on keyboard focus')
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'MDX page must not create page-level horizontal overflow')
