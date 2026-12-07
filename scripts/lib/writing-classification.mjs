@@ -1,7 +1,5 @@
 import taxonomy from '../../src/data/writing-taxonomy.json' with { type: 'json' }
 
-export { taxonomy }
-
 export function readFrontmatter(source) {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
   if (!match) throw new Error('YAML frontmatter is required')
@@ -35,20 +33,6 @@ export function mapSourceClassification(source, sourceType) {
   if (!mapping)
     throw new Error(`Unmapped source type: ${source}/${sourceType}; review before publication`)
   return { ...mapping }
-}
-
-export function normalizeSourceTopics(labels) {
-  return [
-    ...new Set(
-      labels.map((label) => {
-        if (Object.hasOwn(taxonomy.topics, label)) return label
-        const normalized = taxonomy.sourceTopicAliases[label]
-        if (!normalized)
-          throw new Error(`Unmapped source topic: ${label}; review before publication`)
-        return normalized
-      })
-    )
-  ]
 }
 
 export function validateSourceClassification(source, sourceType, data) {

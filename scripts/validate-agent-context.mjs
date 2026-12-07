@@ -16,7 +16,6 @@ import { allowedComponents } from './lib/mdx-components.mjs'
 
 const root = process.cwd()
 const errors = []
-const warnings = []
 
 const readJson = async (file) => JSON.parse(await readFile(path.join(root, file), 'utf8'))
 const exists = async (target) => {
@@ -253,7 +252,6 @@ if (sortedErrors.length) {
   process.exit(1)
 }
 
-for (const warning of warnings) console.warn(`warning: ${warning}`)
 console.log(
   `Validated ${docFiles.length} docs (AGENTS ${agentsLines}, docs ${docsLines}, skill ${skillLines} lines), ${workflows.length} workflows, ${pageCode.length} page files.`
 )

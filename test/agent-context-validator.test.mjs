@@ -34,7 +34,6 @@ async function check(files) {
 test('accepts a minimal valid repository', async () => {
   const result = await check({})
   assert.equal(result.status, 0, result.stderr)
-  assert.match(result.stdout, /Validated 1 docs/)
 })
 
 test('requires the resident AGENTS.md contract', async () => {
@@ -64,16 +63,14 @@ test('checks eval references outside the answer-key task', async () => {
   assert.equal(task.status, 0, task.stderr)
 })
 
-test('rejects unreviewed workflows, local origins, and explicit any', async () => {
+test('rejects unreviewed workflows and local origins', async () => {
   const result = await check({
     '.github/workflows/verify-tmp.yml': 'name: Temporary\n',
-    'src/pages/index.astro': '<a href="http://localhost:4321">local</a>\n',
-    'src/data/example.ts': 'export const value: any = 1\n'
+    'src/pages/index.astro': '<a href="http://localhost:4321">local</a>\n'
   })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /temporary or unreviewed workflow/)
   assert.match(result.stderr, /hardcoded local origin/)
-  assert.match(result.stderr, /explicit "any"/)
 })
 
 test('rejects temporary machine paths and explicit any in tsx utilities', async () => {

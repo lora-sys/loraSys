@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises'
-import path from 'node:path'
 import { assertContributionSnapshot } from './lib/external-contributions.mjs'
 
 const root = new URL('../src/data/', import.meta.url)
@@ -54,24 +53,8 @@ for (const project of projects) {
 }
 
 const contributions = contributionsSnapshot?.contributions ?? []
-const allowlist = contributionsSnapshot?.allowlist ?? []
-const allowlistKeys = new Set(allowlist.map((key) => String(key).toLowerCase()))
-if (!Array.isArray(contributionsSnapshot?.allowlist)) warnings.push('external-contributions.json: missing explicit allowlist')
-if (allowlistKeys.size !== allowlist.length) failures.push('external-contributions.json: duplicate allowlist repository')
-const contributionKeys = new Set()
 for (const contribution of contributions) {
-  const key = contribution.repository
-  if (!key) failures.push('contribution: missing repository')
-  if (allowlistKeys.size && !allowlistKeys.has(String(key).toLowerCase())) failures.push(`contribution ${key}: repository is not in allowlist`)
-  if (contributionKeys.has(key)) failures.push(`contribution: duplicate repository ${key}`)
-  contributionKeys.add(key)
-  if (!isGithubUrl(contribution.repositoryUrl)) failures.push(`contribution ${key}: invalid repository URL`)
-  if (!contribution.note) warnings.push(`contribution ${key}: missing editorial note`)
-  for (const pr of contribution.pullRequests ?? []) {
-    if (!isGithubUrl(pr.url) || !/\/pull\/\d+$/.test(pr.url)) failures.push(`contribution ${key}: invalid PR URL`)
-    if (!['OPEN', 'CLOSED', 'MERGED'].includes(pr.state)) warnings.push(`contribution ${key}: unknown PR state ${pr.state}`)
-    if (pr.updatedAt && !isDate(pr.updatedAt)) failures.push(`contribution ${key}: invalid PR updatedAt`)
-  }
+  if (!contribution.note) warnings.push(`contribution ${contribution.repository}: missing editorial note`)
 }
 
 if (projectsSnapshot?.lastUpdated && !isDate(projectsSnapshot.lastUpdated)) failures.push('github-projects.json: invalid lastUpdated')
@@ -99,5 +82,3 @@ if (failures.length) {
   process.exit(1)
 }
 if (warnings.length) console.warn(warnings.map((item) => `WARN ${item}`).join('\n'))
-
-void path

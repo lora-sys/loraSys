@@ -3,7 +3,6 @@ import { test } from 'node:test'
 
 import {
   mapSourceClassification,
-  normalizeSourceTopics,
   readFrontmatter,
   validateClassification,
   validateSourceClassification
@@ -43,15 +42,6 @@ test('reads frontmatter without rewriting the article', () => {
   assert.equal(parsed.data.title, 'Project: a title')
   assert.deepEqual(validateClassification(parsed.data), [])
   assert.equal(parsed.prefix + parsed.body, article)
-})
-
-test('normalizes reviewed source topics and rejects unmapped ones', () => {
-  assert.deepEqual(normalizeSourceTopics(['AI Agent', 'MCP', 'Harness', 'AI 软件工程']), [
-    'agents',
-    'mcp-skills',
-    'agent-harness'
-  ])
-  assert.throws(() => normalizeSourceTopics(['unreviewed topic']), /Unmapped/)
 })
 
 test('rejects a source ledger that disagrees with the reviewed classification', () => {

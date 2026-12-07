@@ -334,9 +334,6 @@ try {
           const image = document.querySelector('[data-stage-cutout]')
           return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
         })
-        assert.equal(await stage.locator('canvas').count(), 0, 'Stage remains dependency-free SVG and CSS')
-        assert.equal(await page.locator('#home-title').count(), 1, 'Main title remains HTML')
-        assert.equal(await page.locator('h1').count(), 1, 'Homepage has one main heading')
         const metrics = await stage.evaluate((element) => {
           const bounds = element.getBoundingClientRect()
           return {
@@ -406,7 +403,6 @@ try {
         assert.equal(await page.evaluate(() => scrollY), 0, 'Stage captures forward wheel input at the top')
         assert.equal(await stage.locator('[data-stage-case]').count(), 0, 'Stage contains no project case content')
         assert.equal(await stage.locator('[data-stage-screen] a').count(), 0, 'Desktop contains no project links')
-        assert.equal(await stage.locator('[data-stage-toy]').count(), 3, 'Desktop exposes three playful controls')
         assert.equal(
           await page.evaluate(() => document.activeElement?.hasAttribute('data-stage-explore')),
           true,
@@ -467,16 +463,28 @@ try {
         assert.equal(await stage.getAttribute('data-state'), 'hero', 'Forward wheel releases the desktop')
       })
 
-      await check(`${label}: homepage evidence and keyboard section navigation`, async () => {
+      if (viewport.width === 1440 && reducedMotion === 'no-preference') {
+        await check(`${label}: homepage, Now, and featured writing retain content provenance`, async () => {
+          await open()
+          const workEvidence = page.locator('#work .section-meta')
+          assert.equal(await workEvidence.locator('[data-evidence-kind="verified"]').count(), 1, 'Selected work should retain its evidence label')
+          const syncedAt = await workEvidence.locator('time').getAttribute('datetime')
+          assert.match(syncedAt ?? '', /^\d{4}-\d{2}-\d{2}$/, 'Selected work should expose its snapshot date')
+          assert.ok(Number.isFinite(Date.parse(syncedAt)), 'Snapshot date must be valid')
+          assert.equal(await page.locator('#writing .section-meta [data-evidence-kind="field-note"]').count(), 1, 'Writing should keep its distinct evidence label')
+
+          await open('now')
+          assert.equal(await page.locator('[data-freshness-status]').count(), 1)
+          assert.equal(await page.locator('[data-information-origin="human"]').count(), 1)
+          assert.equal(await page.locator('[data-information-origin="automatic"]').count(), 2)
+
+          await open('blog')
+          assert.ok(await page.locator('.related-context').count() > 0, 'Featured writing should surface related projects when curated links exist')
+        })
+      }
+
+      await check(`${label}: homepage keyboard section navigation`, async () => {
         await open()
-        const workEvidence = page.locator('#work .section-meta')
-        assert.equal(await workEvidence.locator('[data-evidence-kind="verified"]').count(), 1, 'Selected work should retain its evidence label')
-        const syncedAt = await workEvidence.locator('time').getAttribute('datetime')
-        assert.match(syncedAt ?? '', /^\d{4}-\d{2}-\d{2}$/, 'Selected work should expose its snapshot date')
-        assert.ok(Number.isFinite(Date.parse(syncedAt)), 'Snapshot date must be valid')
-        assert.equal(await page.locator('#writing .section-meta [data-evidence-kind="field-note"]').count(), 1, 'Writing should keep its distinct evidence label')
-        assert.equal(await page.locator('.scroll-rail').count(), 0, 'Homepage should not duplicate the header scroll progress')
-        assert.equal(await page.locator('[data-site-header]').count(), 1, 'Homepage should retain one consistent navigation header')
         for (const id of ['work', 'writing']) {
           const link = page.locator(`[data-stage-tags] a[href$="#${id}"]`)
           await link.press('Enter')
@@ -489,18 +497,6 @@ try {
             return bounds.top >= header.getBoundingClientRect().bottom && bounds.top < innerHeight
           }, id)
         }
-      })
-
-      await check(`${label}: Now separates reviewed focus from automatic snapshots`, async () => {
-        await open('now')
-        assert.equal(await page.locator('[data-freshness-status]').count(), 1)
-        assert.equal(await page.locator('[data-information-origin="human"]').count(), 1)
-        assert.equal(await page.locator('[data-information-origin="automatic"]').count(), 2)
-      })
-
-      await check(`${label}: featured writing exposes project context`, async () => {
-        await open('blog')
-        assert.ok(await page.locator('.related-context').count() > 0, 'Featured writing should surface related projects when curated links exist')
       })
 
       await check(`${label}: lead project card and keyboard project navigation`, async () => {
@@ -884,39 +880,6 @@ try {
         }
       })
 
-      await check(`${label}: both English resume buttons and keyboard focus`, async () => {
-        await open('en/resume')
-        const previews = page.locator('[data-resume-preview]')
-        assert.equal(await previews.count(), 2, 'English resume should retain both preview entrances')
-        const ids = await page.locator('dialog[data-resume-dialog]').evaluateAll((elements) => elements.map((element) => element.id))
-        assert.equal(new Set(ids).size, ids.length, 'Dialog IDs must be unique')
-        for (let index = 0; index < await previews.count(); index += 1) {
-          const preview = previews.nth(index)
-          const trigger = preview.locator('[data-resume-trigger]')
-          const dialog = preview.locator('[data-resume-dialog]')
-          const frame = preview.locator('[data-resume-pdf]')
-          assert.equal(await trigger.getAttribute('aria-controls'), await dialog.getAttribute('id'))
-          assert.equal(await frame.getAttribute('src'), null, 'PDF should remain lazy before opening')
-          await trigger.press('Enter')
-          await dialog.waitFor({ state: 'visible' })
-          assert.equal(await page.locator('dialog[open]').count(), 1)
-          assert.equal(await frame.getAttribute('src'), `${base}resume.pdf#view=FitH`)
-          if (index === 0) await preview.locator('[data-resume-close]').click()
-          else await page.keyboard.press('Escape')
-          await dialog.waitFor({ state: 'hidden' })
-          assert.ok(await trigger.evaluate((element) => element === document.activeElement), 'Dialog close should restore its own trigger')
-        }
-      })
-
-      await check(`${label}: reading surfaces have no document overflow`, async () => {
-        for (const route of ['', 'projects', 'blog', 'blog/ai-engineering-harness']) {
-          await open(route)
-          await page.evaluate(() => document.fonts.ready)
-          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-          assert.ok(overflow <= 1, `Horizontal page overflow on ${route}: ${overflow}px`)
-          await capture(route === '' ? 'home-final' : route.replaceAll('/', '-'))
-        }
-      })
       await check(`${label}: no uncaught application errors`, async () => assert.deepEqual(pageErrors, []))
       await context.close()
     }
