@@ -258,6 +258,11 @@ const payload = items.map((item) => ({
           </span>
         </div>
         <noscript>
+          <style is:inline>
+            .archive-shelf .shelf-live {
+              display: none;
+            }
+          </style>
           <div class='shelf-static'>
             {items.map((item) => (
               <article class='archive-card' data-archive-card>
