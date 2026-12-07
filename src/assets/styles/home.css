@@ -26,6 +26,8 @@
 }
 .home-page .home-section,
 .home-page .contact-anchor {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36rem;
   scroll-margin-top: 5.5rem;
 }
 .home-page .home-section + .home-section {

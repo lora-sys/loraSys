@@ -27,9 +27,9 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
 const heroSizes = '(max-width: 820px) 100vw, 62vw'
 const heroPreload = await getImage({
   src: heroCutout,
-  widths: [480, 640, 720, 768, 960, 1280],
+  widths: [480, 640, 720],
   sizes: heroSizes,
-  quality: 50,
+  quality: 25,
   format: 'avif'
 })
 ---
@@ -76,12 +76,12 @@ const heroPreload = await getImage({
           <Image
             src={heroCutout}
             alt={t('Lora 抱着打开的笔记本电脑，Mochi 蹲在旁边', 'Lora holding an open laptop with Mochi beside her')}
-            widths={[480, 640, 720, 768, 960, 1280]}
+            widths={[480, 640, 720]}
             sizes={heroSizes}
-            quality={50}
+            quality={25}
             format='avif'
             loading='eager'
-            decoding='sync'
+            decoding='async'
             fetchpriority='high'
             data-stage-cutout
           />
@@ -101,9 +101,9 @@ const heroPreload = await getImage({
               <Image
                 src={badgeAvatar}
                 alt=''
-                widths={[128, 256]}
-                sizes='(max-width: 820px) 120px, 240px'
-                quality={78}
+                widths={[128, 192, 256]}
+                sizes='(max-width: 820px) 100px, 220px'
+                quality={72}
                 loading='eager'
                 decoding='async'
                 fetchpriority='low'
@@ -468,10 +468,11 @@ const heroPreload = await getImage({
     width: var(--case-w, 0px);
     height: var(--case-h, 0px);
     opacity: 0;
+    content-visibility: hidden;
     transform-origin: 0 0;
     perspective: 1400px;
   }
-  [data-state='case'] .stage-laptop { opacity: 1; }
+  [data-state='case'] .stage-laptop { opacity: 1; content-visibility: visible; }
   .laptop-shell { display: block; width: 100%; height: 100%; filter: drop-shadow(0 28px 24px hsl(24 35% 12% / .3)); }
   .stage-screen {
     position: absolute;
@@ -677,6 +678,7 @@ const heroPreload = await getImage({
     private state: StageState = 'hero'
     private index = 0
     private busy = false
+    private transition = 0
     private paused = false
     private released = false
     private lockUntil = 0
@@ -694,6 +696,19 @@ const heroPreload = await getImage({
     }
     private instant() {
       return this.paused || matchMedia('(prefers-reduced-motion: reduce)').matches
+    }
+    private syncToggle = () => {
+      const toggle = this.querySelector<HTMLButtonElement>('[data-stage-toggle]')
+      if (!toggle) return
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const finePointer = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 901px)').matches
+      toggle.hidden = reduced || (!finePointer && this.state !== 'case')
+      toggle.setAttribute('aria-pressed', String(this.paused))
+      const en = this.dataset.locale === 'en-US'
+      toggle.textContent = en
+        ? this.paused ? 'Enable stage motion' : 'Pause stage motion'
+        : this.paused ? '开启舞台动效' : '暂停舞台动效'
+      this.dataset.motion = this.instant() ? 'static' : 'active'
     }
     private engaged() {
       return !this.released && window.scrollY <= 2
@@ -843,16 +858,19 @@ const heroPreload = await getImage({
     }
     private async dive() {
       if (this.busy || this.state === 'case') return
+      const transition = ++this.transition
       this.setBusy(true)
       await this.heroOut()
       if (this.released) {
         this.dataset.state = 'hero'
-        this.setBusy(false)
+        this.syncToggle()
+        if (transition === this.transition) this.setBusy(false)
         void this.heroIn()
         return
       }
       this.state = 'case'
       this.dataset.state = 'case'
+      this.syncToggle()
       document.documentElement.dataset.stageCase = ''
       document.documentElement.dataset.stageTop = ''
       if (this.caseUi) this.caseUi.inert = false
@@ -864,7 +882,7 @@ const heroPreload = await getImage({
       if (this.instant() || !laptop || !from) {
         this.frame?.getAnimations().forEach((animation) => animation.cancel())
         this.querySelector('[data-stage-cutout]')?.getAnimations().forEach((animation) => animation.cancel())
-        this.setBusy(false)
+        if (transition === this.transition) this.setBusy(false)
         this.announce()
         this.focusCase()
         return
@@ -896,10 +914,11 @@ const heroPreload = await getImage({
       this.announce()
       this.focusCase()
       await this.caseIn(this.index, true)
-      this.setBusy(false)
+      if (transition === this.transition) this.setBusy(false)
     }
     private async toHero(focus = true) {
       if (this.busy || this.state === 'hero') return
+      const transition = ++this.transition
       this.setBusy(true)
       await this.caseOut()
       const laptop = this.laptop
@@ -930,6 +949,7 @@ const heroPreload = await getImage({
       }
       this.state = 'hero'
       this.dataset.state = 'hero'
+      this.syncToggle()
       delete document.documentElement.dataset.stageCase
       if (this.caseUi) this.caseUi.inert = true
       if (this.laptop) this.laptop.inert = true
@@ -942,22 +962,24 @@ const heroPreload = await getImage({
       this.layout()
       await this.heroIn()
       this.lockUntil = 0
-      this.setBusy(false)
+      if (transition === this.transition) this.setBusy(false)
       if (focus) this.querySelector<HTMLElement>('[data-stage-tags] a')?.focus({ preventScroll: true })
     }
     private async leave() {
       if (this.busy || this.state !== 'case') return
+      const transition = ++this.transition
       this.setBusy(true)
       await this.caseOut()
       this.state = 'hero'
       this.dataset.state = 'hero'
+      this.syncToggle()
       delete document.documentElement.dataset.stageCase
       delete document.documentElement.dataset.stageTop
       if (this.caseUi) this.caseUi.inert = true
       if (this.laptop) this.laptop.inert = true
       this.querySelectorAll<HTMLElement>('[data-stage-tag]').forEach((tag) => { tag.inert = false })
       this.released = true
-      this.setBusy(false)
+      if (transition === this.transition) this.setBusy(false)
       const work = document.querySelector<HTMLElement>('#work')
       if (work) {
         const top = work.getBoundingClientRect().top + window.scrollY - 24
@@ -1080,23 +1102,13 @@ const heroPreload = await getImage({
       if (!viewport) return
       const media = matchMedia('(prefers-reduced-motion: reduce)')
       const pointer = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 901px)')
-      const toggle = this.querySelector<HTMLButtonElement>('[data-stage-toggle]')
       const en = this.dataset.locale === 'en-US'
       try { this.paused = localStorage.getItem('lora-paper-motion') === 'paused' } catch { /* Storage can be unavailable. */ }
 
-      const syncToggle = () => {
-        if (!toggle) return
-        toggle.hidden = media.matches || !pointer.matches
-        toggle.setAttribute('aria-pressed', String(this.paused))
-        toggle.textContent = en
-          ? this.paused ? 'Enable stage motion' : 'Pause stage motion'
-          : this.paused ? '开启舞台动效' : '暂停舞台动效'
-        this.dataset.motion = this.instant() ? 'static' : 'active'
-      }
       const onToggle = () => {
         this.paused = !this.paused
         try { localStorage.setItem('lora-paper-motion', this.paused ? 'paused' : 'active') } catch { /* Storage can be unavailable. */ }
-        syncToggle()
+        this.syncToggle()
         this.rearmSway(!this.paused)
         if (this.instant()) {
           this.getAnimations({ subtree: true }).forEach((animation) => animation.cancel())
@@ -1147,17 +1159,20 @@ const heroPreload = await getImage({
       })
 
       this.layout()
-      syncToggle()
+      this.syncToggle()
       onScroll()
       if (!this.released) {
+        const transition = ++this.transition
         this.setBusy(true)
-        void this.enterHero().finally(() => this.setBusy(false))
+        void this.enterHero().finally(() => {
+          if (transition === this.transition) this.setBusy(false)
+        })
       } else this.setBusy(false)
       observer.observe(this)
       if (header) headerObserver.observe(header)
-      toggle?.addEventListener('click', onToggle)
-      media.addEventListener('change', syncToggle)
-      pointer.addEventListener('change', syncToggle)
+      this.querySelector('[data-stage-toggle]')?.addEventListener('click', onToggle)
+      media.addEventListener('change', this.syncToggle)
+      pointer.addEventListener('change', this.syncToggle)
       window.addEventListener('wheel', this.onWheel, { passive: false })
       window.addEventListener('keydown', this.onKeyDown)
       window.addEventListener('scroll', onScroll, { passive: true })
@@ -1191,9 +1206,9 @@ const heroPreload = await getImage({
       this.cleanup = () => {
         observer.disconnect()
         headerObserver.disconnect()
-        toggle?.removeEventListener('click', onToggle)
-        media.removeEventListener('change', syncToggle)
-        pointer.removeEventListener('change', syncToggle)
+        this.querySelector('[data-stage-toggle]')?.removeEventListener('click', onToggle)
+        media.removeEventListener('change', this.syncToggle)
+        pointer.removeEventListener('change', this.syncToggle)
         window.removeEventListener('wheel', this.onWheel)
         window.removeEventListener('keydown', this.onKeyDown)
         window.removeEventListener('scroll', onScroll)

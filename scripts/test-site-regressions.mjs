@@ -32,8 +32,11 @@ const report = { base, checks: [], screenshots: [] }
 const fontPreloads = [...home.matchAll(/<link\b[^>]*>/g)]
   .map(([tag]) => attributes(tag))
   .filter((tag) => tag.rel === 'preload' && tag.as === 'font')
-assert.equal(fontPreloads.length, 2, 'Preload both normal Satoshi weights before first paint')
-report.checks.push({ name: 'Satoshi font preloads', passed: true, count: fontPreloads.length })
+const normalBodyFont = home.match(/@font-face\{font-family:Satoshi-[^;]+;src:url\("([^"]+)"\)[^}]*font-weight:400;font-style:normal;/)
+assert.ok(normalBodyFont, 'Body font must define a normal weight-400 face')
+assert.equal(fontPreloads.length, 1, 'Preload only the primary body font face to protect the LCP budget')
+assert.equal(fontPreloads[0]?.href, normalBodyFont[1], 'The preload must match the normal weight-400 body font')
+report.checks.push({ name: 'primary body font preload', passed: true, href: fontPreloads[0].href })
 const projectHtml = await readFile(path.join(dist, 'projects/index.html'), 'utf8')
 const archiveStart = projectHtml.search(/<details\b[^>]*\bdata-work-archive(?:[\s=>])/i)
 assert.ok(archiveStart >= 0, 'Projects page must contain the archive disclosure')
@@ -420,6 +423,19 @@ try {
         assert.equal(await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).visibility), 'hidden', 'Hero badge exits before the desktop')
         await stage.locator('[data-stage-toy="star"]').press('Enter')
         assert.ok((await stage.locator('[data-stage-toast]').textContent())?.length > 0, 'Toy click gives text feedback')
+        if (!reducedMotion && viewport.width <= 900) {
+          const toggle = stage.locator('[data-stage-toggle]')
+          await toggle.waitFor({ state: 'visible' })
+          await toggle.press('Enter')
+          assert.equal(await stage.getAttribute('data-motion'), 'static', 'Touch users can pause desktop motion')
+          assert.equal(
+            await stage.locator('[data-stage-toy="star"]').evaluate((element) => getComputedStyle(element).animationName),
+            'none',
+            'Pause stops the continuous desktop toy animation'
+          )
+          await toggle.press('Enter')
+          assert.equal(await stage.getAttribute('data-motion'), 'active', 'Touch users can resume desktop motion')
+        }
         await stage.locator('[data-stage-case-ui] [data-stage-back]').click()
         await settle()
         assert.equal(await stage.getAttribute('data-state'), 'hero', 'Studio button returns to the hero')

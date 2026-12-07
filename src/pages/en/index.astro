@@ -48,7 +48,7 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
             >All selected work <span aria-hidden='true'>↗</span></a
           >
         </header>
-        {leadProject && <LeadProjectStage project={leadProject} locale='en-US' priority />}
+        {leadProject && <LeadProjectStage project={leadProject} locale='en-US' />}
         <div class='supporting-work'>
           {
             supportingProjects.map((project) => (
