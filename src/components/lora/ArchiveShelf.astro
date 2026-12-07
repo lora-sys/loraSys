@@ -912,9 +912,10 @@ const payload = items.map((item) => ({
     }
   }
 
+  /* Keep the live shelf in layout so deferred setup does not shift the page. */
   .archive-shelf:not(.is-ready) .shelf-live,
   .archive-shelf:not(.is-ready) .shelf-cursor {
-    display: none;
+    visibility: hidden;
   }
   .archive-shelf.is-cursor-active,
   .archive-shelf.is-cursor-active * {
