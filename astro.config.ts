@@ -138,7 +138,12 @@ export default defineConfig({
         cssVariable: '--font-satoshi',
         styles: ['normal', 'italic'],
         weights: [400, 500],
-        subsets: ['latin']
+        subsets: ['latin'],
+        // Astro's metric-adjusted fallback only maps generic sans-serif to Arial.
+        // Linux and Android have no Arial, so they fell back to a wider face and
+        // the 500-weight swap reflowed headings (CLS 0.03 on en/work). This local
+        // metric face resolves on those platforms with the same Arial metrics.
+        fallbacks: ['Satoshi Metric Fallback', 'sans-serif']
       },
       {
         provider: fontProviders.local(),
