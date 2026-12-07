@@ -10,7 +10,7 @@ import { dateLabel } from '@/i18n/ui'
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ContactOutro from '@/components/home/ContactOutro.astro'
-import HomeIntro from '@/components/home/HomeIntro.astro'
+import HomeStage from '@/components/home/HomeStage.astro'
 import LoraExpressionPicker from '@/components/lora/LoraExpressionPicker.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
@@ -35,10 +35,10 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
   }}
 >
   <main class='home-page'>
-    <HomeIntro locale='en-US' />
+    <HomeStage locale='en-US' />
 
     <div class='home-flow'>
-      <section id='work' class='home-section' aria-labelledby='work-title'>
+      <section id='work' class='home-section' tabindex='-1' aria-labelledby='work-title'>
         <header class='section-heading'>
           <div>
             <p class='eyebrow'>Selected work</p>
@@ -48,7 +48,7 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
             >All selected work <span aria-hidden='true'>↗</span></a
           >
         </header>
-        {leadProject && <LeadProjectStage project={leadProject} locale='en-US' priority />}
+        {leadProject && <LeadProjectStage project={leadProject} locale='en-US' />}
         <div class='supporting-work'>
           {
             supportingProjects.map((project) => (

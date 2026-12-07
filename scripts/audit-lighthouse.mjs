@@ -14,7 +14,7 @@ const canonical = process.env.SITE_TEST_URL || 'https://lora-sys.github.io/loraS
 const deployment = new URL(canonical)
 const base = `${deployment.pathname.replace(/\/$/, '')}/`
 let site = deployment.href
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf', '.xml': 'application/xml' }
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.pdf': 'application/pdf', '.xml': 'application/xml' }
 if (!process.env.SITE_TEST_URL) {
   server = createServer(async (req, res) => {
     try {
@@ -45,7 +45,7 @@ try {
   const result=await lighthouse(new URL(route,site).href, { port:chrome.port, output:'json', logLevel:'error', onlyCategories:['performance','accessibility','best-practices','seo'] })
   const name=route.replaceAll('/','-')||'home'
   await writeFile(path.join(output,`${name}-${sample}.json`),result.report)
-  report.checks.push({route,sample,scores:Object.fromEntries(Object.entries(result.lhr.categories).map(([k,v])=>[k,v.score])),metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift'].map(k=>[k,result.lhr.audits[k]?.numericValue]))})
+  report.checks.push({route,sample,scores:Object.fromEntries(Object.entries(result.lhr.categories).map(([k,v])=>[k,v.score])),metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','total-blocking-time','cumulative-layout-shift'].map(k=>[k,result.lhr.audits[k]?.numericValue])),layoutShifts:result.lhr.audits['layout-shifts']?.details?.items??[],clsCulprits:result.lhr.audits['cls-culprits-insight']?.details?.items??[]})
  }
  const median = (values) => {
   const sorted = values.filter(Number.isFinite).sort((left, right) => left - right)
@@ -67,7 +67,8 @@ try {
    report.failures.push(`${route || '/'}: total-blocking-time ${blocking}ms > ${report.thresholds['total-blocking-time']}ms`)
   }
   if (!(layoutShift <= report.thresholds['cumulative-layout-shift'])) {
-   report.failures.push(`${route || '/'}: cumulative-layout-shift ${layoutShift} > ${report.thresholds['cumulative-layout-shift']}`)
+   const details = samples.flatMap((sample) => [...sample.layoutShifts, ...sample.clsCulprits])
+   report.failures.push(`${route || '/'}: cumulative-layout-shift ${layoutShift} > ${report.thresholds['cumulative-layout-shift']}${details.length ? ` ${JSON.stringify(details)}` : ''}`)
   }
  }
  await writeFile(path.join(output,'summary.json'),JSON.stringify(report,null,2))

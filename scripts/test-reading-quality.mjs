@@ -46,7 +46,7 @@ if (process.env.SITE_TEST_URL) {
   const href = tag?.match(/href=["']([^"']+)/)?.[1]
   assert.ok(href, 'Build needs a canonical homepage URL')
   const base = `${new URL(href).pathname.replace(/\/$/, '')}/`
-  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.xml': 'application/xml', '.ico': 'image/x-icon' }
+  const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.xml': 'application/xml', '.ico': 'image/x-icon' }
   server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
@@ -431,7 +431,8 @@ try {
             await frame.waitForFunction(() => document.readyState === 'complete')
             assert.equal(await frame.locator('html').getAttribute('lang'), 'en-US', `${edition.id}: interactive labels are English`)
             for (const [controlIndex, control] of (await frame.locator('[role="tab"], .filter').all()).entries()) {
-              await control.click()
+              await control.focus()
+              await control.press('Enter')
               const active = await control.getAttribute('aria-selected') ?? await control.getAttribute('aria-pressed')
               const label = (await control.textContent()).trim() || `control ${controlIndex}`
               assert.equal(active, 'true', `${edition.id}: ${label} responds`)
@@ -500,8 +501,27 @@ try {
         await chart.waitFor({ state: 'visible' })
         const points = chart.locator('[data-chart-point]')
         assert.ok(await points.count() >= 2, 'DataChart needs interactive points')
+        await page.evaluate(() => {
+          window.__chartFocusTrace = []
+          for (const type of ['focusin', 'focusout', 'pointerover', 'pointerenter', 'pointermove', 'click']) {
+            document.addEventListener(type, (event) => {
+              const point = event.target?.closest?.('[data-chart-point]')
+              if (point) window.__chartFocusTrace.push({ type, label: point.getAttribute('data-label'), pressed: point.getAttribute('aria-pressed'), x: event.clientX, y: event.clientY })
+            }, true)
+          }
+        })
+        // pointerenter on a bar activates it, so a pointer left resting over a
+        // different bar steals the active state after navigation. Park the
+        // pointer away from the chart to test keyboard focus in isolation.
+        await page.mouse.move(0, 0)
         await points.nth(1).focus()
-        assert.equal(await points.nth(1).getAttribute('aria-pressed'), 'true')
+        const chartFocusState = await points.nth(1).getAttribute('aria-pressed')
+        assert.equal(chartFocusState, 'true', `DataChart focus state: ${JSON.stringify(await page.evaluate(() => ({
+          activeElement: document.activeElement?.outerHTML,
+          chartReady: document.querySelector('[data-mdx-chart]')?.getAttribute('data-chart-ready'),
+          scrollY,
+          trace: window.__chartFocusTrace
+        })))}`)
         const selected = (await chart.locator('[data-chart-readout]').innerText()).trim()
         assert.ok(selected.length > 0, 'DataChart readout should update on keyboard focus')
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'MDX page must not create page-level horizontal overflow')
@@ -598,6 +618,7 @@ try {
         await budgetChart.waitFor({ state: 'visible' })
         const budgetPoints = budgetChart.locator('[data-chart-point]')
         assert.equal(await budgetPoints.count(), 3)
+        await page.mouse.move(0, 0)
         await budgetPoints.nth(1).focus()
         assert.equal(await budgetPoints.nth(1).getAttribute('aria-pressed'), 'true')
         await budgetChart.scrollIntoViewIfNeeded()

@@ -111,7 +111,8 @@ const profileJsonLd = {
 <link rel='manifest' href={`${baseUrl}favicon/site.webmanifest`} />
 
 <!-- Fontshare omits subset metadata; filtering by it silently removes every preload. -->
-<Font cssVariable='--font-satoshi' preload={[{ style: 'normal' }]} />
+<Font cssVariable='--font-satoshi' preload={[{ style: 'normal', weight: 400 }]} />
+<Font cssVariable='--font-script' />
 <style>
   body { font-family: var(--font-satoshi); }
 </style>
