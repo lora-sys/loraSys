@@ -680,6 +680,10 @@ try {
       await check(`${label}: shelf cursor stays visible on scroll entry and move entry`, async () => {
         if (reducedMotion !== 'no-preference' || viewport.width <= 900) return
         await open()
+        const eager = await page
+          .locator('[data-showcase-id="anime"]')
+          .evaluate((element) => element.classList.contains('is-ready'))
+        assert.equal(eager, false, 'Below-fold archive must not initialize before it approaches the viewport')
         for (const id of ['anime', 'favorites']) {
           const shelf = await shelfReady(page, id)
           const box = await shelf.boundingBox()
