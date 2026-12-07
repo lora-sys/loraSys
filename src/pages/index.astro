@@ -2,14 +2,18 @@
 import '@/assets/styles/home.css'
 
 import { getCurrentFocusSummary } from '@/data/current-focus'
+import { HERO_IMAGE_SIZES, HERO_IMAGE_WIDTHS } from '@/data/hero-stage'
 import { profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
 import syncReport from '@/data/sync-report.json'
 import { withBasePath } from '@/i18n/site'
 import { dateLabel, monthDayLabel } from '@/i18n/ui'
 
+import { getImage } from 'astro:assets'
+
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
+import heroCutout from '@/assets/hero/lora-laptop-hero.webp'
 import ContactOutro from '@/components/home/ContactOutro.astro'
 import HomeStage from '@/components/home/HomeStage.astro'
 import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
@@ -30,6 +34,13 @@ const [leadProject, ...supportingProjects] = featuredProjects
 const recentPosts = allPosts.slice(0, 3)
 const focusSummary = getCurrentFocusSummary('zh-CN')
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
+const heroPreload = await getImage({
+  src: heroCutout,
+  widths: [...HERO_IMAGE_WIDTHS],
+  sizes: HERO_IMAGE_SIZES,
+  quality: 25,
+  format: 'avif'
+})
 ---
 
 <PageLayout
@@ -38,6 +49,16 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
     description: 'Lora 的个人网站，收录作品、技术文章、最近在做的事、书影音与联系方式。'
   }}
 >
+  <Fragment slot='head'>
+    <link
+      rel='preload'
+      as='image'
+      href={heroPreload.src}
+      imagesrcset={heroPreload.srcSet.attribute}
+      imagesizes={HERO_IMAGE_SIZES}
+      fetchpriority='high'
+    />
+  </Fragment>
   <main class='home-page'>
     <HomeStage locale='zh-CN' />
 

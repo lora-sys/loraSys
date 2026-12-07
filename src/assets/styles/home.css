@@ -179,10 +179,14 @@
 .home-page .about-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
-  align-items: center;
-  gap: 2rem;
-  border-block: 1px solid hsl(var(--border));
-  padding: 1.4rem 0;
+  align-items: start;
+  gap: 2.5rem;
+  padding: 0.5rem 0 0;
+}
+.home-page .about-content p {
+  max-width: 42rem;
+  font-size: 0.95rem;
+  line-height: 1.75;
 }
 .home-page .about-content > div {
   display: grid;

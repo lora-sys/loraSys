@@ -6,7 +6,6 @@ import type { SiteMeta } from 'astro-pure/types'
 import BaseHead from '@/components/BaseHead.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
 import SiteHeader from '@/components/layout/SiteHeader.astro'
-import ContactWidget from '@/components/ContactWidget.astro'
 import config from '@/site-config'
 import { searchKindForPath, SEARCH_KIND_FILTER } from '@/utils/search'
 
@@ -324,6 +323,5 @@ const footerPrimary =
         }
       }
     </style>
-    <ContactWidget {locale} />
   </body>
 </html>
