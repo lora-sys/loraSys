@@ -510,6 +510,10 @@ try {
             }, true)
           }
         })
+        // pointerenter on a bar activates it, so a pointer left resting over a
+        // different bar steals the active state after navigation. Park the
+        // pointer away from the chart to test keyboard focus in isolation.
+        await page.mouse.move(0, 0)
         await points.nth(1).focus()
         const chartFocusState = await points.nth(1).getAttribute('aria-pressed')
         assert.equal(chartFocusState, 'true', `DataChart focus state: ${JSON.stringify(await page.evaluate(() => ({
@@ -614,6 +618,7 @@ try {
         await budgetChart.waitFor({ state: 'visible' })
         const budgetPoints = budgetChart.locator('[data-chart-point]')
         assert.equal(await budgetPoints.count(), 3)
+        await page.mouse.move(0, 0)
         await budgetPoints.nth(1).focus()
         assert.equal(await budgetPoints.nth(1).getAttribute('aria-pressed'), 'true')
         await budgetChart.scrollIntoViewIfNeeded()
