@@ -677,6 +677,61 @@ try {
         }
       })
 
+      await check(`${label}: shelf cursor stays visible on scroll entry and move entry`, async () => {
+        if (reducedMotion !== 'no-preference' || viewport.width <= 900) return
+        await open()
+        for (const id of ['anime', 'favorites']) {
+          const shelf = await shelfReady(page, id)
+          const box = await shelf.boundingBox()
+          // Move entry: ring shows at the pointer and the native cursor hides only with it.
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+          await page.waitForFunction(
+            (shelfId) =>
+              document
+                .querySelector(`[data-showcase-id="${shelfId}"] .shelf-cursor`)
+                ?.classList.contains('is-on'),
+            id
+          )
+          const onEnter = await shelf.evaluate((element) => ({
+            active: element.classList.contains('is-cursor-active'),
+            cursor: getComputedStyle(element).cursor
+          }))
+          assert.ok(onEnter.active && onEnter.cursor === 'none', 'Move entry shows the ring and hides the native cursor together')
+          // Leave: native cursor comes back.
+          await page.mouse.move(8, 8)
+          await page.waitForFunction(
+            (shelfId) =>
+              !document
+                .querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+                ?.classList.contains('is-cursor-active'),
+            id,
+            { timeout: 2000 }
+          )
+          // Scroll entry: park the pointer at viewport center, then scroll the shelf under it.
+          await page.mouse.move(viewport.width / 2, viewport.height / 2)
+          await shelf.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+          await page.waitForFunction(
+            (shelfId) => {
+              const shelf = document.querySelector(`[data-showcase-id="${shelfId}"] .archive-shelf`)
+              if (!shelf) return false
+              const ringOn = shelf.querySelector('.shelf-cursor')?.classList.contains('is-on')
+              return ringOn ? getComputedStyle(shelf).cursor === 'none' : true
+            },
+            id,
+            { timeout: 2500 }
+          )
+          const afterScroll = await shelf.evaluate((element) => ({
+            active: element.classList.contains('is-cursor-active'),
+            cursor: getComputedStyle(element).cursor,
+            ringOn: element.querySelector('.shelf-cursor')?.classList.contains('is-on') ?? false
+          }))
+          assert.ok(
+            afterScroll.ringOn ? afterScroll.cursor === 'none' : afterScroll.cursor !== 'none',
+            'Scroll entry never hides the native cursor without showing the ring'
+          )
+        }
+      })
+
       await check(`${label}: official trailer stays optional and never outlives its archive item`, async () => {
         await open()
         const items = await shelfItems(page, 'anime')
