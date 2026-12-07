@@ -431,7 +431,8 @@ try {
             await frame.waitForFunction(() => document.readyState === 'complete')
             assert.equal(await frame.locator('html').getAttribute('lang'), 'en-US', `${edition.id}: interactive labels are English`)
             for (const [controlIndex, control] of (await frame.locator('[role="tab"], .filter').all()).entries()) {
-              await control.click()
+              await control.focus()
+              await control.press('Enter')
               const active = await control.getAttribute('aria-selected') ?? await control.getAttribute('aria-pressed')
               const label = (await control.textContent()).trim() || `control ${controlIndex}`
               assert.equal(active, 'true', `${edition.id}: ${label} responds`)
