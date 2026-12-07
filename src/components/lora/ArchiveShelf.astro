@@ -564,9 +564,16 @@ const payload = items.map((item) => ({
         render()
         setActive(activeIndex(s, count))
         trigger.classList.toggle('is-moving', !settled)
+        const cursorSettled =
+          !cursorOn ||
+          !pointerInside ||
+          (Math.abs(pointerX - cursorX) < 0.5 && Math.abs(pointerY - cursorY) < 0.5)
         const resting =
-          settled && Math.abs(lift - liftTarget) < 0.01 && Math.abs(tilt - tiltTarget) < 0.05
-        if (!resting || dragging || (cursorOn && pointerInside)) kick()
+          settled &&
+          Math.abs(lift - liftTarget) < 0.01 &&
+          Math.abs(tilt - tiltTarget) < 0.05 &&
+          cursorSettled
+        if (!resting || dragging) kick()
       }
 
       const kick = () => {
@@ -577,8 +584,10 @@ const payload = items.map((item) => ({
 
       const updateCursorMode = () => {
         cursorOn = finePointer.matches && !reduced()
-        this.classList.toggle('is-cursor-on', cursorOn)
-        if (!cursorOn) cursor.classList.remove('is-on')
+        if (!cursorOn) {
+          cursor.classList.remove('is-on')
+          this.classList.remove('is-cursor-active')
+        }
       }
 
       const setCursorState = (element: Element | null) => {
@@ -770,6 +779,8 @@ const payload = items.map((item) => ({
           cursorY = pointerY = event.clientY
           pointerInside = true
           cursor.classList.add('is-on')
+          this.classList.add('is-cursor-active')
+          cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`
           kick()
         },
         { signal }
@@ -778,9 +789,17 @@ const payload = items.map((item) => ({
         'pointermove',
         (event) => {
           if (!cursorOn || event.pointerType !== 'mouse') return
+          const wasOn = cursor.classList.contains('is-on')
           pointerX = event.clientX
           pointerY = event.clientY
           pointerInside = true
+          if (!wasOn) {
+            cursorX = pointerX
+            cursorY = pointerY
+            cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`
+          }
+          cursor.classList.add('is-on')
+          this.classList.add('is-cursor-active')
           setCursorState(event.target as Element)
           kick()
         },
@@ -791,6 +810,7 @@ const payload = items.map((item) => ({
         () => {
           pointerInside = false
           cursor.classList.remove('is-on')
+          this.classList.remove('is-cursor-active')
         },
         { signal }
       )
@@ -814,9 +834,14 @@ const payload = items.map((item) => ({
         if (inView) {
           warm()
           kick()
-        } else if (raf) {
-          cancelAnimationFrame(raf)
-          raf = 0
+        } else {
+          pointerInside = false
+          cursor.classList.remove('is-on')
+          this.classList.remove('is-cursor-active')
+          if (raf) {
+            cancelAnimationFrame(raf)
+            raf = 0
+          }
         }
       })
       visibility.observe(this)
@@ -863,8 +888,8 @@ const payload = items.map((item) => ({
   .archive-shelf:not(.is-ready) .shelf-cursor {
     display: none;
   }
-  .archive-shelf.is-cursor-on,
-  .archive-shelf.is-cursor-on * {
+  .archive-shelf.is-cursor-active,
+  .archive-shelf.is-cursor-active * {
     cursor: none !important;
   }
 

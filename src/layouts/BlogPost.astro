@@ -5,9 +5,6 @@ import type { CollectionEntry } from 'astro:content'
 
 import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
 
-// Plugin styles
-import 'katex/dist/katex.min.css'
-
 import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
@@ -30,6 +27,12 @@ import agentRunbookMargin from '@/assets/lora-visual/v2/lora-v2-agent-runbook.we
 import mediaWorkbenchMargin from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp'
 import sandboxSpecimenSlip from '@/assets/lora-visual/v2/lora-v2-sandbox.webp'
 import shipLogFragment from '@/assets/lora-visual/v2/lora-v2-shipping-log.webp'
+
+// Plugin styles: only math articles pay for KaTeX's stylesheet.
+const articleBody = Astro.props.post.body ?? ''
+if (/\$\$/.test(articleBody) || /\$[^$\n]+\$/.test(articleBody)) {
+  await import('katex/dist/katex.min.css')
+}
 
 interface Props {
   post: CollectionEntry<'blog'>

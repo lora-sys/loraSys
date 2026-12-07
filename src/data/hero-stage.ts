@@ -14,3 +14,7 @@ export const CASE_LAPTOP = {
   height: 1120,
   screen: { x: 0.06, y: 36 / 1120, w: 0.88, h: 880 / 1120 }
 } as const
+
+/** Shared by the hero image and its head preload so they never diverge. */
+export const HERO_IMAGE_WIDTHS = [480, 640, 720] as const
+export const HERO_IMAGE_SIZES = '(max-width: 820px) 100vw, 62vw'
