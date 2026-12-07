@@ -77,7 +77,7 @@ const pageMood = isProjectPage
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
     <span class='brand-avatar' aria-hidden='true'>
       <Image class='brand-avatar__mood' src={pageMood} alt='' width={80} height={80} />
-      <Image class='brand-avatar__wave' src={loraWave} alt='' width={80} height={80} />
+      <Image class='brand-avatar__wave' src={loraWave} alt='' width={80} height={80} loading='lazy' fetchpriority='low' />
     </span>
     <span>Lora</span>
   </a>
