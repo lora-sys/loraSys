@@ -266,8 +266,8 @@ try {
       await check(`${label} writing types and topics share classification across locales`, page, async () => {
         await open('en/writing')
         const types = await page.locator('[data-article]').evaluateAll((items) => items.map((item) => item.dataset.contentType))
-        assert.ok(types.length > 0 && types.every((type) => ['technical', 'projects', 'guides'].includes(type)), 'Every article has a visible canonical type')
-        for (const type of ['technical', 'projects', 'guides']) {
+        assert.ok(types.length > 0 && types.every((type) => ['projects', 'guides'].includes(type)), 'Every article has a visible canonical type')
+        for (const type of ['projects', 'guides']) {
           await open(`en/writing/type/${type}`)
           const classified = await page.locator('[data-article]').evaluateAll((items) => items.map((item) => item.dataset.contentType))
           assert.equal(classified.length, types.filter((value) => value === type).length)
@@ -283,7 +283,7 @@ try {
         })
         const topicEnglishCount = await page.locator('[data-article]:visible').count()
         assert.equal((await page.locator('#article-count').textContent()).trim(), `${topicEnglishCount} ${topicEnglishCount === 1 ? 'article' : 'articles'} across all sections`, 'Filtered counts use the correct singular or plural')
-        await open('blog/type/technical')
+        await open('blog/type/projects')
         assert.equal(await page.locator('.language-filter').count(), 0, 'Category pages list both languages, so they carry no language filter')
         await open('blog')
         const languageTargets = await page.locator('.language-filter a').evaluateAll((items) => items.map((item) => item.getAttribute('href')))
