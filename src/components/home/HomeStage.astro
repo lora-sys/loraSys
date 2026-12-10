@@ -138,7 +138,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
           <circle cx='800' cy='22' r='5' fill='#737873' />
         </svg>
         <div class='stage-screen' data-stage-screen>
-          <div class='stage-media is-active' data-stage-media data-stage-title={t('Lora 的小桌面', 'Lora’s little desktop')}>
+          <div class='stage-media is-active' data-stage-media>
             <div class='toy-desktop'>
               <div class='desktop-bar' aria-hidden='true'>
                 <span class='desktop-dots'><i></i><i></i><i></i></span>
@@ -373,6 +373,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
     transform-origin: 50% 0;
   }
   .stage-badge[data-sway] { animation: badge-sway 2600ms ease-in-out infinite; }
+  .stage-badge:active .badge-card { transform: translateY(2px); }
   .badge-bubble {
     position: absolute;
     right: calc(100% + 14 * var(--u));
@@ -457,7 +458,13 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
     font-weight: 650;
     text-decoration: none;
   }
+  .stage-hint:active { transform: translateY(1px); }
   .hint-touch { display: none; }
+  /* Copy follows the input device, not the viewport: a narrow desktop window still scrolls. */
+  @media (hover: none), (pointer: coarse) {
+    .hint-desktop { display: none; }
+    .hint-touch { display: inline; }
+  }
 
   .stage-laptop {
     position: absolute;
@@ -615,6 +622,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
     cursor: pointer;
   }
   .stage-toggle[hidden] { display: none; }
+  .stage-toggle:active { transform: translateY(1px); opacity: 0.72; }
   .stage-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
   .home-stage :is(a, button, [tabindex='-1']):focus-visible { outline: 3px solid var(--stage-ink); outline-offset: 3px; box-shadow: none; }
   .stage-case-ui:focus-visible { outline-offset: 6px; }
@@ -641,14 +649,13 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
     .desktop-toy--plane { right: 25%; bottom: 15%; width: 26%; }
     .stage-case-ui .stage-tag--back { left: calc(16 * var(--n)); top: calc(16 * var(--n)); }
     .stage-hint { left: calc(18 * var(--n)); bottom: calc(18 * var(--n)); translate: 0; font-size: calc(12 * var(--n)); }
-    .hint-desktop { display: none; }
-    .hint-touch { display: inline; }
     .stage-toggle { right: calc(12 * var(--n)); bottom: calc(12 * var(--n)); }
   }
 
   @media (hover: hover) and (pointer: fine) {
     .stage-tag:hover { transform: translateY(calc(-2 * var(--n))) rotate(-1.5deg); box-shadow: 0 calc(5 * var(--n)) 0 hsl(24 35% 12% / .22), 0 calc(10 * var(--n)) calc(18 * var(--n)) hsl(24 35% 12% / .2); }
     .stage-badge:hover .badge-card { box-shadow: 0 calc(18 * var(--u)) calc(36 * var(--u)) hsl(24 35% 12% / .28); }
+    .stage-hint:hover { border-color: hsl(var(--field-ink) / .45); }
   }
 
   :global([data-motion='static']) :global(*) { animation: none !important; transition: none !important; }
@@ -872,8 +879,6 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
       this.state = 'case'
       this.dataset.state = 'case'
       this.syncToggle()
-      document.documentElement.dataset.stageCase = ''
-      document.documentElement.dataset.stageTop = ''
       if (this.caseUi) this.caseUi.inert = false
       if (this.laptop) this.laptop.inert = false
       this.querySelectorAll<HTMLElement>('[data-stage-tag]').forEach((tag) => { tag.inert = true })
@@ -884,7 +889,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
         this.frame?.getAnimations().forEach((animation) => animation.cancel())
         this.querySelector('[data-stage-cutout]')?.getAnimations().forEach((animation) => animation.cancel())
         if (transition === this.transition) this.setBusy(false)
-        this.announce()
+        this.announce('case')
         this.focusCase()
         return
       }
@@ -912,7 +917,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
         this.flash()
       ])
       this.frame?.getAnimations().forEach((animation) => animation.cancel())
-      this.announce()
+      this.announce('case')
       this.focusCase()
       await this.caseIn(this.index, true)
       if (transition === this.transition) this.setBusy(false)
@@ -951,7 +956,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
       this.state = 'hero'
       this.dataset.state = 'hero'
       this.syncToggle()
-      delete document.documentElement.dataset.stageCase
+      this.announce('hero')
       if (this.caseUi) this.caseUi.inert = true
       if (this.laptop) this.laptop.inert = true
       this.index = 0
@@ -974,8 +979,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
       this.state = 'hero'
       this.dataset.state = 'hero'
       this.syncToggle()
-      delete document.documentElement.dataset.stageCase
-      delete document.documentElement.dataset.stageTop
+      this.announce('work')
       if (this.caseUi) this.caseUi.inert = true
       if (this.laptop) this.laptop.inert = true
       this.querySelectorAll<HTMLElement>('[data-stage-tag]').forEach((tag) => { tag.inert = false })
@@ -988,10 +992,21 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
         work.focus({ preventScroll: true })
       }
     }
-    private announce() {
+    private announce(state: 'case' | 'hero' | 'work') {
       const live = this.querySelector<HTMLElement>('[data-stage-live]')
-      const active = this.media[0]
-      if (live && active) live.textContent = active.dataset.stageTitle ?? ''
+      if (!live) return
+      const messages = this.dataset.locale === 'en-US'
+        ? {
+            case: 'Opened Lora’s little desktop.',
+            hero: 'Back to the homepage stage.',
+            work: 'Left the stage and moved to selected work.'
+          }
+        : {
+            case: '已打开 Lora 的小桌面。',
+            hero: '已回到首页舞台。',
+            work: '已离开舞台，前往作品区。'
+          }
+      live.textContent = messages[state]
     }
     private focusCase() { this.querySelector<HTMLElement>('[data-stage-explore]')?.focus({ preventScroll: true }) }
     private step(direction: 1 | -1) {
@@ -1119,12 +1134,7 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
       }
       const onScroll = () => {
         this.released = window.scrollY > 2
-        if (this.released) {
-          delete document.documentElement.dataset.stageTop
-          if (this.state === 'case') void this.toHero(false)
-        } else {
-          document.documentElement.dataset.stageTop = ''
-        }
+        if (this.released && this.state === 'case') void this.toHero(false)
       }
       const onResize = () => {
         this.layout()
@@ -1188,6 +1198,12 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
       })
       this.querySelector('[data-stage-explore]')?.addEventListener('click', () => void this.leave())
       this.querySelector('[data-stage-badge]')?.addEventListener('click', () => this.greet())
+      // The hint promises the desktop, so a plain click dives instead of following its no-JS anchor.
+      this.querySelector<HTMLAnchorElement>('[data-stage-hint]')?.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        void this.dive()
+      })
       this.querySelectorAll<HTMLButtonElement>('[data-stage-toy]').forEach((toy) => {
         toy.addEventListener('click', () => {
           const kind = toy.dataset.stageToy
@@ -1219,8 +1235,6 @@ const laptopStyle = `--screen-x:${CASE_LAPTOP.screen.x};--screen-y:${CASE_LAPTOP
         viewport.removeEventListener('touchstart', this.onTouchStart)
         viewport.removeEventListener('touchend', this.onTouchEnd)
         viewport.removeEventListener('touchcancel', this.onTouchCancel)
-        delete document.documentElement.dataset.stageCase
-        delete document.documentElement.dataset.stageTop
       }
     }
     private onTouchCancel = () => { this.touchStart = null }

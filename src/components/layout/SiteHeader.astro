@@ -477,6 +477,13 @@ const pageMood = isProjectPage
     transform: translateY(-1px);
   }
 
+  .primary-nav a:active,
+  .mobile-nav a:active,
+  .more-nav a:active,
+  .more-toggle:active {
+    transform: translateY(1px);
+  }
+
   .primary-nav a[aria-current],
   .mobile-nav a[aria-current],
   .more-nav a[aria-current] {
@@ -660,7 +667,11 @@ const pageMood = isProjectPage
     .mobile-nav a:hover,
     .mobile-nav a:focus-visible,
     .more-nav a:hover,
-    .more-nav a:focus-visible {
+    .more-nav a:focus-visible,
+    .primary-nav a:active,
+    .mobile-nav a:active,
+    .more-nav a:active,
+    .more-toggle:active {
       transform: none;
     }
   }
