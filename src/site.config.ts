@@ -53,7 +53,6 @@ export const theme: ThemeUserConfig = {
       { title: '作品', link: '/projects' },
       { title: '写作', link: '/blog' },
       { title: '正在构建', link: '/now' },
-      { title: '友链', link: '/links' },
       { title: '关于', link: '/about' }
     ]
   },

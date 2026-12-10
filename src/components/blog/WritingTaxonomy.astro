@@ -8,12 +8,10 @@ interface Props {
   locale?: SiteLocale
   activeKind?: WritingKind
   activeValue?: string
-  activeLanguage?: string
 }
-const { locale = 'zh-CN', activeKind, activeValue, activeLanguage } = Astro.props
+const { locale = 'zh-CN', activeKind, activeValue } = Astro.props
 const en = locale === 'en-US'
-const suffix = !en && activeLanguage ? `/language/${activeLanguage}` : ''
-const home = en ? '/en/writing' : `/blog${suffix}`
+const home = en ? '/en/writing' : '/blog'
 const activeLabel =
   activeKind && activeValue
     ? writingLabel(activeKind, activeValue, locale)
@@ -51,7 +49,7 @@ const groupLabels = {
             )}
             {Object.keys(writingGroups[kind]).map((id) => (
               <a
-                href={withBasePath(writingPath(kind, id, locale) + suffix)}
+                href={withBasePath(writingPath(kind, id, locale))}
                 aria-current={activeKind === kind && activeValue === id ? 'page' : undefined}
               >
                 {writingLabel(kind, id, locale)}

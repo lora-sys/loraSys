@@ -4,12 +4,14 @@ import { getCurrentFocusSections } from '@/data/current-focus'
 import { profileZh as profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
 import { socialLinks } from '@/data/social'
+import { appearances } from '@/data/talks'
 
 import { Button, Icon } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
+import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
 import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-journey.webp'
 
 const headings = [
@@ -17,6 +19,8 @@ const headings = [
   { depth: 2, slug: 'capabilities', text: '怎么工作' },
   { depth: 2, slug: 'open-source', text: '正在构建' },
   { depth: 2, slug: 'records', text: '履历与公开记录' },
+  { depth: 2, slug: 'appearances', text: '公开分享' },
+  { depth: 2, slug: 'credentials-title', text: '证书档案' },
   { depth: 2, slug: 'contributions', text: '公开贡献' },
   { depth: 2, slug: 'personal', text: '工作之外' },
   { depth: 2, slug: 'elsewhere', text: '其他平台' }
@@ -135,7 +139,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
 
   <h2 id='records'>履历与公开记录</h2>
   <p>
-    教育、技能、经历和正式项目说明以简历为准；公开活动与黑客松记录单独维护，不再在关于页重复一份。
+    教育、技能、经历和正式项目说明以简历为准；公开活动与黑客松记录列在下一节，只保留有真实活动、源码或公开证据的经历。
   </p>
   <div class='not-prose record-links'>
     <a href='/resume'>
@@ -144,13 +148,45 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       <small>教育、技能、经历、重点项目与 PDF</small>
       <b aria-hidden='true'>↗</b>
     </a>
-    <a href='/talks'>
-      <span>公开记录</span>
-      <strong>活动与黑客松</strong>
-      <small>只记录有真实活动、源码或公开证据的经历</small>
-      <b aria-hidden='true'>↗</b>
-    </a>
   </div>
+
+  <h2 id='appearances'>公开分享</h2>
+  <p>
+    这里不会把参赛经历包装成演讲；只有真实存在的源码、视频或幻灯片才会显示对应入口。尚无正式演讲时，也欢迎学生社群和开源社区邀请项目演示。
+  </p>
+  <div class='not-prose appearances'>
+    <div class='legend' aria-hidden='true'>
+      <span>时间与地点</span><span>活动</span><span>公开记录</span>
+    </div>
+    {
+      appearances.map((appearance, index) => (
+        <article>
+          <div class='when'>
+            <time>{appearance.date}</time>
+            <span>{appearance.location}</span>
+          </div>
+          <div class='event'>
+            <p>{appearance.role}</p>
+            <h3>{appearance.title}</h3>
+            <strong>{appearance.project}</strong>
+            <span>{appearance.description}</span>
+          </div>
+          <div class='evidence'>
+            {appearance.source ? (
+              <a href={appearance.source} target='_blank' rel='noopener noreferrer'>
+                {appearance.sourceLabel ?? '源码'} <span aria-hidden='true'>↗</span>
+              </a>
+            ) : (
+              <span class='recorded'>暂无公开链接</span>
+            )}
+            <small>{String(index + 1).padStart(2, '0')}</small>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+
+  <CredentialsArchive />
 
   <h2 id='contributions'>公开贡献</h2>
   <p>持续提交比单次冲刺更接近我理解的建设过程：小步验证、留下证据、再继续推进。</p>
@@ -340,7 +376,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .record-links {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.8rem;
     margin-block: 1.3rem 3rem;
   }
@@ -379,6 +415,92 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     grid-row: 1/4;
     align-self: center;
     font-weight: 400;
+  }
+  .appearances {
+    margin-block: 1.3rem 3rem;
+    border-top: 1px solid hsl(var(--foreground));
+  }
+  .appearances .legend,
+  .appearances article {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr) 7rem;
+    gap: 1.2rem;
+  }
+  .appearances .legend {
+    padding: 0.65rem 0;
+    border-bottom: 1px solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .appearances article {
+    position: relative;
+    padding: 1.45rem 0;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .appearances .when {
+    display: grid;
+    align-content: start;
+    gap: 0.2rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.72rem;
+  }
+  .appearances .when time {
+    color: hsl(var(--foreground));
+    font-variant-numeric: tabular-nums;
+  }
+  .appearances .event p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .appearances .event h3 {
+    margin: 0.25rem 0;
+    font-size: 1.08rem;
+    font-weight: 600;
+  }
+  .appearances .event strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.78rem;
+  }
+  .appearances .event > span {
+    display: block;
+    max-width: 33rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .appearances .evidence {
+    display: grid;
+    justify-items: end;
+    align-content: space-between;
+    gap: 1rem;
+  }
+  .appearances .evidence a {
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+  .appearances .evidence a span {
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+  .appearances .evidence a:hover span {
+    transform: translate(0.12rem, -0.12rem);
+  }
+  .appearances .recorded {
+    max-width: 6rem;
+    text-align: right;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.67rem;
+  }
+  .appearances .evidence small {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.62rem;
   }
   .contribution-wrap,
   .social-wrap {
@@ -438,6 +560,29 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     .record-links {
       grid-template-columns: 1fr;
     }
+    .appearances .legend {
+      display: none;
+    }
+    .appearances article {
+      grid-template-columns: 1fr auto;
+      gap: 0.8rem;
+    }
+    .appearances .when {
+      grid-column: 1/-1;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dashed hsl(var(--border));
+      padding-bottom: 0.55rem;
+    }
+    .appearances .event {
+      grid-column: 1;
+    }
+    .appearances .evidence {
+      grid-column: 2;
+    }
+    .appearances .recorded {
+      display: none;
+    }
     .project-index a {
       grid-template-columns: auto 1fr auto;
     }
@@ -448,6 +593,12 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   @media (prefers-reduced-motion: reduce) {
     .project-index a {
       transition: none;
+    }
+    .appearances .evidence a span {
+      transition: none;
+    }
+    .appearances .evidence a:hover span {
+      transform: none;
     }
   }
 

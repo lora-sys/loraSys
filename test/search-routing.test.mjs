@@ -19,7 +19,7 @@ const archiveRoutes = [
   '/blog/topic', '/blog/topic/security', '/blog/series',
   '/en/writing',
   '/en/writing/type/technical', '/en/writing/topic/security',
-  '/en/writing/loop-engineering-harness', '/tags', '/tags/harness', '/archives'
+  '/en/writing/loop-engineering-harness', '/archives'
 ]
 for (const base of ['/', '/loraSys/']) {
   test(`writing listings and legacy aliases are archives, not articles, under ${base}`, () => {
@@ -39,7 +39,7 @@ for (const base of ['/', '/loraSys/']) {
   test(`other search categories remain stable under ${base}`, () => {
     for (const [route, kind] of [
       ['projects', 'project'], ['en/work', 'project'], ['en/projects/example', 'project'],
-      ['notes', 'note'], ['lab', 'lab'], ['talks', 'talk'], ['about', 'page']
+      ['notes', 'note'], ['lab', 'lab'], ['about', 'page']
     ]) assert.equal(searchKindForPath(`${base}${route}`, base), kind, route)
   })
 }

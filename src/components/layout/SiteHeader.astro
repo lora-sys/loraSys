@@ -27,11 +27,7 @@ interface Props {
 const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
 const menu = primaryNavigation(locale)
-const mainMenu = menu.filter((item) => !item.href.endsWith('/links'))
-const moreMenu = [
-  ...menu.filter((item) => item.href.endsWith('/links')),
-  ...footerNavigation(locale)
-]
+const moreMenu = footerNavigation(locale)
 const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 // 无对应路由的页面不提供语言切换，避免把访客丢回对方语言首页。
 const alternate = Astro.props.alternatePath
@@ -52,13 +48,8 @@ const isNowOrSearchPage =
   pathname.startsWith('/en/now') ||
   pathname.startsWith('/search') ||
   pathname.startsWith('/en/search')
-const isContactOrTalksPage =
-  pathname.startsWith('/talks') ||
-  pathname.startsWith('/en/talks') ||
-  pathname.startsWith('/contact') ||
-  pathname.startsWith('/en/contact') ||
-  pathname.startsWith('/guestbook') ||
-  pathname.startsWith('/en/guestbook')
+const isContactPage =
+  pathname.startsWith('/contact') || pathname.startsWith('/en/contact')
 const isTermsPage = pathname.startsWith('/terms')
 const pageMood = isProjectPage
   ? loraCoding
@@ -66,7 +57,7 @@ const pageMood = isProjectPage
     ? loraReading
     : isNowOrSearchPage
       ? loraThinking
-      : isContactOrTalksPage
+      : isContactPage
         ? loraCheer
         : isTermsPage
           ? loraSleepy
@@ -88,7 +79,7 @@ const pageMood = isProjectPage
     data-primary-nav
   >
     {
-      mainMenu.map((item) => (
+      menu.map((item) => (
         <a class='tactile-action' href={withBasePath(item.href)}>
           {item.title}
         </a>
@@ -163,7 +154,7 @@ const pageMood = isProjectPage
     data-mobile-nav
     hidden
   >
-    {mainMenu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
+    {menu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
     <span class='mobile-nav-label'>{locale === 'en-US' ? 'More pages' : '更多页面'}</span>
     {moreMenu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
     <a href={withBasePath(locale === 'en-US' ? '/en/contact' : '/contact')}>{copy.contactLabel}</a>

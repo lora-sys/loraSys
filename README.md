@@ -108,7 +108,7 @@ scripts/                  sync, validation, release, and audit tooling
 .github/workflows/        PR verification and GitHub Pages deployment
 ```
 
-Certificate images live in `src/assets/certificates/`. Their titles, issuers, and descriptions are maintained in `src/data/certificates.ts`; the archive is rendered on `src/pages/talks/`.
+Certificate images live in `src/assets/certificates/`. Their titles, issuers, and descriptions are maintained in `src/data/certificates.ts`; the archive is rendered on `src/pages/about/`.
 
 ## Design decisions
 

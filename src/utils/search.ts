@@ -1,4 +1,4 @@
-export const searchKinds = ['project', 'article', 'note', 'lab', 'page', 'talk', 'archive'] as const
+export const searchKinds = ['project', 'article', 'note', 'lab', 'page', 'archive'] as const
 export type SearchKind = (typeof searchKinds)[number]
 export type SearchType = SearchKind | 'all'
 export const SEARCH_KIND_FILTER = 'search-kind'
@@ -14,8 +14,7 @@ export function searchKindForPath(pathname: string, baseUrl = '/'): SearchKind {
   if (/^\/(?:blog|en\/writing)(?:\/|$)/.test(path)) return 'archive'
   if (/^\/notes(?:\/|$)/.test(path)) return 'note'
   if (/^\/lab(?:\/|$)/.test(path)) return 'lab'
-  if (/^\/talks(?:\/|$)/.test(path)) return 'talk'
-  if (/^\/(?:archives|tags)(?:\/|$)/.test(path)) return 'archive'
+  if (/^\/archives(?:\/|$)/.test(path)) return 'archive'
   return 'page'
 }
 

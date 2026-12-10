@@ -16,10 +16,8 @@ const zhToEn: Record<string, string> = {
   '/projects': '/en/work',
   '/blog': '/en/writing',
   '/now': '/en/now',
-  '/links': '/en/links',
   '/about': '/en/about',
   '/contact': '/en/contact',
-  '/guestbook': '/en/guestbook',
   '/resume': '/en/resume',
   '/search': '/en/search',
   '/projects/zhihu-threads': '/en/projects/zhihu-threads'
@@ -38,10 +36,7 @@ export const localizedPath = (pathname: string, target: SiteLocale): string => {
   const normalized = normalizePath(pathname)
   if (target === 'en-US') {
     if (/^\/blog\/(type|topic|series)\/[^/]+/.test(normalized))
-      return normalized
-        .replace(/^\/blog/, '/en/writing')
-        .replace(/\/language\/[^/]+(?:\/\d+)?$/, '')
-        .replace(/\/\d+$/, '')
+      return normalized.replace(/^\/blog/, '/en/writing').replace(/\/\d+$/, '')
     if (normalized in zhToEn) return zhToEn[normalized]
     if (normalized.startsWith('/blog/language/')) return '/en/writing'
     return normalized.startsWith('/blog/') ? normalized : '/en'
@@ -72,14 +67,12 @@ export const primaryNavigation = (locale: SiteLocale) =>
         { title: 'Work', href: '/en/work' },
         { title: 'Writing', href: '/en/writing' },
         { title: 'Now', href: '/en/now' },
-        { title: 'Links', href: '/en/links' },
         { title: 'About', href: '/en/about' }
       ]
     : [
         { title: '作品', href: '/projects' },
         { title: '写作', href: '/blog' },
         { title: '近况', href: '/now' },
-        { title: '友链', href: '/links' },
         { title: '关于', href: '/about' }
       ]
 
@@ -89,7 +82,6 @@ export const footerNavigation = (locale: SiteLocale) =>
         { title: 'Notes in Chinese', href: '/notes' },
         { title: 'Lab in Chinese', href: '/lab' },
         { title: 'Writing archive in Chinese', href: '/archives' },
-        { title: 'Guestbook', href: '/en/guestbook' },
         { title: 'Résumé', href: '/en/resume' },
         { title: 'RSS', href: '/rss.xml' }
       ]
@@ -97,7 +89,6 @@ export const footerNavigation = (locale: SiteLocale) =>
         { title: '短笔记', href: '/notes' },
         { title: '实验室', href: '/lab' },
         { title: '归档', href: '/archives' },
-        { title: '留言板', href: '/guestbook' },
         { title: '简历', href: '/resume' },
         { title: 'RSS', href: '/rss.xml' }
       ]

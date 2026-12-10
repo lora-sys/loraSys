@@ -12,26 +12,20 @@ const required = [
   'projects/index.html',
   'projects/zhihu-threads/index.html',
   'lab/index.html',
-  'talks/index.html',
   'about/index.html',
   'contact/index.html',
   'now/index.html',
-  'links/index.html',
   'search/index.html',
   'archives/index.html',
-  'tags/index.html',
-  'guestbook/index.html',
   'resume/index.html',
   'terms/index.html',
   'en/index.html',
   'en/work/index.html',
   'en/writing/index.html',
   'en/now/index.html',
-  'en/links/index.html',
   'en/about/index.html',
   'en/contact/index.html',
   'en/search/index.html',
-  'en/guestbook/index.html',
   'en/resume/index.html',
   'en/projects/zhihu-threads/index.html',
   '404.html',
@@ -98,16 +92,12 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
       url.startsWith(`${base}/notes/`) ||
       url.startsWith(`${base}/projects/`) ||
       url.startsWith(`${base}/lab/`) ||
-      url.startsWith(`${base}/talks/`) ||
       url.startsWith(`${base}/about`) ||
       url.startsWith(`${base}/contact`) ||
       url.startsWith(`${base}/now`) ||
-      url.startsWith(`${base}/links`) ||
       url.startsWith(`${base}/search`) ||
-      url.startsWith(`${base}/tags/`) ||
       url.startsWith(`${base}/archives`) ||
       url.startsWith(`${base}/terms`) ||
-      url.startsWith(`${base}/guestbook`) ||
       url.startsWith(`${base}/resume`) ||
       url.startsWith(`${base}/en/`) ||
       url.startsWith(`${base}/404`)
