@@ -1166,6 +1166,10 @@ const payload = items.map((item) => ({
     border: 1px solid hsl(var(--field-teal));
     border-radius: 50%;
     background: hsl(var(--field-paper) / 0.82);
+    transition: transform 140ms ease;
+  }
+  .cover-trigger:active .play-ring {
+    transform: scale(0.9);
   }
   .play-ring::after {
     content: '';
@@ -1301,6 +1305,10 @@ const payload = items.map((item) => ({
     border-radius: 50%;
     background: hsl(var(--field-teal));
     transition: transform 420ms var(--motion-spring);
+  }
+  /* The dot's transform carries the year glide, so pressing marks itself with a ring instead. */
+  .shelf-timeline:active .timeline-dot {
+    box-shadow: 0 0 0 4px hsl(var(--field-teal) / 0.25);
   }
 
   .shelf-cursor {
@@ -1482,6 +1490,7 @@ const payload = items.map((item) => ({
   }
   @media (prefers-reduced-motion: reduce) {
     .timeline-dot,
+    .play-ring,
     .shelf-cursor,
     .cursor-ring,
     .cursor-dot,

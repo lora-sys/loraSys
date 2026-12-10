@@ -92,20 +92,16 @@ const paginationProps = {
 }
 const compactHeader = Boolean(activeKind || activeLanguage || page.currentPage > 1)
 const browseBase = activeKind && activeValue ? `/blog/${activeKind}/${activeValue}` : '/blog'
+// Category pages show both languages, so the language filter only applies to the whole archive.
 const languageFilters = [
-  { title: '全部', href: browseBase, active: !activeLanguage },
+  { title: '全部', href: '/blog', active: !activeLanguage },
   {
     title: '中文',
-    href: `${browseBase}/language/zh-CN`,
+    href: '/blog/language/zh-CN',
     active: activeLanguage === 'zh-CN',
     lang: 'zh-CN'
   },
-  {
-    title: '英文',
-    href: `${browseBase}/language/en-US`,
-    active: activeLanguage === 'en-US',
-    lang: 'en-US'
-  }
+  { title: '英文', href: '/en/writing', active: false, lang: 'en-US' }
 ]
 ---
 
@@ -143,28 +139,28 @@ const languageFilters = [
       </span>
     </header>
 
-    <WritingTaxonomy {activeKind} {activeValue} {activeLanguage} />
+    <WritingTaxonomy {activeKind} {activeValue} />
     <div class='writing-toolbar animate'>
-      <nav class='language-filter' aria-label='按文章语言筛选'>
-        {
-          languageFilters.map(({ title, href, active, lang }) => (
-            <a
-              class='tactile-action'
-              href={withBasePath(href)}
-              lang={lang}
-              aria-current={active ? 'page' : undefined}
-            >
-              {title}
-            </a>
-          ))
-        }
-      </nav>
+      {
+        !activeKind && (
+          <nav class='language-filter' aria-label='按文章语言筛选'>
+            {languageFilters.map(({ title, href, active, lang }) => (
+              <a
+                class='tactile-action'
+                href={withBasePath(href)}
+                lang={lang}
+                aria-current={active ? 'page' : undefined}
+              >
+                {title}
+              </a>
+            ))}
+          </nav>
+        )
+      }
       <a class='notes-route tactile-action' href={withBasePath('/notes')}>短笔记 ↗</a>
       <details class='writing-routes'>
         <summary><span>更多阅读路径</span><span aria-hidden='true'>+</span></summary>
         <nav aria-label='更多阅读方式'>
-          <a class='tactile-action' href={withBasePath('/en/writing?language=en-US')} hreflang='en-US'>英文文章 ↗</a
-          >
           <a class='tactile-action' href={withBasePath('/archives')}>完整归档 ↗</a>
         </nav>
       </details>
@@ -542,14 +538,12 @@ const languageFilters = [
     font-size: 0.875rem;
   }
 
-  .list-heading a,
-  .all-tags {
+  .list-heading a {
     color: hsl(var(--foreground));
     text-decoration: none;
   }
 
-  .list-heading a:hover,
-  .all-tags:hover {
+  .list-heading a:hover {
     text-decoration: underline;
     text-underline-offset: 0.25rem;
   }

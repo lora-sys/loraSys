@@ -306,23 +306,34 @@ const filterAttributes = filterable
     clearLens(event.target)
   })
 
-  if (!reducedMotion.matches) {
+  const revealObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        entry.target.setAttribute('data-card-revealed', '')
+        observer.unobserve(entry.target)
+      })
+    },
+    { threshold: 0.14 }
+  )
+  const cards = document.querySelectorAll<HTMLElement>('[data-project-card]')
+  cards.forEach((card, index) =>
+    card.style.setProperty('--reveal-delay', `${Math.min(index, 6) * 45}ms`)
+  )
+  // The preference can change while the page is open, so the reveal follows it instead of load time.
+  const syncReveal = () => {
+    if (reducedMotion.matches) {
+      delete document.documentElement.dataset.projectReveal
+      revealObserver.disconnect()
+      return
+    }
     document.documentElement.dataset.projectReveal = 'true'
-    const revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return
-          entry.target.setAttribute('data-card-revealed', '')
-          observer.unobserve(entry.target)
-        })
-      },
-      { threshold: 0.14 }
-    )
-    document.querySelectorAll<HTMLElement>('[data-project-card]').forEach((card, index) => {
-      card.style.setProperty('--reveal-delay', `${Math.min(index, 6) * 45}ms`)
-      revealObserver.observe(card)
+    cards.forEach((card) => {
+      if (!card.hasAttribute('data-card-revealed')) revealObserver.observe(card)
     })
   }
+  syncReveal()
+  reducedMotion.addEventListener('change', syncReveal)
 
   document.addEventListener('pointermove', (event) => {
     if (reducedMotion.matches || !hoverCapable.matches) return

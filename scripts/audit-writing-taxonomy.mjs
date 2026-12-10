@@ -69,10 +69,9 @@ for (const [kind, values] of Object.entries({
         seenTypes.add(id)
       }
     }
-    for (const language of ['zh-CN', 'en-US'])
-      await read(`blog/${kind}/${value}/language/${language}`)
   }
 }
+for (const language of ['zh-CN', 'en-US']) await read(`blog/language/${language}`)
 assert.deepEqual(
   [...seenTypes].sort(),
   [...allIds].sort(),

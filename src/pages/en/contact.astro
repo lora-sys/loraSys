@@ -5,6 +5,7 @@ import { socialLinks } from '@/data/social'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 import CopyAction from '@/components/layout/CopyAction.astro'
+import GiscusGuestbook from '@/components/community/GiscusGuestbook.astro'
 import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 
 const channels = socialLinks.filter((link) =>
@@ -60,6 +61,16 @@ const channels = socialLinks.filter((link) =>
         locale='en-US'
       />
     </div>
+    <GiscusGuestbook lang='en-US' />
+    <section class='link-application'>
+      <p>LINKS</p>
+      <h2>Exchange links</h2>
+      <p>
+        Send your site name, URL, description and avatar if you would like to exchange links. The
+        Chinese contact page lists the details to add for this site.
+      </p>
+      <a href='mailto:lorasys@outlook.com?subject=Friend%20link%20application'>Apply by email ↗</a>
+    </section>
     <a class='back' href='/contact'>Contact page in Chinese ↗</a>
   </main>
 </PageLayout>
@@ -155,6 +166,37 @@ const channels = socialLinks.filter((link) =>
     font-style: normal;
   }
   .back {
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+  }
+  .link-application {
+    display: grid;
+    gap: 0.6rem;
+    max-width: 58rem;
+    border-block: 1px solid hsl(var(--border));
+    padding-block: 1rem;
+  }
+  .link-application > p:first-child {
+    margin: 0;
+    color: hsl(var(--field-amber));
+    font-size: 0.67rem;
+    font-weight: 680;
+    letter-spacing: 0.13em;
+  }
+  .link-application h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 580;
+  }
+  .link-application > p {
+    max-width: 55ch;
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.82rem;
+    line-height: 1.65;
+  }
+  .link-application a {
+    width: max-content;
     color: hsl(var(--foreground));
     font-size: 0.75rem;
   }

@@ -107,15 +107,16 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
       </select>
       <span id='article-count' aria-live='polite'>{englishCount} articles across all sections</span>
     </div>
-    <noscript>
-      <p>
-        <a
-          href={withBasePath(
-            `${activeKind && activeValue ? `/blog/${activeKind}/${activeValue}` : '/blog'}/language/en-US`
-          )}>Browse English articles without JavaScript</a
-        >
-      </p>
-    </noscript>
+    {
+      /* Only the archive root still has an English-only route; category language pages were removed. */
+      !activeKind && (
+        <noscript>
+          <p>
+            <a href={withBasePath('/blog/language/en-US')}>Browse English articles without JavaScript</a>
+          </p>
+        </noscript>
+      )
+    }
     {
       featuredEditions.map((featuredPost) => (
         <section

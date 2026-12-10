@@ -41,7 +41,7 @@ async function check(name, fn) {
   catch (error) { report.checks.push({ name, passed: false, error: String(error.stack) }); console.error('FAIL',name,error.message) }
   await save()
 }
-const keyRoutes = ['', 'en/', 'projects/', 'en/work/', 'projects/zhihu-threads/', 'en/projects/zhihu-threads/', 'contact/', 'en/contact/', 'about/', 'en/about/', 'blog/', 'en/writing/', 'notes/', 'now/', 'en/now/', 'links/', 'en/links/', 'resume/', 'en/resume/', 'lab/', 'talks/', 'terms/', 'terms/privacy-policy/', 'search/', 'en/search/','archives/','tags/','tags/agent/','blog/ai-engineering-harness/','blog/wishlive/','blog/language/en-US/']
+const keyRoutes = ['', 'en/', 'projects/', 'en/work/', 'projects/zhihu-threads/', 'en/projects/zhihu-threads/', 'contact/', 'en/contact/', 'about/', 'en/about/', 'blog/', 'en/writing/', 'notes/', 'now/', 'en/now/', 'resume/', 'en/resume/', 'lab/', 'terms/', 'terms/privacy-policy/', 'search/', 'en/search/','archives/','blog/ai-engineering-harness/','blog/wishlive/','blog/language/en-US/']
 const uiLeaks = /^(Selected Work|Case guide|views|comments|BUILDING|Building|Maintained|Archived|View case|Visit website|Contribution PR|Source|Story|Search content|Content Directory|Content Graph|Theme Roadmap|Table of Contents|Back|Author|Published at|Copyright|No matching content entries\.|Copy exploration receipt|Reset filters)$/i
 try {
   for (const viewport of [{ width:1440,height:1000 },{ width:390,height:844 },{ width:768,height:1024 }]) {

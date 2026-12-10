@@ -19,11 +19,8 @@ import mediaWorkbench from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp
 import sandbox from '@/assets/lora-visual/v2/lora-v2-sandbox.webp'
 import shippingLog from '@/assets/lora-visual/v2/lora-v2-shipping-log.webp'
 import projectsMap from '@/assets/lora-visual/v2/lora-v2-projects-map.webp'
-import linksConstellation from '@/assets/lora-visual/v2/lora-v2-links-constellation.webp'
 import resumeDossier from '@/assets/lora-visual/v2/lora-v2-resume-dossier.webp'
-import guestbookPostcard from '@/assets/lora-visual/v2/lora-v2-guestbook-postcard.webp'
 import indexScene from '@/assets/lora-visual/v2/lora-v2-index-scene.webp'
-import talksPodium from '@/assets/lora-visual/v2/lora-v2-talks-podium.webp'
 import termsLedger from '@/assets/lora-visual/v2/lora-v2-terms-ledger.webp'
 import wayfinding404 from '@/assets/lora-visual/v2/lora-v2-404-wayfinding.webp'
 import stampVerified from '@/assets/lora-visual/v1/lora-v1-stamp-verified.webp'
@@ -46,7 +43,7 @@ export const loraVisuals = {
   heroLora: { src: heroLora, alt: '', decorative: true, widths: [384, 480, 768, 1152, 1536], sizes: '(max-width: 760px) 88vw, 42rem', quality: 72, pages: ['/', '/en/'] },
   heroMochi: { src: heroMochi, alt: '', decorative: true, widths: [192, 384, 576, 768], sizes: '(max-width: 760px) 42vw, 17rem', quality: 80, pages: ['/', '/en/'] },
   heroProps: { src: heroProps, alt: '', decorative: true, widths: [384, 480, 768, 1152, 1536], sizes: '(max-width: 760px) 88vw, 42rem', quality: 72, pages: ['/', '/en/'] },
-  avatar: { src: avatar, alt: 'Lora 的角色参考头像', widths: [128, 256, 512, 860], sizes: '10rem', quality: 78, pages: ['/', '/en/', '/links', '/en/links'] },
+  avatar: { src: avatar, alt: 'Lora 的角色参考头像', widths: [128, 256, 512, 860], sizes: '10rem', quality: 78, pages: ['/', '/en/'] },
   aboutJourney: { src: aboutJourney, alt: 'Lora 与 Mochi 沿项目、学习和贡献路线前进', widths: [480, 768, 1152, 1440], sizes: '(max-width: 760px) 86vw, 38rem', quality: 78, pages: ['/about', '/en/about'] },
   aboutHackathon: { src: aboutHackathon, alt: 'Lora 整理黑客松证据板，Mochi 拿着计时器', widths: [360, 600, 900, 1000], sizes: '(max-width: 760px) 92vw, 26rem', quality: 78, pages: ['/about'] },
   nowWorkbench: { src: nowWorkbench, alt: 'Lora 更新当前工作台，Mochi 在计时器旁休息', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 42rem', quality: 78, pages: ['/now', '/en/now', '/'] },
@@ -62,11 +59,8 @@ export const loraVisuals = {
   sandbox: { src: sandbox, alt: 'Lora 将输入放入隔离实验盒并检查输出', widths: [320, 520, 760, 1122], sizes: '(max-width: 900px) 60vw, 17rem', quality: 78, pages: ['/blog/*'] },
   shippingLog: { src: shippingLog, alt: 'Lora 与 Mochi 封装完成记录并送入交付托盘', widths: [320, 520, 760, 1122], sizes: '(max-width: 900px) 60vw, 17rem', quality: 78, pages: ['/blog/*'] },
   projectsMap: { src: projectsMap, alt: 'Lora 与 Mochi 展开连接 Agent、视觉、模拟、记忆和验证项目的地图', widths: [480, 768, 1152, 1600], sizes: '(max-width: 760px) 92vw, 65rem', quality: 78, pages: ['/projects', '/en/work', '/', '/en/'] },
-  linksConstellation: { src: linksConstellation, alt: 'Lora 与 Mochi 用纸片和线连接友链星图', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 42rem', quality: 78, pages: ['/links', '/en/links'] },
   resumeDossier: { src: resumeDossier, alt: 'Lora 展开包含经历、项目与证据的简历档案', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 42rem', quality: 78, pages: ['/resume', '/en/resume'] },
-  guestbookPostcard: { src: guestbookPostcard, alt: 'Lora 与 Mochi 把空白明信片放入留言盒', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 38rem', quality: 78, pages: ['/guestbook', '/en/guestbook'] },
-  indexScene: { src: indexScene, alt: 'Lora 与 Mochi 在卡片索引中搜索和归档内容', widths: [480, 768, 1152, 1600], sizes: '(max-width: 760px) 86vw, 48rem', quality: 78, pages: ['/search', '/archives', '/tags'] },
-  talksPodium: { src: talksPodium, alt: 'Lora 在讲台旁整理演讲卡片，Mochi 守着麦克风', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 34rem', quality: 78, pages: ['/talks'] },
+  indexScene: { src: indexScene, alt: 'Lora 与 Mochi 在卡片索引中搜索和归档内容', widths: [480, 768, 1152, 1600], sizes: '(max-width: 760px) 86vw, 48rem', quality: 78, pages: ['/search', '/archives'] },
   termsLedger: { src: termsLedger, alt: 'Lora 与 Mochi 阅读站点条款账本', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 38rem', quality: 78, pages: ['/terms'] },
   wayfinding404: { src: wayfinding404, alt: 'Lora 指向返回首页的纸路，Mochi 检查断开的路径', widths: [480, 768, 1152, 1600], sizes: '(max-width: 760px) 86vw, 44rem', quality: 78, pages: ['/404'] },
   stampVerified: { src: stampVerified, alt: '', decorative: true, widths: [44, 88, 176], sizes: '2.75rem', quality: 88, pages: ['/'] },

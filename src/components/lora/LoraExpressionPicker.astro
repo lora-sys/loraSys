@@ -243,6 +243,10 @@ const cycleLabel = isEnglish
     transform: scale(1.02);
   }
 
+  .expression-stage:active {
+    transform: scale(0.98);
+  }
+
   .expression-stage:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 3px;
@@ -320,6 +324,10 @@ const cycleLabel = isEnglish
 
   .expression-option:hover {
     transform: translateY(-1px);
+  }
+
+  .expression-option:active {
+    transform: translateY(1px);
   }
 
   .expression-option[aria-pressed='true'] {
@@ -406,7 +414,8 @@ const cycleLabel = isEnglish
       transition: none;
     }
 
-    .expression-stage:hover {
+    .expression-stage:hover,
+    .expression-stage:active {
       transform: none;
     }
   }
