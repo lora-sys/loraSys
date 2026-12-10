@@ -137,17 +137,7 @@ const focusCopy = {
 
 export const currentFocus = {
   reviewedAt: focusCopy.reviewedAt,
-  eyebrow: 'Current focus',
-  title: 'Building useful AI tools and writing down what I learn.',
-  description: '最近主要在做个人 Agent、可复用 Skills 和学习工具，也继续把构建过程写成可以公开检查的记录。',
-  themeTitle: 'AI Agent Infrastructure',
-  themeHref: '/projects#theme-roadmap',
-  projectTitle: 'Glassbox',
-  projectHref: '/projects#Glassbox-Agent-Harness',
-  writingTitle: 'Agent Demo 不难，难的是 Harness',
-  writingHref: '/blog/agent-demo-harness-control-layer',
-  primaryLabel: 'Explore Glassbox',
-  primaryHref: '/projects#Glassbox-Agent-Harness'
+  description: '最近主要在做个人 Agent、可复用 Skills 和学习工具，也继续把构建过程写成可以公开检查的记录。'
 } as const
 
 export const getCurrentFocusSummary = (locale: FocusLocale): FocusSummaryItem[] =>
