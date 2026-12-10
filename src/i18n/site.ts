@@ -79,14 +79,12 @@ export const primaryNavigation = (locale: SiteLocale) =>
 export const footerNavigation = (locale: SiteLocale) =>
   locale === 'en-US'
     ? [
-        { title: 'Notes in Chinese', href: '/notes' },
         { title: 'Lab in Chinese', href: '/lab' },
         { title: 'Writing archive in Chinese', href: '/archives' },
         { title: 'Résumé', href: '/en/resume' },
         { title: 'RSS', href: '/rss.xml' }
       ]
     : [
-        { title: '短笔记', href: '/notes' },
         { title: '实验室', href: '/lab' },
         { title: '归档', href: '/archives' },
         { title: '简历', href: '/resume' },

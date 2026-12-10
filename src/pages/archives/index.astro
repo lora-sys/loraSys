@@ -1,6 +1,5 @@
 ---
 import { labEntries } from '@/data/lab'
-import { fieldNotes } from '@/data/notes'
 import { projects } from '@/data/projects'
 
 import { getBlogCollection, groupCollectionsByYear, sortMDByDate } from 'astro-pure/server'
@@ -11,14 +10,13 @@ export const prerender = true
 const posts = sortMDByDate((await getBlogCollection()).filter(({ data }) => !data.draft))
 const postsByYear = groupCollectionsByYear(posts)
 const datedProjects = [...projects].sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt))
-const datedNotes = [...fieldNotes].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
 const dateLabel = (date: Date | string) =>
   new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(
     new Date(date)
   )
 
 const meta = {
-  description: '按内容类型浏览已发布的文章、项目、短笔记和实验记录。',
+  description: '按内容类型浏览已发布的文章、项目和实验记录。',
   title: '内容归档'
 }
 ---
@@ -28,13 +26,12 @@ const meta = {
     <header class='archive-heading'>
       <p class='eyebrow'>站点目录</p>
       <h1>内容归档</h1>
-      <p>按内容类型浏览文章、项目、短笔记和实验记录。</p>
+      <p>按内容类型浏览文章、项目和实验记录。</p>
     </header>
 
     <nav class='archive-jump' aria-label='归档内容类型'>
       <a href='#articles'>文章 <span>{posts.length}</span></a>
       <a href='#projects'>项目 <span>{projects.length}</span></a>
-      <a href='#notes'>短笔记 <span>{fieldNotes.length}</span></a>
       <a href='#lab'>实验记录 <span>{labEntries.length}</span></a>
     </nav>
 
@@ -42,7 +39,7 @@ const meta = {
       <label for='archive-query'>在归档中查找</label><input
         id='archive-query'
         type='search'
-        placeholder='文章标题、项目或笔记'
+        placeholder='文章标题或项目'
       /><p data-archive-search-status role='status' aria-live='polite'></p>
     </div>
     <section id='articles' class='archive-section' aria-labelledby='articles-title'>
@@ -97,27 +94,6 @@ const meta = {
       }
       <a class='section-link' href='/projects'>浏览完整作品目录 <span aria-hidden='true'>→</span></a
       >
-    </section>
-
-    <section id='notes' class='archive-section' aria-labelledby='notes-title'>
-      <header><h2 id='notes-title'>短笔记</h2><span>{fieldNotes.length} 条</span></header>
-      {
-        fieldNotes.length === 0 ? (
-          <p class='empty-state'>暂时没有短笔记。</p>
-        ) : (
-          <ul class='archive-list archive-list--described'>
-            {datedNotes.map((note) => (
-              <li>
-                <div>
-                  <a href={`/notes#${encodeURIComponent(note.slug)}`}>{note.title}</a>
-                  <p>{note.summary}</p>
-                </div>
-                <span>{dateLabel(note.date)}</span>
-              </li>
-            ))}
-          </ul>
-        )
-      }
     </section>
 
     <section id='lab' class='archive-section' aria-labelledby='lab-title'>

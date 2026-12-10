@@ -11,7 +11,6 @@ import contactCorrespondence from '@/assets/lora-visual/v2/lora-v2-contact-corre
 import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
 import favoritesTicket from '@/assets/lora-visual/v2/lora-v2-favorites-ticket.webp'
 import labLedger from '@/assets/lora-visual/v2/lora-v2-lab-ledger.webp'
-import notesStrip from '@/assets/lora-visual/v2/lora-v2-notes-strip.webp'
 import blogAgentSystems from '@/assets/lora-visual/v2/lora-v2-blog-agent-systems.webp'
 import blogMultimodal from '@/assets/lora-visual/v2/lora-v2-blog-multimodal.webp'
 import agentRunbook from '@/assets/lora-visual/v2/lora-v2-agent-runbook.webp'
@@ -51,7 +50,6 @@ export const loraVisuals = {
   readingMarker: { src: readingMarker, alt: 'Lora 与 Mochi 为构建笔记放入阅读书签', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 38rem', quality: 78, pages: ['/blog', '/en/writing', '/'] },
   favoritesTicket: { src: favoritesTicket, alt: 'Lora 整理收藏票据，Mochi 坐在档案盒里', widths: [360, 600, 900, 1000], sizes: '(max-width: 760px) 80vw, 24rem', quality: 78, pages: ['/'] },
   labLedger: { src: labLedger, alt: 'Lora 与 Mochi 在实验账本中核对交互原型', widths: [480, 768, 1152, 1536], sizes: '(max-width: 760px) 86vw, 38rem', quality: 78, pages: ['/lab'] },
-  notesStrip: { src: notesStrip, alt: 'Lora 与 Mochi 整理一组短笔记', widths: [480, 768, 1152, 1774], sizes: '(max-width: 760px) 86vw, 48rem', quality: 78, pages: ['/notes'] },
   blogAgentSystems: { src: blogAgentSystems, alt: 'Agent 任务从问题卡进入运行盒并输出证据', widths: [320, 520, 760, 1000], sizes: '(max-width: 760px) 70vw, 18rem', quality: 78, pages: ['/blog'] },
   blogMultimodal: { src: blogMultimodal, alt: '文本和图像沿时间线汇合为可检查结果', widths: [320, 520, 760, 1000], sizes: '(max-width: 760px) 70vw, 18rem', quality: 78, pages: ['/blog'] },
   agentRunbook: { src: agentRunbook, alt: 'Lora 沿运行手册检查任务节点，Mochi 携带证据夹', widths: [320, 520, 760, 1122], sizes: '(max-width: 900px) 60vw, 17rem', quality: 78, pages: ['/blog/*'] },

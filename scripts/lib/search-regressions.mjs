@@ -70,7 +70,7 @@ export async function assertSearchPagination(page, base, open, route = 'search')
   assert.equal(await input.inputValue(), query, 'Clear filters retains the query')
 
   // A type with no matches must reach Pagefind's empty state and offer a reset.
-  const emptyKind = ['note', 'lab', 'archive', 'page'].find((kind) => !indexed.all.some((item) => item.kind === kind))
+  const emptyKind = ['lab', 'archive', 'page'].find((kind) => !indexed.all.some((item) => item.kind === kind))
   assert.ok(emptyKind, 'Fixture needs an empty filter')
   await page.locator(`[data-search-type="${emptyKind}"]`).click()
   await page.waitForFunction(() => document.querySelector('.pagefind-ui__results')

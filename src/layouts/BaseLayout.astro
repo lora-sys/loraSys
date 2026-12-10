@@ -46,7 +46,7 @@ const localPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\
 const pageKind =
   /^\/blog\/[^/]+\/?$/.test(localPath)
     ? 'article'
-    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|notes(?:\/|$)|archives(?:\/|$)|tags(?:\/|$)|terms(?:\/|$))/.test(
+    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|archives(?:\/|$)|terms(?:\/|$))/.test(
           localPath
         )
       ? 'reading'

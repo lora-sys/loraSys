@@ -39,7 +39,7 @@ for (const base of ['/', '/loraSys/']) {
   test(`other search categories remain stable under ${base}`, () => {
     for (const [route, kind] of [
       ['projects', 'project'], ['en/work', 'project'], ['en/projects/example', 'project'],
-      ['notes', 'note'], ['lab', 'lab'], ['about', 'page']
+      ['lab', 'lab'], ['about', 'page']
     ]) assert.equal(searchKindForPath(`${base}${route}`, base), kind, route)
   })
 }
