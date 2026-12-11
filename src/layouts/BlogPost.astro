@@ -23,9 +23,6 @@ import GiscusComments from '@/components/community/GiscusComments.astro'
 import { PageInfo } from '@/components/waline'
 import { alternateArticle, articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { writingLabel } from '@/utils/writing'
-import agentRunbookMargin from '@/assets/lora-visual/v2/lora-v2-agent-runbook.webp'
-import mediaWorkbenchMargin from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp'
-import sandboxSpecimenSlip from '@/assets/lora-visual/v2/lora-v2-sandbox.webp'
 import shipLogFragment from '@/assets/lora-visual/v2/lora-v2-shipping-log.webp'
 
 // Plugin styles: only math articles pay for KaTeX's stylesheet.
@@ -126,36 +123,6 @@ const tocLabels =
     ? { overview: 'Reading map', full: 'Full document map', sections: 'sections' }
     : { overview: '阅读地图', full: '展开完整目录', sections: '个章节' }
 const articleFieldNote = {
-  'eve-agent': {
-    image: agentRunbookMargin,
-    label: 'Agent runbook',
-    caption: 'A small field note from the systems, tools, and handoffs behind the article.'
-  },
-  'loop-engineering-harness': {
-    image: agentRunbookMargin,
-    label: 'Agent runbook',
-    caption: 'A small field note from the systems, tools, and handoffs behind the article.'
-  },
-  'hermes-minimax-media': {
-    image: mediaWorkbenchMargin,
-    label: 'Media workbench',
-    caption: 'A material note on the assets, queues, and tool surfaces discussed in this build.'
-  },
-  'hermes-stepfun-imagegen': {
-    image: mediaWorkbenchMargin,
-    label: 'Media workbench',
-    caption: 'A material note on the assets, queues, and tool surfaces discussed in this build.'
-  },
-  sandbox: {
-    image: sandboxSpecimenSlip,
-    label: 'Sandbox specimen',
-    caption: 'An archival cue for isolation boundaries, access checks, and careful execution.'
-  },
-  wishlive: {
-    image: shipLogFragment,
-    label: 'Shipping log',
-    caption: 'A quiet trace of the build, release, and runtime decisions in this story.'
-  },
   newtube: {
     image: shipLogFragment,
     label: 'Shipping log',
