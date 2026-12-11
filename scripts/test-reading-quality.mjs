@@ -319,10 +319,7 @@ try {
 
       await check(`${label} reviewed article covers load without duplicate body covers`, page, async () => {
         const visuals = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
-        const entries = viewport.width === 1440 && reducedMotion === 'no-preference'
-          ? visuals.entries
-          : visuals.entries.filter((entry) => ['agent-demo-harness-control-layer', 'herdr-coding-agent-runtime', 'opencloak-local-pii-redaction'].includes(entry.slug))
-        for (const entry of entries) {
+        for (const entry of visuals.entries) {
           await open(`blog/${entry.slug}`)
           const hero = page.locator('.article-hero-image img')
           assert.equal(await hero.count(), 1, `${entry.slug}: one hero`)
@@ -334,7 +331,7 @@ try {
           assert.equal(await hero.getAttribute('alt'), entry.alt)
           assert.equal(await page.locator('.prose img[src*="lora-explainer-v2"]').count(), 0, 'Cover must not be duplicated in article body')
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), entry.slug)
-          if (['agent-demo-harness-control-layer', 'herdr-coding-agent-runtime', 'opencloak-local-pii-redaction'].includes(entry.slug)) await capture(`cover-${entry.slug}`)
+          await capture(`cover-${entry.slug}`)
         }
       })
 
