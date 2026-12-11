@@ -121,6 +121,7 @@ const entries = steps.split('|').map((item) => {
   .trace-step[aria-selected='true']{background:hsl(var(--field-amber)/.08);color:hsl(var(--foreground))}
   .trace-panel{min-height:12rem;padding:1rem}
   .trace-panel article{display:grid;gap:.55rem}
+  .trace-panel article[hidden]{display:none}
   .trace-panel article>span{width:max-content;border-radius:999px;padding:.2rem .45rem;background:hsl(var(--muted));color:hsl(var(--muted-foreground));font-size:.6rem}
   .trace-panel strong{font-size:.92rem}
   .trace-panel p{margin:0;color:hsl(var(--muted-foreground));font-size:.76rem;line-height:1.6}

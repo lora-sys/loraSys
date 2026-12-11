@@ -57,20 +57,6 @@ export const labEntries: LabEntry[] = [
     source: 'https://github.com/lora-sys/aicompanyos'
   },
   {
-    slug: 'nanochat-training-pipeline',
-    eyebrow: '语言模型系统',
-    title: '小规模语言模型训练流程',
-    summary:
-      '学习分词器训练、预训练、监督微调和强化学习之间的关系。',
-    question:
-      '把训练规模缩小后，哪些环节更容易独立检查和理解？',
-    result:
-      '仓库将 BPE、预训练、监督微调和强化学习组织在同一套学习流程中。',
-    technologies: ['Python', 'PyTorch', 'BPE', 'LLM'],
-    project: 'Nanochat Study',
-    source: 'https://github.com/ACAMLab/nanochat-studay'
-  },
-  {
     slug: 'tarot-three-dimensional-cards',
     eyebrow: '交互实验',
     title: '三维卡牌交互',

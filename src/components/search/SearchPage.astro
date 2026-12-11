@@ -14,14 +14,13 @@ const t = (zh: string, en: string) => text(locale, zh, en)
 const work = locale === 'en-US' ? '/en/work' : '/projects'
 const writing = locale === 'en-US' ? '/en/writing' : '/blog'
 const intro = t(
-  '搜索文章、项目、短笔记、实验记录和站点页面。按 / 可定位搜索框。',
-  'Search writing, projects, short notes, experiments, and site pages. Press / to focus search.'
+  '搜索文章、项目、实验记录和站点页面。按 / 可定位搜索框。',
+  'Search writing, projects, experiments, and site pages. Press / to focus search.'
 )
 const contentTypes = [
   { id: 'all', zh: '全部', en: 'All' },
   { id: 'project', zh: '项目', en: 'Projects' },
   { id: 'article', zh: '文章', en: 'Articles' },
-  { id: 'note', zh: '短笔记', en: 'Notes' },
   { id: 'lab', zh: '实验', en: 'Experiments' },
   { id: 'page', zh: '站点页面', en: 'Site pages' },
   { id: 'archive', zh: '归档', en: 'Archives' }

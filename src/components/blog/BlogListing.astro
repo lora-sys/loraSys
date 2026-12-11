@@ -3,7 +3,6 @@ import type { Page } from 'astro'
 import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
 import projectSnapshot from '@/data/github-projects.json'
-import { fieldNotes } from '@/data/notes'
 import { withBasePath } from '@/i18n/site'
 
 import { Paginator } from 'astro-pure/components/pages'
@@ -34,18 +33,6 @@ const {
   activeValue
 } = Astro.props
 const curation: Record<string, { theme: string; whyRead: string }> = {
-  'agent-budget-memory-evaluation': {
-    theme: 'Agent Systems',
-    whyRead: '比较连续修改与独立尝试，按相同预算设计评测，并检查最终结果能否通过验收。'
-  },
-  'tau-agent-architecture': {
-    theme: 'Agent Systems',
-    whyRead: '分清模型适配、Agent 核心与应用层，检查工具和界面之间的依赖。'
-  },
-  'tau-agent-loop-events': {
-    theme: 'Agent Systems',
-    whyRead: '用 Python 示例观察工具调用、错误和结束事件，区分界面更新与会话记录。'
-  },
   'ai-engineering-harness': {
     theme: 'Agent Systems',
     whyRead: '看一套 Agent 工程如何从“能跑”走到可验证、可审查、可持续迭代。'
@@ -53,10 +40,6 @@ const curation: Record<string, { theme: string; whyRead: string }> = {
   'free-vision-skill': {
     theme: 'Multimodal Tools',
     whyRead: '理解文本型 Agent 如何用更小的上下文成本获得足够可靠的视觉证据。'
-  },
-  'eve-agent': {
-    theme: 'Agent Systems',
-    whyRead: '用 filesystem-first 的视角，拆解一个可落地 Agent 框架的架构与生产边界。'
   },
   wishlive: {
     theme: 'Building in Public',
@@ -157,7 +140,6 @@ const languageFilters = [
           </nav>
         )
       }
-      <a class='notes-route tactile-action' href={withBasePath('/notes')}>短笔记 ↗</a>
       <details class='writing-routes'>
         <summary><span>更多阅读路径</span><span aria-hidden='true'>+</span></summary>
         <nav aria-label='更多阅读方式'>
@@ -240,7 +222,6 @@ const languageFilters = [
 
     <footer class='writing-stats'>
       <span>{collectionsCount} 篇{activeKind ? '文章' : '专题与实践'}</span>
-      <span>{fieldNotes.length} 篇短笔记</span>
       <span>{Object.keys(projectSnapshot.projects).length} 个公开仓库</span>
     </footer>
   </main>
@@ -474,8 +455,7 @@ const languageFilters = [
     color: hsl(var(--foreground));
   }
   .writing-routes a:focus-visible,
-  .writing-routes summary:focus-visible,
-  .notes-route:focus-visible {
+  .writing-routes summary:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 3px;
   }

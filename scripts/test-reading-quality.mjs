@@ -27,7 +27,7 @@ for (const file of await readdir(contentDirectory)) {
 }
 translatedEditions.sort((left, right) => left.id.localeCompare(right.id))
 assert.ok(translatedEditions.length, 'Read real translationOf metadata from the tested checkout')
-const baselineOriginals = new Set(['loop-engineering-harness', 'tau-agent-loop-events', 'long-running-agent-session-context-state', 'agent-credential-boundary-vault-broker', 'multi-agent-dependency-aware-delegation', 'free-vision-skill'])
+const baselineOriginals = new Set(['agent-credential-boundary-vault-broker', 'agent-tool-search-mcp-ard', 'free-vision-skill', 'hermes-minimax-media', 'hermes-stepfun-imagegen', 'kitaru-agent-regression-testing'])
 const representativeIds = new Set(translatedEditions.filter((edition) => baselineOriginals.has(edition.original)).map((edition) => edition.id))
 for (const kind of ['svg', 'html', 'video']) {
   const representative = translatedEditions.find((edition) => edition[kind] && !baselineOriginals.has(edition.original))
@@ -266,8 +266,8 @@ try {
       await check(`${label} writing types and topics share classification across locales`, page, async () => {
         await open('en/writing')
         const types = await page.locator('[data-article]').evaluateAll((items) => items.map((item) => item.dataset.contentType))
-        assert.ok(types.length > 0 && types.every((type) => ['technical', 'projects', 'guides'].includes(type)), 'Every article has a visible canonical type')
-        for (const type of ['technical', 'projects', 'guides']) {
+        assert.ok(types.length > 0 && types.every((type) => ['projects', 'guides'].includes(type)), 'Every article has a visible canonical type')
+        for (const type of ['projects', 'guides']) {
           await open(`en/writing/type/${type}`)
           const classified = await page.locator('[data-article]').evaluateAll((items) => items.map((item) => item.dataset.contentType))
           assert.equal(classified.length, types.filter((value) => value === type).length)
@@ -283,7 +283,7 @@ try {
         })
         const topicEnglishCount = await page.locator('[data-article]:visible').count()
         assert.equal((await page.locator('#article-count').textContent()).trim(), `${topicEnglishCount} ${topicEnglishCount === 1 ? 'article' : 'articles'} across all sections`, 'Filtered counts use the correct singular or plural')
-        await open('blog/type/technical')
+        await open('blog/type/projects')
         assert.equal(await page.locator('.language-filter').count(), 0, 'Category pages list both languages, so they carry no language filter')
         await open('blog')
         const languageTargets = await page.locator('.language-filter a').evaluateAll((items) => items.map((item) => item.getAttribute('href')))
@@ -319,10 +319,7 @@ try {
 
       await check(`${label} reviewed article covers load without duplicate body covers`, page, async () => {
         const visuals = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
-        const entries = viewport.width === 1440 && reducedMotion === 'no-preference'
-          ? visuals.entries
-          : visuals.entries.filter((entry) => ['agent-demo-harness-control-layer', 'herdr-coding-agent-runtime', 'opencloak-local-pii-redaction'].includes(entry.slug))
-        for (const entry of entries) {
+        for (const entry of visuals.entries) {
           await open(`blog/${entry.slug}`)
           const hero = page.locator('.article-hero-image img')
           assert.equal(await hero.count(), 1, `${entry.slug}: one hero`)
@@ -334,7 +331,7 @@ try {
           assert.equal(await hero.getAttribute('alt'), entry.alt)
           assert.equal(await page.locator('.prose img[src*="lora-explainer-v2"]').count(), 0, 'Cover must not be duplicated in article body')
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), entry.slug)
-          if (['agent-demo-harness-control-layer', 'herdr-coding-agent-runtime', 'opencloak-local-pii-redaction'].includes(entry.slug)) await capture(`cover-${entry.slug}`)
+          await capture(`cover-${entry.slug}`)
         }
       })
 
@@ -379,17 +376,17 @@ try {
       })
 
       await check(`${label} old article link preserves query and section`, page, async () => {
-        await open('blog/loop-engineering-harness')
+        await open('blog/agent-credential-boundary-vault-broker')
         const section = await page.locator('h2[id]').first().getAttribute('id')
         assert.ok(section, 'Original article needs a real section')
         const hash = `#${encodeURIComponent(section)}`
-        await page.goto(new URL(`en/writing/loop-engineering-harness?source=legacy${hash}`, site).href, { waitUntil: 'load' })
-        await page.waitForURL((url) => url.pathname.replace(/\/$/, '') === `${base}blog/loop-engineering-harness`)
+        await page.goto(new URL(`en/writing/agent-credential-boundary-vault-broker?source=legacy${hash}`, site).href, { waitUntil: 'load' })
+        await page.waitForURL((url) => url.pathname.replace(/\/$/, '') === `${base}blog/agent-credential-boundary-vault-broker`)
         assert.equal(new URL(page.url()).searchParams.get('source'), 'legacy')
         assert.equal(decodeURIComponent(new URL(page.url()).hash.slice(1)), section)
         const englishAlternate = page.locator('link[rel="alternate"][hreflang="en-US"]')
         assert.equal(await englishAlternate.count(), 1, 'The original now has a real English translation')
-        assert.equal(new URL(await englishAlternate.getAttribute('href')).pathname, `${base}blog/loop-engineering-harness-en`, 'Alternate points to the real translation, never the legacy alias')
+        assert.equal(new URL(await englishAlternate.getAttribute('href')).pathname, `${base}blog/agent-credential-boundary-vault-broker-en`, 'Alternate points to the real translation, never the legacy alias')
         await capture('legacy-link')
       })
 
@@ -558,21 +555,9 @@ try {
         assert.equal(await page.locator('.mdx-process-steps li').count(), 4)
         await process.scrollIntoViewIfNeeded()
         await capture('mdx-process-steps')
-
-        await open('blog/agent-budget-memory-evaluation')
-        const keyPoints = page.locator('.mdx-key-points').first()
-        await keyPoints.waitFor({ state: 'visible' })
-        assert.equal(await page.locator('.mdx-key-points article').count(), 3)
-        await keyPoints.scrollIntoViewIfNeeded()
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
-        await capture('mdx-key-points')
       })
 
       await check(`${label} second MDX component pass stays readable`, page, async () => {
-        await open('blog/long-running-agent-session-context-state')
-        await page.locator('.mdx-key-points').first().waitFor({ state: 'visible' })
-        assert.equal(await page.locator('.mdx-key-points article').count(), 3)
-
         await open('blog/kitaru-agent-regression-testing')
         const replaySteps = page.locator('.mdx-process-steps').first()
         await replaySteps.waitFor({ state: 'visible' })
@@ -580,35 +565,26 @@ try {
         await replaySteps.scrollIntoViewIfNeeded()
         await capture('mdx-kitaru-process')
 
-        await open('blog/tau-agent-loop-events')
-        const messageComparison = page.locator('.mdx-compare-panel').first()
-        await messageComparison.waitFor({ state: 'visible' })
-        await messageComparison.scrollIntoViewIfNeeded()
+        await open('blog/agent-durable-execution-step-idempotency')
+        const trace = page.locator('[data-trace-explorer]').first()
+        await trace.waitFor({ state: 'visible' })
+        assert.equal(await trace.locator('[data-trace-step]').count(), 4)
+        await trace.scrollIntoViewIfNeeded()
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
-        await capture('mdx-tau-compare')
-
-        await open('blog/eve-agent')
-        const evePoints = page.locator('.mdx-key-points').first()
-        await evePoints.waitFor({ state: 'visible' })
-        assert.equal(await evePoints.locator('article').count(), 4)
-        await evePoints.scrollIntoViewIfNeeded()
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
-        await capture('mdx-eve-key-points')
+        await capture('mdx-trace-explorer')
       })
 
       await check(`${label} interactive MDX comparisons work with keyboard`, page, async () => {
-        await open('blog/tau-agent-architecture')
-        const tauTabs = page.locator('[data-option-tabs]').first()
-        await tauTabs.waitFor({ state: 'visible' })
-        const tauButtons = tauTabs.locator('[data-option-tab]')
-        assert.equal(await tauButtons.count(), 3)
-        await tauButtons.nth(0).focus()
-        await tauButtons.nth(0).press('ArrowRight')
-        assert.equal(await tauButtons.nth(1).getAttribute('aria-selected'), 'true')
-        assert.equal(await tauTabs.locator('[data-option-panel]:visible').count(), 1)
-        await tauTabs.scrollIntoViewIfNeeded()
+        await open('blog/agent-durable-execution-step-idempotency')
+        const trace = page.locator('[data-trace-explorer]').first()
+        await trace.waitFor({ state: 'visible' })
+        const traceSteps = trace.locator('[data-trace-step]')
+        await traceSteps.nth(0).focus()
+        await traceSteps.nth(0).press('ArrowRight')
+        assert.equal(await traceSteps.nth(1).getAttribute('aria-selected'), 'true')
+        assert.equal(await trace.locator('[data-trace-panel]:visible').count(), 1)
+        await trace.scrollIntoViewIfNeeded()
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
-        await capture('mdx-tau-option-tabs')
 
         await open('blog/hermes-stepfun-imagegen')
         const billingTabs = page.locator('[data-option-tabs]').first()
@@ -621,24 +597,6 @@ try {
         await billingTabs.scrollIntoViewIfNeeded()
         await capture('mdx-stepfun-billing')
 
-        await open('blog/agent-budget-memory-evaluation')
-        const budgetChart = page.locator('[data-mdx-chart]').first()
-        await budgetChart.waitFor({ state: 'visible' })
-        const budgetPoints = budgetChart.locator('[data-chart-point]')
-        assert.equal(await budgetPoints.count(), 3)
-        await page.mouse.move(0, 0)
-        await budgetPoints.nth(1).focus()
-        assert.equal(await budgetPoints.nth(1).getAttribute('aria-pressed'), 'true')
-        await budgetChart.scrollIntoViewIfNeeded()
-        await capture('mdx-budget-chart')
-
-        await open('blog/eve-agent')
-        const eveTabs = page.locator('[data-option-tabs]').first()
-        await eveTabs.waitFor({ state: 'visible' })
-        assert.equal(await eveTabs.locator('[data-option-tab]').count(), 4)
-        await eveTabs.scrollIntoViewIfNeeded()
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
-
         await open('blog/hermes-minimax-media')
         await page.locator('.mdx-stat-strip').first().waitFor({ state: 'visible' })
         const mediaCompare = page.locator('.mdx-compare-panel').first()
@@ -646,49 +604,6 @@ try {
         await mediaCompare.scrollIntoViewIfNeeded()
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
         await capture('mdx-minimax-compare')
-      })
-
-      await check(`${label} FDE embedded dashboards load on demand and switch with the keyboard`, page, async () => {
-        for (const route of [
-          'blog/fde-enterprise-ai-engineering-role',
-          'blog/fde-enterprise-ai-engineering-role-en'
-        ]) {
-          await open(route)
-          const english = route.endsWith('-en')
-          const dashboards = [
-            { file: `fde-global-job-spectrum${english ? '-en' : ''}.html`, kind: 'tabs' },
-            { file: `fde-china-market-dashboard${english ? '-en' : ''}.html`, kind: 'tabs' },
-            { file: `fde-case-evidence-explorer${english ? '-en' : ''}.html`, kind: 'filters' }
-          ]
-
-          for (const dashboard of dashboards) {
-            const selector = `iframe[src*="${dashboard.file}"]`
-            const iframe = page.locator(selector)
-            assert.equal(await iframe.count(), 1, `${route}: expected one ${dashboard.file} iframe`)
-            const frameHandle = await iframe.elementHandle()
-            const dashboardFrame = await frameHandle.contentFrame()
-            assert.ok(dashboardFrame, `${route}: ${dashboard.file} iframe must have a frame`)
-            await iframe.scrollIntoViewIfNeeded()
-            await dashboardFrame.locator(`html[lang="${english ? 'en-US' : 'zh-CN'}"]`).waitFor()
-            await dashboardFrame.waitForFunction(() => document.readyState === 'complete')
-
-            const embedded = page.frameLocator(selector)
-            if (dashboard.kind === 'tabs') {
-              const tabs = embedded.locator('[role="tab"]')
-              assert.ok(await tabs.count() >= 2, `${dashboard.file}: expected at least two tabs`)
-              await tabs.first().press('ArrowRight')
-              assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true')
-              assert.equal(await embedded.locator('[role="tabpanel"]').nth(1).isVisible(), true)
-            } else {
-              const filters = embedded.locator('.filter')
-              assert.ok(await filters.count() >= 2, `${dashboard.file}: expected at least two case filters`)
-              await filters.first().press('ArrowRight')
-              assert.equal(await filters.nth(1).getAttribute('aria-pressed'), 'true')
-              assert.notEqual((await embedded.locator('#title').textContent()).trim(), '')
-            }
-          }
-        }
-        await capture('fde-embedded-controls')
       })
 
       await check(`${label} no uncaught application errors`, page, async () => assert.deepEqual(pageErrors, []))
@@ -735,7 +650,7 @@ try {
   await check('writing taxonomy has a narrow-screen no-JavaScript fallback', noJsPage, async () => {
     await noJsPage.goto(new URL('blog', site).href)
     await noJsPage.locator('.writing-taxonomy summary').press('Enter')
-    await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '技术文章' }).click()
+    await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '学习指南' }).click()
     assert.ok(await noJsPage.locator('.post-card').count() > 0)
     await noJsPage.locator('.writing-taxonomy summary').press('Enter')
     await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '项目与实践' }).click()
