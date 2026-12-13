@@ -1,12 +1,11 @@
 ---
-import type { CollectionEntry } from 'astro:content'
+import { render, type CollectionEntry } from 'astro:content'
 import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath } from '@/i18n/site'
 import { displayLabel } from '@/i18n/ui'
 
-import ArticleClassification from './ArticleClassification.astro'
-import FormattedDate from './LocalDate.astro'
+import LanguageBadge from './LanguageBadge.astro'
 
 interface Props {
   post: CollectionEntry<'blog'>
@@ -15,200 +14,103 @@ interface Props {
 }
 
 const { post, theme, whyRead } = Astro.props
-const postDate = post.data.publishDate
-const relatedProjects = getProjectsForStory(`/blog/${post.id}`).flatMap((repository) => {
+const { data, id } = post
+const { remarkPluginFrontmatter } = await render(post)
+const minutes = String(remarkPluginFrontmatter.minutesRead).match(/\d+/)?.[0] ?? '1'
+const dateLabel = new Intl.DateTimeFormat(data.language === 'en-US' ? 'en-US' : 'zh-CN', {
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC'
+}).format(data.publishDate)
+const relatedProjects = getProjectsForStory(`/blog/${id}`).flatMap((repository) => {
   const project = projects.find((item) => item.repository === repository)
   return project ? [project] : []
 })
 ---
 
-<article
+{
+  /* A featured article is the same row as the archive: title, date, reading time, plus one line of reason. */
+}
+<li
   class='featured-writing'
   data-article
-  data-content-type={post.data.contentType}
-  data-series={post.data.series}
+  data-content-type={data.contentType}
+  data-series={data.series}
 >
-  <div class='featured-meta'>
-    <span>{displayLabel(theme, 'zh-CN')}</span>
-    <FormattedDate date={postDate} />
-  </div>
-  <ArticleClassification data={post.data} compact />
-  <h3 lang={post.data.language}>
-    <a href={withBasePath(`/blog/${post.id}`)} data-astro-prefetch>{post.data.title}</a>
-  </h3>
-  <p class='description' lang={post.data.language}>{post.data.description}</p>
-  <p class='why-read'><b>阅读要点</b>{whyRead}</p>
+  <a class='post-link' lang={data.language} href={withBasePath(`/blog/${id}`)} data-astro-prefetch>
+    <span>{data.title}</span>
+  </a>
+  <p class='why-read' lang={data.language}>{whyRead}</p>
+  <span class='post-meta'>
+    <span class='theme'>{displayLabel(theme, 'zh-CN')}</span>
+    <time datetime={data.publishDate.toISOString()}>{dateLabel}</time>
+    <span aria-hidden='true'>·</span>
+    <span>约 {minutes} 分钟</span>
+    <LanguageBadge language={data.language} compact />
+  </span>
   {
     relatedProjects.length > 0 && (
-      <div class='related-context' aria-label='关联项目'>
-        <span>关联项目</span>
-        <div>
-          {relatedProjects.map((project) => (
-            <a href={withBasePath(`/projects#${project.repository}`)} data-astro-prefetch>
-              {project.title}{' '}
-              <span aria-hidden='true' data-link-arrow>
-                ↗
-              </span>
-            </a>
-          ))}
-        </div>
-      </div>
+      <span class='related-context'>
+        <span class='related-label'>关联项目</span>
+        {relatedProjects.map((project) => (
+          <a href={withBasePath(`/work#${project.repository}`)} data-astro-prefetch>
+            {project.title}
+          </a>
+        ))}
+      </span>
     )
   }
-  <a class='read-link' href={withBasePath(`/blog/${post.id}`)} data-astro-prefetch
-    >阅读文章 <span aria-hidden='true' data-link-arrow>↗</span></a
-  >
-</article>
+</li>
 
 <style>
   .featured-writing {
-    display: flex;
-    min-width: 0;
-    min-height: 18rem;
-    flex-direction: column;
-    gap: 0;
+    display: grid;
+    gap: var(--wi-space-1);
+    padding-block: var(--wi-space-3);
+    list-style: none;
+  }
+
+  @media (min-width: 640px) {
+    .featured-writing {
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--wi-space-6);
+      align-items: baseline;
+    }
+
+    .why-read,
+    .post-meta,
+    .related-context {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .post-link {
+    font-size: var(--wi-size-title);
+    line-height: 1.2;
+  }
+
+  .why-read {
     margin: 0;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.9rem;
-    padding: clamp(1.1rem, 2.6vw, 1.6rem);
-    background: hsl(var(--card));
-    transition: transform 180ms ease;
+    color: var(--wi-text-soft);
+    font-size: var(--wi-size-body);
   }
 
-  .featured-writing:hover,
-  .featured-writing:focus-within {
-    border-color: hsl(var(--field-amber) / 0.65);
-  }
-
-  .featured-meta {
+  .post-meta,
+  .related-context {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-
-  .featured-meta > span {
-    color: hsl(var(--foreground));
-    font-weight: 600;
-  }
-
-  h3 {
-    margin: 1rem 0 0;
-    font-size: clamp(1.18rem, 2vw, 1.5rem);
-    font-weight: 620;
-    letter-spacing: -0.025em;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  h3 a,
-  .read-link {
-    color: hsl(var(--foreground));
-    text-decoration: none;
-  }
-
-  h3 a:hover,
-  .read-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  h3 a:focus-visible,
-  .read-link:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 4px;
-    border-radius: 2px;
-  }
-
-  .description,
-  .why-read {
-    color: hsl(var(--muted-foreground));
-    font-size: 0.86rem;
-    line-height: 1.75;
-    overflow-wrap: anywhere;
-  }
-
-  .description {
-    margin: 0.7rem 0 1.3rem;
-  }
-
-  .why-read {
-    margin: auto 0 0;
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 0.85rem;
-  }
-
-  .why-read b {
-    display: block;
-    margin-bottom: 0.25rem;
-    color: hsl(var(--foreground));
-    font-size: 0.72rem;
-    font-weight: 600;
+    flex-wrap: wrap;
+    gap: var(--wi-space-2);
+    color: var(--wi-muted);
+    font-size: var(--wi-size-meta);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
   }
 
   .related-context {
-    display: grid;
-    gap: 0.4rem;
-    margin-top: 0.85rem;
-    border-top: 1px dashed hsl(var(--border));
-    padding-top: 0.75rem;
-  }
-
-  .related-context > span {
-    color: hsl(var(--muted-foreground));
-    font-size: 0.66rem;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .related-context > div {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: var(--wi-space-2) var(--wi-space-4);
   }
 
   .related-context a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2rem;
-    border: 1px solid hsl(var(--field-teal) / 0.28);
-    border-radius: 999px;
-    padding: 0.3rem 0.55rem;
-    background: hsl(var(--field-teal) / 0.07);
-    color: hsl(var(--foreground));
-    font-size: 0.68rem;
-    font-weight: 620;
-    text-decoration: none;
-  }
-
-  .related-context a:hover,
-  .related-context a:focus-visible {
-    border-color: hsl(var(--field-teal) / 0.62);
-  }
-
-  .read-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    align-self: flex-start;
-    min-height: 2.75rem;
-    margin-top: 0.55rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .featured-writing {
-      transition: none;
-    }
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .featured-writing:hover {
-      transform: translateY(-3px);
-    }
+    color: var(--wi-accent);
   }
 </style>

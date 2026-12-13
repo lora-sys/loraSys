@@ -32,12 +32,12 @@ const report = { base, checks: [], screenshots: [] }
 const fontPreloads = [...home.matchAll(/<link\b[^>]*>/g)]
   .map(([tag]) => attributes(tag))
   .filter((tag) => tag.rel === 'preload' && tag.as === 'font')
-const normalBodyFont = home.match(/@font-face\{font-family:Satoshi-[^;]+;src:url\("([^"]+)"\)[^}]*font-weight:400;font-style:normal;/)
+const normalBodyFont = home.match(/@font-face\{font-family:Manrope;src:url\(["']?([^"')]+)["']?\)[^}]*font-weight:200 800/)
 assert.ok(normalBodyFont, 'Body font must define a normal weight-400 face')
 assert.equal(fontPreloads.length, 1, 'Preload only the primary body font face to protect the LCP budget')
 assert.equal(fontPreloads[0]?.href, normalBodyFont[1], 'The preload must match the normal weight-400 body font')
 report.checks.push({ name: 'primary body font preload', passed: true, href: fontPreloads[0].href })
-const projectHtml = await readFile(path.join(dist, 'projects/index.html'), 'utf8')
+const projectHtml = await readFile(path.join(dist, 'work/index.html'), 'utf8')
 const archiveStart = projectHtml.search(/<details\b[^>]*\bdata-work-archive(?:[\s=>])/i)
 assert.ok(archiveStart >= 0, 'Projects page must contain the archive disclosure')
 const archivedProjects = projectHtml.slice(archiveStart)
@@ -108,7 +108,7 @@ async function check(name, fn) {
 }
 
 // The shelf renders every item twice around a ring and keeps one JSON inventory for
-// the stage, the viewer and the no-JS cards. Tests address items by that inventory.
+// the viewer and the no-JS cards. Tests address items by that inventory.
 const shelfItems = (page, id) =>
   page
     .locator(`[data-showcase-id="${id}"] [data-shelf-items]`)
@@ -251,7 +251,7 @@ try {
         await page.waitForFunction(() => [...document.querySelectorAll('[data-showcase-id="anime"] .cover img')].every((image) => image.complete))
         const after = await frame.boundingBox()
         assert.equal(after.y, before.y, 'Late covers must not shift the section')
-        assert.equal(after.height, before.height, 'Late covers must not resize the stage')
+        assert.equal(after.height, before.height, 'Late covers must not resize the shelf frame')
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The shelf cannot create horizontal overflow')
       } finally {
         released = true
@@ -308,9 +308,8 @@ try {
       })
 
       if (viewport.width >= 900) {
-        await check(`${label}: an open header menu does not trigger the home stage`, async () => {
+        await check(`${label}: an open header menu survives wheel input`, async () => {
           await open()
-          const stage = page.locator('[data-home-stage]')
           const toggle = page.locator('[data-more-toggle]')
           const menu = page.locator('[data-more-nav]')
           await toggle.press('Enter')
@@ -319,148 +318,24 @@ try {
           await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
           await page.mouse.wheel(0, 240)
           assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Wheel input keeps the header menu open')
-          assert.equal(await stage.getAttribute('data-state'), 'hero', 'Header menu wheel input does not dive into the desktop')
           await page.keyboard.press('Escape')
           await menu.waitFor({ state: 'hidden' })
         })
       }
 
-      await check(`${label}: home stage is bounded, pausable and motion safe`, async () => {
+      await check(`${label}: the introduction states who Lora is and offers destinations`, async () => {
         await open()
-        const stage = page.locator('[data-home-stage]')
-        const toggle = page.locator('[data-stage-toggle]')
-        await stage.waitFor({ state: 'visible' })
-        await page.waitForFunction(() => {
-          const image = document.querySelector('[data-stage-cutout]')
-          return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
-        })
-        const metrics = await stage.evaluate((element) => {
-          const bounds = element.getBoundingClientRect()
-          return {
-            bottom: bounds.bottom,
-            innerHeight: window.innerHeight,
-            wordmark: element.querySelector('[data-stage-wordmark]')?.getBoundingClientRect().width ?? 0,
-            cutout: element.querySelector('[data-stage-cutout]')?.getBoundingClientRect().width ?? 0,
-            overflow: document.documentElement.scrollWidth - innerWidth,
-            running: element.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running').length
-          }
-        })
-        assert.ok(metrics.overflow <= 1, 'Stage cannot create horizontal overflow')
-        assert.ok(metrics.bottom <= metrics.innerHeight + 1, 'Stage must end inside the first viewport')
-        assert.ok(metrics.wordmark > 0 && metrics.cutout > 0, 'Wordmark and cutout must render')
-        if (reducedMotion === 'reduce') {
-          assert.equal(await toggle.isVisible(), false)
-          assert.equal(await stage.getAttribute('data-motion'), 'static')
-          assert.equal(metrics.running, 0, 'No animation or transition runs when motion is disabled')
-        } else if (viewport.width <= 900) {
-          assert.equal(await toggle.isVisible(), false)
-          assert.equal(await stage.getAttribute('data-motion'), 'active')
-        } else {
-          await toggle.waitFor({ state: 'visible' })
-          await toggle.press('Enter')
-          assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-          assert.equal(await stage.getAttribute('data-motion'), 'static')
-          await page.reload()
-          assert.equal(await toggle.getAttribute('aria-pressed'), 'true', 'Pause survives navigation')
-          await toggle.press('Enter')
-          assert.equal(await stage.getAttribute('data-motion'), 'active')
+        const intro = page.locator('.home-intro')
+        await intro.waitFor({ state: 'visible' })
+        assert.equal(await page.locator('h1').count(), 1, 'The homepage has one first-level heading')
+        const lead = await intro.locator('.home-lead').textContent()
+        assert.ok((lead?.trim().length ?? 0) > 40, 'The introduction explains who Lora is')
+        const actions = intro.locator('.home-action')
+        assert.equal(await actions.count(), 3, 'Three destinations follow the introduction')
+        for (const id of ['work', 'writing', 'contact']) {
+          assert.ok(await intro.locator(`a[href$="#${id}"]`).count(), `The introduction links to #${id}`)
         }
-        await open()
-        await capture('home-stage')
-      })
-
-      await check(`${label}: stage opens a playful desktop and invites further exploration`, async () => {
-        await open()
-        const stage = page.locator('[data-home-stage]')
-        const settle = () => page.waitForFunction(() => document.querySelector('[data-home-stage]')?.getAttribute('aria-busy') === 'false')
-        await settle()
-        assert.equal(
-          await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).animationName),
-          reducedMotion === 'reduce' ? 'none' : 'badge-sway',
-          'Engineer badge sways only when motion is enabled'
-        )
-        assert.equal(
-          await stage.locator('[data-stage-laptop]').evaluate((element) => element.inert),
-          true,
-          'Hidden desktop is excluded from initial tab order'
-        )
-        await stage.locator('[data-stage-badge]').focus()
-        for (let index = 0; index < 8; index += 1) await page.keyboard.press('Tab')
-        assert.equal(
-          await page.evaluate(() => Boolean(document.activeElement?.closest('[data-stage-laptop]'))),
-          false,
-          'Tab never reaches an invisible desktop control'
-        )
-        await stage.locator('[data-stage-badge]').press('Enter')
-        assert.equal(await stage.locator('[data-stage-badge-bubble]').evaluate((element) => element.classList.contains('is-visible')), true, 'Badge click gives visible feedback')
-        await page.evaluate(() => window.scrollTo(0, 0))
-        await page.waitForFunction(() => window.scrollY === 0)
-        const box = await stage.boundingBox()
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-        await page.mouse.wheel(0, 240)
-        await page.waitForFunction(() => document.querySelector('[data-home-stage]')?.getAttribute('data-state') === 'case')
-        await settle()
-        assert.equal(await page.evaluate(() => scrollY), 0, 'Stage captures forward wheel input at the top')
-        assert.equal(await stage.locator('[data-stage-case]').count(), 0, 'Stage contains no project case content')
-        assert.equal(await stage.locator('[data-stage-screen] a').count(), 0, 'Desktop contains no project links')
-        assert.equal(
-          await page.evaluate(() => document.activeElement?.hasAttribute('data-stage-explore')),
-          true,
-          'Desktop opens with focus on its primary action'
-        )
-        for (const toy of ['star', 'heart', 'plane']) {
-          await page.keyboard.press('Tab')
-          assert.equal(
-            await page.evaluate(() => document.activeElement?.getAttribute('data-stage-toy')),
-            toy,
-            `Forward Tab reaches the ${toy} desktop control`
-          )
-        }
-        assert.equal(await stage.locator('[data-stage-badge]').evaluate((element) => getComputedStyle(element).visibility), 'hidden', 'Hero badge exits before the desktop')
-        await stage.locator('[data-stage-toy="star"]').press('Enter')
-        assert.ok((await stage.locator('[data-stage-toast]').textContent())?.length > 0, 'Toy click gives text feedback')
-        if (!reducedMotion && viewport.width <= 900) {
-          const toggle = stage.locator('[data-stage-toggle]')
-          await toggle.waitFor({ state: 'visible' })
-          await toggle.press('Enter')
-          assert.equal(await stage.getAttribute('data-motion'), 'static', 'Touch users can pause desktop motion')
-          assert.equal(
-            await stage.locator('[data-stage-toy="star"]').evaluate((element) => getComputedStyle(element).animationName),
-            'none',
-            'Pause stops the continuous desktop toy animation'
-          )
-          await toggle.press('Enter')
-          assert.equal(await stage.getAttribute('data-motion'), 'active', 'Touch users can resume desktop motion')
-        }
-        await stage.locator('[data-stage-case-ui] [data-stage-back]').click()
-        await settle()
-        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Studio button returns to the hero')
-        assert.equal(
-          await stage.locator('[data-stage-laptop]').evaluate((element) => element.inert),
-          true,
-          'Hidden desktop is excluded from tab order after returning'
-        )
-        await page.keyboard.press('ArrowDown')
-        await settle()
-        assert.equal(await stage.getAttribute('data-state'), 'case')
-        await page.keyboard.press('Escape')
-        await settle()
-        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Escape returns to the hero')
-        await page.keyboard.press('ArrowDown')
-        await settle()
-        assert.equal(await stage.getAttribute('data-state'), 'case')
-        await stage.locator('[data-stage-explore]').click()
-        await page.waitForFunction(() => scrollY > 100)
-        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Explore releases the stage')
-        assert.equal(await page.evaluate(() => document.activeElement?.id), 'work', 'Explore moves focus to the work section')
-        await open()
-        await settle()
-        await page.keyboard.press('ArrowDown')
-        await settle()
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-        await page.mouse.wheel(0, 240)
-        await page.waitForFunction(() => document.activeElement?.id === 'work' && Math.abs(document.querySelector('#work').getBoundingClientRect().top - 24) < 2)
-        assert.equal(await stage.getAttribute('data-state'), 'hero', 'Forward wheel releases the desktop')
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The introduction cannot create horizontal overflow')
       })
 
       if (viewport.width === 1440 && reducedMotion === 'no-preference') {
@@ -478,7 +353,7 @@ try {
           assert.equal(await page.locator('[data-information-origin="human"]').count(), 1)
           assert.equal(await page.locator('[data-information-origin="automatic"]').count(), 2)
 
-          await open('blog')
+          await open('writing')
           assert.ok(await page.locator('.related-context').count() > 0, 'Featured writing should surface related projects when curated links exist')
         })
       }
@@ -486,7 +361,7 @@ try {
       await check(`${label}: homepage keyboard section navigation`, async () => {
         await open()
         for (const id of ['work', 'writing']) {
-          const link = page.locator(`[data-stage-tags] a[href$="#${id}"]`)
+          const link = page.locator(`.home-intro a[href$="#${id}"]`)
           await link.press('Enter')
           await page.waitForURL((url) => url.hash === `#${id}`)
           await page.waitForFunction((sectionId) => {
@@ -502,18 +377,18 @@ try {
       await check(`${label}: lead project card and keyboard project navigation`, async () => {
         await open()
         const stage = page.locator('#work .lead-project-stage')
-        assert.equal(await stage.locator('[data-project-card]').count(), 1, 'Lead project should contain one project card')
+        assert.equal(await stage.locator('[data-project-card]:visible').count(), 1, 'Lead project should contain one project card')
         await stage.scrollIntoViewIfNeeded()
-        const projectLink = stage.locator('[data-interaction="project_website"]')
+        const projectLink = stage.locator('[data-project-card]:visible [data-interaction="project_website"]')
         const repository = await projectLink.getAttribute('data-destination')
         assert.ok(repository, 'Lead project link should identify its repository')
-        assert.equal(await projectLink.getAttribute('href'), `${base}projects#${repository}`)
-        const source = stage.locator('[data-interaction="project_source"]')
+        assert.equal(await projectLink.getAttribute('href'), `${base}work#${repository}`)
+        const source = stage.locator('[data-project-card]:visible [data-interaction="project_source"]')
         assert.equal(new URL(await source.getAttribute('href')).hostname, 'github.com')
         assert.equal(await source.getAttribute('target'), '_blank')
         assert.match(await source.getAttribute('rel'), /(?:^|\s)noopener(?:\s|$)/)
         await projectLink.press('Enter')
-        await page.waitForURL((url) => url.hash === `#${repository}` && url.pathname.replace(/\/$/, '') === `${base}projects`)
+        await page.waitForURL((url) => url.hash === `#${repository}` && url.pathname.replace(/\/$/, '') === `${base}work`)
         const target = page.locator(`[id="${repository}"]`)
         assert.equal(await target.count(), 1, 'Lead project destination must be unique')
         await target.waitFor({ state: 'visible' })
@@ -882,7 +757,7 @@ try {
       })
 
       await check(`${label}: source labels filtering empty state and browser history`, async () => {
-        await open('projects?q=loraSys')
+        await open('work?q=loraSys')
         const archive = page.locator('[data-work-archive]')
         await page.waitForFunction(() => document.querySelector('[data-work-archive]')?.open === true)
         const items = page.locator('[data-project-browser] [data-project-item]:not([hidden])')
@@ -925,14 +800,14 @@ try {
           const link = page.locator(`a[data-interaction="article_project_link"][href$="#${repo}"]`)
           assert.equal(await link.count(), 1, `Article must link to ${repo}`)
           await link.click()
-          await page.waitForURL((url) => url.hash === `#${repo}` && url.pathname.replace(/\/$/, '') === `${base}projects`)
+          await page.waitForURL((url) => url.hash === `#${repo}` && url.pathname.replace(/\/$/, '') === `${base}work`)
           const target = page.locator(`[id="${repo}"]`)
           assert.equal(await target.count(), 1, 'Deep link ID must be unique')
           await target.waitFor({ state: 'visible' })
           await page.waitForFunction((id) => document.activeElement?.id === id, repo)
           assert.ok(await page.locator('[data-work-archive]').evaluate((element) => element.open))
           // A copied link with stale filters must still reveal its explicit target.
-          await open(`projects?q=no-matching-project-4f714a#${repo}`)
+          await open(`work?q=no-matching-project-4f714a#${repo}`)
           await target.waitFor({ state: 'visible' })
           assert.equal(new URL(page.url()).searchParams.get('q'), null)
           await capture(repo)
@@ -949,8 +824,7 @@ try {
     const page = await context.newPage()
     try {
       for (const [route, selectors] of [
-        ['', [['[data-stage-cutout]', 768]]],
-        ['projects', [['.project-card--lead [data-project-poster]', 640]]],
+        ['work', [['.project-card--lead [data-project-poster]', 640]]],
         ['en/work', [['.project-card--lead [data-project-poster]', 640]]]
       ]) {
         await page.goto(`${origin}${base}${route}`, { waitUntil: 'load' })

@@ -130,19 +130,19 @@ const links = sourceLinks.map((link) => localizedSocial(link, uiLocale(Astro.url
   .handle {
     overflow: hidden;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .description {
     margin-top: 0.4rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     line-height: 1.5;
   }
   .arrow {
     color: hsl(var(--muted-foreground));
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     transition:
       color 180ms ease,
       transform 180ms ease;

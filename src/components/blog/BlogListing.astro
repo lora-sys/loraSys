@@ -1,16 +1,14 @@
 ---
 import type { Page } from 'astro'
-import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
-import projectSnapshot from '@/data/github-projects.json'
-import { fieldNotes } from '@/data/notes'
 import { withBasePath } from '@/i18n/site'
 
 import { Paginator } from 'astro-pure/components/pages'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import { writingLabel, type WritingKind } from '@/utils/writing'
-import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
+
+import '@/assets/styles/writing-index.css'
 
 import BlogPostCard from './BlogPostCard.astro'
 import FeaturedWriting from './FeaturedWriting.astro'
@@ -25,27 +23,9 @@ interface Props {
   activeValue?: string
 }
 
-const {
-  page,
-  collectionsCount,
-  featuredPosts,
-  activeLanguage,
-  activeKind,
-  activeValue
-} = Astro.props
+const { page, collectionsCount, featuredPosts, activeLanguage, activeKind, activeValue } =
+  Astro.props
 const curation: Record<string, { theme: string; whyRead: string }> = {
-  'agent-budget-memory-evaluation': {
-    theme: 'Agent Systems',
-    whyRead: '比较连续修改与独立尝试，按相同预算设计评测，并检查最终结果能否通过验收。'
-  },
-  'tau-agent-architecture': {
-    theme: 'Agent Systems',
-    whyRead: '分清模型适配、Agent 核心与应用层，检查工具和界面之间的依赖。'
-  },
-  'tau-agent-loop-events': {
-    theme: 'Agent Systems',
-    whyRead: '用 Python 示例观察工具调用、错误和结束事件，区分界面更新与会话记录。'
-  },
   'ai-engineering-harness': {
     theme: 'Agent Systems',
     whyRead: '看一套 Agent 工程如何从“能跑”走到可验证、可审查、可持续迭代。'
@@ -53,10 +33,6 @@ const curation: Record<string, { theme: string; whyRead: string }> = {
   'free-vision-skill': {
     theme: 'Multimodal Tools',
     whyRead: '理解文本型 Agent 如何用更小的上下文成本获得足够可靠的视觉证据。'
-  },
-  'eve-agent': {
-    theme: 'Agent Systems',
-    whyRead: '用 filesystem-first 的视角，拆解一个可落地 Agent 框架的架构与生产边界。'
   },
   wishlive: {
     theme: 'Building in Public',
@@ -91,98 +67,70 @@ const paginationProps = {
   ...(page.url.next && { nextUrl: { text: '下一页', url: page.url.next } })
 }
 const compactHeader = Boolean(activeKind || activeLanguage || page.currentPage > 1)
-const browseBase = activeKind && activeValue ? `/blog/${activeKind}/${activeValue}` : '/blog'
+const browseBase = activeKind && activeValue ? `/writing/${activeKind}/${activeValue}` : '/writing'
 // Category pages show both languages, so the language filter only applies to the whole archive.
 const languageFilters = [
-  { title: '全部', href: '/blog', active: !activeLanguage },
+  { title: '全部', href: '/writing', active: !activeLanguage },
   {
     title: '中文',
-    href: '/blog/language/zh-CN',
+    href: '/writing/language/zh-CN',
     active: activeLanguage === 'zh-CN',
     lang: 'zh-CN'
   },
   { title: '英文', href: '/en/writing', active: false, lang: 'en-US' }
 ]
+const rows = page.data.filter(
+  (post) => !featuredForView.some(({ post: featuredPost }) => featuredPost.id === post.id)
+)
+const yearGroups = new Map<number, CollectionEntry<'blog'>[]>()
+for (const post of rows) {
+  const year = post.data.publishDate.getUTCFullYear()
+  yearGroups.set(year, [...(yearGroups.get(year) ?? []), post])
+}
 ---
 
 <PageLayout {meta} lang='zh-CN' data-pagefind-ignore={activeKind ? 'all' : undefined}>
   <Fragment slot='head'>
     <CollectionPageJsonLd name={meta.title} description={meta.description} inLanguage='zh-CN' />
   </Fragment>
-  <main class:list={['blog-shell mt-6 lg:mt-10', { 'blog-shell--filtered': compactHeader }]}>
-    <header id='content-header' class='animate editorial-header'>
+  <main class:list={['writing-index', { 'writing-index--filtered': compactHeader }]}>
+    <header id='content-header' class='editorial-header'>
+      <h1>{compactHeader ? meta.title : '写作'}</h1>
       {
         !compactHeader && (
-          <Image
-            src={readingMarker}
-            alt=''
-            aria-hidden='true'
-            class='reading-marker'
-            widths={[720, 1152, 1536]}
-            sizes='(min-width: 1024px) 34rem, 72vw'
-            loading='lazy'
-            fetchpriority='low'
-          />
+          <p class='intro'>关于 AI Agent、工程实践和开源项目的文章，按发布时间排列。</p>
         )
       }
-      <div>
-        <p class='eyebrow'>写作</p>
-        <h1>{compactHeader ? meta.title : '把正在构建的东西，写成可复查的笔记。'}</h1>
-        {
-          !compactHeader && (
-            <p class='intro'>记录智能体系统、多模态工具和公开构建中的长期思考与证据。</p>
-          )
-        }
-      </div>
-      <span class='edition' aria-label={`当前显示 ${collectionsCount} 篇文章`}>
-        {String(collectionsCount).padStart(2, '0')}<small> 篇文章</small>
-      </span>
+      <p class='edition' aria-label={`当前显示 ${collectionsCount} 篇文章`}>
+        共 {collectionsCount} 篇
+      </p>
     </header>
 
-    <WritingTaxonomy {activeKind} {activeValue} />
-    <div class='writing-toolbar animate'>
+    <nav class='writing-toolbar' aria-label='写作页导航'>
       {
         !activeKind && (
-          <nav class='language-filter' aria-label='按文章语言筛选'>
+          <div class='language-filter' role='group' aria-label='按文章语言筛选'>
             {languageFilters.map(({ title, href, active, lang }) => (
-              <a
-                class='tactile-action'
-                href={withBasePath(href)}
-                lang={lang}
-                aria-current={active ? 'page' : undefined}
-              >
+              <a href={withBasePath(href)} lang={lang} aria-current={active ? 'page' : undefined}>
                 {title}
               </a>
             ))}
-          </nav>
+          </div>
         )
       }
-      <a class='notes-route tactile-action' href={withBasePath('/notes')}>短笔记 ↗</a>
-      <details class='writing-routes'>
-        <summary><span>更多阅读路径</span><span aria-hidden='true'>+</span></summary>
-        <nav aria-label='更多阅读方式'>
-          <a class='tactile-action' href={withBasePath('/archives')}>完整归档 ↗</a>
-        </nav>
-      </details>
-    </div>
+      <a class='archive-route' href={withBasePath('/archives')}>完整归档</a>
+      <WritingTaxonomy {activeKind} {activeValue} />
+    </nav>
 
     {
       featuredForView.length > 0 && (
-        <section class='featured-writing animate' aria-labelledby='featured-writing-title'>
-          <header class='featured-heading'>
-            <div>
-              <>
-                <p class='eyebrow'>编辑精选</p>
-                <h2 id='featured-writing-title'>精选文章，先从这里开始</h2>
-              </>
-            </div>
-            <p>先看方法、架构与工程实践，再按主题继续阅读。</p>
-          </header>
-          <div class='featured-grid'>
+        <section class='featured-writing' aria-labelledby='featured-writing-title'>
+          <h2 id='featured-writing-title'>精选</h2>
+          <ul class='post-list'>
             {featuredForView.map(({ post, theme, whyRead }) => (
               <FeaturedWriting {post} {theme} {whyRead} />
             ))}
-          </div>
+          </ul>
         </section>
       )
     }
@@ -192,360 +140,143 @@ const languageFilters = [
         <div class='empty-state'>
           <p>暂时没有符合条件的文章。</p>
           {activeLanguage && <a href={withBasePath(browseBase)}>查看全部语言</a>}
-          <a href={withBasePath('/blog')}>清除全部筛选</a>
+          <a href={withBasePath('/writing')}>清除全部筛选</a>
         </div>
       ) : (
-        <section class='all-notes animate' aria-labelledby='all-notes-title'>
-          <header class='all-notes-heading'>
-            <h2 id='all-notes-title'>
-              {activeKind && activeValue
-                ? writingLabel(activeKind, activeValue)
-                : '专题、教程与项目实践'}
-            </h2>
-            <small>
-              第 {page.currentPage} 页 · {page.data.length} / {collectionsCount}
-            </small>
-          </header>
-          <div class='all-notes-body'>
-            <div class='content-grid'>
-              <section aria-label={`${languageTitle} 文章列表`} id='content'>
-                <div class='list-heading'>
-                  <span>{activeKind ? '按发布时间浏览' : '长期内容，按发布时间浏览'}</span>
-                  <a href={withBasePath('/archives')} data-astro-prefetch>
-                    完整归档 →
-                  </a>
-                </div>
-                <ul class='post-list post-list--grid'>
-                  {page.data
-                    .filter(
-                      (post) =>
-                        !featuredForView.some(
-                          ({ post: featuredPost }) => featuredPost.id === post.id
-                        )
-                    )
-                    .map((post) => (
-                      <BlogPostCard
-                        {post}
-                        variant='grid'
-                      />
-                    ))}
-                </ul>
-                <Paginator {...paginationProps} />
-              </section>
-            </div>
-          </div>
+        <section class='all-notes' id='content' aria-label={`${languageTitle} 文章列表`}>
+          {[...yearGroups].map(([year, posts]) => (
+            <section class='year-group' aria-labelledby={`year-${year}`}>
+              <h2 id={`year-${year}`}>{year}</h2>
+              <ul class='post-list'>
+                {posts.map((post) => (
+                  <BlogPostCard {post} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          <Paginator {...paginationProps} />
         </section>
       )
     }
-
-    <footer class='writing-stats'>
-      <span>{collectionsCount} 篇{activeKind ? '文章' : '专题与实践'}</span>
-      <span>{fieldNotes.length} 篇短笔记</span>
-      <span>{Object.keys(projectSnapshot.projects).length} 个公开仓库</span>
-    </footer>
   </main>
 </PageLayout>
 
 <style>
-  :global(#main-content:has(> .blog-shell)) {
-    max-width: 72rem;
-  }
-
   .editorial-header {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    padding-block: 0.5rem 1.25rem;
-    border-bottom: 1px solid hsl(var(--border));
+    display: grid;
+    gap: var(--wi-space-2);
+    padding-block: var(--wi-space-8) var(--wi-space-6);
   }
 
-  .blog-shell--filtered .editorial-header {
-    align-items: center;
-    flex-direction: row;
-    gap: 1rem;
-    padding-block: 0.25rem 0.85rem;
-  }
-  .blog-shell--filtered h1 {
-    font-size: clamp(1.5rem, 4vw, 2.35rem);
-    line-height: 1.2;
-    letter-spacing: -0.035em;
-  }
-  .blog-shell--filtered .edition {
-    flex: none;
-    font-size: 1.35rem;
-    white-space: nowrap;
-  }
-  .blog-shell--filtered .all-notes {
-    margin-top: 0.75rem;
-  }
-  .blog-shell--filtered .writing-toolbar {
-    margin-bottom: 0.75rem;
-  }
-  .empty-state a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin-right: 1.25rem;
-    color: hsl(var(--foreground));
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .reading-marker {
-    position: absolute;
-    z-index: -1;
-    right: -1.5rem;
-    bottom: -1.2rem;
-    width: min(42%, 31rem);
-    height: auto;
-    opacity: 0.2;
-    transform: rotate(-1.5deg);
-    pointer-events: none;
-  }
-
-  .eyebrow {
-    margin: 0 0 0.55rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+  .writing-index--filtered .editorial-header {
+    padding-block: var(--wi-space-6) var(--wi-space-4);
   }
 
   h1 {
     margin: 0;
-    font-size: clamp(2rem, 5vw, 3.6rem);
-    font-weight: 500;
-    letter-spacing: -0.055em;
-    line-height: 0.98;
+    font-size: var(--wi-size-display);
+    line-height: 1.2;
   }
 
   .intro {
-    max-width: 42rem;
-    margin: 0.75rem 0 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.9rem;
-    line-height: 1.65;
+    margin: 0;
+    color: var(--wi-text-soft);
   }
 
   .edition {
-    display: flex;
-    align-items: baseline;
-    color: hsl(var(--foreground));
-    font-size: clamp(2rem, 5vw, 3.8rem);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.06em;
-  }
-
-  .edition small {
-    margin-left: 0.35rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.65rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .featured-writing {
-    display: grid;
-    gap: 1rem;
-    margin-bottom: clamp(2rem, 5vw, 4rem);
-  }
-
-  .featured-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .featured-heading .eyebrow {
-    margin-bottom: 0.35rem;
-  }
-
-  .featured-heading h2 {
     margin: 0;
-    font-size: clamp(1.5rem, 3.5vw, 2.45rem);
-    font-weight: 570;
-    letter-spacing: -0.05em;
+    color: var(--wi-muted);
+    font-size: var(--wi-size-meta);
   }
 
-  .featured-heading > p {
-    max-width: 28rem;
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.875rem;
-    line-height: 1.55;
-    text-align: right;
-  }
-
-  .featured-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-  }
-
-  .all-notes {
-    border-top: 1px solid hsl(var(--border));
-  }
   .writing-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-block: 0.75rem 1.5rem;
-  }
-  .writing-routes {
-    position: relative;
-  }
-  .all-notes-heading {
-    display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 1px solid hsl(var(--border));
-    padding-block: 1rem;
+    gap: var(--wi-space-1) var(--wi-space-6);
+    padding-block: var(--wi-space-2);
+    color: var(--wi-muted);
+    font-size: var(--wi-size-meta);
   }
-  .all-notes-heading h2 {
-    margin: 0;
-    font-size: clamp(1.2rem, 2vw, 1.55rem);
-    font-weight: 560;
-    letter-spacing: -0.035em;
-  }
-  .writing-routes summary::-webkit-details-marker {
-    display: none;
-  }
-  .writing-routes summary {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 999px;
-    padding: 0.35rem 0.7rem;
-    color: hsl(var(--muted-foreground));
-    cursor: pointer;
-    font-size: 0.67rem;
-    list-style: none;
-  }
-  .writing-routes summary > span:last-child {
-    color: hsl(var(--foreground));
-    font-size: 1rem;
-    transition: transform 160ms ease;
-  }
-  .writing-routes[open] summary > span:last-child {
-    transform: rotate(45deg);
-  }
-  .writing-routes nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    padding: 0 0 0.75rem;
-  }
-  .writing-routes[open] nav {
-    position: absolute;
-    z-index: 2;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    min-width: max-content;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.75rem;
-    padding: 0.5rem;
-    background: hsl(var(--background));
-    box-shadow: 0 0.75rem 1.5rem hsl(var(--foreground) / 0.08);
-  }
-  .writing-routes a {
-    border: 1px solid hsl(var(--border));
-    border-radius: 999px;
-    padding: 0.4rem 0.62rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.67rem;
-    text-decoration: none;
-    transition:
-      background 160ms ease,
-      color 160ms ease;
-  }
-  .writing-routes a:hover,
-  .writing-routes a:focus-visible {
-    background: hsl(var(--muted));
-    color: hsl(var(--foreground));
-  }
-  .writing-routes a:focus-visible,
-  .writing-routes summary:focus-visible,
-  .notes-route:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 3px;
-  }
-  .all-notes {
-    margin-top: clamp(2rem, 5vw, 4rem);
-  }
-  .all-notes-body {
-    padding-block: 0.65rem 0.2rem;
-  }
+
   .language-filter {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0;
+    gap: var(--wi-space-4);
   }
 
-  .language-filter a {
-    border: 1px solid hsl(var(--border));
-    border-radius: 999px;
-    padding: 0.42rem 0.85rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.74rem;
-    text-decoration: none;
-    transition:
-      border-color 160ms ease,
-      color 160ms ease,
-      background 160ms ease;
+  .writing-toolbar a {
+    color: var(--wi-text-soft);
   }
 
-  .language-filter a:hover,
-  .language-filter a:focus-visible,
-  .language-filter a[aria-current='page'] {
-    border-color: hsl(var(--foreground));
-    background: hsl(var(--foreground));
-    color: hsl(var(--background));
-  }
-
-  .language-filter a:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 3px;
-  }
-
-  .content-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2rem;
-  }
-  .post-list--grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-
-  .list-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.8rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.875rem;
-  }
-
-  .list-heading a {
-    color: hsl(var(--foreground));
-    text-decoration: none;
-  }
-
-  .list-heading a:hover {
+  .writing-toolbar a[aria-current] {
+    color: var(--wi-ink);
     text-decoration: underline;
-    text-underline-offset: 0.25rem;
+    text-underline-offset: 0.2em;
+  }
+
+  :global(.writing-index .writing-taxonomy) {
+    gap: 0 var(--wi-space-4);
+    margin-block: 0;
+  }
+
+  :global(.writing-index .writing-taxonomy details) {
+    flex: 0 1 auto;
+    border-block: 0;
+  }
+
+  :global(.writing-index .writing-taxonomy summary) {
+    min-height: 2.75rem;
+    padding-block: var(--wi-space-1);
+    color: var(--wi-muted);
+    font-size: var(--wi-size-meta);
+  }
+
+  /* The disclosure arrow declares its own size; without this the archive carries a sixth font size. */
+  :global(.writing-index .writing-taxonomy .disclosure-mark) {
+    font-size: var(--wi-size-meta);
+  }
+
+  :global(.writing-index .writing-taxonomy .active-selection) {
+    color: var(--wi-ink);
+  }
+
+  :global(.writing-index .writing-taxonomy a) {
+    min-height: 2.25rem;
+    padding: var(--wi-space-1) 0;
+    border: 0;
+    border-radius: 0;
+    margin-right: var(--wi-space-4);
+    color: var(--wi-text-soft);
+    font-size: var(--wi-size-meta);
+  }
+
+  :global(.writing-index .writing-taxonomy a:hover),
+  :global(.writing-index .writing-taxonomy a[aria-current]) {
+    background: none;
+    color: var(--wi-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :global(.writing-index .writing-taxonomy .reset-filter) {
+    color: var(--wi-accent);
+  }
+
+  .featured-writing,
+  .all-notes {
+    padding-block: var(--wi-space-6);
+  }
+
+  .featured-writing h2,
+  .year-group h2 {
+    margin: 0 0 var(--wi-space-2);
+    color: var(--wi-muted);
+    font-size: var(--wi-size-label);
+    font-weight: var(--wi-weight-regular);
+  }
+
+  .year-group + .year-group {
+    margin-top: var(--wi-space-6);
   }
 
   .post-list {
@@ -554,81 +285,25 @@ const languageFilters = [
   }
 
   .empty-state {
-    border-top: 1px solid hsl(var(--border));
-    padding-block: 2rem;
-    color: hsl(var(--muted-foreground));
+    padding-block: var(--wi-space-8);
+    color: var(--wi-muted);
   }
 
-  @media (max-width: 720px) {
-    .writing-routes[open] nav {
-      position: static;
-      width: max-content;
-      max-width: calc(100vw - 2rem);
-      min-width: 0;
-      margin-top: 0.35rem;
-    }
-
-    .reading-marker {
-      display: none;
-    }
-    .featured-heading {
-      align-items: start;
-      flex-direction: column;
-    }
-    .featured-heading > p {
-      text-align: left;
-    }
-    .featured-grid {
-      grid-template-columns: 1fr;
-    }
-    .post-list--grid {
-      grid-template-columns: 1fr;
-    }
-
-    .editorial-header {
-      align-items: start;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .edition {
-      font-size: 1.5rem;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    .edition small {
-      margin-left: 0.25rem;
-      letter-spacing: 0.04em;
-    }
-
-    .content-grid {
-      grid-template-columns: 1fr;
-    }
+  .empty-state a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-right: var(--wi-space-6);
+    color: var(--wi-accent);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .language-filter a,
-    .writing-routes a,
-    .writing-routes summary > span:last-child {
-      transition: none;
-    }
-    .reading-marker {
-      transform: none;
-    }
-  }
-
-  .writing-stats {
+  /* The theme paginator ships with utility margins; reset them so it sits on the archive's own spacing. */
+  :global(.writing-index .all-notes > nav) {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.2rem;
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid hsl(var(--border));
-    color: hsl(var(--muted-foreground));
-    font-size: 0.7rem;
-    font-weight: 630;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: var(--wi-space-6);
+    margin-top: 0;
+    padding-block: var(--wi-space-6);
+    color: var(--wi-text-soft);
+    font-size: var(--wi-size-meta);
   }
 </style>

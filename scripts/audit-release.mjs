@@ -7,9 +7,8 @@ const base = '/loraSys'
 
 const required = [
   'index.html',
-  'blog/index.html',
-  'notes/index.html',
-  'projects/index.html',
+  'writing/index.html',
+  'work/index.html',
   'projects/zhihu-threads/index.html',
   'lab/index.html',
   'about/index.html',
@@ -88,9 +87,8 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
     const url = match[1]
     if (
       !url.startsWith(`${base}/`) ||
-      url.startsWith(`${base}/blog/`) ||
-      url.startsWith(`${base}/notes/`) ||
-      url.startsWith(`${base}/projects/`) ||
+      url.startsWith(`${base}/writing/`) ||
+      url.startsWith(`${base}/work/`) ||
       url.startsWith(`${base}/lab/`) ||
       url.startsWith(`${base}/about`) ||
       url.startsWith(`${base}/contact`) ||

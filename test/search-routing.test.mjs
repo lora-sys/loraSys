@@ -19,7 +19,7 @@ const archiveRoutes = [
   '/blog/topic', '/blog/topic/security', '/blog/series',
   '/en/writing',
   '/en/writing/type/technical', '/en/writing/topic/security',
-  '/en/writing/loop-engineering-harness', '/archives'
+  '/en/writing/agent-credential-boundary-vault-broker', '/archives'
 ]
 for (const base of ['/', '/loraSys/']) {
   test(`writing listings and legacy aliases are archives, not articles, under ${base}`, () => {
@@ -30,7 +30,7 @@ for (const base of ['/', '/loraSys/']) {
     }
   })
   test(`canonical originals and translations stay articles under ${base}`, () => {
-    for (const slug of ['loop-engineering-harness', 'loop-engineering-harness-en', 'agent-design-pattern-catalog']) {
+    for (const slug of ['agent-credential-boundary-vault-broker', 'agent-credential-boundary-vault-broker-en', 'agent-design-pattern-catalog']) {
       for (const suffix of ['', '/']) {
         assert.equal(searchKindForPath(`${base}blog/${slug}${suffix}`, base), 'article', slug)
       }
@@ -39,7 +39,7 @@ for (const base of ['/', '/loraSys/']) {
   test(`other search categories remain stable under ${base}`, () => {
     for (const [route, kind] of [
       ['projects', 'project'], ['en/work', 'project'], ['en/projects/example', 'project'],
-      ['notes', 'note'], ['lab', 'lab'], ['about', 'page']
+      ['lab', 'lab'], ['about', 'page']
     ]) assert.equal(searchKindForPath(`${base}${route}`, base), kind, route)
   })
 }

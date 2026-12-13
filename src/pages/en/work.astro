@@ -1,7 +1,7 @@
 ---
 import { projects } from '@/data/profile'
-import { withBasePath } from '@/i18n/site'
 import { demoByRepo } from '@/data/project-demos'
+import { withBasePath } from '@/i18n/site'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
@@ -32,14 +32,15 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
     description:
       'Projects by Lora: personal agents, learning products, developer tools, hackathon builds, and open-source experiments.'
   }}
-
 >
   <main class='work-page'>
     <header class='work-hero'>
       <p class='eyebrow'>Work archive</p>
       <div class='hero-grid'>
         <h1>A few projects I've built.</h1>
-        <p class='hero-copy'>Personal agents, learning tools, developer projects, and open-source experiments.</p>
+        <p class='hero-copy'>
+          Personal agents, learning tools, developer projects, and open-source experiments.
+        </p>
       </div>
     </header>
 
@@ -55,17 +56,18 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
             </div>
             <HapticsToggle locale='en-US' />
           </header>
-          <LeadProjectStage
-            project={leadProject}
-            locale='en-US'
-            hideRationale
-            anchor
-            priority
-          />
+          <LeadProjectStage project={leadProject} locale='en-US' hideRationale anchor priority />
           {supportingProjects.length > 0 && (
             <div class='supporting-work'>
               {supportingProjects.map((project) => (
-                <ProjectCard {project} variant='featured' lens={false} compact compactLocale='en-US' anchor>
+                <ProjectCard
+                  {project}
+                  variant='featured'
+                  lens={false}
+                  compact
+                  compactLocale='en-US'
+                  anchor
+                >
                   {demoFor(project) && (
                     <ProjectDemo kind={demoFor(project)!} locale='en-US' slot='demo' />
                   )}
@@ -83,7 +85,9 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
           The complete directory includes every synced project and contribution.
         </p>
       </div>
-      <a href={withBasePath('/projects#archive')}>Browse the project archive <span aria-hidden='true'>↗</span></a>
+      <a href={withBasePath('/work#archive')}
+        >Browse the full project archive in Chinese <span aria-hidden='true'>↗</span></a
+      >
     </aside>
   </main>
 </PageLayout>
@@ -102,7 +106,7 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
   .eyebrow {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.66rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -130,7 +134,7 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
   .hero-copy p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     line-height: 1.65;
   }
   .selected-work {
@@ -151,7 +155,7 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
   }
   .section-heading > span {
     color: hsl(var(--muted-foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   .supporting-work {
     display: grid;
@@ -167,19 +171,19 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
     padding-block: 1.3rem;
   }
   .archive-link strong {
-    font-size: 0.95rem;
+    font-size: var(--type-body);
     font-weight: 620;
   }
   .archive-link p {
     margin: 0.3rem 0 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     line-height: 1.55;
   }
   .archive-link > a {
     flex: none;
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     font-weight: 620;
     text-decoration: none;
   }

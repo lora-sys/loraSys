@@ -1,4 +1,4 @@
-export const searchKinds = ['project', 'article', 'note', 'lab', 'page', 'archive'] as const
+export const searchKinds = ['project', 'article', 'lab', 'page', 'archive'] as const
 export type SearchKind = (typeof searchKinds)[number]
 export type SearchType = SearchKind | 'all'
 export const SEARCH_KIND_FILTER = 'search-kind'
@@ -7,12 +7,11 @@ export function searchKindForPath(pathname: string, baseUrl = '/'): SearchKind {
   const base = baseUrl.replace(/\/$/, '')
   const hasBase = base && (pathname === base || pathname.startsWith(`${base}/`))
   const path = hasBase ? pathname.slice(base.length) || '/' : pathname
-  if (/^\/(?:projects|en\/work|en\/projects)(?:\/|$)/.test(path)) return 'project'
+  if (/^\/(?:work|projects|en\/work|en\/projects)(?:\/|$)/.test(path)) return 'project'
   // Only a canonical post is an article. Lists, taxonomy pages and legacy aliases are archives.
   const article = path.match(/^\/blog\/([^/]+)\/?$/)
   if (article && !/^\d+$/.test(article[1]) && !['language', 'type', 'topic', 'series'].includes(article[1])) return 'article'
-  if (/^\/(?:blog|en\/writing)(?:\/|$)/.test(path)) return 'archive'
-  if (/^\/notes(?:\/|$)/.test(path)) return 'note'
+  if (/^\/(?:writing|blog|en\/writing)(?:\/|$)/.test(path)) return 'archive'
   if (/^\/lab(?:\/|$)/.test(path)) return 'lab'
   if (/^\/archives(?:\/|$)/.test(path)) return 'archive'
   return 'page'

@@ -11,10 +11,19 @@ export const isEnglishPath = (pathname: string) => /^\/en(?:\/|$)/.test(pathname
 export const getLocale = (pathname: string): SiteLocale =>
   isEnglishPath(pathname) ? 'en-US' : 'zh-CN'
 
+export type WritingKind = 'type' | 'topic' | 'series'
+export const canonicalWritingPath = (
+  kind: WritingKind,
+  id: string,
+  locale: SiteLocale = 'zh-CN'
+): string => `${locale === 'en-US' ? '/en/writing' : '/writing'}/${kind}/${id}`
+export const canonicalLanguagePath = (language: SiteLocale, locale: SiteLocale = 'zh-CN'): string =>
+  `${locale === 'en-US' ? '/en/writing' : '/writing'}/language/${language}`
+
 const zhToEn: Record<string, string> = {
   '/': '/en',
-  '/projects': '/en/work',
-  '/blog': '/en/writing',
+  '/work': '/en/work',
+  '/writing': '/en/writing',
   '/now': '/en/now',
   '/about': '/en/about',
   '/contact': '/en/contact',
@@ -35,14 +44,18 @@ const normalizePath = (pathname: string) => {
 export const localizedPath = (pathname: string, target: SiteLocale): string => {
   const normalized = normalizePath(pathname)
   if (target === 'en-US') {
-    if (/^\/blog\/(type|topic|series)\/[^/]+/.test(normalized))
-      return normalized.replace(/^\/blog/, '/en/writing').replace(/\/\d+$/, '')
+    if (/^\/(?:blog|writing)\/(type|topic|series)\/[^/]+/.test(normalized))
+      return normalized.replace(/^\/(?:blog|writing)/, '/en/writing').replace(/\/\d+$/, '')
+    if (/^\/(?:blog|writing)\/language\//.test(normalized))
+      return normalized.replace(/^\/(?:blog|writing)/, '/en/writing').replace(/\/\d+$/, '')
+    if (/^\/writing\/\d+$/.test(normalized)) return '/en/writing'
     if (normalized in zhToEn) return zhToEn[normalized]
-    if (normalized.startsWith('/blog/language/')) return '/en/writing'
     return normalized.startsWith('/blog/') ? normalized : '/en'
   }
   if (/^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized))
-    return normalized.replace(/^\/en\/writing/, '/blog')
+    return normalized.replace(/^\/en\/writing/, '/writing')
+  if (/^\/en\/writing\/language\/[^/]+$/.test(normalized))
+    return normalized.replace(/^\/en\/writing/, '/writing')
   if (normalized in enToZh) return enToZh[normalized]
   if (normalized.startsWith('/en/writing/'))
     return `/blog/${normalized.slice('/en/writing/'.length)}`
@@ -55,10 +68,15 @@ export const hasAlternate = (pathname: string, target: SiteLocale): boolean => {
   if (target === 'en-US')
     return (
       normalized in zhToEn ||
-      normalized.startsWith('/blog/language/') ||
-      /^\/blog\/(type|topic|series)\/[^/]+/.test(normalized)
+      /^\/writing\/\d+$/.test(normalized) ||
+      /^\/(?:blog|writing)\/language\//.test(normalized) ||
+      /^\/(?:blog|writing)\/(type|topic|series)\/[^/]+/.test(normalized)
     )
-  return normalized in enToZh || /^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized)
+  return (
+    normalized in enToZh ||
+    /^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized) ||
+    /^\/en\/writing\/language\/[^/]+$/.test(normalized)
+  )
 }
 
 export const primaryNavigation = (locale: SiteLocale) =>
@@ -70,8 +88,8 @@ export const primaryNavigation = (locale: SiteLocale) =>
         { title: 'About', href: '/en/about' }
       ]
     : [
-        { title: '作品', href: '/projects' },
-        { title: '写作', href: '/blog' },
+        { title: '作品', href: '/work' },
+        { title: '写作', href: '/writing' },
         { title: '近况', href: '/now' },
         { title: '关于', href: '/about' }
       ]
@@ -79,14 +97,12 @@ export const primaryNavigation = (locale: SiteLocale) =>
 export const footerNavigation = (locale: SiteLocale) =>
   locale === 'en-US'
     ? [
-        { title: 'Notes in Chinese', href: '/notes' },
         { title: 'Lab in Chinese', href: '/lab' },
         { title: 'Writing archive in Chinese', href: '/archives' },
         { title: 'Résumé', href: '/en/resume' },
         { title: 'RSS', href: '/rss.xml' }
       ]
     : [
-        { title: '短笔记', href: '/notes' },
         { title: '实验室', href: '/lab' },
         { title: '归档', href: '/archives' },
         { title: '简历', href: '/resume' },

@@ -38,8 +38,9 @@ const alternate = Astro.props.alternatePath
 const home = withBasePath(locale === 'en-US' ? '/en' : '/')
 const search = withBasePath(locale === 'en-US' ? '/en/search' : '/search')
 const isProjectPage =
-  pathname.startsWith('/projects') || pathname.startsWith('/en/work') || pathname.startsWith('/en/projects')
+  pathname.startsWith('/work') || pathname.startsWith('/projects/') || pathname.startsWith('/en/work') || pathname.startsWith('/en/projects')
 const isWritingPage =
+  pathname.startsWith('/writing') ||
   pathname.startsWith('/blog') ||
   pathname.startsWith('/en/writing') ||
   pathname.startsWith('/archives')
@@ -64,7 +65,7 @@ const pageMood = isProjectPage
           : loraNeutral
 ---
 
-<header class='site-header' data-site-header data-section-path={withBasePath(pathname.startsWith('/blog/') ? locale === 'en-US' ? '/en/writing' : '/blog' : pathname)}>
+<header class='site-header' data-site-header data-section-path={withBasePath(pathname.startsWith('/blog/') ? locale === 'en-US' ? '/en/writing' : '/writing' : pathname)}>
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
     <span class='brand-avatar' aria-hidden='true'>
       <Image class='brand-avatar__mood' src={pageMood} alt='' width={80} height={80} />
@@ -545,7 +546,7 @@ const pageMood = isProjectPage
 
   .more-nav a {
     padding: 0.56rem 0.62rem;
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
   }
   .header-tools {
     display: flex;
@@ -566,7 +567,7 @@ const pageMood = isProjectPage
     border-radius: 0.55rem;
     background: transparent;
     color: hsl(var(--foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     text-decoration: none;
   }
@@ -638,13 +639,13 @@ const pageMood = isProjectPage
       align-items: center;
       min-height: 2.75rem;
       padding: 0.6rem 0.75rem;
-      font-size: 0.88rem;
+      font-size: var(--type-body);
     }
     .mobile-nav-label {
       display: block;
       margin: 0.45rem 0.75rem 0.1rem;
       color: hsl(var(--muted-foreground));
-      font-size: 0.68rem;
+      font-size: var(--type-meta);
       font-weight: 650;
       letter-spacing: 0.08em;
       text-transform: uppercase;

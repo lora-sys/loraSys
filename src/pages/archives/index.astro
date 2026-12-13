@@ -1,7 +1,7 @@
 ---
 import { labEntries } from '@/data/lab'
-import { fieldNotes } from '@/data/notes'
 import { projects } from '@/data/projects'
+import { withBasePath } from '@/i18n/site'
 
 import { getBlogCollection, groupCollectionsByYear, sortMDByDate } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
@@ -11,14 +11,13 @@ export const prerender = true
 const posts = sortMDByDate((await getBlogCollection()).filter(({ data }) => !data.draft))
 const postsByYear = groupCollectionsByYear(posts)
 const datedProjects = [...projects].sort((a, b) => Date.parse(b.pushedAt) - Date.parse(a.pushedAt))
-const datedNotes = [...fieldNotes].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
 const dateLabel = (date: Date | string) =>
   new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', timeZone: 'UTC' }).format(
     new Date(date)
   )
 
 const meta = {
-  description: '按内容类型浏览已发布的文章、项目、短笔记和实验记录。',
+  description: '按内容类型浏览已发布的文章、项目和实验记录。',
   title: '内容归档'
 }
 ---
@@ -28,13 +27,12 @@ const meta = {
     <header class='archive-heading'>
       <p class='eyebrow'>站点目录</p>
       <h1>内容归档</h1>
-      <p>按内容类型浏览文章、项目、短笔记和实验记录。</p>
+      <p>按内容类型浏览文章、项目和实验记录。</p>
     </header>
 
     <nav class='archive-jump' aria-label='归档内容类型'>
       <a href='#articles'>文章 <span>{posts.length}</span></a>
       <a href='#projects'>项目 <span>{projects.length}</span></a>
-      <a href='#notes'>短笔记 <span>{fieldNotes.length}</span></a>
       <a href='#lab'>实验记录 <span>{labEntries.length}</span></a>
     </nav>
 
@@ -42,7 +40,7 @@ const meta = {
       <label for='archive-query'>在归档中查找</label><input
         id='archive-query'
         type='search'
-        placeholder='文章标题、项目或笔记'
+        placeholder='文章标题或项目'
       /><p data-archive-search-status role='status' aria-live='polite'></p>
     </div>
     <section id='articles' class='archive-section' aria-labelledby='articles-title'>
@@ -56,8 +54,7 @@ const meta = {
               <h3>{year}</h3>
               <ul class='archive-list'>
                 {yearPosts.map((post) => {
-                  const isEnglish = post.data.language === 'en-US'
-                  const href = isEnglish ? `/en/writing/${post.id}` : `/blog/${post.id}`
+                  const href = withBasePath(`/blog/${post.id}`)
                   return (
                     <li>
                       <a href={href} lang={post.data.language}>
@@ -84,7 +81,7 @@ const meta = {
             {datedProjects.map((project) => (
               <li>
                 <div>
-                  <a href={`/projects#${encodeURIComponent(project.repository)}`}>
+                  <a href={withBasePath(`/work#${encodeURIComponent(project.repository)}`)}>
                     {project.title}
                   </a>
                   <p>{project.description}</p>
@@ -95,29 +92,9 @@ const meta = {
           </ul>
         )
       }
-      <a class='section-link' href='/projects'>浏览完整作品目录 <span aria-hidden='true'>→</span></a
+      <a class='section-link' href={withBasePath('/work')}
+        >浏览完整作品目录 <span aria-hidden='true'>→</span></a
       >
-    </section>
-
-    <section id='notes' class='archive-section' aria-labelledby='notes-title'>
-      <header><h2 id='notes-title'>短笔记</h2><span>{fieldNotes.length} 条</span></header>
-      {
-        fieldNotes.length === 0 ? (
-          <p class='empty-state'>暂时没有短笔记。</p>
-        ) : (
-          <ul class='archive-list archive-list--described'>
-            {datedNotes.map((note) => (
-              <li>
-                <div>
-                  <a href={`/notes#${encodeURIComponent(note.slug)}`}>{note.title}</a>
-                  <p>{note.summary}</p>
-                </div>
-                <span>{dateLabel(note.date)}</span>
-              </li>
-            ))}
-          </ul>
-        )
-      }
     </section>
 
     <section id='lab' class='archive-section' aria-labelledby='lab-title'>
@@ -130,7 +107,7 @@ const meta = {
             {labEntries.map((entry) => (
               <li>
                 <div>
-                  <a href={`/lab/${entry.slug}`}>{entry.title}</a>
+                  <a href={withBasePath(`/lab/${entry.slug}`)}>{entry.title}</a>
                   <p>{entry.summary}</p>
                 </div>
                 <span>{entry.project}</span>
@@ -175,11 +152,11 @@ const meta = {
   }
   .archive-search label {
     font-weight: 650;
-    font-size: 0.85rem;
+    font-size: var(--type-body);
   }
   .archive-search p {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     color: hsl(var(--muted-foreground));
   }
   .archive-list > li[hidden] {
@@ -196,7 +173,7 @@ const meta = {
   .eyebrow {
     margin: 0 0 0.4rem;
     color: hsl(var(--field-amber-strong));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -226,13 +203,13 @@ const meta = {
     border-radius: 999px;
     padding: 0.35rem 0.8rem;
     color: hsl(var(--foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   .archive-jump span,
   .archive-section > header > span {
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     font-variant-numeric: tabular-nums;
   }
   .archive-section {
@@ -290,7 +267,7 @@ const meta = {
   .archive-list li > span {
     flex: none;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
   }
   .archive-list--described li {
     align-items: start;
@@ -301,7 +278,7 @@ const meta = {
   .archive-list--described p {
     margin: 0.3rem 0 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.84rem;
+    font-size: var(--type-body);
     line-height: 1.6;
   }
   .section-link {

@@ -1,11 +1,12 @@
 ---
-import { hasAlternate, localizedPath, type SiteLocale, withBasePath } from '@/i18n/site'
+import { hasAlternate, localizedPath, type SiteLocale } from '@/i18n/site'
 
 import { ThemeProvider } from 'astro-pure/components/basic'
 import type { SiteMeta } from 'astro-pure/types'
 import BaseHead from '@/components/BaseHead.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
 import SiteHeader from '@/components/layout/SiteHeader.astro'
+import PlumBranch from '@/components/layout/PlumBranch.astro'
 import config from '@/site-config'
 import { searchKindForPath, SEARCH_KIND_FILTER } from '@/utils/search'
 
@@ -15,6 +16,8 @@ import '@/assets/styles/global.css'
 import '@/assets/styles/app.css'
 import '@/assets/styles/paper-depth.css'
 import '@/assets/styles/microinteractions.css'
+import '@/assets/styles/inner-pages.css'
+import '@/assets/styles/studio.css'
 
 interface Props {
   meta: SiteMeta
@@ -46,7 +49,7 @@ const localPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\
 const pageKind =
   /^\/blog\/[^/]+\/?$/.test(localPath)
     ? 'article'
-    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|notes(?:\/|$)|archives(?:\/|$)|tags(?:\/|$)|terms(?:\/|$))/.test(
+    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|archives(?:\/|$)|terms(?:\/|$))/.test(
           localPath
         )
       ? 'reading'
@@ -58,23 +61,6 @@ const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 const alternatePath = articleAlternatePath ?? (hasAlternate(localPath, otherLocale)
   ? localizedPath(localPath, otherLocale)
   : undefined)
-const footerLabel = locale === 'en-US' ? 'Explore' : '站点导航'
-const footerPrimary =
-  locale === 'en-US'
-    ? [
-        { title: 'Work', href: '/en/work' },
-        { title: 'Writing', href: '/en/writing' },
-        { title: 'Now', href: '/en/now' },
-        { title: 'About', href: '/en/about' },
-        { title: 'Contact', href: '/en/contact' }
-      ]
-    : [
-        { title: '作品', href: '/projects' },
-        { title: '写作', href: '/blog' },
-        { title: '近况', href: '/now' },
-        { title: '关于', href: '/about' },
-        { title: '联系', href: '/contact' }
-      ]
 ---
 
 <html {lang}>
@@ -99,6 +85,7 @@ const footerPrimary =
     data-pagefind-filter={`${SEARCH_KIND_FILTER}:${searchKindForPath(Astro.url.pathname, import.meta.env.BASE_URL)}`}
     {...props}
   >
+    <PlumBranch />
     {
       highlightColor && (
         <div
@@ -121,22 +108,22 @@ const footerPrimary =
         <slot />
       </div>
       <div class='site-footer'>
-        <nav
-          class='secondary-navigation'
-          aria-label={locale === 'en-US' ? 'Secondary navigation' : '补充导航'}
-        >
-          <span>{footerLabel}</span>
-          <ul>
-            {
-              footerPrimary.map((item) => (
-                <li>
-                  <a href={withBasePath(item.href)}>{item.title}</a>
-                </li>
-              ))
-            }
-          </ul>
-        </nav>
         <SiteFooter locale={locale} />
+        <script>
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+            const reveal = new IntersectionObserver(entries => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue
+                reveal.unobserve(entry.target)
+                entry.target.classList.add('entered')
+                entry.target.addEventListener('animationend', () => entry.target.classList.remove('entered'), {once: true})
+              }
+            })
+            document.querySelectorAll('.post-card, .social-ledger li, .lab-card, .archive-section, .project-section, .site-footer .panels').forEach(node => {
+              if (node.getBoundingClientRect().top >= innerHeight) reveal.observe(node)
+            })
+          }
+        </script>
       </div>
     </div>
     {/* Set highlight color */}
@@ -221,7 +208,7 @@ const footerPrimary =
         padding: 0.55rem 0.8rem;
         background: hsl(var(--background));
         color: hsl(var(--foreground));
-        font-size: 0.75rem;
+        font-size: var(--type-meta);
         font-weight: 650;
         text-decoration: none;
         transform: translateY(-180%);
@@ -232,65 +219,9 @@ const footerPrimary =
         transform: translateY(0);
       }
 
-      .secondary-navigation {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-top: 4rem;
-        padding-top: 1rem;
-        border-top: 1px solid hsl(var(--border));
-      }
-
-      .secondary-navigation > span {
-        color: hsl(var(--muted-foreground));
-        font-size: 0.65rem;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-      }
-
-      .secondary-navigation ul {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 0.55rem 1.1rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      .secondary-navigation a {
-        color: hsl(var(--muted-foreground));
-        font-size: 0.72rem;
-        text-decoration: none;
-      }
-
-      .secondary-navigation a:hover,
-      .secondary-navigation a:focus-visible {
-        color: hsl(var(--foreground));
-        text-decoration: underline;
-        text-underline-offset: 0.25rem;
-      }
-
-      :global(.site-footer footer) {
-        margin-top: 1.5rem;
-      }
-
       @media (prefers-reduced-motion: reduce) {
         .skip-link {
           transition: none;
-        }
-      }
-
-      @media (max-width: 560px) {
-        .secondary-navigation {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-
-        .secondary-navigation ul {
-          justify-content: flex-start;
         }
       }
 

@@ -41,7 +41,7 @@ const { default: lighthouse } = await import(pathToFileURL(path.join(modules,'li
 const chromeLauncher = await import(pathToFileURL(path.join(modules,'chrome-launcher/dist/index.js')).href)
 const chrome = await chromeLauncher.launch({ chromePath:chromium.executablePath(), chromeFlags:['--headless','--no-sandbox','--disable-dev-shm-usage'] })
 try {
- for(const route of ['', 'projects/', 'en/work/', 'projects/zhihu-threads/']) for(let sample=1;sample<=3;sample++) {
+ for(const route of ['', 'work/', 'en/work/', 'projects/zhihu-threads/']) for(let sample=1;sample<=3;sample++) {
   const result=await lighthouse(new URL(route,site).href, { port:chrome.port, output:'json', logLevel:'error', onlyCategories:['performance','accessibility','best-practices','seo'] })
   const name=route.replaceAll('/','-')||'home'
   await writeFile(path.join(output,`${name}-${sample}.json`),result.report)

@@ -1,4 +1,5 @@
 ---
+import { withBasePath } from '@/i18n/site'
 import { text } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
@@ -11,17 +12,16 @@ interface Props {
 }
 const { locale } = Astro.props
 const t = (zh: string, en: string) => text(locale, zh, en)
-const work = locale === 'en-US' ? '/en/work' : '/projects'
-const writing = locale === 'en-US' ? '/en/writing' : '/blog'
+const work = withBasePath(locale === 'en-US' ? '/en/work' : '/work')
+const writing = withBasePath(locale === 'en-US' ? '/en/writing' : '/writing')
 const intro = t(
-  '搜索文章、项目、短笔记、实验记录和站点页面。按 / 可定位搜索框。',
-  'Search writing, projects, short notes, experiments, and site pages. Press / to focus search.'
+  '搜索文章、项目、实验记录和站点页面。按 / 可定位搜索框。',
+  'Search writing, projects, experiments, and site pages. Press / to focus search.'
 )
 const contentTypes = [
   { id: 'all', zh: '全部', en: 'All' },
   { id: 'project', zh: '项目', en: 'Projects' },
   { id: 'article', zh: '文章', en: 'Articles' },
-  { id: 'note', zh: '短笔记', en: 'Notes' },
   { id: 'lab', zh: '实验', en: 'Experiments' },
   { id: 'page', zh: '站点页面', en: 'Site pages' },
   { id: 'archive', zh: '归档', en: 'Archives' }
@@ -81,7 +81,7 @@ const contentTypes = [
     <nav class='search-help' aria-label={t('浏览其他内容', 'Browse other content')}>
       <a href={work}>{t('浏览作品', 'Explore projects')}</a>
       <a href={writing}>{t('浏览文章', 'Browse writing')}</a>
-      <a href='/archives'>{t('查看内容归档', 'Browse the archive in Chinese')}</a>
+      <a href={withBasePath('/archives')}>{t('查看内容归档', 'Browse the archive in Chinese')}</a>
       <a href={locale === 'en-US' ? '/search' : '/en/search'}
         >{t('切换搜索语言', 'Search in the other language')}</a
       >
@@ -100,7 +100,7 @@ const contentTypes = [
   .eyebrow {
     margin: 0 0 0.4rem;
     color: hsl(var(--field-amber-strong));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -132,7 +132,7 @@ const contentTypes = [
     padding: 0.4rem 0.8rem;
     background: transparent;
     color: hsl(var(--foreground));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
   }
   .search-filters button:disabled {
     cursor: wait;
@@ -152,7 +152,7 @@ const contentTypes = [
     min-height: 2.75rem;
     padding: 0.4rem 0.2rem;
     color: hsl(var(--foreground));
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -174,7 +174,7 @@ const contentTypes = [
     align-items: center;
     min-height: 2.75rem;
     color: hsl(var(--foreground));
-    font-size: 0.84rem;
+    font-size: var(--type-body);
     text-underline-offset: 0.2em;
   }
   .search-shell :global(.pagefind-ui__result) {

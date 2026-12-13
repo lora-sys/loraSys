@@ -3,9 +3,10 @@ import { Image } from 'astro:assets'
 import { getCurrentFocusSummary } from '@/data/current-focus'
 import { profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
+import { withBasePath } from '@/i18n/site'
+import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
-import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-journey.webp'
 
@@ -63,9 +64,9 @@ const capabilities = [
           limits can be checked rather than merely announced.
         </p>
         <div class='resume-actions'>
-          <a href='/en/work'>Explore work ↗</a>
+          <a href={withBasePath('/en/work')}>Explore work ↗</a>
           <ResumePreview lang='en-US' triggerLabel='Preview résumé' />
-          <a href='/en/resume'>Résumé page ↗</a>
+          <a href={withBasePath('/en/resume')}>Résumé page ↗</a>
         </div>
       </div>
     </section>
@@ -94,7 +95,9 @@ const capabilities = [
           focus.map((item) => (
             <article>
               <>
-                <h3>{item.href ? <a href={item.href}>{item.title}</a> : item.title}</h3>
+                <h3>
+                  {item.href ? <a href={withBasePath(item.href)}>{item.title}</a> : item.title}
+                </h3>
                 <p>{item.description}</p>
               </>
             </article>
@@ -108,7 +111,7 @@ const capabilities = [
       <div class='project-links'>
         {
           featured.map((project) => (
-            <a href={`/en/work#${project.repository}`}>
+            <a href={withBasePath(`/en/work#${project.repository}`)}>
               <>
                 <strong>{project.title}</strong>
                 <span>{project.technologies.slice(0, 3).join(' · ')}</span>
@@ -128,14 +131,14 @@ const capabilities = [
           hackathon records and certificates are listed on the Chinese About page.
         </p>
         <div class='record-actions'>
-          <a href='/en/resume'>Résumé ↗</a>
-          <a href='/about#appearances'>Public activity archive in Chinese ↗</a>
-          <a href='/en/now'>Now ↗</a>
+          <a href={withBasePath('/en/resume')}>Résumé ↗</a>
+          <a href={withBasePath('/about#appearances')}>Public activity archive in Chinese ↗</a>
+          <a href={withBasePath('/en/now')}>Now ↗</a>
         </div>
       </div>
     </section>
 
-    <a href='/about'>Read the About page in Chinese ↗</a>
+    <a href={withBasePath('/about')}>Read the About page in Chinese ↗</a>
   </main>
 </PageLayout>
 <style>
@@ -145,19 +148,28 @@ const capabilities = [
   }
   header {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+    align-items: center;
+    gap: 0.75rem 2rem;
+    border-block: 1px solid hsl(var(--border));
     padding-block: clamp(1rem, 4vw, 3rem);
+  }
+  header p,
+  header h1,
+  header span,
+  header strong {
+    grid-column: 1;
   }
   header p {
     margin: 0;
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.13em;
   }
   h1 {
     margin: 0;
-    font-size: clamp(3rem, 6vw, 5rem);
+    font-size: var(--type-display);
     font-weight: 580;
     letter-spacing: -0.075em;
     line-height: 0.88;
@@ -166,23 +178,31 @@ const capabilities = [
   header strong {
     max-width: 58ch;
     color: hsl(var(--muted-foreground));
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     font-weight: 400;
     line-height: 1.7;
   }
   header strong {
     color: hsl(var(--foreground));
   }
+  header .about-visual {
+    grid-column: 2;
+    grid-row: 1/5;
+    width: 100%;
+    max-height: 13rem;
+    object-fit: contain;
+  }
   section {
     display: grid;
     grid-template-columns: 13rem 1fr;
     gap: 2rem;
+    max-width: 58rem;
     border-top: 1px solid hsl(var(--border));
     padding-top: 1.25rem;
   }
   h2 {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     text-transform: uppercase;
     letter-spacing: 0.1em;
   }
@@ -208,7 +228,7 @@ const capabilities = [
     border-radius: 999px;
     padding: 0.42rem 0.68rem;
     color: hsl(var(--foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   .capabilities,
@@ -226,7 +246,7 @@ const capabilities = [
     padding-top: 0.8rem;
   }
   .capabilities span {
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.64rem;
   }
   .capabilities strong {
@@ -236,7 +256,7 @@ const capabilities = [
   .capabilities p,
   .current-work p {
     margin-top: 0.35rem;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     line-height: 1.6;
   }
   .current-work {
@@ -244,7 +264,7 @@ const capabilities = [
   }
   .current-work h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--type-body);
   }
   .current-work h3 a {
     color: hsl(var(--foreground));
@@ -262,16 +282,26 @@ const capabilities = [
   }
   .project-links span {
     color: hsl(var(--muted-foreground));
-    font-size: 0.7rem;
+    font-size: var(--type-meta);
   }
   .project-links b {
     font-weight: 400;
   }
   .about-page > a {
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   @media (max-width: 760px) {
+    header {
+      grid-template-columns: 1fr;
+    }
+    header .about-visual {
+      grid-column: 1;
+      grid-row: auto;
+      width: min(100%, 16rem);
+      max-height: 10rem;
+      justify-self: center;
+    }
     section {
       grid-template-columns: 1fr;
       gap: 0.8rem;
@@ -291,39 +321,6 @@ const capabilities = [
     .project-links b {
       grid-column: 2;
       grid-row: 1/3;
-    }
-  }
-  header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
-    align-items: center;
-    border-block: 1px solid hsl(var(--border));
-  }
-  header p,
-  header h1,
-  header span,
-  header strong {
-    grid-column: 1;
-  }
-  header .about-visual {
-    grid-column: 2;
-    grid-row: 1/5;
-    width: 100%;
-    max-height: 13rem;
-    object-fit: contain;
-  }
-  section {
-    max-width: 58rem;
-  }
-  @media (max-width: 760px) {
-    header {
-      grid-template-columns: 1fr;
-    }
-    header .about-visual {
-      grid-column: 1;
-      grid-row: auto;
-      width: min(100%, 16rem);
-      max-height: 10rem;
-      justify-self: center;
     }
   }
 </style>

@@ -1,6 +1,6 @@
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import AstroPureIntegration from 'astro-pure'
-import { defineConfig, fontProviders } from 'astro/config'
+import { defineConfig } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
@@ -116,8 +116,13 @@ export default defineConfig({
 
   // [Integrations]
   integrations: [mdx(),
-    // Legacy article aliases redirect to /blog and must not be listed as separate content.
-    sitemap({ filter: (page) => !/\/en\/writing\/[^/]+/.test(new URL(page).pathname) }),
+    // Legacy listing addresses are redirect-only and must not enter the sitemap.
+    sitemap({ filter: (page) => {
+      const pathname = new URL(page).pathname
+      return !/\/en\/writing\/[^/]+/.test(pathname) &&
+        !/\/projects\/?$/.test(pathname) &&
+        !/\/blog(?:\/\d+)?\/?$/.test(pathname)
+    } }),
     AstroPureIntegration(config)
   ],
 
@@ -128,39 +133,6 @@ export default defineConfig({
     contentIntellisense: true,
     // Enable SVGO optimization for SVG assets
     // https://docs.astro.build/en/reference/experimental-flags/svg-optimization/
-    svgo: true,
-    // Enable font preloading and optimization
-    // https://docs.astro.build/en/reference/experimental-flags/fonts/
-    fonts: [
-      {
-        provider: fontProviders.fontshare(),
-        name: 'Satoshi',
-        cssVariable: '--font-satoshi',
-        styles: ['normal', 'italic'],
-        weights: [400, 500],
-        subsets: ['latin'],
-        // Astro's metric-adjusted fallback only maps generic sans-serif to Arial.
-        // Linux and Android have no Arial, so they fell back to a wider face and
-        // the 500-weight swap reflowed headings (CLS 0.03 on en/work). This local
-        // metric face resolves on those platforms with the same Arial metrics.
-        fallbacks: ['Satoshi Metric Fallback', 'sans-serif']
-      },
-      {
-        provider: fontProviders.local(),
-        name: 'Caveat Brush',
-        cssVariable: '--font-script',
-        options: {
-          variants: [
-            {
-              src: ['./src/assets/fonts/CaveatBrush-Regular.woff2'],
-              weight: 400,
-              style: 'normal'
-            }
-          ]
-        },
-        fallbacks: ['cursive'],
-        optimizedFallbacks: false
-      }
-    ]
+    svgo: true
   }
 })

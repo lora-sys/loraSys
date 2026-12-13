@@ -1,18 +1,30 @@
 # Interaction contract
 
-Interaction is content navigation, not performance. Global rules live in [AGENTS.md](../AGENTS.md) section 4; this table records the per-surface path and feedback.
+Interaction is content navigation. Global rules live in [AGENTS.md](../AGENTS.md). This table records each surface, its feedback, and the equivalent path.
 
-| Surface | Feedback | Equivalent path |
-| --- | --- | --- |
-| Home CTA | paper shadow, small displacement, pressed state | click/Enter opens the anchor; no hover dependency |
-| Home stage | a choreographed entrance precedes the dive; the camera moves into the laptop over 1650ms; the laptop opens a playful desktop with responsive toys and an exploration CTA | wheel, touch or keyboard input dives; the studio button and Escape return; the CTA releases the stage and moves to selected work; reduced motion changes state at once |
-| Avatar easter egg | label revealed, dialog retained | normal button plus Enter/Space; works with reduced motion |
-| Global navigation | material shift, pressed state | menu button, Escape, focus path unchanged |
-| Project card | one pointer highlight, 2–4px lift, case label | link/CTA always visible; focus shows the same information |
-| Project filters / Archive | pill state, result count, empty state | buttons with `aria-pressed` / `aria-expanded` |
-| Article reading | progress line, media focus, quote excerpt | keyboard opens/closes media; focus restores |
-| Home archive shelf | arc shelf follows the drag, caption swaps, year dot glides | arrows, ←/→/Home/End while focus is inside the shelf, year ruler with `role="slider"`, cover button opens the sheet; reduced motion settles at once with no tilt, custom cursor or sheet animation |
-| Social links | pressed state, destination hint | `aria-label` plus visible focus |
-| Page enter/leave | content fade | instant navigation when unsupported |
+| Surface             | Feedback                                                 | Equivalent path and stop condition                                                                                                                              |
+| ------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home introduction   | Work, Writing, and Say hello anchors                     | Click or Enter moves to the section; no hover dependency                                                                                                        |
+| Project carousel    | One visible editorial card, copy and pressed arrow state | Manual arrows stop automatic rotation; pointer stay, keyboard focus, and a visible pause button keep it paused                                                  |
+| Three-step workflow | Selected step and visible explanation                    | Buttons and arrow keys select a step; pointer stay and focus pause rotation; reduced motion shows the selected step without travel                              |
+| Xi'an clock         | Local time and honest browser connectivity               | Clock and status pause when the tab hides; `navigator.onLine` is labelled as browser connectivity, never as the author's presence                               |
+| Spotify             | Player appears only after activation                     | The iframe is created on click; leaving the page, opening the shelf, or dismissing the player closes it                                                         |
+| Article reading     | One progress line, active contents item, media focus     | Keyboard opens and closes media; focus returns to its trigger; contents links preserve article reading                                                          |
+| Article back to top | One button shared with the reading-progress state        | Appears after the article header leaves view; reduced motion scrolls instantly                                                                                  |
+| Home archive shelf  | Arc follows drag, caption swaps, year dot glides         | Arrows, ←/→/Home/End, and the year ruler work while focus is inside; cover button opens the sheet; initialization waits until the shelf approaches the viewport |
+| Social links        | Pressed state and destination hint                       | `aria-label` and visible focus                                                                                                                                  |
+| Page enter          | One content fade and small rise                          | No animation on long-form headings or paragraphs; reduced motion removes it                                                                                     |
 
-Every interactive control shows `:focus-visible` and pressed feedback. Frequent hover, press, and focus feedback stays within 100–220ms; occasional narrative transitions stay within 240–420ms and animate only `transform` and `opacity`. The home archive shelf and the home stage are approved local exceptions. The shelf detail sheet grows from the cover with a 1050ms `clip-path` reveal. It shows a 58px custom cursor and a cover tilt for fine pointers only, never under reduced motion. SVG turbulence, grain overlays, idle rAF loops and WebGL remain banned. The stage has a local exception for the engineer badge sway and three lightweight CSS desktop toys. Wheel capture is banned except inside the home stage while it sits at the top of the page. The stage keeps the document at the top while the desktop is active. The desktop does not show project titles, descriptions, metadata or project links. Its CTA releases the stage and moves focus and scroll position to selected work. `prefers-reduced-motion: reduce` removes decorative motion but keeps navigation, expansion, filtering, dialogs, and all content paths. Touch does not imitate desktop hover. Images declare dimensions; only one necessary hero asset loads first; pointer/observer/view-transition code targets only elements present on the page and degrades quietly.
+Every interactive control has `:focus-visible` and pressed feedback. Hover, press, and focus feedback stays within 100–220ms. Occasional transitions stay within 240–420ms and animate only `transform` and `opacity`.
+
+## Plum background
+
+The seeded artwork is generated offline by `scripts/plum-art.mjs`. The client shows one fixed, pointer-transparent full-screen image with a single fade. Branches enter from all four edges and weaken at the center so text stays readable. The narrow layout uses the same full composition, not an upper-corner crop. The image does not follow the pointer, capture scroll, request a CDN, or keep a drawing loop. Dark mode reduces brightness. Reduced motion and no-JavaScript access show the final artwork immediately. The opaque showcase wrapper prevents it from appearing behind the shelf.
+
+## Locked areas
+
+The archive shelf and its detail sheet are approved local exceptions. The sheet grows from the cover with a 1050ms `clip-path` reveal. It uses a 58px custom cursor and cover tilt for fine pointers only, never under reduced motion. The shelf, showcase, and detail sheet keep their existing styles, dimensions, data, interactions, and initialization boundary. Only the outer observation boundary may change; do not alter locked shelf files to fit a tool.
+
+The former HomeStage, Laptop Dive, avatar easter egg, idle rAF loops, SVG turbulence, grain overlays, and WebGL are removed. Wheel capture is banned. No animation may hide article text or delay a content link.
+
+`prefers-reduced-motion: reduce` removes decorative motion but keeps navigation, expansion, filtering, dialogs, and every content path. Touch does not imitate desktop hover. Images declare dimensions; noncritical media stays lazy; observers target only elements present on the page and degrade quietly.

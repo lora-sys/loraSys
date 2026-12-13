@@ -115,12 +115,13 @@ const entries = steps.split('|').map((item) => {
   .trace-layout{display:grid;grid-template-columns:minmax(10rem,.72fr) minmax(0,1.28fr);border:1px solid hsl(var(--border));border-radius:1rem;overflow:hidden;background:hsl(var(--card)/.55)}
   .trace-list{display:grid;align-content:start;border-right:1px solid hsl(var(--border))}
   .trace-step{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;gap:.5rem;align-items:center;border:0;border-bottom:1px solid hsl(var(--border));padding:.72rem;background:transparent;color:hsl(var(--muted-foreground));text-align:left;font:inherit;cursor:pointer}
-  .trace-step span{font-size:.58rem;font-weight:700;color:hsl(var(--field-amber))}
+  .trace-step span{font-size:.58rem;font-weight:700;color: hsl(var(--field-amber-text))}
   .trace-step strong{font-size:.73rem;font-weight:640;color:inherit}
   .trace-step em{font-size:.6rem;font-style:normal;color:hsl(var(--muted-foreground))}
   .trace-step[aria-selected='true']{background:hsl(var(--field-amber)/.08);color:hsl(var(--foreground))}
   .trace-panel{min-height:12rem;padding:1rem}
   .trace-panel article{display:grid;gap:.55rem}
+  .trace-panel article[hidden]{display:none}
   .trace-panel article>span{width:max-content;border-radius:999px;padding:.2rem .45rem;background:hsl(var(--muted));color:hsl(var(--muted-foreground));font-size:.6rem}
   .trace-panel strong{font-size:.92rem}
   .trace-panel p{margin:0;color:hsl(var(--muted-foreground));font-size:.76rem;line-height:1.6}

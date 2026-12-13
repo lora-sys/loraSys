@@ -1,0 +1,247 @@
+@media screen {
+  #main-content:not(:has(.home-page)) {
+    &
+      :is(
+        .work-hero,
+        .search-heading,
+        .archive-heading,
+        .about-page,
+        .contact-page,
+        .now-page,
+        .resume-hero,
+        .writing-page,
+        #content-header
+      )
+      h1 {
+      font-family: var(--font-display);
+      letter-spacing: -0.035em;
+      line-height: 1.14;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    & #content-header > h1 {
+      font-size: clamp(2rem, 4vw, 3.25rem);
+      margin-block-end: 0.45em;
+    }
+
+    &
+      :is(
+        .archive-year h3,
+        .archive-list time,
+        .lab-ledger .index,
+        .note-number,
+        .ledger-index,
+        .resume-meta time,
+        .writing-page .curated-number,
+        .article-meta-date
+      ) {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &
+      :is(
+        .work-page .supporting-work > .project-card,
+        .about-page .capabilities article,
+        .now-page .now-grid article,
+        .resume-grid .resume-card,
+        .writing-page .curated-card,
+        .notes-grid > li > article,
+        .search-page .search-shell
+      ) {
+      min-width: 0;
+      padding: clamp(1rem, 2vw, 1.5rem);
+      border: 1px solid hsl(var(--border));
+      border-radius: 0;
+      background-color: hsl(var(--card));
+    }
+
+    &
+      :is(
+        .capability-list,
+        .now-grid:has(> section),
+        .primary-channels,
+        .contact-page .email-copy
+      ) {
+      padding-inline: clamp(0.875rem, 2vw, 1.5rem);
+      background-color: hsl(var(--card));
+      border-radius: 0;
+    }
+
+    &
+      :is(
+        .notes-grid > li:target > article,
+        .now-grid > section:target,
+        .archive-section:target > header,
+        .search-shell:focus-within
+      ) {
+      box-shadow: inset 3px 0 hsl(var(--primary));
+    }
+
+    &
+      :is(
+        .archive-list li,
+        .lab-ledger .entries > article,
+        .social-ledger li,
+        .writing-page .article-card,
+        .article-adjacent-link
+      ) {
+      @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 130ms ease-out;
+      }
+      &:focus-within {
+        background-color: hsl(var(--foreground) / 0.045);
+      }
+      @media (hover: hover) {
+        &:hover {
+          background-color: hsl(var(--foreground) / 0.045);
+        }
+      }
+    }
+    & .notfound {
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      gap: clamp(1.5rem, 5vw, 3rem);
+      max-width: 60rem;
+      margin-inline: auto;
+      padding-block: clamp(2.5rem, 7vw, 5rem);
+      text-align: center;
+    }
+    & .notfound-scene {
+      width: min(100%, 30rem);
+      object-fit: contain;
+    }
+    & .notfound-copy {
+      display: grid;
+      justify-items: center;
+      gap: 0.6rem;
+    }
+    & .notfound-index {
+      margin: 0;
+      color: transparent;
+      font-family: var(--font-display);
+      font-size: clamp(5rem, 18vw, 9rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+      -webkit-text-stroke: 2px hsl(var(--field-ink) / 0.34);
+    }
+    & .notfound-lede {
+      max-width: 30rem;
+      margin: 0;
+      color: hsl(var(--muted-foreground));
+      font-size: 0.92rem;
+      line-height: 1.75;
+    }
+    & .notfound-copy h2 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 2rem);
+      letter-spacing: -0.04em;
+    }
+    & .notfound-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.9rem;
+      margin-top: 0.5rem;
+    }
+    & .notfound-alt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 1px solid hsl(var(--border));
+      border-radius: 999px;
+      padding: 0.55rem 0.95rem;
+      color: hsl(var(--foreground));
+      font-size: var(--type-meta);
+      font-weight: 640;
+      text-decoration: none;
+      transition:
+        border-color var(--motion-base) ease,
+        transform var(--motion-quick) var(--motion-spring);
+    }
+    & .notfound-alt:hover,
+    & .notfound-alt:focus-visible {
+      border-color: hsl(var(--field-amber) / 0.7);
+      transform: translateY(-1px);
+    }
+    @media (min-width: 760px) {
+      & .notfound {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        text-align: left;
+      }
+      & .notfound-copy {
+        justify-items: start;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      & .notfound-alt {
+        transition: none;
+      }
+      & .notfound-alt:hover {
+        transform: none;
+      }
+    }
+  }
+
+  main:has(> article > #content-header .article-info) {
+    & #content-header .article-info h1 {
+      max-width: 24ch;
+      font-size: clamp(2rem, 4.3vw, 3.65rem);
+      line-height: 1.2;
+    }
+
+    & #content > :is(p, ul, ol, blockquote) {
+      max-width: 68ch;
+      font-size: clamp(1rem, 0.95rem + 0.22vw, 1.125rem);
+      line-height: 1.85;
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+    }
+
+    & #content > :is(h2, h3, h4) {
+      margin-block: 2em 0.65em;
+      font-family: var(--font-display);
+      font-weight: 650;
+      line-height: 1.35;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    & #content > h2 {
+      border-top: 1px solid hsl(var(--border));
+      padding-block-start: 1em;
+      font-size: clamp(1.45rem, 2.4vw, 1.95rem);
+    }
+
+    & #content > :is(h2, h3, h4):target {
+      text-decoration: underline hsl(var(--primary)) 0.09em;
+      text-underline-offset: 0.22em;
+    }
+
+    & #sidebar :is(.toc-item, .article-toc-overview > nav a) {
+      border-radius: 0.5rem;
+      padding-block: 0.42rem;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      transition: none;
+      &:is(:focus-visible, .highlight) {
+        color: hsl(var(--foreground));
+        background-color: hsl(var(--primary) / 0.1);
+      }
+      @media (hover: hover) {
+        &:hover {
+          background-color: hsl(var(--primary) / 0.1);
+        }
+      }
+    }
+
+    & #sidebar .toc-item.highlight {
+      font-weight: 650;
+    }
+  }
+}

@@ -1,35 +1,3 @@
-/* Metric-matched local fallback for Satoshi.
-   Astro's generated fallback face uses local("Arial"), which does not exist on
-   Linux or Android; those platforms then paint a wider generic sans and the
-   async swap to Satoshi reflows headings. Liberation Sans is metrically
-   compatible with Arial, so it reuses the same size/vertical overrides Astro
-   computed against Arial. The family is wired into --font-satoshi before the
-   generic through astro.config.ts fallbacks. */
-@font-face {
-  font-family: 'Satoshi Metric Fallback';
-  src: local('Liberation Sans'), local('Helvetica Neue'), local('Roboto'), local('Noto Sans'),
-    local('Arial');
-  font-style: normal;
-  font-weight: 400 500;
-  font-display: swap;
-  size-adjust: 98.9231%;
-  ascent-override: 102.0995%;
-  descent-override: 24.2613%;
-  line-gap-override: 10.1089%;
-}
-@font-face {
-  font-family: 'Satoshi Metric Fallback';
-  src: local('Liberation Sans Italic'), local('Helvetica Neue Italic'), local('Roboto Italic'),
-    local('Arial Italic');
-  font-style: italic;
-  font-weight: 400 500;
-  font-display: swap;
-  size-adjust: 98.9231%;
-  ascent-override: 102.0995%;
-  descent-override: 24.2613%;
-  line-gap-override: 10.1089%;
-}
-
 /* [Animation] */
 @keyframes fade-in-up {
   0% {
@@ -54,9 +22,8 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 #content-header {
@@ -200,7 +167,7 @@ span.katex-display {
       display: flex;
       justify-content: center;
       align-items: center;
-      font-size: 0.75rem;
+      font-size: var(--type-meta);
       padding: 0.5rem;
       margin-right: 0.5rem;
       border-radius: 0.25rem;

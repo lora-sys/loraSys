@@ -1,6 +1,7 @@
 ---
-import { displayLabel } from '@/i18n/ui'
 import type { ContentOpportunity } from '@/data/content-intelligence'
+import { withBasePath } from '@/i18n/site'
+import { displayLabel } from '@/i18n/ui'
 
 export type DirectoryKind = 'Writing' | 'Channel' | 'Project' | 'Contribution'
 
@@ -41,12 +42,14 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
       <h2 id='content-directory-title'>文章、项目与公开贡献</h2>
     </div>
     <div>
-      <p>
-        按类型和来源浏览文章、项目、创作主页与外部贡献。
-      </p>
+      <p>按类型和来源浏览文章、项目、创作主页与外部贡献。</p>
       <p class='directory-audit' aria-label='内容目录同步状态'>
-        <span class:list={['audit-dot', { 'audit-dot--warning': audit.warningCount > 0 }]} aria-hidden='true'></span>
-        GitHub 同步于 {syncDate} · 已收录 {audit.contributionCount} 项外部贡献 · {audit.warningCount > 0 ? `${audit.warningCount} 条同步提示` : '同步检查通过'}
+        <span
+          class:list={['audit-dot', { 'audit-dot--warning': audit.warningCount > 0 }]}
+          aria-hidden='true'></span>
+        GitHub 同步于 {syncDate} · 已收录 {audit.contributionCount} 项外部贡献 · {
+          audit.warningCount > 0 ? `${audit.warningCount} 条同步提示` : '同步检查通过'
+        }
       </p>
     </div>
   </div>
@@ -54,7 +57,13 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   <div class='directory-controls' data-content-browser>
     <div class='directory-search'>
       <label for='content-directory-search'>搜索内容</label>
-      <input id='content-directory-search' type='search' placeholder='搜索文章、项目、创作主页或贡献…' autocomplete='off' data-content-search />
+      <input
+        id='content-directory-search'
+        type='search'
+        placeholder='搜索文章、项目、创作主页或贡献…'
+        autocomplete='off'
+        data-content-search
+      />
     </div>
     <div class='directory-filters' role='group' aria-label='筛选内容目录'>
       <div>
@@ -74,33 +83,44 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
       </div>
     </div>
     <div class='directory-status-row'>
-      <p class='directory-status' aria-live='polite' data-content-status>共 {items.length} 条内容</p>
+      <p class='directory-status' aria-live='polite' data-content-status>
+        共 {items.length} 条内容
+      </p>
       <span class='directory-filter-summary' data-content-filter-summary hidden></span>
-      <button type='button' class='directory-receipt' data-content-receipt hidden>复制筛选记录</button><button type='button' class='directory-reset' data-content-reset hidden>清除筛选</button>
+      <button type='button' class='directory-receipt' data-content-receipt hidden
+        >复制筛选记录</button
+      ><button type='button' class='directory-reset' data-content-reset hidden>清除筛选</button>
     </div>
   </div>
 
   <div class='directory-layout'>
     <div class='directory-list' data-content-list>
-      {items.map((item) => (
-        <a
-          class='directory-item'
-          href={item.href}
-          data-content-item
-          data-content-kind={item.kind}
-          data-content-owner={item.source}
-          data-content-search={`${item.title} ${item.meta} ${item.detail ?? ''}`.toLocaleLowerCase()}
-          data-interaction='content_directory_item'
-          data-destination={item.kind}
-        >
-          <span class='directory-kind'>{displayLabel(item.kind, 'zh-CN')}</span>
-          <span class='directory-main'>
-            <strong>{item.title}</strong>
-            <small>{item.meta}{item.detail ? ` · ${item.detail}` : ''}</small>
-          </span>
-          <span aria-hidden='true' data-link-arrow>↗</span>
-        </a>
-      ))}
+      {
+        items.map((item) => (
+          <a
+            class='directory-item'
+            href={item.href}
+            data-content-item
+            data-content-kind={item.kind}
+            data-content-owner={item.source}
+            data-content-search={`${item.title} ${item.meta} ${item.detail ?? ''}`.toLocaleLowerCase()}
+            data-interaction='content_directory_item'
+            data-destination={item.kind}
+          >
+            <span class='directory-kind'>{displayLabel(item.kind, 'zh-CN')}</span>
+            <span class='directory-main'>
+              <strong>{item.title}</strong>
+              <small>
+                {item.meta}
+                {item.detail ? ` · ${item.detail}` : ''}
+              </small>
+            </span>
+            <span aria-hidden='true' data-link-arrow>
+              ↗
+            </span>
+          </a>
+        ))
+      }
       <p class='directory-empty' hidden data-content-empty>没有匹配的内容。</p>
     </div>
 
@@ -109,13 +129,24 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
       <h3 id='coverage-title'>{opportunities.length} 个项目尚无关联记录</h3>
       <p>这些项目尚未关联构建笔记、技术文章或创作主页。</p>
       <ul>
-        {opportunities.slice(0, 6).map((opportunity) => (
-          <li>
-            <a href={`/projects#${opportunity.repository}`}>{opportunity.title}<span aria-hidden='true' data-link-arrow>↗</span></a>
-            <small><strong>{displayLabel(opportunity.priority, 'zh-CN')}</strong> · {displayLabel(opportunity.format, 'zh-CN')} · {opportunity.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}</small>
-            <small>{displayLabel(opportunity.reason, 'zh-CN')}</small>
-          </li>
-        ))}
+        {
+          opportunities.slice(0, 6).map((opportunity) => (
+            <li>
+              <a href={withBasePath(`/work#${opportunity.repository}`)}>
+                {opportunity.title}
+                <span aria-hidden='true' data-link-arrow>
+                  ↗
+                </span>
+              </a>
+              <small>
+                <strong>{displayLabel(opportunity.priority, 'zh-CN')}</strong> ·{' '}
+                {displayLabel(opportunity.format, 'zh-CN')} ·{' '}
+                {opportunity.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}
+              </small>
+              <small>{displayLabel(opportunity.reason, 'zh-CN')}</small>
+            </li>
+          ))
+        }
       </ul>
     </aside>
   </div>
@@ -138,10 +169,13 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     if (!['all', 'Writing', 'Channel', 'Project', 'Contribution'].includes(kind)) kind = 'all'
     if (!['all', 'lora-sys', 'ACAMLab', 'External'].includes(owner)) owner = 'all'
     if (search && params.get('content-q')) search.value = params.get('content-q') || ''
-    const summary = browser.querySelector<HTMLElement>('[data-content-filter-summary]'); const receipt = browser.querySelector<HTMLButtonElement>('[data-content-receipt]')
+    const summary = browser.querySelector<HTMLElement>('[data-content-filter-summary]')
+    const receipt = browser.querySelector<HTMLButtonElement>('[data-content-receipt]')
 
     const setPressed = (buttons: HTMLButtonElement[], key: string, value: string) => {
-      buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset[key] === value)))
+      buttons.forEach((button) =>
+        button.setAttribute('aria-pressed', String(button.dataset[key] === value))
+      )
     }
     const apply = (feedback = false) => {
       const query = search?.value.trim().toLocaleLowerCase() ?? ''
@@ -157,8 +191,12 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
         if (feedback && show && wasHidden) enterFeedback(item, false)
         if (show) visible += 1
       })
-      const kindLabel = kind === 'all' ? '' : ` · 类型：${kindButtons.find((button) => button.dataset.kindFilter === kind)?.textContent?.trim() ?? kind}`
-      const ownerLabel = owner === 'all' ? '' : ` · 来源：${owner === 'External' ? '外部贡献' : owner}`
+      const kindLabel =
+        kind === 'all'
+          ? ''
+          : ` · 类型：${kindButtons.find((button) => button.dataset.kindFilter === kind)?.textContent?.trim() ?? kind}`
+      const ownerLabel =
+        owner === 'all' ? '' : ` · 来源：${owner === 'External' ? '外部贡献' : owner}`
       const hasFilters = kind !== 'all' || owner !== 'all' || Boolean(query)
       if (status) {
         const message = `${visible} / ${items.length} 条内容${kindLabel}${ownerLabel}`
@@ -166,24 +204,62 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
         status.textContent = message
         if (feedback && changed) enterFeedback(status)
       }
-      if (summary) { summary.hidden = !hasFilters; summary.textContent = [kind !== 'all' ? `类型：${kindButtons.find((button) => button.dataset.kindFilter === kind)?.textContent?.trim() ?? kind}` : '', owner !== 'all' ? `来源：${owner === 'External' ? '外部贡献' : owner}` : '', query ? `关键词：${query}` : ''].filter(Boolean).join(' · ') }
+      if (summary) {
+        summary.hidden = !hasFilters
+        summary.textContent = [
+          kind !== 'all'
+            ? `类型：${kindButtons.find((button) => button.dataset.kindFilter === kind)?.textContent?.trim() ?? kind}`
+            : '',
+          owner !== 'all' ? `来源：${owner === 'External' ? '外部贡献' : owner}` : '',
+          query ? `关键词：${query}` : ''
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      }
       if (reset) reset.hidden = !hasFilters
       if (receipt) receipt.hidden = !hasFilters
       if (empty) empty.hidden = visible !== 0
     }
-    const syncUrl = () => { const next = new URL(window.location.href); kind === 'all' ? next.searchParams.delete('type') : next.searchParams.set('type', kind); owner === 'all' ? next.searchParams.delete('owner') : next.searchParams.set('owner', owner); const query = search?.value.trim() ?? ''; query ? next.searchParams.set('content-q', query) : next.searchParams.delete('content-q'); window.history.replaceState({}, '', next) }
-    kindButtons.forEach((button) => button.addEventListener('click', () => {
-      kind = button.dataset.kindFilter ?? 'all'
-      setPressed(kindButtons, 'kindFilter', kind)
-      syncUrl(); apply(true)
-    }))
-    ownerButtons.forEach((button) => button.addEventListener('click', () => {
-      owner = button.dataset.ownerFilter ?? 'all'
-      setPressed(ownerButtons, 'ownerFilter', owner)
-      syncUrl(); apply(true)
-    }))
-    search?.addEventListener('input', () => { syncUrl(); apply(true) })
-    receipt?.addEventListener('click', async () => { const text = `loraSys 筛选记录\n${summary?.textContent || '全部内容'}\n${visibleLabel()}`; try { await navigator.clipboard.writeText(text); receipt.textContent='已复制筛选记录'; window.setTimeout(()=>{receipt.textContent='复制筛选记录'},1600) } catch { receipt.textContent='复制失败，可选择并复制筛选条件' } })
+    const syncUrl = () => {
+      const next = new URL(window.location.href)
+      kind === 'all' ? next.searchParams.delete('type') : next.searchParams.set('type', kind)
+      owner === 'all' ? next.searchParams.delete('owner') : next.searchParams.set('owner', owner)
+      const query = search?.value.trim() ?? ''
+      query ? next.searchParams.set('content-q', query) : next.searchParams.delete('content-q')
+      window.history.replaceState({}, '', next)
+    }
+    kindButtons.forEach((button) =>
+      button.addEventListener('click', () => {
+        kind = button.dataset.kindFilter ?? 'all'
+        setPressed(kindButtons, 'kindFilter', kind)
+        syncUrl()
+        apply(true)
+      })
+    )
+    ownerButtons.forEach((button) =>
+      button.addEventListener('click', () => {
+        owner = button.dataset.ownerFilter ?? 'all'
+        setPressed(ownerButtons, 'ownerFilter', owner)
+        syncUrl()
+        apply(true)
+      })
+    )
+    search?.addEventListener('input', () => {
+      syncUrl()
+      apply(true)
+    })
+    receipt?.addEventListener('click', async () => {
+      const text = `loraSys 筛选记录\n${summary?.textContent || '全部内容'}\n${visibleLabel()}`
+      try {
+        await navigator.clipboard.writeText(text)
+        receipt.textContent = '已复制筛选记录'
+        window.setTimeout(() => {
+          receipt.textContent = '复制筛选记录'
+        }, 1600)
+      } catch {
+        receipt.textContent = '复制失败，可选择并复制筛选条件'
+      }
+    })
     const visibleLabel = () => status?.textContent || '筛选完成'
     reset?.addEventListener('click', () => {
       kind = 'all'
@@ -191,7 +267,8 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
       if (search) search.value = ''
       setPressed(kindButtons, 'kindFilter', kind)
       setPressed(ownerButtons, 'ownerFilter', owner)
-      syncUrl(); apply(true)
+      syncUrl()
+      apply(true)
       search?.focus()
     })
     window.addEventListener('popstate', () => {
@@ -199,7 +276,9 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
       const nextKind = current.get('type') || 'all'
       const nextOwner = current.get('owner') || 'all'
       kind = kindButtons.some((button) => button.dataset.kindFilter === nextKind) ? nextKind : 'all'
-      owner = ownerButtons.some((button) => button.dataset.ownerFilter === nextOwner) ? nextOwner : 'all'
+      owner = ownerButtons.some((button) => button.dataset.ownerFilter === nextOwner)
+        ? nextOwner
+        : 'all'
       if (search) search.value = current.get('content-q') || ''
       setPressed(kindButtons, 'kindFilter', kind)
       setPressed(ownerButtons, 'ownerFilter', owner)
@@ -228,7 +307,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   .eyebrow {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -245,7 +324,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   .coverage-panel > p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     line-height: 1.65;
   }
   .directory-audit {
@@ -253,17 +332,17 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     align-items: center;
     gap: 0.35rem;
     margin-top: 0.75rem !important;
-    font-size:.75rem !important;
+    font-size: 0.75rem !important;
   }
   .audit-dot {
     width: 0.42rem;
     height: 0.42rem;
     flex: 0 0 auto;
     border-radius: 999px;
-    background: #36c77b;
+    background: hsl(var(--field-amber-strong));
   }
   .audit-dot--warning {
-    background: #e3a227;
+    background: hsl(var(--primary));
   }
   .directory-controls {
     display: grid;
@@ -278,7 +357,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   .directory-search label,
   .directory-filters span {
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -291,7 +370,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     background: hsl(var(--card));
     color: hsl(var(--foreground));
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
   }
   .directory-search input:focus-visible,
   .directory-filters button:focus-visible {
@@ -321,7 +400,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     color: hsl(var(--muted-foreground));
     cursor: pointer;
     font: inherit;
-    font-size:.75rem;
+    font-size: 0.75rem;
   }
   .directory-filters button:hover,
   .directory-filters button[aria-pressed='true'] {
@@ -334,19 +413,30 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     justify-content: space-between;
     gap: 0.75rem;
   }
-  .directory-filter-summary{display:inline-flex;align-items:center;border:1px solid hsl(var(--border));border-radius:999px;padding:.28rem .55rem;color:hsl(var(--foreground));font-size:.75rem;white-space:nowrap}.directory-status {
+  .directory-filter-summary {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    padding: 0.28rem 0.55rem;
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .directory-status {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
   }
-  .directory-receipt,.directory-reset {
+  .directory-receipt,
+  .directory-reset {
     border: 0;
     padding: 0.25rem 0;
     background: transparent;
     color: hsl(var(--foreground));
     cursor: pointer;
     font: inherit;
-    font-size:.75rem;
+    font-size: 0.75rem;
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -383,7 +473,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   }
   .directory-kind {
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -395,7 +485,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   }
   .directory-main strong {
     overflow: hidden;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     font-weight: 540;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -403,12 +493,12 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
   .directory-main small,
   .coverage-panel small {
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
   }
   .directory-empty {
     margin: 1rem 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   .coverage-panel {
     display: grid;
@@ -443,7 +533,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
     justify-content: space-between;
     gap: 0.5rem;
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   .coverage-panel li a:hover,

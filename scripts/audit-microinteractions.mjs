@@ -98,7 +98,7 @@ try {
       assert.ok(new URL(page.url()).pathname.includes('/en/search'))
     })
     await check(`${label}: localized filter status and stable category history`,async()=>{
-      await open('projects/?category=Tools')
+      await open('work/?category=Tools')
       const category=page.locator('[data-category-filter="Tools"]')
       await category.waitFor({state:'visible'})
       assert.equal(await category.getAttribute('aria-pressed'),'true')
@@ -137,7 +137,7 @@ try {
       assert.deepEqual(thirdPartyRequests.slice(requestStart),[],'Statistics must not request third-party resources')
     })
     await check(`${label}: dark-mode accessibility`,async()=>{
-      for(const route of ['','projects/','en/work/','projects/zhihu-threads/','en/projects/zhihu-threads/']) {
+      for(const route of ['','work/','en/work/','projects/zhihu-threads/','en/projects/zhihu-threads/']) {
         await page.evaluate(()=>localStorage.setItem('theme','dark'));await open(route);await page.waitForFunction(()=>document.documentElement.classList.contains('dark'))
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Dark-mode horizontal overflow on ${route || 'home'}`)
         if(!process.env.AXE_PATH || route==='') continue
@@ -149,7 +149,7 @@ try {
     })
     await check(`${label}: visible code labels have no generated English duplicates`,async()=>{
       const editions = width===1440 && reducedMotion==='no-preference'
-        ? [['blog/ai-engineering-harness/','展开代码','收起代码'],['blog/eve-agent/','Expand code','Collapse code']]
+        ? [['blog/ai-engineering-harness/','展开代码','收起代码'],['blog/ai-engineering-harness-en/','Expand code','Collapse code']]
         : [['blog/ai-engineering-harness/','展开代码','收起代码']]
       for(const [route,expand,collapse] of editions) {
         await open(route)
@@ -165,7 +165,7 @@ try {
         assert.ok(['none','normal','""'].includes(value.before),JSON.stringify(value))
         await button.press('Enter')
         assert.equal((await state()).text,expand)
-        await capture(route.includes('eve-agent')?'en-code-labels':'zh-code-labels')
+        await capture(route.endsWith('-en/')?'en-code-labels':'zh-code-labels')
       }
     })
     await check(`${label}: localized search filter labels retain selection`,async()=>{
@@ -213,7 +213,7 @@ try {
       assert.equal(await toggle.evaluate(el=>document.activeElement===el),true)
     })
     await check(`${label}: project copy feedback follows the clipboard result`,async()=>{
-      await open('projects/?category=Tools')
+      await open('work/?category=Tools')
       const root=page.locator('[data-project-item]:visible [data-copy-action]').first()
       const button=root.locator('[data-copy-button]')
       await button.scrollIntoViewIfNeeded()
@@ -295,11 +295,11 @@ try {
       await page.waitForFunction(()=>scrollY===0 && document.querySelector('[data-reading-progress]').getAttribute('aria-valuenow')==='0')
       await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
       await page.waitForFunction(()=>document.querySelector('[data-reading-progress]').getAttribute('aria-valuenow')==='0')
-      await open('blog/eve-agent/')
+      await open('blog/ai-engineering-harness-en/')
       assert.equal(await page.locator('[data-reading-progress]').getAttribute('aria-label'),'Reading progress')
     })
     await check(`${label}: rapid filters keep truthful empty and restored states`,async()=>{
-      await open('projects/?category=Tools')
+      await open('work/?category=Tools')
       const search=page.locator('[data-project-search]')
       await search.fill('this-query-has-no-project-match')
       assert.equal(await page.locator('[data-project-item]:visible').count(),0)

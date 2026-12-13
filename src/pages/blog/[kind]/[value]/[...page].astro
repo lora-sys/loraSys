@@ -1,12 +1,9 @@
 ---
 import type { GetStaticPaths } from 'astro'
-import type { CollectionEntry } from 'astro:content'
-import { featuredPostIds } from '@/data/featured-posts'
 
 import { getBlogCollection } from 'astro-pure/server'
-import BlogListing from '@/components/blog/BlogListing.astro'
+import LegacyWritingRedirect from '@/components/blog/LegacyWritingRedirect.astro'
 import { writingGroups, type WritingKind } from '@/utils/writing'
-import config from '@/site-config'
 
 export const getStaticPaths = (async ({ paginate }) => {
   const all = (await getBlogCollection()).sort(
@@ -14,29 +11,20 @@ export const getStaticPaths = (async ({ paginate }) => {
   )
   return (Object.keys(writingGroups) as WritingKind[]).flatMap((kind) =>
     Object.keys(writingGroups[kind]).flatMap((value) => {
-      const posts = all.filter((post) =>
-        kind === 'type'
-          ? post.data.contentType === value
+      const posts = all.filter((post) => {
+        const data = post.data
+        return kind === 'type'
+          ? data.contentType === value
           : kind === 'topic'
-            ? post.data.topics.some((topic) => topic === value)
-            : post.data.series === value
-      )
-      const featuredPosts = featuredPostIds
-        .map((id) => posts.find((post) => post.id === id))
-        .filter((post): post is CollectionEntry<'blog'> => Boolean(post))
-      return paginate(posts, {
-        pageSize: config.content.blogPageSize,
-        params: { kind, value },
-        props: {
-          collectionsCount: posts.length,
-          featuredPosts,
-          activeKind: kind,
-          activeValue: value
-        }
+            ? data.topics.some((topic) => topic === value)
+            : data.series === value
       })
+      return paginate(posts, { params: { kind, value }, pageSize: 10 })
     })
   )
 }) satisfies GetStaticPaths
+
+const target = `/writing/${Astro.params.kind}/${Astro.params.value}${Astro.params.page ? `/${Astro.params.page}` : ''}`
 ---
 
-<BlogListing {...Astro.props} />
+<LegacyWritingRedirect {target} />

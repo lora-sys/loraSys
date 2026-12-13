@@ -1,5 +1,7 @@
 ---
-import { Font } from 'astro:assets'
+import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url'
+import spaceGrotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
+import plexMono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
 import config from 'virtual:config'
 
 import type { SiteMeta } from 'astro-pure/types'
@@ -41,12 +43,6 @@ const socialImageURL = new URL(ogImage ? ogImage : config.socialCard, Astro.url)
 const alternateURL = alternateWithBase ? new URL(alternateWithBase, Astro.site) : undefined
 const socialProfiles = socialLinks.filter((link) => link.href.startsWith('http')).map((link) => link.href)
 const twitterCreator = socialLinks.find((link) => link.name === 'X')?.handle
-// Only these approved article routes embed local, sandboxed HTML diagrams.
-const localInteractiveArticlePaths = new Set([
-  `${basePath}/blog/fde-enterprise-ai-engineering-role`,
-  `${basePath}/blog/fde-enterprise-ai-engineering-role-en`
-])
-const allowLocalArticleFrames = localInteractiveArticlePaths.has(Astro.url.pathname.replace(/\/$/, ''))
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -54,9 +50,9 @@ const contentSecurityPolicy = [
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://giscus.app",
   "style-src 'self' 'unsafe-inline' https://giscus.app",
   "img-src 'self' data: blob: https:",
-  "font-src 'self' data: https://fonts.gstatic.com",
+  "font-src 'self' data:",
   "connect-src 'self' data: https://giscus.app",
-  `frame-src ${allowLocalArticleFrames ? "'self' " : ''}https://giscus.app https://www.youtube.com https://open.spotify.com`,
+  'frame-src https://giscus.app https://www.youtube.com https://open.spotify.com',
   "media-src 'self' https:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -110,12 +106,11 @@ const profileJsonLd = {
 <link rel='apple-touch-icon' sizes='180x180' href={`${baseUrl}favicon/lora-wave-180.png`} />
 <link rel='manifest' href={`${baseUrl}favicon/site.webmanifest`} />
 
-<!-- Fontshare omits subset metadata; filtering by it silently removes every preload. -->
-<Font cssVariable='--font-satoshi' preload={[{ style: 'normal', weight: 400 }]} />
-<Font cssVariable='--font-script' />
-<style>
-  body { font-family: var(--font-satoshi); }
-</style>
+<link rel='preload' href={manrope} as='font' type='font/woff2' crossorigin='anonymous' />
+<style
+  is:inline
+  set:html={`@font-face{font-family:Manrope;src:url('${manrope}') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}@font-face{font-family:'Space Grotesk';src:url('${spaceGrotesk}') format('woff2');font-style:normal;font-weight:300 700;font-display:swap}@font-face{font-family:'Plex Mono';src:url('${plexMono}') format('woff2');font-style:normal;font-weight:400;font-display:swap}body{font-family:Manrope,'PingFang SC','Microsoft YaHei',sans-serif}`}
+/>
 
 <link rel='canonical' href={canonicalURL} />
 {!noindex && <link rel='alternate' hreflang={locale} href={canonicalURL} />}

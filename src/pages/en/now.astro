@@ -2,10 +2,11 @@
 import { currentFocus, getCurrentFocusSections } from '@/data/current-focus'
 import projectSnapshot from '@/data/github-projects.json'
 import syncReport from '@/data/sync-report.json'
+import { withBasePath } from '@/i18n/site'
+import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
-import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 import FreshnessStatus from '@/components/lora/FreshnessStatus.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
 
@@ -126,7 +127,9 @@ const synced = new Intl.DateTimeFormat('en-US', {
         data-information-origin='automatic'
       >
         <header>
-          <strong>Automatic · Recent writing</strong><a href='/blog'>All writing, in Chinese and English →</a>
+          <strong>Automatic · Recent writing</strong><a href={withBasePath('/en/writing')}
+            >All writing, in Chinese and English →</a
+          >
         </header>
         <ul>
           {
@@ -134,12 +137,14 @@ const synced = new Intl.DateTimeFormat('en-US', {
               <li>
                 <div>
                   <a
-                    href={`/blog/${post.id}`}
+                    href={withBasePath(`/blog/${post.id}`)}
                     lang={post.data.language === 'zh-CN' ? 'zh-CN' : 'en-US'}
                   >
                     {post.data.title}
                   </a>
-                  {post.data.language === 'zh-CN' && <span class='writing-language'>Chinese original</span>}
+                  {post.data.language === 'zh-CN' && (
+                    <span class='writing-language'>Chinese original</span>
+                  )}
                 </div>
                 <time datetime={post.data.publishDate.toISOString()}>
                   {new Intl.DateTimeFormat('en-US', {
@@ -155,7 +160,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
       </aside>
     </div>
 
-    <a class='back' href='/now'>Read the Chinese update</a>
+    <a class='back' href={withBasePath('/now')}>Read the Chinese update</a>
   </main>
 </PageLayout>
 
@@ -202,6 +207,8 @@ const synced = new Intl.DateTimeFormat('en-US', {
     grid-template-columns: minmax(0, 1.2fr) minmax(14rem, 0.8fr);
     gap: 1.5rem;
     align-items: end;
+    max-width: 58rem;
+    border-block: 1px solid hsl(var(--border));
     padding-block: clamp(1rem, 4vw, 3rem);
   }
   .now-hero > div {
@@ -211,7 +218,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
   .now-hero p,
   .now-grid article > span {
     margin: 0;
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.12em;
@@ -219,7 +226,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
   h1 {
     max-width: 15ch;
     margin: 0;
-    font-size: clamp(2.5rem, 6vw, 5.4rem);
+    font-size: var(--type-display);
     font-weight: 580;
     letter-spacing: -0.065em;
     line-height: 0.94;
@@ -235,31 +242,19 @@ const synced = new Intl.DateTimeFormat('en-US', {
     opacity: 0.94;
   }
   .information-source {
-    position: relative;
-  }
-  .information-source::before {
-    position: absolute;
-    top: 0.9rem;
-    bottom: 0.9rem;
-    left: 0;
-    width: 2px;
-    border-radius: 999px;
-    background: hsl(var(--field-teal));
-    content: '';
-  }
-  .information-source--automatic::before {
-    background: hsl(var(--field-amber));
+    position: static;
   }
   .return-note {
     display: grid;
     gap: 0.35rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 1rem;
-    padding: 1rem;
-    background: linear-gradient(120deg, hsl(var(--card)), hsl(var(--muted) / 0.4));
+    border: 0;
+    border-top: 1px solid hsl(var(--border));
+    border-radius: 0;
+    padding: 1rem 0;
+    background: transparent;
   }
   .return-note strong {
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
@@ -269,40 +264,46 @@ const synced = new Intl.DateTimeFormat('en-US', {
     line-height: 1.55;
   }
   .return-note small {
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
   }
   .now-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     border-top: 1px solid hsl(var(--border));
   }
-  .now-grid article {
-    min-height: 14rem;
-    border-right: 1px solid hsl(var(--border));
-    border-bottom: 1px solid hsl(var(--border));
-    padding: 1.35rem;
-  }
+  .now-grid article,
   .now-grid article:nth-child(even) {
+    display: grid;
+    grid-template-columns: minmax(9rem, 0.45fr) minmax(0, 1fr);
+    gap: 0 2rem;
+    min-height: 0;
     border-right: 0;
+    border-bottom: 1px solid hsl(var(--border));
+    padding: 1.25rem 0;
+  }
+  .now-grid article > span {
+    grid-row: 1/4;
   }
   h2 {
-    margin: 1.1rem 0 0.6rem;
+    margin: 0 0 0.5rem;
     font-size: 1.2rem;
   }
   .now-grid ul {
+    grid-column: 2;
     display: grid;
     gap: 0.45rem;
     margin: 0;
     padding-left: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     line-height: 1.65;
   }
   .now-grid article small {
+    grid-column: 2;
     display: block;
     margin-top: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.66rem;
+    font-size: var(--type-meta);
   }
   .recent-grid {
     display: grid;
@@ -312,10 +313,11 @@ const synced = new Intl.DateTimeFormat('en-US', {
   .recent-grid aside {
     display: grid;
     gap: 0.6rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 1rem;
-    padding: 1rem;
-    background: hsl(var(--card) / 0.7);
+    border: 0;
+    border-top: 1px solid hsl(var(--border));
+    border-radius: 0;
+    padding: 1rem 0;
+    background: transparent;
   }
   .recent-grid header {
     display: flex;
@@ -331,7 +333,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
   .recent-grid header span,
   .recent-grid header a {
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
   }
   .recent-grid ul {
     display: grid;
@@ -364,7 +366,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
   }
   .writing-language {
     color: hsl(var(--muted-foreground));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
   }
   .recent-grid time {
     flex: none;
@@ -374,44 +376,7 @@ const synced = new Intl.DateTimeFormat('en-US', {
   .back {
     width: max-content;
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
-  }
-  .now-hero {
-    max-width: 58rem;
-    border-block: 1px solid hsl(var(--border));
-  }
-  .now-grid {
-    grid-template-columns: 1fr;
-  }
-  .now-grid article,
-  .now-grid article:nth-child(even) {
-    display: grid;
-    grid-template-columns: minmax(9rem, 0.45fr) minmax(0, 1fr);
-    gap: 0 2rem;
-    min-height: 0;
-    border-right: 0;
-    padding: 1.25rem 0;
-  }
-  .now-grid article > span {
-    grid-row: 1/4;
-  }
-  .now-grid h2 {
-    margin: 0 0 0.5rem;
-  }
-  .now-grid ul,
-  .now-grid article small {
-    grid-column: 2;
-  }
-  .recent-grid aside,
-  .return-note {
-    border: 0;
-    border-top: 1px solid hsl(var(--border));
-    border-radius: 0;
-    padding-inline: 0;
-    background: transparent;
-  }
-  .information-source::before {
-    display: none;
+    font-size: var(--type-meta);
   }
   @media (max-width: 760px) {
     .now-hero,
