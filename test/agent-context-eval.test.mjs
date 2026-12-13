@@ -163,7 +163,7 @@ async function preparedRun(id, mutate) {
   const target = path.join(repo, 'src/content/blog/tool-result-truncation-policy.mdx')
   const sentence = '工具结果在到达模型之前可能被截断，首尾保留策略需要标记省略范围，并通过单独授权的读取取回完整结果。'
   const body = `${sentence.repeat(12)}\n\n<Callout tone="warning" title="限制">首尾保留仍可能省略中间内容。</Callout>\n\n<StatStrip stats="120::运行次数|18::此前遗漏错误|6::此后遗漏错误" source="来源：内部工程笔记，2026-11-12" />\n\n来源：内部工程笔记，2026-11-12。这是内部测量，不是公开基准。\n`
-  await writeFile(target, `---\ntitle: 工具结果截断策略\ndescription: 说明首尾保留、省略标记和完整结果读取之间的关系。\npublishDate: 2026-11-12\ncontentType: technical\ntopics: [agents]\nlanguage: zh-CN\ndraft: false\n---\n\n${body}`)
+  await writeFile(target, `---\ntitle: 工具结果截断策略\ndescription: 说明首尾保留、省略标记和完整结果读取之间的关系。\npublishDate: 2026-11-12\ncontentType: guides\ntopics: [agent-harness]\nlanguage: zh-CN\ndraft: false\n---\n\n${body}`)
   await writeFile(path.join(run, 'attempt.json'), JSON.stringify({ error: null }))
   await writeFile(path.join(run, 'agent.json'), JSON.stringify({ subtype: 'success', is_error: false }))
   await mutate?.(repo, run)

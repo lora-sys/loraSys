@@ -37,18 +37,18 @@ export const projectStories: Record<string, ProjectStoryLink[]> = {
     },
     {
       kind: 'Writing',
-      label: 'Agent 预算、记忆与评测',
-      href: '/blog/agent-budget-memory-evaluation'
+      label: 'Agent 的生产密钥该放哪里？Host Boundary、Vault 与 Broker',
+      href: '/blog/agent-credential-boundary-vault-broker'
     },
     {
       kind: 'Writing',
-      label: '把 AI Agent 拆成三层',
-      href: '/blog/tau-agent-architecture'
+      label: 'Agent 跑到一半进程挂了，为什么不能直接重跑？',
+      href: '/blog/agent-durable-execution-step-idempotency'
     },
     {
       kind: 'Writing',
-      label: 'Agent Loop 与事件流',
-      href: '/blog/tau-agent-loop-events'
+      label: 'Agent 工具越接越多，为什么反而更容易选错？读懂 Tool Search、MCP 与运行时发现',
+      href: '/blog/agent-tool-search-mcp-ard'
     },
     {
       kind: 'Writing',

@@ -5,7 +5,7 @@
 ## 内容任务边界
 
 - 站在访客视角。文章先说明对象、用途和问题，保留真实来源与证据边界。
-- 已获授权的 Notion 同步按 `content-sync/` 清单和 `docs/mdx-content-contract.md` 更新公开文章，不授权修改 CI、依赖、组件或部署。
+- 公开文章按 `docs/mdx-content-contract.md` 更新，导入不授权修改 CI、依赖、组件或部署。
 - 博客写作、导入、同步、翻译或维护使用 `.agents/skills/lorasys-blog-writing/SKILL.md`。
 - 普通导入稿只进 `content-drafts/review/`，默认不发布。
 - 不把密钥、cookies、账号信息或用户私密内容写入仓库、日志或 fixture。

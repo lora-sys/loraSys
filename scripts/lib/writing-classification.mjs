@@ -26,20 +26,3 @@ export function validateClassification(data) {
     errors.push(`unknown series: ${String(data.series)}`)
   return errors
 }
-
-// Source identity is resolved by the caller. A title or tag is never a fallback type.
-export function mapSourceClassification(source, sourceType) {
-  const mapping = taxonomy.sourceMappings[source]?.[sourceType]
-  if (!mapping)
-    throw new Error(`Unmapped source type: ${source}/${sourceType}; review before publication`)
-  return { ...mapping }
-}
-
-export function validateSourceClassification(source, sourceType, data) {
-  const expected = mapSourceClassification(source, sourceType)
-  const errors = validateClassification(data)
-  for (const [key, value] of Object.entries(expected)) {
-    if (data[key] !== value) errors.push(`${source}/${sourceType} requires ${key}: ${value}`)
-  }
-  return errors
-}

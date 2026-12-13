@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/github/license/lora-sys/loraSys" alt="许可证">
 </p>
 
-`loraSys` 是 Lora 的双语个人网站与公开构建记录源码。这里把代表作品、长文、短笔记、当前关注、实验和公开活动放进同一个 Astro 静态站点里。
+`loraSys` 是 Lora 的双语个人网站与公开构建记录源码。这里把代表作品、长文、当前关注、实验和公开活动放进同一个 Astro 静态站点里。
 
 代表作品池包括 **Glassbox**、**AgentArena**、**Lora Skills** 和 **Zhihu Threads**，首页展示其中三个。项目事实来自经过验证的 GitHub 快照；首页排序和展示文案单独策展，避免新增仓库后代表作品被自动排序带偏。
 
@@ -33,7 +33,6 @@
 | [写作](https://lora-sys.github.io/loraSys/blog) | Agent 基础设施、开发者工具、模型接入与工程实践的长文。 |
 | [正在构建](https://lora-sys.github.io/loraSys/now) | 与首页共享同一份 Current Focus，不再维护多套“最近在做什么”。 |
 | [实验室](https://lora-sys.github.io/loraSys/lab) | 围绕真实项目做的解释页与实验记录。 |
-| [短笔记](https://lora-sys.github.io/loraSys/notes) | 更短的工程观察，并为每条笔记提供稳定可分享锚点。 |
 
 ## 代表作品
 
@@ -52,7 +51,7 @@
   <img src="./assets/readme/system-map.svg" width="100%" alt="内容与项目策展数据经过 Astro 和 GitHub 验证快照，最终发布为 GitHub Pages 静态站点">
 </p>
 
-- **内容：** Markdown 长文、短笔记、个人资料、项目故事、Current Focus 与本地媒体。
+- **内容：** Markdown 长文、个人资料、项目故事、Current Focus 与本地媒体。
 - **项目策展：** GitHub 快照负责事实，单独的策展层负责代表作品和展示顺序。
 - **组合：** Astro + 锁定版本的 [Pure 主题](https://github.com/cworld1/astro-theme-pure)，再叠加本站自己的组件与视觉资产。
 - **构建期同步：** 发布前刷新并验证 GitHub 项目、贡献与归属数据。
@@ -96,8 +95,8 @@ bun preview         # 预览生产构建
 
 ```text
 src/content/              已发布长文
-src/data/                 个人资料、短笔记、项目策展、证书记录、快照、当前关注
-src/pages/                首页、blog、projects、lab、notes、now、talks、links、resume
+src/data/                 个人资料、项目策展、证书记录、快照、当前关注
+src/pages/                首页、blog、projects、lab、now、archives、search、resume、contact、about、terms
 src/components/           建立在 Pure 之上的个人组件，按页面领域组织
 src/assets/certificates/  证书原图，由 src/data/certificates.ts 编目
 src/components/talks/     活动与证书档案组件

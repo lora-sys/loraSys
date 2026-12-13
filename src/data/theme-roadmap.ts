@@ -37,7 +37,7 @@ export const themeDefinitions: ThemeDefinition[] = [
       'trustops',
       'nano-vllm-interactive-guide'
     ],
-    writingIds: ['agent-demo-harness-control-layer', 'ai-engineering-harness', 'loop-engineering-harness'],
+    writingIds: ['ai-engineering-harness', 'agent-durable-execution-step-idempotency', 'agent-credential-boundary-vault-broker'],
     channelNames: ['Bilibili', '知乎'],
     nextFormat: '构建记录'
   },
@@ -46,7 +46,7 @@ export const themeDefinitions: ThemeDefinition[] = [
     title: '可信执行与评测',
     description: '让 Agent 的动作、证据、风险和结果能够被检查，而不是只看最终回答。',
     repositoryNames: ['mossguard', 'trustops', 'AgentArena', 'ecomatrix'],
-    writingIds: ['agent-eval-monitor-coverage', 'coding-agent-supply-chain-security', 'sandbox'],
+    writingIds: ['kitaru-agent-regression-testing', 'agent-review-evidence-independent-history', 'agent-network-policy-revocation'],
     channelNames: ['知乎', 'Bilibili'],
     nextFormat: '案例复盘'
   },
@@ -55,7 +55,7 @@ export const themeDefinitions: ThemeDefinition[] = [
     title: 'Skills 与开发者工具',
     description: '把重复工作整理成能安装、能复用、能验证的小工具和 Skills。',
     repositoryNames: ['skills', 'shape-up-project-shaping', 'sysclean', 'free-vision-skill'],
-    writingIds: ['free-vision-skill', 'skills-manager-multi-agent-skill-sync', 'opencompany-versioned-agent-config'],
+    writingIds: ['free-vision-skill', 'agent-tool-search-mcp-ard', 'coding-agent-prompt-audit-migration-eval'],
     channelNames: ['小红书', '知乎'],
     nextFormat: '工具说明'
   },
@@ -64,7 +64,7 @@ export const themeDefinitions: ThemeDefinition[] = [
     title: '学习与内容产品',
     description: '把复杂材料整理成更容易理解、追问、练习和回看的产品体验。',
     repositoryNames: ['zhihu-threads', 'nano-vllm-interactive-guide', 'second-brain', 'teaching-html-story-deck'],
-    writingIds: ['tau-agent-architecture', 'newtube'],
+    writingIds: ['newtube'],
     channelNames: ['YouTube', 'Bilibili', '知乎'],
     nextFormat: '产品进展'
   },

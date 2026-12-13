@@ -4,24 +4,7 @@ import path from 'node:path'
 import { validateArticleTranslations } from './lib/article-translations.mjs'
 
 import { allowedComponents } from './lib/mdx-components.mjs'
-import {
-  readFrontmatter,
-  validateClassification,
-  validateSourceClassification
-} from './lib/writing-classification.mjs'
-
-const reviewed = JSON.parse(await readFile('content-sync/writing-classification.json', 'utf8'))
-const reviewedSeries = new Map(
-  reviewed.entries.filter((entry) => entry.series).map((entry) => [entry.slug, entry.series])
-)
-const reviewedSources = new Map(
-  reviewed.entries.flatMap((entry) => {
-    const metadata = entry.sourceMetadata
-    if (metadata?.['任务类型'])
-      return [[entry.slug, { source: 'editorial', type: metadata['任务类型'] }]]
-    return []
-  })
-)
+import { readFrontmatter, validateClassification } from './lib/writing-classification.mjs'
 
 const visualOverrides = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
 const visualsBySlug = new Map(visualOverrides.entries.map((entry) => [entry.slug, entry]))
@@ -59,13 +42,7 @@ function validateFile(file, source) {
   } catch (error) {
     return [`${file}: ${error.message}`]
   }
-  const sourceMetadata = reviewedSources.get(path.basename(file).replace(/\.mdx?$/, ''))
-  const classificationErrors = sourceMetadata
-    ? validateSourceClassification(sourceMetadata.source, sourceMetadata.type, data)
-    : validateClassification(data)
-  const expectedSeries = reviewedSeries.get(path.basename(file).replace(/\.mdx?$/, ''))
-  if (expectedSeries && data.series !== expectedSeries)
-    classificationErrors.push(`reviewed installment requires series: ${expectedSeries}`)
+  const classificationErrors = validateClassification(data)
   const visual = visualsBySlug.get(path.basename(file).replace(/\.mdx?$/, ''))
   if (visual) {
     const actual = data.heroImage?.src
@@ -97,8 +74,6 @@ function validateFile(file, source) {
 
   const bannedPatterns = [
     [/<https?:\/\/[^>]+>/i, 'angle-bracket autolinks are not MDX-safe; use Markdown links'],
-    [/<table_of_contents\b/i, 'Notion table_of_contents placeholders are not allowed'],
-    [/<mention-page\b/i, 'Notion mention-page placeholders are not allowed'],
     [/<script\b/i, '<script>'],
     [/<style\b/i, '<style>'],
     [/<iframe\b/i, '<iframe>'],

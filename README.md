@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/github/license/lora-sys/loraSys" alt="License">
 </p>
 
-`loraSys` is the source repository for Lora's bilingual personal site and public build log. It brings representative projects, long-form writing, short notes, current focus, experiments, and public activity into one static Astro site.
+`loraSys` is the source repository for Lora's bilingual personal site and public build log. It brings representative projects, long-form writing, current focus, experiments, and public activity into one static Astro site.
 
 The current representative work is **Glassbox**, **AgentArena**, **Lora Skills**, and **Zhihu Threads**. Project facts come from verified GitHub snapshots; editorial ranking and copy stay explicit in the repository so the homepage does not drift when new repositories appear.
 
@@ -34,7 +34,6 @@ The current representative work is **Glassbox**, **AgentArena**, **Lora Skills**
 | [Writing](https://lora-sys.github.io/loraSys/blog) | Longer technical notes on agent infrastructure, developer tooling, model integrations, and shipping. |
 | [Now](https://lora-sys.github.io/loraSys/now) | One current-focus snapshot shared with the homepage instead of duplicated hand-written status. |
 | [Lab](https://lora-sys.github.io/loraSys/lab) | Project-native explainers and experiments that show how a system behaves. |
-| [Notes](https://lora-sys.github.io/loraSys/notes) | Short engineering observations with stable shareable anchors. |
 
 ## Representative work
 
@@ -53,7 +52,7 @@ The homepage shows a small curated set. The full project page is broader and use
   <img src="./assets/readme/system-map.svg" width="100%" alt="Content and curated project data flow through Astro and verified GitHub snapshots into a static GitHub Pages site">
 </p>
 
-- **Content:** Markdown articles, short notes, profile data, project stories, current-focus data, and local media.
+- **Content:** Markdown articles, profile data, project stories, current-focus data, and local media.
 - **Project curation:** verified repository snapshots provide facts; a separate curation layer chooses representative work and presentation order.
 - **Composition:** Astro with the pinned [Pure theme](https://github.com/cworld1/astro-theme-pure) foundation plus project-specific components and visual assets.
 - **Build-time sync:** GitHub project and contribution data are refreshed and validated before the verified production build.
@@ -97,8 +96,8 @@ bun preview         # preview production output
 
 ```text
 src/content/              published essays
-src/data/                 profile, notes, project curation, certificates, snapshots, current focus
-src/pages/                home, blog, projects, lab, notes, now, talks, links, resume
+src/data/                 profile, project curation, certificates, snapshots, current focus
+src/pages/                home, blog, projects, lab, now, archives, search, resume, contact, about, terms
 src/components/           personal sections layered on Pure, organized by page domain
 src/assets/certificates/  certificate source images catalogued by src/data/certificates.ts
 src/components/talks/     appearances and certificate archive components
