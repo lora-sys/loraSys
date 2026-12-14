@@ -126,11 +126,11 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     <div class='filter'>
       <label for='language-filter'>Filter articles by language</label>
       <select id='language-filter' name='language' data-writing-language disabled>
-        <option value='all' selected={!activeLanguage}>All articles ({posts.length})</option>
-        <option value='en-US' selected={activeLanguage === 'en-US'}>English ({englishCount})</option
-        >
-        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option
-        >
+        <option value='all'>All articles ({posts.length})</option>
+        <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
+          English ({englishCount})
+        </option>
+        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option>
       </select>
       <span id='article-count' aria-live='polite'>{posts.length} articles across all sections</span>
     </div>

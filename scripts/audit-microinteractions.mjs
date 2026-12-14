@@ -274,7 +274,8 @@ try {
       await page.setViewportSize({width,height:width===390?724:880})
       await page.waitForFunction(matchesReadingLayout)
       await page.setViewportSize({width,height:width===390?844:1000})
-      const collapse=page.locator('[data-code-collapse]').first()
+      // Mermaid placeholders are replaced by rendered figures, so target a stable code block.
+      const collapse=page.locator('.astro-code:not([data-language="mermaid"]) [data-code-collapse]').first()
       await collapse.scrollIntoViewIfNeeded()
       await collapse.press('Enter')
       assert.equal(await collapse.getAttribute('aria-expanded'),'true')
