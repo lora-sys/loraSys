@@ -55,7 +55,6 @@ const docFiles = [
   ).filter(Boolean),
   ...(await walk('docs', ['.md'])),
   ...(await walk('.agents', ['.md'])),
-  ...(await walk('evals', ['.md'])),
   ...(await walk('packages/pure', ['.md'])),
   ...(await walk('preset', ['.md'])),
   ...(await exists('content-drafts/review/README.md')
@@ -80,11 +79,9 @@ const normalizeInlinePath = (raw) =>
     .trim()
 
 const isPathReference = (value) =>
-  /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test|evals)\b/.test(value) &&
+  /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test)\b/.test(value) &&
   !/[*<>{}?|\\\s]/.test(value) &&
   (value.includes('/') || /\.(?:mjs|ts|json|md|yml|yaml|astro)$/.test(value))
-
-const skipInlinePaths = new Set(['evals/agent-context/task.md'])
 
 async function checkDoc(file) {
   const source = await readFile(path.join(root, file), 'utf8')
@@ -109,7 +106,6 @@ async function checkDoc(file) {
   }
 
   for (const match of source.matchAll(inlineCode)) {
-    if (skipInlinePaths.has(file)) break
     const value = normalizeInlinePath(match[1])
     if (!isPathReference(value)) continue
     const candidates = [value, `${value}.mjs`, `${value}.ts`]

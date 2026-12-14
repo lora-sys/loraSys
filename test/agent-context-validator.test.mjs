@@ -52,17 +52,6 @@ test('rejects broken links, unknown scripts, and missing referenced files', asyn
   assert.match(result.stderr, /referenced path/)
 })
 
-test('checks eval references outside the answer-key task', async () => {
-  const missing = await check({ 'evals/README.md': 'See `evals/missing.mjs`.\n' })
-  assert.equal(missing.status, 1)
-  assert.match(missing.stderr, /evals\/missing.mjs/)
-
-  const task = await check({
-    'evals/agent-context/task.md': 'See `evals/future-target.mdx`.\n'
-  })
-  assert.equal(task.status, 0, task.stderr)
-})
-
 test('rejects unreviewed workflows and local origins', async () => {
   const result = await check({
     '.github/workflows/verify-tmp.yml': 'name: Temporary\n',

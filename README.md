@@ -64,7 +64,7 @@ The browser does not depend on a portfolio API or runtime database. If a data re
 
 A pull request runs the checks that protect the published site:
 
-- Locked dependency install, sync-data validation, and agent-context eval checks.
+- Locked dependency install and sync-data validation.
 - Astro type/content checks and the production build.
 - Static route, language, internal-link, and interface-label audits.
 - Release output checks for required routes, local assets, a real document title, a non-empty description, and exactly one `h1` per generated HTML page.

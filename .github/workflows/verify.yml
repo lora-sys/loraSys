@@ -44,8 +44,6 @@ jobs:
             astro-${{ runner.os }}-${{ hashFiles('bun.lock', 'astro.config.ts') }}-
       - name: Validate retained snapshots
         run: bun run validate:sync
-      - name: Test agent-context eval harness
-        run: bun run eval:test
       - name: Check and build production output
         run: bun run build
       - name: Audit rendered pages and local targets
