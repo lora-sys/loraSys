@@ -1087,6 +1087,16 @@ try {
       )
     ]
     assert.ok(slugs.length >= 9, `Expected the existing article collection, found ${slugs.length}`)
+    const englishListing = await context.request.get(new URL('en/writing', site).href)
+    assert.equal(englishListing.status(), 200)
+    const englishHtml = await englishListing.text()
+    const englishSlugs = [
+      ...new Set(
+        [...englishHtml.matchAll(/href=["'][^"']*\/blog\/([^/"'#?]+)["']/g)]
+          .map((match) => match[1])
+          .filter((slug) => !/^\d+$/.test(slug) && slug !== 'language')
+      )
+    ]
     for (const slug of slugs) {
       const response = await context.request.get(new URL(`en/writing/${slug}`, site).href)
       assert.equal(response.status(), 200, `Keep existing alias ${slug}`)
@@ -1139,9 +1149,14 @@ try {
       '/en/writing/language/zh-CN',
       '/en/writing/language/en-US'
     ]) {
-      assert.ok(sitemapPathnames.has(`${sitemapBase}${route}`), `Missing canonical sitemap route: ${route}`)
+      assert.ok(
+        sitemapPathnames.has(`${sitemapBase}${route}`),
+        `Missing canonical sitemap route: ${route}`
+      )
     }
-    const expectedBlogPaths = slugs.map((slug) => `${sitemapBase}/blog/${slug}`).sort()
+    const expectedBlogPaths = [...new Set([...slugs, ...englishSlugs])]
+      .map((slug) => `${sitemapBase}/blog/${slug}`)
+      .sort()
     const actualBlogPaths = [...sitemapPathnames]
       .filter((pathname) => pathname.startsWith(`${sitemapBase}/blog/`))
       .sort()
