@@ -34,7 +34,7 @@
 - 博客写作、导入、同步、翻译或维护：使用 `.agents/skills/lorasys-blog-writing/SKILL.md`，遵守 `docs/mdx-content-contract.md` 与 `docs/article-translations.md`。
 - 构建、预览和同步命令以 `package.json` 为准；部署顺序以 `.github/workflows/deploy.yml` 为准，不在说明中复制脚本步骤。
 - `src/` 负责站点呈现，`src/data/` 负责经过校验的快照与策展，`scripts/` 消化外部 API 和导入格式。展示组件不直接消化 GitHub 原始字段。
-- `packages/pure/` 是锁定主题源，上游改动与站点定制分开。`evals/agent-context/` 是隔离评测运行器，结果写临时目录。
+- `packages/pure/` 是锁定主题源，上游改动与站点定制分开。
 - 改动检查所有相关表面：中英文、首页、作品、文章、移动导航，以及 hover/focus/active/disabled、空状态、失败、触摸和减少动态。项目、贡献、文章和社交链接保留正确目的地、来源与外链安全属性。
 - 发现相邻问题先记录，不偷偷扩大当前任务。规则与真实任务冲突时说明冲突并等待批准。
 

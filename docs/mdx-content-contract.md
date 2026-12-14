@@ -20,16 +20,11 @@ Use Markdown unless a component reduces reading effort. Do not repeat the same i
 | --- | --- | --- |
 | `Callout` | Source-backed warning, limitation, definition, or note | `tone="note\|tip\|warning\|data"`, optional `title`, Markdown children |
 | `StatStrip` | Two to four compact source values | `stats="value::label\|value::label"`, required `source`; never estimate values |
-| `KeyPoints` | Three to five supported takeaways | `title="..."`, `items="heading::body\|heading::body"` |
 | `ProcessSteps` | A real ordered workflow | `title="..."`, `steps="heading::body\|heading::body"` |
 | `ComparePanel` | Two approaches or states under the same conditions | `title`, `leftTitle`, `left`, `rightTitle`, `right`; lists use `\|` |
 | `OptionTabs` | Two to four real alternatives | `items="label::summary::detail one;;detail two\|..."`; use a table when comparison is easier |
 | `DataChart` | Small numeric comparison or ordered series | `labels` and `values` use `\|`; at most 12 non-negative values; include `source` |
 | `ArchitectureStack`, `EvidenceFlow`, `TraceExplorer` | An architecture, evidence path, or trace the article explains | Read the component props and an existing article first; never present an example as a real run |
-| `MediaVideo` | Local video | `src` under `/media/blog/`; native controls, `preload="metadata"`, no autoplay or loop |
-| `InteractiveHtml` | Self-contained local artifact | `src` under `/artifacts/blog/`; sandboxed, no same-origin privileges, readable text or table fallback |
-
-Interactive HTML must not load remote resources, track readers, submit forms, or contain credentials.
 
 The `|`, `::`, and `;;` characters separate component fields and items. Use Markdown when content needs those characters. Do not guess unsupported escaping. Component props are static strings; code, JSON, and brace examples belong in fenced code.
 
@@ -39,7 +34,7 @@ Use `DataChart` only when the source provides suitable numbers or the article sh
 
 ## Media and overrides
 
-- Copy images to `src/assets/blog/<slug>/`, videos to `public/media/blog/<slug>/`, and interactive HTML to `public/artifacts/blog/<slug>/`. Use the dedicated components for video and HTML.
+- Copy images to `src/assets/blog/<slug>/`.
 - Preserve reviewed hero overrides in `content-sync/blog-visuals.json`; they are editorial illustrations, not source evidence. `content:validate` rejects silent removal. Replace an override only after image QA, updating the article and manifest together.
 - Do not change factual claims or add unsupported numbers for presentation.
 

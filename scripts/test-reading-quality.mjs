@@ -40,9 +40,7 @@ for (const file of await readdir(contentDirectory)) {
   translatedEditions.push({
     id: file.replace(/\.mdx?$/, ''),
     original,
-    svg: /-en\.svg/.test(source),
-    html: /<InteractiveHtml\b/.test(source),
-    video: /<MediaVideo\b/.test(source)
+    svg: /-en\.svg/.test(source)
   })
 }
 translatedEditions.sort((left, right) => left.id.localeCompare(right.id))
@@ -60,12 +58,10 @@ const representativeIds = new Set(
     .filter((edition) => baselineOriginals.has(edition.original))
     .map((edition) => edition.id)
 )
-for (const kind of ['svg', 'html', 'video']) {
-  const representative = translatedEditions.find(
-    (edition) => edition[kind] && !baselineOriginals.has(edition.original)
-  )
-  if (representative) representativeIds.add(representative.id)
-}
+const representative = translatedEditions.find(
+  (edition) => edition.svg && !baselineOriginals.has(edition.original)
+)
+if (representative) representativeIds.add(representative.id)
 report.translationCoverage = {
   source: 'Published translationOf fields in the tested checkout',
   fullDesktopIds: translatedEditions.map((edition) => edition.id),
@@ -792,44 +788,9 @@ try {
               )
             }
             const frames = page.locator('#content [data-interactive-html] iframe')
-            const frameCount = await frames.count()
-            for (const frameElement of await frames.all()) {
-              await frameElement.scrollIntoViewIfNeeded()
-              assert.equal(await frameElement.getAttribute('sandbox'), 'allow-scripts')
-              const frameHandle = await frameElement.elementHandle()
-              assert.ok(frameHandle, `${edition.id}: embedded frame element exists`)
-              const frame = await frameHandle.contentFrame()
-              assert.ok(frame, `${edition.id}: embedded frame exists`)
-              await frame.locator('html[lang="en-US"]').waitFor()
-              await frame.waitForFunction(() => document.readyState === 'complete')
-              assert.equal(
-                await frame.locator('html').getAttribute('lang'),
-                'en-US',
-                `${edition.id}: interactive labels are English`
-              )
-              for (const [controlIndex, control] of (
-                await frame.locator('[role="tab"], .filter').all()
-              ).entries()) {
-                await control.focus()
-                await control.press('Enter')
-                const active =
-                  (await control.getAttribute('aria-selected')) ??
-                  (await control.getAttribute('aria-pressed'))
-                const label = (await control.textContent()).trim() || `control ${controlIndex}`
-                assert.equal(active, 'true', `${edition.id}: ${label} responds`)
-              }
-            }
+            assert.equal(await frames.count(), 0, `${edition.id}: removed interactive component`)
             const videos = page.locator('#content [data-media-video] video')
-            const videoCount = await videos.count()
-            for (const video of await videos.all()) {
-              await video.scrollIntoViewIfNeeded()
-              await video.evaluate((element) => element.load())
-              await page.waitForFunction(
-                (element) =>
-                  element instanceof HTMLVideoElement && element.readyState >= 1 && !element.error,
-                await video.elementHandle()
-              )
-            }
+            assert.equal(await videos.count(), 0, `${edition.id}: removed media component`)
             await page.locator('.article-translation-link a').press('Enter')
             await page.waitForURL(
               (url) => url.pathname.replace(/\/$/, '') === `${base}blog/${edition.original}`
@@ -844,9 +805,7 @@ try {
               id: edition.id,
               original: edition.original,
               label,
-              images: imageCount,
-              interactiveFrames: frameCount,
-              videos: videoCount
+              images: imageCount
             })
             await save()
           }
