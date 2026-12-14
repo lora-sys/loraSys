@@ -9,6 +9,13 @@ import { pathToFileURL } from 'node:url'
 const dist = path.resolve(process.argv[2] ?? 'dist')
 const evidence = path.resolve(process.env.SITE_TEST_OUTPUT ?? path.join(os.tmpdir(), 'lorasys-site-regressions'))
 await mkdir(evidence, { recursive: true })
+const viewportFilter = process.env.SITE_TEST_VIEWPORT
+const viewports = [
+  { width: 1440, height: 1000 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 }
+].filter((viewport) => !viewportFilter || String(viewport.width) === viewportFilter)
+assert.ok(viewports.length > 0, `Unsupported SITE_TEST_VIEWPORT: ${viewportFilter}`)
 const moduleName = process.env.PLAYWRIGHT_MODULE
 const { chromium } = await import(moduleName ? pathToFileURL(path.resolve(moduleName)).href : 'playwright')
 const attributes = (tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map((match) => [match[1], match[2] ?? match[3]]))
@@ -260,7 +267,7 @@ try {
       }
     } finally { await context.close() }
   })
-  for (const viewport of [{ width: 1440, height: 1000 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+  for (const viewport of viewports) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const label = `${viewport.width}-${reducedMotion}`
       const context = await browser.newContext({ viewport, reducedMotion })
@@ -818,7 +825,7 @@ try {
       await context.close()
     }
   }
-  await check('mobile DPR 1.75: responsive hero sources retain pixel coverage', async () => {
+  if (!viewportFilter || viewportFilter === '390') await check('mobile DPR 1.75: responsive hero sources retain pixel coverage', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.75, isMobile: true, reducedMotion: 'reduce' })
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
     const page = await context.newPage()
