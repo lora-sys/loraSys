@@ -1105,13 +1105,42 @@ try {
       (match) => new URL(match[1]).pathname
     )
     assert.ok(sitemapPaths.length, 'Sitemap index must reference a sitemap')
+    const sitemapPathnames = new Set()
     for (const pathname of sitemapPaths) {
       const response = await context.request.get(new URL(pathname, site).href)
       const sitemap = await response.text()
       assert.equal(response.status(), 200)
-      assert.doesNotMatch(sitemap, /\/en\/writing\/[^<]+/)
-      assert.match(sitemap, /\/blog\//)
+      for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+        sitemapPathnames.add(new URL(match[1]).pathname.replace(/\/$/, ''))
+      }
     }
+    for (const pathname of sitemapPathnames) {
+      assert.ok(
+        pathname !== `${base}/projects` &&
+          pathname !== `${base}/blog` &&
+          !pathname.startsWith(`${base}/blog/`),
+        `Legacy redirect must not enter sitemap: ${pathname}`
+      )
+      assert.ok(
+        !new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname),
+        `English article alias must not enter sitemap: ${pathname}`
+      )
+      assert.ok(
+        !new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname),
+        `Filtered English archive must not enter sitemap: ${pathname}`
+      )
+    }
+    for (const route of [
+      '/writing/type/projects',
+      '/en/writing/language/zh-CN',
+      '/en/writing/language/en-US'
+    ]) {
+      assert.ok(sitemapPathnames.has(`${base}${route}`), `Missing canonical sitemap route: ${route}`)
+    }
+    assert.ok(
+      [...sitemapPathnames].some((pathname) => pathname.startsWith(`${base}/blog/`)),
+      'Canonical articles must remain in the sitemap'
+    )
     report.aliases = slugs
   })
   await check(
@@ -1138,7 +1167,7 @@ try {
         )
         assert.doesNotMatch(
           body,
-          /href=["'][^"']*\/blog\/[^/"'#?]+["']/,
+          /<a\b[^>]*href=["'][^"']*\/blog\/[^/"'#?]+["']/,
           `${legacy}: legacy list must not render article links`
         )
         const canonicalTag = [...body.matchAll(/<link\b[^>]*>/g)]
@@ -1147,7 +1176,7 @@ try {
             (tag) => /\bid=["']legacy-canonical["']/.test(tag) && /rel=["']canonical["']/.test(tag)
           )
         assert.equal(
-          new URL(text(canonicalTag, 'href')).pathname,
+          new URL(text(canonicalTag, 'href'), site).pathname,
           new URL(canonical, site).pathname
         )
         assert.match(
@@ -1181,7 +1210,7 @@ try {
   await check('writing taxonomy has a narrow-screen no-JavaScript fallback', noJsPage, async () => {
     await noJsPage.goto(new URL('writing', site).href)
     await noJsPage.locator('.writing-taxonomy summary').press('Enter')
-    await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '技术文章' }).click()
+    await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '学习指南' }).click()
     assert.ok((await noJsPage.locator('.post-card').count()) > 0)
     await noJsPage.locator('.writing-taxonomy summary').press('Enter')
     await noJsPage.locator('.writing-taxonomy a').filter({ hasText: '项目与实践' }).click()
@@ -1217,7 +1246,7 @@ try {
         new URL(noJsPage.url()).pathname.replace(/\/$/, ''),
         `${base}en/writing/language/en-US`
       )
-      assert.ok((await noJsPage.locator('.post-card').count()) > 0)
+      assert.ok((await noJsPage.locator('[data-article]:visible').count()) > 0)
       assert.ok(
         await noJsPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)
       )

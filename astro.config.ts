@@ -24,13 +24,27 @@ import {
 } from './src/plugins/shiki-official/transformers.ts'
 import config from './src/site.config.ts'
 
+const site = 'https://lora-sys.github.io'
+const base = '/loraSys'
+const sitemapPathname = (link: string) => new URL(link).pathname.replace(/\/$/, '')
+const excludedFromSitemap = (link: string) => {
+  const pathname = sitemapPathname(link)
+  return (
+    pathname === `${base}/projects` ||
+    pathname === `${base}/blog` ||
+    pathname.startsWith(`${base}/blog/`) ||
+    new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||
+    new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname)
+  )
+}
+
 // https://astro.build/config
 export default defineConfig({
   // [Basic]
-  site: 'https://lora-sys.github.io',
+  site,
   // Deploy to a sub path
   // https://astro-pure.js.org/docs/setup/deployment#platform-with-base-path
-  base: '/loraSys',
+  base,
   trailingSlash: 'never',
   // root: './my-project-directory',
   server: { host: true, allowedHosts: ['.manus.computer'] },
@@ -117,12 +131,7 @@ export default defineConfig({
   // [Integrations]
   integrations: [mdx(),
     // Legacy listing addresses are redirect-only and must not enter the sitemap.
-    sitemap({ filter: (page) => {
-      const pathname = new URL(page).pathname
-      return !/\/en\/writing\/[^/]+/.test(pathname) &&
-        !/\/projects\/?$/.test(pathname) &&
-        !/\/blog(?:\/\d+)?\/?$/.test(pathname)
-    } }),
+    sitemap({ filter: (page) => !excludedFromSitemap(page) }),
     AstroPureIntegration(config)
   ],
 

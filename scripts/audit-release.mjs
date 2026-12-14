@@ -9,6 +9,7 @@ const required = [
   'index.html',
   'writing/index.html',
   'work/index.html',
+  'projects/index.html',
   'projects/zhihu-threads/index.html',
   'lab/index.html',
   'about/index.html',
@@ -21,6 +22,8 @@ const required = [
   'en/index.html',
   'en/work/index.html',
   'en/writing/index.html',
+  'en/writing/language/zh-CN/index.html',
+  'en/writing/language/en-US/index.html',
   'en/now/index.html',
   'en/about/index.html',
   'en/contact/index.html',
@@ -103,6 +106,54 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
 
     const clean = url.slice(base.length + 1).split(/[?#]/, 1)[0]
     if (clean && !existsSync(join(dist, clean))) failures.push(`${label}: missing local asset ${url}`)
+  }
+}
+
+if (existsSync(dist)) {
+  const legacyProjects = readFileSync(join(dist, 'projects/index.html'), 'utf8')
+  if (!/data-pagefind-ignore=["']all["']/.test(legacyProjects)) {
+    failures.push('projects/index.html: legacy redirect must stay out of search')
+  }
+  if (!/noindex/i.test(legacyProjects)) failures.push('projects/index.html: legacy redirect must stay noindex')
+
+  const sitemapIndex = readFileSync(join(dist, 'sitemap-index.xml'), 'utf8')
+  const sitemapDocuments = [...sitemapIndex.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+    (match) => match[1]
+  )
+  if (!sitemapDocuments.length) failures.push('sitemap-index.xml: expected at least one sitemap')
+
+  const sitemapPathnames = new Set()
+  for (const documentUrl of sitemapDocuments) {
+    const documentPath = new URL(documentUrl).pathname.replace(/\/$/, '')
+    const file = join(dist, documentPath.slice(base.length + 1))
+    if (!existsSync(file)) {
+      failures.push(`sitemap-index.xml: missing sitemap document ${documentPath}`)
+      continue
+    }
+    const source = readFileSync(file, 'utf8')
+    for (const match of source.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      sitemapPathnames.add(new URL(match[1]).pathname.replace(/\/$/, ''))
+    }
+  }
+
+  for (const pathname of sitemapPathnames) {
+    if (
+      pathname === `${base}/projects` ||
+      pathname === `${base}/blog` ||
+      pathname.startsWith(`${base}/blog/`) ||
+      new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||
+      new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname)
+    ) {
+      failures.push(`sitemap: legacy or filtered route must be excluded: ${pathname}`)
+    }
+  }
+  for (const route of [
+    '/writing/type/projects',
+    '/en/writing/language/zh-CN',
+    '/en/writing/language/en-US'
+  ]) {
+    if (!sitemapPathnames.has(`${base}${route}`))
+      failures.push(`sitemap: missing canonical route ${route}`)
   }
 }
 
