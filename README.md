@@ -62,15 +62,14 @@ The browser does not depend on a portfolio API or runtime database. If a data re
 
 ## Quality and release gates
 
-A pull request is expected to pass the same things the published site depends on:
+A pull request runs the checks that protect the published site:
 
+- Locked dependency install, sync-data validation, and agent-context eval checks.
 - Astro type/content checks and the production build.
-- sync-data validation and ownership checks.
-- route, language, internal-link, and browser interaction audits.
-- desktop and 390×844 browser regression coverage.
-- release output checks for required routes, local assets, a real document title, a non-empty description, and exactly one `h1` per generated HTML page.
+- Static route, language, internal-link, and interface-label audits.
+- Release output checks for required routes, local assets, a real document title, a non-empty description, and exactly one `h1` per generated HTML page.
 
-The deploy workflow then refreshes verified GitHub snapshots again, builds from those artifacts, and publishes the exact Pages artifact produced by CI.
+Browser interaction, reading-quality, and Lighthouse checks run locally before release. The deploy workflow refreshes verified GitHub snapshots again, builds from those artifacts, and publishes the exact Pages artifact produced by CI.
 
 ## Run locally
 

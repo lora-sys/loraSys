@@ -2,7 +2,7 @@
 
 ## Automated gates
 
-`bun run check`, `bun run build`, `.github/workflows/verify.yml`, `scripts/audit-release.mjs`, and `scripts/audit-lighthouse.mjs` own snapshot validation, Astro diagnostics, the production build, browser regressions, accessibility, link and language audits, and the performance/CLS/TBT thresholds. Do not restate their steps here; read the scripts and workflow when they change.
+`bun run check` and `bun run build` own snapshot validation, Astro diagnostics, the production build, and release output checks. `.github/workflows/verify.yml` runs those checks plus the static rendered-site audit. Browser regressions, reading quality, interaction accessibility, and Lighthouse remain local release checks. Do not restate script steps here; read the scripts and workflow when they change.
 
 ## What automation cannot judge
 
