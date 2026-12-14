@@ -27,12 +27,15 @@ import config from './src/site.config.ts'
 const site = 'https://lora-sys.github.io'
 const base = '/loraSys'
 const sitemapPathname = (link: string) => new URL(link).pathname.replace(/\/$/, '')
+const legacyBlogList = new RegExp(
+  `^${base}/blog/(?:\\d+|(?:type|topic|series)/[^/]+(?:/\\d+)?|language/[^/]+(?:/\\d+)?)$`
+)
 const excludedFromSitemap = (link: string) => {
   const pathname = sitemapPathname(link)
   return (
     pathname === `${base}/projects` ||
     pathname === `${base}/blog` ||
-    pathname.startsWith(`${base}/blog/`) ||
+    legacyBlogList.test(pathname) ||
     new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||
     new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname)
   )

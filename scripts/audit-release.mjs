@@ -136,11 +136,20 @@ if (existsSync(dist)) {
     }
   }
 
+  const articleIds = readdirSync(join(root, 'src/content/blog'))
+    .filter((file) => /\.mdx?$/.test(file))
+    .map((file) => file.replace(/\.mdx?$/, ''))
+    .sort()
+  const expectedBlogPaths = new Set(articleIds.map((id) => `${base}/blog/${id}`))
+  const legacyBlogList = new RegExp(
+    `^${base}/blog/(?:\\d+|(?:type|topic|series)/[^/]+(?:/\\d+)?|language/[^/]+(?:/\\d+)?)$`
+  )
+
   for (const pathname of sitemapPathnames) {
     if (
       pathname === `${base}/projects` ||
       pathname === `${base}/blog` ||
-      pathname.startsWith(`${base}/blog/`) ||
+      legacyBlogList.test(pathname) ||
       new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||
       new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname)
     ) {
@@ -155,6 +164,16 @@ if (existsSync(dist)) {
     if (!sitemapPathnames.has(`${base}${route}`))
       failures.push(`sitemap: missing canonical route ${route}`)
   }
+  const actualBlogPaths = new Set(
+    [...sitemapPathnames].filter((pathname) => pathname.startsWith(`${base}/blog/`))
+  )
+  for (const pathname of expectedBlogPaths) {
+    if (!actualBlogPaths.has(pathname)) failures.push(`sitemap: missing permanent article ${pathname}`)
+  }
+  for (const pathname of actualBlogPaths) {
+    if (!expectedBlogPaths.has(pathname)) failures.push(`sitemap: unexpected blog route ${pathname}`)
+  }
+  console.log(`Canonical sitemap articles: ${actualBlogPaths.size}/${articleIds.length}`)
 }
 
 if (failures.length) {

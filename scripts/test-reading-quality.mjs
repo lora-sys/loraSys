@@ -1106,6 +1106,7 @@ try {
     )
     assert.ok(sitemapPaths.length, 'Sitemap index must reference a sitemap')
     const sitemapPathnames = new Set()
+    const sitemapBase = base.replace(/\/$/, '')
     for (const pathname of sitemapPaths) {
       const response = await context.request.get(new URL(pathname, site).href)
       const sitemap = await response.text()
@@ -1114,19 +1115,22 @@ try {
         sitemapPathnames.add(new URL(match[1]).pathname.replace(/\/$/, ''))
       }
     }
+    const legacyBlogList = new RegExp(
+      `^${sitemapBase}/blog/(?:\\d+|(?:type|topic|series)/[^/]+(?:/\\d+)?|language/[^/]+(?:/\\d+)?)$`
+    )
     for (const pathname of sitemapPathnames) {
       assert.ok(
-        pathname !== `${base}/projects` &&
-          pathname !== `${base}/blog` &&
-          !pathname.startsWith(`${base}/blog/`),
+        pathname !== `${sitemapBase}/projects` &&
+          pathname !== `${sitemapBase}/blog` &&
+          !legacyBlogList.test(pathname),
         `Legacy redirect must not enter sitemap: ${pathname}`
       )
       assert.ok(
-        !new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname),
+        !new RegExp(`^${sitemapBase}/en/writing/[^/]+$`).test(pathname),
         `English article alias must not enter sitemap: ${pathname}`
       )
       assert.ok(
-        !new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname),
+        !new RegExp(`^${sitemapBase}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname),
         `Filtered English archive must not enter sitemap: ${pathname}`
       )
     }
@@ -1135,11 +1139,16 @@ try {
       '/en/writing/language/zh-CN',
       '/en/writing/language/en-US'
     ]) {
-      assert.ok(sitemapPathnames.has(`${base}${route}`), `Missing canonical sitemap route: ${route}`)
+      assert.ok(sitemapPathnames.has(`${sitemapBase}${route}`), `Missing canonical sitemap route: ${route}`)
     }
-    assert.ok(
-      [...sitemapPathnames].some((pathname) => pathname.startsWith(`${base}/blog/`)),
-      'Canonical articles must remain in the sitemap'
+    const expectedBlogPaths = slugs.map((slug) => `${sitemapBase}/blog/${slug}`).sort()
+    const actualBlogPaths = [...sitemapPathnames]
+      .filter((pathname) => pathname.startsWith(`${sitemapBase}/blog/`))
+      .sort()
+    assert.deepEqual(
+      actualBlogPaths,
+      expectedBlogPaths,
+      'Sitemap must contain exactly the permanent article paths'
     )
     report.aliases = slugs
   })
