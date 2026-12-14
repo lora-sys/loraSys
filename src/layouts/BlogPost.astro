@@ -2,9 +2,6 @@
 import type { MarkdownHeading } from 'astro'
 import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
-
-import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
-
 import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
@@ -23,6 +20,8 @@ import GiscusComments from '@/components/community/GiscusComments.astro'
 import { PageInfo } from '@/components/waline'
 import { alternateArticle, articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { writingLabel } from '@/utils/writing'
+import mediaWorkbenchMargin from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp'
+import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
 import shipLogFragment from '@/assets/lora-visual/v2/lora-v2-shipping-log.webp'
 
 // Plugin styles: only math articles pay for KaTeX's stylesheet.
@@ -36,7 +35,6 @@ interface Props {
   posts: CollectionEntry<'blog'>[]
   headings: MarkdownHeading[]
   remarkPluginFrontmatter: Record<string, unknown>
-  basePath?: string
   lang?: string
 }
 
@@ -45,7 +43,6 @@ const {
   posts,
   headings,
   remarkPluginFrontmatter,
-  basePath = '/blog',
   lang = data.language
 } = Astro.props
 
@@ -62,7 +59,7 @@ const {
 const locale: SiteLocale = lang === 'en-US' ? 'en-US' : 'zh-CN'
 const translation = alternateArticle(Astro.props.post, posts)
 const alternatePath = translation ? `/blog/${translation.id}` : undefined
-const writingIndex = locale === 'en-US' ? '/en/writing?language=en-US' : '/blog'
+const writingIndex = locale === 'en-US' ? '/en/writing/language/en-US' : '/writing'
 const t = (zh: string, en: string) => text(locale, zh, en)
 const socialImage = heroImage
   ? typeof heroImage.src === 'string'
@@ -71,11 +68,14 @@ const socialImage = heroImage
   : config.socialCard
 const articleDate = updatedDate?.toISOString() ?? publishDate.toISOString()
 // Root-relative source paths are prefixed exactly once by the post-build GitHub Pages pass.
-const blogBase = `${basePath.replace(/\/$/, '')}/`
+const blogBase = withBasePath('/blog')
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
 const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site)
 const homeUrl = new URL(withBasePath(locale === 'en-US' ? '/en' : '/'), Astro.site)
-const blogIndexUrl = new URL(withBasePath(locale === 'en-US' ? '/en/writing' : '/blog'), Astro.site)
+const blogIndexUrl = new URL(
+  withBasePath(locale === 'en-US' ? '/en/writing' : '/writing'),
+  Astro.site
+)
 const socialImageUrl = new URL(socialImage, Astro.url).href
 const articleJsonLd = {
   '@context': 'https://schema.org',
@@ -114,7 +114,7 @@ const chronologicalPosts = posts
 const postIndex = chronologicalPosts.findIndex((entry) => entry.id === id)
 const previousPost = chronologicalPosts[postIndex - 1]
 const nextPost = chronologicalPosts[postIndex + 1]
-const linkedRepositories = getProjectsForStory(`${blogBase}${originalArticleId(Astro.props.post)}`)
+const linkedRepositories = getProjectsForStory(`/blog/${originalArticleId(Astro.props.post)}`)
 const linkedProjects = projects.filter((project) => linkedRepositories.includes(project.repository))
 const denseToc = headings.length > 36
 const tocOverview = headings.filter((heading) => heading.depth <= 2).slice(0, 8)
@@ -123,6 +123,21 @@ const tocLabels =
     ? { overview: 'Reading map', full: 'Full document map', sections: 'sections' }
     : { overview: '阅读地图', full: '展开完整目录', sections: '个章节' }
 const articleFieldNote = {
+  'hermes-minimax-media': {
+    image: mediaWorkbenchMargin,
+    label: 'Media workbench',
+    caption: 'A material note on the assets, queues, and tool surfaces discussed in this build.'
+  },
+  'hermes-stepfun-imagegen': {
+    image: mediaWorkbenchMargin,
+    label: 'Media workbench',
+    caption: 'A material note on the assets, queues, and tool surfaces discussed in this build.'
+  },
+  wishlive: {
+    image: shipLogFragment,
+    label: 'Shipping log',
+    caption: 'A quiet trace of the build, release, and runtime decisions in this story.'
+  },
   newtube: {
     image: shipLogFragment,
     label: 'Shipping log',
@@ -190,7 +205,7 @@ const articleFieldNote = {
         translation && alternatePath && (
           <p class='article-translation-link'>
             <a
-              href={withBasePath(alternatePath)}
+              href={alternatePath ? withBasePath(alternatePath) : undefined}
               hreflang={articleLanguage(translation)}
               lang={articleLanguage(translation)}
             >
@@ -225,7 +240,7 @@ const articleFieldNote = {
           <div class='build-context-list'>
             {linkedProjects.map((project) => (
               <a
-                href={withBasePath(`/projects#${project.repository}`)}
+                href={withBasePath(`/work#${project.repository}`)}
                 data-interaction='article_project_link'
               >
                 <span>{project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}</span>
@@ -244,7 +259,7 @@ const articleFieldNote = {
         previousPost ? (
           <a
             class='article-adjacent-link article-adjacent-newer'
-            href={`${blogBase}${previousPost.id}`}
+            href={`${blogBase}/${previousPost.id}`}
             lang={previousPost.data.language}
           >
             <span>{t('较新文章', 'Newer article')}</span>
@@ -259,7 +274,7 @@ const articleFieldNote = {
         nextPost && (
           <a
             class='article-adjacent-link article-adjacent-older'
-            href={`${blogBase}${nextPost.id}`}
+            href={`${blogBase}/${nextPost.id}`}
             lang={nextPost.data.language}
           >
             <span>{t('较早文章', 'Older article')}</span>
@@ -303,7 +318,7 @@ const articleFieldNote = {
   .article-translation-link {
     margin-block: 0.65rem 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     line-height: 1.7;
   }
   .article-translation-link a {
@@ -347,7 +362,7 @@ const articleFieldNote = {
   }
   .article-adjacent-link > strong {
     max-width: 38ch;
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     font-weight: 580;
     line-height: 1.45;
   }
@@ -558,7 +573,7 @@ const articleFieldNote = {
     justify-content: space-between;
     gap: 0.75rem;
     color: hsl(var(--foreground));
-    font-size: 0.7rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -566,7 +581,7 @@ const articleFieldNote = {
 
   .article-toc-overview-heading small {
     color: hsl(var(--muted-foreground));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
     font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: none;
@@ -580,7 +595,7 @@ const articleFieldNote = {
   .article-toc-overview > nav a {
     overflow: hidden;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     line-height: 1.35;
     text-decoration: none;
     text-overflow: ellipsis;
@@ -612,7 +627,7 @@ const articleFieldNote = {
     gap: 0.75rem;
     cursor: pointer;
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
     font-weight: 600;
     list-style: none;
   }
@@ -689,7 +704,7 @@ const articleFieldNote = {
 
   .build-context-list a span:first-child {
     color: hsl(var(--muted-foreground));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -699,8 +714,8 @@ const articleFieldNote = {
     margin-block: 2rem;
     overflow-x: auto;
     border: 1px solid hsl(var(--border));
-    border-radius: 0.75rem;
-    background: hsl(var(--card));
+    border-radius: 0.42rem;
+    background: hsl(var(--card) / 0.5);
     padding: 1rem;
   }
 
@@ -710,17 +725,6 @@ const articleFieldNote = {
     min-width: 0;
     height: auto;
     margin-inline: auto;
-  }
-
-  @media (max-width: 640px) {
-    .mermaid-diagram {
-      padding: 0.75rem;
-      overscroll-behavior-inline: contain;
-    }
-
-    .mermaid-diagram svg {
-      min-width: 0;
-    }
   }
 
   .article-reading-marker {
@@ -743,57 +747,12 @@ const articleFieldNote = {
   .article-reading-marker p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
   }
   .article-reading-marker a {
     color: hsl(var(--foreground));
     text-decoration: underline;
     text-underline-offset: 0.2rem;
-  }
-  #content details:not(.article-toc-condensed) {
-    margin-block: 1.4rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.8rem;
-    background: hsl(var(--card) / 0.55);
-    padding: 0.75rem 0.9rem;
-  }
-  #content details:not(.article-toc-condensed) > summary {
-    cursor: pointer;
-    color: hsl(var(--foreground));
-    font-weight: 600;
-  }
-  #content details:not(.article-toc-condensed)[open] > summary {
-    margin-bottom: 0.7rem;
-  }
-  #content > :where(p, ul, ol) {
-    max-width: 72ch;
-  }
-  #content > h2 {
-    margin-top: 2.7rem;
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 1.35rem;
-    scroll-margin-top: 6rem;
-    letter-spacing: -0.025em;
-  }
-  #content > h2:first-of-type {
-    border-top: 0;
-    padding-top: 0;
-  }
-  #content > h3 {
-    scroll-margin-top: 6rem;
-    letter-spacing: -0.015em;
-  }
-  #content img {
-    display: block;
-    max-width: 100%;
-    margin-inline: auto;
-    border-radius: 0.7rem;
-  }
-  #content figcaption {
-    margin-top: 0.55rem;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
-    line-height: 1.5;
   }
 
   /* Editorial long-form reading layer */
@@ -893,7 +852,7 @@ const articleFieldNote = {
   #content > h4 {
     margin-top: 1.7rem;
     margin-bottom: 0.55rem;
-    font-size: 0.95rem;
+    font-size: var(--type-body);
     font-weight: 700;
     letter-spacing: 0.015em;
     line-height: 1.45;
@@ -932,7 +891,7 @@ const articleFieldNote = {
   #content details:not(.article-toc-condensed) > summary {
     cursor: pointer;
     color: hsl(var(--foreground));
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     font-weight: 650;
   }
 
@@ -959,7 +918,7 @@ const articleFieldNote = {
     border-radius: 0.42rem;
     background: hsl(var(--card) / 0.66) !important;
     box-shadow: none;
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     line-height: 1.75;
   }
 
@@ -979,7 +938,7 @@ const articleFieldNote = {
   #content .astro-code .language,
   #content .astro-code .title,
   #content .astro-code button.copy {
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.05em;
   }
 
@@ -1069,13 +1028,13 @@ const articleFieldNote = {
     margin-bottom: 0.35rem;
   }
   #content .mdx-callout[data-tone='tip'] {
-    border-left-color: hsl(var(--field-teal));
+    border-left-color: hsl(var(--field-amber-strong));
   }
   #content .mdx-callout[data-tone='warning'] {
-    border-left-color: hsl(var(--field-clay));
+    border-left-color: hsl(var(--primary));
   }
   #content .mdx-callout[data-tone='data'] {
-    border-left-color: hsl(var(--field-indigo));
+    border-left-color: hsl(var(--muted-foreground));
   }
 
   #content .mdx-callout-heading span {
@@ -1083,7 +1042,7 @@ const articleFieldNote = {
   }
 
   #content .mdx-callout-heading p {
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     letter-spacing: 0.025em;
   }
 
@@ -1103,13 +1062,13 @@ const articleFieldNote = {
   }
 
   #content .mdx-table {
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     line-height: 1.5;
   }
 
   #content .mdx-table th {
     background: transparent;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.02em;
     text-transform: uppercase;
   }
@@ -1138,7 +1097,7 @@ const articleFieldNote = {
   }
 
   #content .mdx-key-points h3 {
-    font-size: 0.7rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -1162,7 +1121,7 @@ const articleFieldNote = {
 
   #content .mdx-key-points article small {
     grid-row: 1 / span 2;
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
   }
 
   #content .mdx-key-points article strong {
@@ -1172,20 +1131,12 @@ const articleFieldNote = {
 
   #content .mdx-key-points article p {
     margin-top: 0.24rem;
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     line-height: 1.58;
-  }
-
-  #content .mermaid-diagram {
-    border-radius: 0.42rem;
-    background: hsl(var(--card) / 0.5);
   }
 
   #sidebar {
     scrollbar-width: thin;
-  }
-
-  #sidebar :where(nav, ol, ul, a, summary, small, span) {
   }
 
   #sidebar a {
@@ -1193,6 +1144,15 @@ const articleFieldNote = {
   }
 
   @media (max-width: 640px) {
+    .mermaid-diagram {
+      padding: 0.75rem;
+      overscroll-behavior-inline: contain;
+    }
+
+    .mermaid-diagram svg {
+      min-width: 0;
+    }
+
     #content {
       max-width: none;
       font-size: 1rem;

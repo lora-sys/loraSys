@@ -1,4 +1,6 @@
 ---
+import { withBasePath } from '@/i18n/site'
+
 import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
@@ -11,7 +13,7 @@ const meta = {
 ---
 
 <PageLayout {meta}>
-  <Button title='返回' href='/' variant='back' />
+  <Button title='返回' href={withBasePath('/')} variant='back' />
   <main class='terms-page'>
     <div class='terms-intro'>
       <div><h1>站点政策</h1><p>这里说明内容使用、第三方服务与隐私边界。</p></div><LoraVisual
@@ -83,7 +85,7 @@ const meta = {
   }
   li a span {
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
   }
   li a:hover strong,
   li a:focus-visible strong {

@@ -1,0 +1,19 @@
+---
+import type { Page } from 'astro'
+import type { CollectionEntry } from 'astro:content'
+
+import BlogListing from '@/components/blog/BlogListing.astro'
+import { writingPaths } from '@/utils/writing-pagination'
+
+export const prerender = true
+export const getStaticPaths = writingPaths
+
+interface Props {
+  page: Page<CollectionEntry<'blog'>>
+  collectionsCount: number
+  featuredPosts: CollectionEntry<'blog'>[]
+}
+const { page, collectionsCount, featuredPosts } = Astro.props
+---
+
+<BlogListing {page} {collectionsCount} {featuredPosts} />

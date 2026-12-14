@@ -362,7 +362,7 @@ const payload = items.map((item) => ({
           this.start()
         },
         // Start before the shelf reaches the viewport so covers are measured in time.
-        { rootMargin: '800px 0px' }
+        { rootMargin: '120px 0px' }
       )
       this.observer.observe(this)
       this.addEventListener('focusin', this.start, { once: true })

@@ -87,9 +87,9 @@ const links = sourceLinks.map((link) => localizedSocial(link, uiLocale(Astro.url
     height: 1.2rem;
   }
   .ledger-index {
-    color: hsl(var(--muted-foreground) / 0.75);
+    color: hsl(var(--muted-foreground));
     font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-    font-size: 0.6rem;
+    font-size: var(--type-meta);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.08em;
   }
@@ -120,14 +120,14 @@ const links = sourceLinks.map((link) => localizedSocial(link, uiLocale(Astro.url
   .ledger-desc {
     overflow: hidden;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .ledger-arrow {
     color: hsl(var(--muted-foreground));
-    font-size: 0.95rem;
+    font-size: var(--type-body);
     opacity: 0;
     transform: translateX(-6px);
     transition:

@@ -30,7 +30,7 @@ const badgeText = label ?? (isEnglish ? 'EN' : '中文')
     background: hsl(var(--muted) / 0.58);
     padding-inline: 0.58rem;
     color: hsl(var(--foreground));
-    font-size: 0.66rem;
+    font-size: var(--type-meta);
     font-style: normal;
     font-weight: 600;
     letter-spacing: 0.08em;
@@ -41,6 +41,6 @@ const badgeText = label ?? (isEnglish ? 'EN' : '中文')
   .language-badge.compact {
     min-height: 1.4rem;
     padding-inline: 0.45rem;
-    font-size: 0.6rem;
+    font-size: var(--type-meta);
   }
 </style>

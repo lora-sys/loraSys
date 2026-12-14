@@ -1,0 +1,13 @@
+---
+import type { SiteLocale } from '@/i18n/site'
+
+import EnglishWriting from '@/components/blog/EnglishWriting.astro'
+
+export const getStaticPaths = () =>
+  (['zh-CN', 'en-US'] as const).map((language) => ({
+    params: { language },
+    props: { activeLanguage: language as SiteLocale }
+  }))
+---
+
+<EnglishWriting {...Astro.props} />

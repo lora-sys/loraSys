@@ -1,11 +1,12 @@
 ---
 import { Image } from 'astro:assets'
 import { socialLinks } from '@/data/social'
+import { withBasePath } from '@/i18n/site'
+import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
-import { HIGHLIGHT_AMBER } from '@/i18n/ui'
-import CopyAction from '@/components/layout/CopyAction.astro'
 import GiscusGuestbook from '@/components/community/GiscusGuestbook.astro'
+import CopyAction from '@/components/layout/CopyAction.astro'
 import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 
 const channels = socialLinks.filter((link) =>
@@ -71,7 +72,7 @@ const channels = socialLinks.filter((link) =>
       </p>
       <a href='mailto:lorasys@outlook.com?subject=Friend%20link%20application'>Apply by email ↗</a>
     </section>
-    <a class='back' href='/contact'>Contact page in Chinese ↗</a>
+    <a class='back' href={withBasePath('/contact')}>Contact page in Chinese ↗</a>
   </main>
 </PageLayout>
 <style>
@@ -105,7 +106,7 @@ const channels = socialLinks.filter((link) =>
   }
   header p {
     margin: 0;
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.13em;
@@ -136,7 +137,7 @@ const channels = socialLinks.filter((link) =>
     padding: 0.7rem 0.95rem;
     background: hsl(var(--foreground));
     color: hsl(var(--background));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   section {
@@ -160,14 +161,14 @@ const channels = socialLinks.filter((link) =>
   }
   section span {
     color: hsl(var(--muted-foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   section i {
     font-style: normal;
   }
   .back {
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   .link-application {
     display: grid;
@@ -178,7 +179,7 @@ const channels = socialLinks.filter((link) =>
   }
   .link-application > p:first-child {
     margin: 0;
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.13em;
@@ -198,7 +199,7 @@ const channels = socialLinks.filter((link) =>
   .link-application a {
     width: max-content;
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
   @media (max-width: 640px) {
     header {

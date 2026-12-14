@@ -1,0 +1,96 @@
+---
+interface Props {
+  label: string
+}
+const { label } = Astro.props
+---
+
+<div class='article-actions ended' id='action-buttons' data-article-actions>
+  <slot name='other-icons' />
+  <button id='to-top-btn' aria-label={label} tabindex='-1' aria-hidden='true'>
+    <span class='top-text' aria-hidden='true'></span>
+    <svg class='top-icon' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path
+        d='M12 20V4m-7 7 7-7 7 7'
+        stroke='currentColor'
+        stroke-width='1.8'
+        stroke-linecap='round'
+        stroke-linejoin='round'></path>
+    </svg>
+  </button>
+</div>
+
+<script>
+  const actions = document.querySelector<HTMLElement>('[data-article-actions]')
+  const button = actions?.querySelector<HTMLButtonElement>('#to-top-btn')
+  const header = document.getElementById('content-header')
+  if (!actions || !button || !header) throw new Error('Missing article navigation controls')
+  button.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    })
+  })
+  const observer = new IntersectionObserver(([entry]) => {
+    actions.classList.toggle('is-visible', !entry.isIntersecting)
+    button.tabIndex = entry.isIntersecting ? -1 : 0
+    button.setAttribute('aria-hidden', String(entry.isIntersecting))
+  })
+  observer.observe(header)
+  window.addEventListener('pagehide', () => observer.disconnect(), { once: true })
+</script>
+
+<style>
+  .article-actions {
+    position: fixed;
+    right: 1rem;
+    bottom: 2rem;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) ease;
+  }
+  @media (min-width: 640px) {
+    .article-actions {
+      right: 2rem;
+    }
+    #to-top-btn {
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+  .article-actions.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #to-top-btn {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow: var(--field-shadow);
+  }
+  #to-top-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .top-text {
+    display: none;
+    opacity: 0;
+  }
+  .top-icon {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .article-actions {
+      transition: none;
+    }
+  }
+</style>

@@ -1,8 +1,7 @@
 ---
-import type { SiteLocale } from '@/i18n/site'
-import { withBasePath } from '@/i18n/site'
+import { canonicalWritingPath, withBasePath, type SiteLocale } from '@/i18n/site'
 
-import { writingGroups, writingLabel, writingPath, type WritingKind } from '@/utils/writing'
+import { writingGroups, writingLabel, type WritingKind } from '@/utils/writing'
 
 interface Props {
   locale?: SiteLocale
@@ -11,7 +10,7 @@ interface Props {
 }
 const { locale = 'zh-CN', activeKind, activeValue } = Astro.props
 const en = locale === 'en-US'
-const home = en ? '/en/writing' : '/blog'
+const home = en ? '/en/writing' : '/writing'
 const activeLabel =
   activeKind && activeValue
     ? writingLabel(activeKind, activeValue, locale)
@@ -37,26 +36,26 @@ const groupLabels = {
         (['type', 'topic', 'series'] as const)
           .filter((kind) => Object.keys(writingGroups[kind]).length > 0 || kind === 'type')
           .map((kind) => (
-          <nav
-            class:list={['taxonomy-group', { 'type-filter': kind === 'type' }]}
-            aria-label={groupLabels[kind]}
-          >
-            <span class='group-label'>{groupLabels[kind]}</span>
-            {kind === 'type' && (
-              <a href={withBasePath(home)} aria-current={!activeKind ? 'page' : undefined}>
-                {en ? 'All articles' : '全部文章'}
-              </a>
-            )}
-            {Object.keys(writingGroups[kind]).map((id) => (
-              <a
-                href={withBasePath(writingPath(kind, id, locale))}
-                aria-current={activeKind === kind && activeValue === id ? 'page' : undefined}
-              >
-                {writingLabel(kind, id, locale)}
-              </a>
-            ))}
-          </nav>
-        ))
+            <nav
+              class:list={['taxonomy-group', { 'type-filter': kind === 'type' }]}
+              aria-label={groupLabels[kind]}
+            >
+              <span class='group-label'>{groupLabels[kind]}</span>
+              {kind === 'type' && (
+                <a href={withBasePath(home)} aria-current={!activeKind ? 'page' : undefined}>
+                  {en ? 'All articles' : '全部文章'}
+                </a>
+              )}
+              {Object.keys(writingGroups[kind]).map((id) => (
+                <a
+                  href={withBasePath(canonicalWritingPath(kind, id, locale))}
+                  aria-current={activeKind === kind && activeValue === id ? 'page' : undefined}
+                >
+                  {writingLabel(kind, id, locale)}
+                </a>
+              ))}
+            </nav>
+          ))
       }
     </div>
   </details>
@@ -89,7 +88,7 @@ const groupLabels = {
     min-height: 2.75rem;
     padding-block: 0.5rem;
     list-style: none;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     cursor: pointer;
   }
   summary::-webkit-details-marker {
@@ -115,7 +114,9 @@ const groupLabels = {
     gap: 0.85rem;
     padding-block: 0.35rem 1rem;
   }
-  details:not([open]) > .taxonomy-groups { display:none; }
+  details:not([open]) > .taxonomy-groups {
+    display: none;
+  }
   .taxonomy-group {
     display: flex;
     flex-wrap: wrap;
@@ -125,7 +126,7 @@ const groupLabels = {
   .group-label {
     width: 100%;
     color: hsl(var(--muted-foreground));
-    font-size: 0.7rem;
+    font-size: var(--type-meta);
   }
   a {
     display: inline-flex;
@@ -135,7 +136,7 @@ const groupLabels = {
     border-radius: 999px;
     padding: 0.4rem 0.75rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   a:hover,

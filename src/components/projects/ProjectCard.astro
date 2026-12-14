@@ -1,13 +1,14 @@
 ---
-import { uiLocale, text, displayLabel } from '@/i18n/ui'
-import { localizeProject } from '@/i18n/project-copy'
+import { getProjectStories } from '@/data/project-stories'
 import type { Project } from '@/data/projects'
+import { localizeProject } from '@/i18n/project-copy'
+import { withBasePath } from '@/i18n/site'
+import { displayLabel, text, uiLocale } from '@/i18n/ui'
 
 import { Icon } from 'astro-pure/user'
+import CopyAction from '@/components/layout/CopyAction.astro'
 
 import ProjectMedia from './ProjectMedia.astro'
-import CopyAction from '@/components/layout/CopyAction.astro'
-import { getProjectStories } from '@/data/project-stories'
 
 interface Props {
   project: Project
@@ -34,37 +35,52 @@ const {
 const mobilePosterSize = 'calc(100vw - 2.84rem - 4px)'
 const project = localizeProject(rawProject, compactLocale)
 const t = (zh: string, en: string) => text(compactLocale, zh, en)
-const caseHref = project.repository.toLowerCase() === 'zhihu-threads' ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${compactLocale === 'en-US' ? '/en/projects/zhihu-threads' : '/projects/zhihu-threads'}` : undefined
+const caseHref =
+  project.repository.toLowerCase() === 'zhihu-threads'
+    ? compactLocale === 'en-US'
+      ? '/en/projects/zhihu-threads'
+      : '/projects/zhihu-threads'
+    : undefined
 const source = project.links.find((link) => link.type === 'source')
 const website = project.links.find((link) => link.type === 'website')
 const contribution = project.links.find((link) => link.type === 'contribution')
 const stories = getProjectStories(project.repository, compactLocale)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const projectPath = compactLocale === 'en-US' ? '/en/work' : '/projects'
+const projectPath = compactLocale === 'en-US' ? '/en/work' : '/work'
 const leadStory = compact && anchor ? stories.find((story) => story.kind === 'Project') : undefined
-const projectHref = caseHref ?? website?.href ?? leadStory?.href ?? `${base}${projectPath}#${project.repository}`
+const projectHref = withBasePath(
+  caseHref ?? website?.href ?? leadStory?.href ?? `${projectPath}#${project.repository}`
+)
 const projectIsExternal = !caseHref && Boolean(website || leadStory?.external)
-const interactionLabel = compactLocale === 'zh-CN' ? '查看项目' : {
-  'Glassbox-Agent-Harness': 'TRACE RUN',
-  AgentArena: 'JUDGE VERDICT',
-  'ai-engineering-harness': 'MERGE LOOP',
-  'nano-vllm-interactive-guide': 'STEP THROUGH',
-  trandingos: 'MARKET VIEW',
-  'packify-skill': 'PACK A FORM',
-  mossguard: 'VERIFY INTENT',
-  'free-vision-skill': 'COMPILE VEP',
-  ecomatrix: 'SIMULATION VIEW',
-  'second-brain': 'LOCAL VAULT',
-  MulitiModal: 'SIGNAL FLOW',
-  StagePoster: 'LIVE COMPOSE'
-}[project.repository] ?? 'VIEW CASE'
+const interactionLabel =
+  compactLocale === 'zh-CN'
+    ? '查看项目'
+    : ({
+        'Glassbox-Agent-Harness': 'TRACE RUN',
+        AgentArena: 'JUDGE VERDICT',
+        'ai-engineering-harness': 'MERGE LOOP',
+        'nano-vllm-interactive-guide': 'STEP THROUGH',
+        trandingos: 'MARKET VIEW',
+        'packify-skill': 'PACK A FORM',
+        mossguard: 'VERIFY INTENT',
+        'free-vision-skill': 'COMPILE VEP',
+        ecomatrix: 'SIMULATION VIEW',
+        'second-brain': 'LOCAL VAULT',
+        MulitiModal: 'SIGNAL FLOW',
+        StagePoster: 'LIVE COMPOSE'
+      }[project.repository] ?? 'VIEW CASE')
 const statusLabel = {
   building: 'Building',
   active: 'Maintained',
   archived: 'Archived'
 }[project.status]
 const localizedStatus = displayLabel(statusLabel, compactLocale)
-const sourceLabel = project.source === 'External' ? t('外部贡献', 'External contribution') : project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'
+const sourceLabel =
+  project.source === 'External'
+    ? t('外部贡献', 'External contribution')
+    : project.source === 'ACAMLab'
+      ? 'ACAMLab'
+      : 'lora-sys'
 const primaryCategory =
   project.categories.find((category) => !['Featured', 'Open Source'].includes(category)) ??
   'Open Source'
@@ -98,12 +114,22 @@ const filterAttributes = filterable
 
 <article
   id={anchor ? project.repository : undefined}
-  class:list={['project-card', `project-card--${variant}`, { 'project-card--magic': lens, 'project-card--compact': compact }]}
+  class:list={[
+    'project-card',
+    `project-card--${variant}`,
+    { 'project-card--magic': lens, 'project-card--compact': compact }
+  ]}
   data-project-card
   data-project-magic={lens ? '' : undefined}
   {...filterAttributes}
 >
-  {lens && !compact && <span class='open-case-label' aria-hidden='true'>{interactionLabel}</span>}
+  {
+    lens && !compact && (
+      <span class='open-case-label' aria-hidden='true'>
+        {interactionLabel}
+      </span>
+    )
+  }
   <ProjectMedia
     {project}
     {priority}
@@ -118,9 +144,9 @@ const filterAttributes = filterable
       <div class='project-body project-body--compact'>
         <div class='compact-status'>
           <span class:list={['status', `status--${project.status}`]}>
-            <i aria-hidden='true'></i>
+            <i aria-hidden='true' />
             {compactLocale === 'zh-CN'
-              ? ({ building: '构建中', active: '持续维护', archived: '已归档' }[project.status])
+              ? { building: '构建中', active: '持续维护', archived: '已归档' }[project.status]
               : statusLabel}
           </span>
           <span
@@ -131,8 +157,13 @@ const filterAttributes = filterable
             {sourceLabel}
           </span>
         </div>
-        <div class='project-heading'><h3>{project.title}</h3></div>
-        <p>{project.description || (compactLocale === 'zh-CN' ? '暂未发布项目说明。' : 'No description published yet.')}</p>
+        <div class='project-heading'>
+          <h3>{project.title}</h3>
+        </div>
+        <p>
+          {project.description ||
+            (compactLocale === 'zh-CN' ? '暂未发布项目说明。' : 'No description published yet.')}
+        </p>
         <div class='project-actions'>
           <a
             class='primary tactile-action'
@@ -142,7 +173,14 @@ const filterAttributes = filterable
             data-interaction='project_website'
             data-destination={project.repository}
           >
-            {leadStory ? t('项目说明', 'Project notes') : compactLocale === 'zh-CN' ? '项目页' : 'Project'} <span aria-hidden='true' data-link-arrow>↗</span>
+            {leadStory
+              ? t('项目说明', 'Project notes')
+              : compactLocale === 'zh-CN'
+                ? '项目页'
+                : 'Project'}{' '}
+            <span aria-hidden='true' data-link-arrow>
+              ↗
+            </span>
           </a>
           {source && (
             <a
@@ -154,127 +192,153 @@ const filterAttributes = filterable
               data-destination={project.repository}
             >
               <Icon name='github-circle' class='size-4' aria-hidden='true' />
-              {compactLocale === 'zh-CN' ? '仓库' : 'Repository'} <span aria-hidden='true' data-link-arrow>↗</span>
+              {compactLocale === 'zh-CN' ? '仓库' : 'Repository'}{' '}
+              <span aria-hidden='true' data-link-arrow>
+                ↗
+              </span>
             </a>
           )}
         </div>
       </div>
     ) : (
-  <div class='project-body'>
-    <div class='project-eyebrow'>
-      <span>{displayLabel(primaryCategory, compactLocale)}</span>
-      <span class='project-source' title={`${t('来源', 'Source')}: ${project.source}`} aria-label={`${t('项目来源', 'Project source')}: ${sourceLabel}`}>{sourceLabel}</span>
-      <span class:list={['status', `status--${project.status}`]}>
-        <i aria-hidden='true'></i>{localizedStatus}
-      </span>
-    </div>
+      <div class='project-body'>
+        <div class='project-eyebrow'>
+          <span>{displayLabel(primaryCategory, compactLocale)}</span>
+          <span
+            class='project-source'
+            title={`${t('来源', 'Source')}: ${project.source}`}
+            aria-label={`${t('项目来源', 'Project source')}: ${sourceLabel}`}
+          >
+            {sourceLabel}
+          </span>
+          <span class:list={['status', `status--${project.status}`]}>
+            <i aria-hidden='true' />
+            {localizedStatus}
+          </span>
+        </div>
 
-    <div class='project-heading'>
-      <h3>{project.title}</h3>
-      <span translate='no'>{project.repository}</span>
-    </div>
-    <p>{project.description || t('暂未发布项目说明。', 'No description published yet.')}</p>
-    <slot name='demo' />
+        <div class='project-heading'>
+          <h3>{project.title}</h3>
+          <span translate='no'>{project.repository}</span>
+        </div>
+        <p>{project.description || t('暂未发布项目说明。', 'No description published yet.')}</p>
+        <slot name='demo' />
 
-    {
-      visibleTechnologies.length > 0 && (
-        <ul class='technologies' aria-label={t('技术栈', 'Technologies')}>
-          {visibleTechnologies.map((technology) => (
-            <li translate='no'>{displayLabel(technology, compactLocale)}</li>
-          ))}
-          {technologyOverflow > 0 && (
-            <li aria-label={t(`另有 ${technologyOverflow} 项技术`, `${technologyOverflow} more technologies`)}>+{technologyOverflow}</li>
-          )}
-        </ul>
-      )
-    }
-
-    {
-      stories.length > 0 && (
-        <div class='project-stories' aria-label={t('项目相关内容', 'Related project stories')}>
-          <span class='project-stories-label'>{t('相关记录', 'Related records')}</span>
-          <div class='project-story-links'>
-            {stories.map((story) => (
-              <a
-                href={story.href}
-                target={story.external ? '_blank' : undefined}
-                rel={story.external ? 'noopener noreferrer' : undefined}
-                data-interaction='project_story'
-                data-destination={story.kind}
-              >
-                {displayLabel(story.kind, compactLocale)} · {story.label}
-                <span aria-hidden='true' data-link-arrow>↗</span>
-              </a>
+        {visibleTechnologies.length > 0 && (
+          <ul class='technologies' aria-label={t('技术栈', 'Technologies')}>
+            {visibleTechnologies.map((technology) => (
+              <li translate='no'>{displayLabel(technology, compactLocale)}</li>
             ))}
+            {technologyOverflow > 0 && (
+              <li
+                aria-label={t(
+                  `另有 ${technologyOverflow} 项技术`,
+                  `${technologyOverflow} more technologies`
+                )}
+              >
+                +{technologyOverflow}
+              </li>
+            )}
+          </ul>
+        )}
+
+        {stories.length > 0 && (
+          <div class='project-stories' aria-label={t('项目相关内容', 'Related project stories')}>
+            <span class='project-stories-label'>{t('相关记录', 'Related records')}</span>
+            <div class='project-story-links'>
+              {stories.map((story) => (
+                <a
+                  href={withBasePath(story.href)}
+                  target={story.external ? '_blank' : undefined}
+                  rel={story.external ? 'noopener noreferrer' : undefined}
+                  data-interaction='project_story'
+                  data-destination={story.kind}
+                >
+                  {displayLabel(story.kind, compactLocale)} · {story.label}
+                  <span aria-hidden='true' data-link-arrow>
+                    ↗
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div class='project-foot'>
+          <div class='github-meta' aria-label={t('GitHub 仓库信息', 'GitHub repository metadata')}>
+            {project.stars > 0 && (
+              <span>
+                <Icon name='github-circle' class='size-3.5' aria-hidden='true' />
+                {project.stars} {t('收藏', project.stars === 1 ? 'star' : 'stars')}
+              </span>
+            )}
+            {project.language && <span translate='no'>{project.language}</span>}
+            <span>
+              {compactLocale === 'zh-CN' ? `最近活动 ${pushedAt}` : `Updated ${pushedAt}`}
+            </span>
+          </div>
+
+          <div class='project-actions'>
+            <CopyAction
+              value={`${base}${projectPath}#${project.repository}`}
+              locale={compactLocale}
+              url
+            />
+            {caseHref && (
+              <a class='primary tactile-action' href={caseHref} data-case-link>
+                {t('查看项目说明', 'Read project notes')}
+              </a>
+            )}
+            {website && (
+              <a
+                class='primary tactile-action'
+                href={website.href}
+                target='_blank'
+                rel='noopener noreferrer'
+                data-interaction='project_website'
+                data-destination={project.repository}
+              >
+                <Icon name='earth' class='size-4' aria-hidden='true' />
+                {t('访问网站', 'Visit website')}{' '}
+                <span aria-hidden='true' data-link-arrow>
+                  ↗
+                </span>
+              </a>
+            )}
+            {contribution && (
+              <a
+                class='contribution-action tactile-action'
+                href={contribution.href}
+                target='_blank'
+                rel='noopener noreferrer'
+                data-interaction='project_contribution'
+                data-destination={project.repository}
+              >
+                {t('贡献记录', 'Contribution PR')}{' '}
+                <span aria-hidden='true' data-link-arrow>
+                  ↗
+                </span>
+              </a>
+            )}
+            {source && (
+              <a
+                class='tactile-action'
+                href={source.href}
+                target='_blank'
+                rel='noopener noreferrer'
+                data-interaction='project_source'
+                data-destination={project.repository}
+              >
+                <Icon name='github-circle' class='size-4' aria-hidden='true' />
+                {project.source === 'External' ? t('原项目', 'Project') : t('源码', 'Source')}{' '}
+                <span aria-hidden='true' data-link-arrow>
+                  ↗
+                </span>
+              </a>
+            )}
           </div>
         </div>
-      )
-    }
-
-    <div class='project-foot'>
-      <div class='github-meta' aria-label={t('GitHub 仓库信息', 'GitHub repository metadata')}>
-        {
-          project.stars > 0 && (
-            <span>
-              <Icon name='github-circle' class='size-3.5' aria-hidden='true' />
-              {project.stars} {t('收藏', project.stars === 1 ? 'star' : 'stars')}
-            </span>
-          )
-        }
-        {project.language && <span translate='no'>{project.language}</span>}
-        <span>{compactLocale === 'zh-CN' ? `最近活动 ${pushedAt}` : `Updated ${pushedAt}`}</span>
       </div>
-
-      <div class='project-actions'>
-        <CopyAction value={`${base}${projectPath}#${project.repository}`} locale={compactLocale} url />
-        {caseHref && <a class='primary tactile-action' href={caseHref} data-case-link>{t('查看项目说明', 'Read project notes')}</a>}
-        {
-          website && (
-            <a
-              class='primary tactile-action'
-              href={website.href}
-              target='_blank'
-              rel='noopener noreferrer'
-              data-interaction='project_website'
-              data-destination={project.repository}
-            >
-              <Icon name='earth' class='size-4' aria-hidden='true' />
-              {t('访问网站', 'Visit website')} <span aria-hidden='true' data-link-arrow>↗</span>
-            </a>
-          )
-        }
-        {
-          contribution && (
-            <a
-              class='contribution-action tactile-action'
-              href={contribution.href}
-              target='_blank'
-              rel='noopener noreferrer'
-              data-interaction='project_contribution'
-              data-destination={project.repository}
-            >
-              {t('贡献记录', 'Contribution PR')} <span aria-hidden='true' data-link-arrow>↗</span>
-            </a>
-          )
-        }
-        {
-          source && (
-            <a
-              class='tactile-action'
-              href={source.href}
-              target='_blank'
-              rel='noopener noreferrer'
-              data-interaction='project_source'
-              data-destination={project.repository}
-            >
-              <Icon name='github-circle' class='size-4' aria-hidden='true' />
-              {project.source === 'External' ? t('原项目', 'Project') : t('源码', 'Source')} <span aria-hidden='true' data-link-arrow>↗</span>
-            </a>
-          )
-        }
-      </div>
-    </div>
-  </div>
     )
   }
 </article>
@@ -289,11 +353,16 @@ const filterAttributes = filterable
     const media =
       target instanceof Element ? target.closest<HTMLElement>('[data-project-media]') : null
     media?.removeAttribute('data-lens-active')
-    const card = target instanceof Element ? target.closest<HTMLElement>('[data-project-magic]') : null
+    const card =
+      target instanceof Element ? target.closest<HTMLElement>('[data-project-magic]') : null
     card?.style.setProperty('--tilt-x', '0deg')
     card?.style.setProperty('--tilt-y', '0deg')
-    card?.querySelector<HTMLElement>('[data-project-media]')?.style.setProperty('--parallax-x', '0px')
-    card?.querySelector<HTMLElement>('[data-project-media]')?.style.setProperty('--parallax-y', '0px')
+    card
+      ?.querySelector<HTMLElement>('[data-project-media]')
+      ?.style.setProperty('--parallax-x', '0px')
+    card
+      ?.querySelector<HTMLElement>('[data-project-media]')
+      ?.style.setProperty('--parallax-y', '0px')
     card?.querySelector<HTMLElement>('.project-body')?.style.setProperty('--body-x', '0px')
     card?.querySelector<HTMLElement>('.project-body')?.style.setProperty('--body-y', '0px')
   }
@@ -350,8 +419,8 @@ const filterAttributes = filterable
       const cardRect = card.getBoundingClientRect()
       const localX = current.clientX - cardRect.left
       const localY = current.clientY - cardRect.top
-      const tiltX = ((localX / cardRect.width) - 0.5) * 1.6
-      const tiltY = ((localY / cardRect.height) - 0.5) * -1.2
+      const tiltX = (localX / cardRect.width - 0.5) * 1.6
+      const tiltY = (localY / cardRect.height - 0.5) * -1.2
       card.style.setProperty('--pointer-x', `${localX}px`)
       card.style.setProperty('--pointer-y', `${localY}px`)
       card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`)
@@ -359,8 +428,8 @@ const filterAttributes = filterable
 
       const media = card.querySelector<HTMLElement>('[data-project-media]')
       const body = card.querySelector<HTMLElement>('.project-body')
-      const normalizedX = (localX / cardRect.width) - 0.5
-      const normalizedY = (localY / cardRect.height) - 0.5
+      const normalizedX = localX / cardRect.width - 0.5
+      const normalizedY = localY / cardRect.height - 0.5
       media?.style.setProperty('--parallax-x', `${(-normalizedX * 7).toFixed(2)}px`)
       media?.style.setProperty('--parallax-y', `${(-normalizedY * 6).toFixed(2)}px`)
       body?.style.setProperty('--body-x', `${(normalizedX * 3.5).toFixed(2)}px`)
@@ -395,8 +464,7 @@ const filterAttributes = filterable
     background: hsl(var(--card));
     content-visibility: auto;
     contain-intrinsic-size: auto 38rem;
-    transition:
-      transform 220ms ease;
+    transition: transform 220ms ease;
   }
 
   .project-card[hidden] {
@@ -440,13 +508,15 @@ const filterAttributes = filterable
     padding: 0.22rem 0.42rem;
     background: hsl(var(--foreground) / 0.72);
     color: hsl(var(--background));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     opacity: 0;
     pointer-events: none;
     transform: translateY(-0.35rem);
-    transition: opacity 160ms ease, transform 160ms ease;
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
   }
 
   .project-card--magic::after {
@@ -549,7 +619,7 @@ const filterAttributes = filterable
 
   .project-card--compact .project-source {
     border-radius: 0.35rem;
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.02em;
   }
 
@@ -574,7 +644,7 @@ const filterAttributes = filterable
     justify-content: space-between;
     gap: 0.8rem;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 620;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -585,7 +655,7 @@ const filterAttributes = filterable
     border-radius: 999px;
     padding: 0.16rem 0.45rem;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     letter-spacing: 0.06em;
     text-transform: none;
   }
@@ -605,13 +675,13 @@ const filterAttributes = filterable
   }
 
   .status--building i {
-    background: hsl(var(--field-teal));
-    box-shadow: 0 0 0 3px hsl(var(--field-teal) / 0.12);
+    background: hsl(var(--field-amber-strong));
+    box-shadow: 0 0 0 3px hsl(var(--field-amber-strong) / 0.12);
   }
 
   .status--active i {
-    background: #659eb9;
-    box-shadow: 0 0 0 3px rgb(101 158 185 / 0.12);
+    background: hsl(var(--primary));
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.12);
   }
 
   .project-heading {
@@ -642,7 +712,7 @@ const filterAttributes = filterable
     max-width: 40%;
     overflow: hidden;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -652,14 +722,14 @@ const filterAttributes = filterable
     margin: 0.55rem 0 0;
     overflow: hidden;
     color: hsl(var(--muted-foreground));
-    font-size: 0.84rem;
+    font-size: var(--type-body);
     line-height: 1.62;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
   }
 
   .project-card--lead .project-body > p {
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     -webkit-line-clamp: 5;
   }
 
@@ -677,7 +747,7 @@ const filterAttributes = filterable
     border-radius: 999px;
     padding: 0.2rem 0.5rem;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
   }
 
   .project-stories {
@@ -690,7 +760,7 @@ const filterAttributes = filterable
 
   .project-stories-label {
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -710,7 +780,7 @@ const filterAttributes = filterable
     gap: 0.28rem;
     padding-block: 0.12rem;
     color: hsl(var(--foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     line-height: 1.35;
     text-decoration: none;
   }
@@ -730,7 +800,7 @@ const filterAttributes = filterable
     flex-wrap: wrap;
     gap: 0.35rem 0.52rem;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -760,11 +830,10 @@ const filterAttributes = filterable
     border-radius: 999px;
     padding: 0.45rem 0.72rem;
     color: hsl(var(--foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 560;
     text-decoration: none;
-    transition:
-      transform 180ms ease;
+    transition: transform 180ms ease;
   }
 
   .project-actions a.primary {

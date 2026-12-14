@@ -1,0 +1,24 @@
+---
+import { withBasePath } from '@/i18n/site'
+
+import PageLayout from '@/layouts/BaseLayout.astro'
+
+interface Props {
+  target: string
+}
+
+const target = withBasePath(Astro.props.target)
+---
+
+<PageLayout meta={{ title: '写作已迁移', description: '继续前往当前的写作归档。' }} noindex>
+  <link slot='head' id='legacy-canonical' rel='canonical' href={target} />
+  <section class='prose-page' data-pagefind-ignore='all'>
+    <h1>写作入口已迁移</h1>
+    <p><a href={target}>继续前往写作归档</a></p>
+  </section>
+</PageLayout>
+<script is:inline>
+  location.replace(
+    document.getElementById('legacy-canonical').href + location.search + location.hash
+  )
+</script>

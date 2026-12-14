@@ -1,19 +1,20 @@
 /* Theme */
 :root {
   /* Primary */
-  --primary: 37 72% 47%;
+  /* Text-bearing accent: Dark orange on warm paper, above the 4.5:1 floor. Decorative uses soften it with alpha. */
+  --primary: 18 77% 33%;
   /* Foreground */
-  --foreground: 28 12% 10%;
-  --muted-foreground: 28 8% 31%;
+  --foreground: 60 4% 14%;
+  --muted-foreground: 53 5% 37%;
   /* Background */
-  --background: 40 43% 97%;
-  --muted: 35 25% 91%;
-  --card: 38 31% 93%;
+  --background: 50 18% 93%;
+  --muted: 220 14% 96%;
+  --card: 48 100% 99%;
 
   /* Basic */
-  --border: 30 16% 78%;
+  --border: 53 13% 86%;
   --input: 34 18% 84%;
-  --ring: 37 72% 42%;
+  --ring: 18 77% 35%;
   --radius: 0.5rem;
 
   /* Lora Field Notes: tactile, editorial and intentionally low-tech. */
@@ -21,6 +22,8 @@
   --field-warm: 35 30% 88%;
   --field-ink: 28 12% 17%;
   --field-amber: 37 72% 55%;
+  /* Text-bearing amber: 6.18:1 on white. --field-amber is 2.28:1 there and may only fill shapes. */
+  --field-amber-text: 31 62% 33%;
   --field-amber-strong: 31 62% 38%;
   --field-teal: 173 38% 36%;
   --field-moss: 76 18% 38%;
@@ -34,12 +37,21 @@
   --field-shadow: 0 18px 44px -34px hsl(var(--foreground) / 0.46);
 
   /* Type scale: one fluid ladder so pages stop hand-writing clamp() expressions. */
+  --mono: 'Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-display:
-    var(--font-satoshi), ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
+    'Space Grotesk', ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
   --text-display: clamp(2.9rem, 9vw, 6.75rem);
   --text-title-xl: clamp(2.65rem, 7vw, 6rem);
   --text-title: clamp(1.75rem, 4vw, 3.1rem);
   --text-lead: clamp(1.05rem, 1.5vw, 1.3rem);
+
+  /* The five sizes the rest of the site is allowed to use. A component that needs a size outside this ladder
+     is the thing to question, not the ladder. */
+  --type-display: clamp(2.25rem, 6vw, 4rem);
+  --type-title: clamp(1.5rem, 3vw, 2.25rem);
+  --type-large: 1.125rem;
+  --type-body: 1rem;
+  --type-meta: 0.75rem;
 
   /* Spacing scale: the shared rhythm for section and card layout. */
   --space-1: 0.25rem;
@@ -73,6 +85,7 @@
   --field-warm: 30 10% 18%;
   --field-ink: 40 35% 92%;
   --field-amber: 37 70% 58%;
+  --field-amber-text: 37 70% 58%;
   --field-amber-strong: 39 78% 68%;
   --field-teal: 173 42% 48%;
   --field-shadow: 0 18px 44px -30px hsl(0 0% 0% / 0.65);
@@ -81,17 +94,44 @@
   /* Primary */
   --primary: 39 78% 68%;
   /* Foreground */
-  --foreground: 40 35% 92%;
-  --muted-foreground: 35 11% 70%;
+  --foreground: 0 0% 100%;
+  --muted-foreground: 0 0% 73.3%;
   /* Background */
-  --background: 28 12% 7%;
-  --muted: 30 9% 13%;
-  --card: 30 10% 17%;
+  --background: 60 2% 8%;
+  --muted: 0 0% 12%;
+  --card: 60 3% 13%;
 
   /* Basic */
-  --border: 31 9% 25%;
+  --border: 0 0% 18%;
   --input: 31 8% 20%;
   --ring: 39 78% 68%;
+}
+
+/* Lock zone contract. The anime & collections section was designed on warm paper and must not change.
+   Restate its text, hairline and page-background roles so the surrounding redesign cannot leak in. */
+[data-personal-showcase] {
+  background-color: hsl(40 43% 97%);
+  --ring: 37 72% 42%;
+  --foreground: 28 12% 10%;
+  --muted-foreground: 28 8% 31%;
+  --border: 30 16% 78%;
+  /* Tailwind's preflight sets border-color from this token, which is computed on :root and inherited as a
+     finished colour. Restating it here is what keeps the section's hairlines on their original value. */
+  --un-default-border-color: hsl(30 16% 78%);
+  /* Every descendant inherits border-color, so the section's own 1px rules resolve against this too. */
+  border-color: hsl(30 16% 78%);
+  color: hsl(28 12% 10%);
+}
+
+.dark [data-personal-showcase] {
+  background-color: hsl(28 12% 7%);
+  --ring: 39 78% 68%;
+  --foreground: 40 35% 92%;
+  --muted-foreground: 35 11% 70%;
+  --border: 31 9% 25%;
+  --un-default-border-color: hsl(31 9% 25%);
+  border-color: hsl(31 9% 25%);
+  color: hsl(40 35% 92%);
 }
 :root {
   --un-default-border-color: hsl(var(--border) / 1);
@@ -114,9 +154,6 @@ html {
 /* Global */
 body {
   background-color: hsl(var(--background));
-  background-image:
-    radial-gradient(circle at 12% 8%, hsl(var(--field-amber) / 0.055), transparent 28rem),
-    radial-gradient(circle at 88% 78%, hsl(var(--field-amber-strong) / 0.035), transparent 24rem);
 }
 
 /* Original evidence images stay intact; the site supplies a shared paper archive frame. */
@@ -224,7 +261,7 @@ a {
 
 /* The shared eyebrow formula: small, uppercase, amber, tracking wide. */
 .eyebrow {
-  font-size: 0.66rem;
+  font-size: var(--type-meta);
   font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -232,7 +269,7 @@ a {
 }
 
 html.dark .eyebrow {
-  color: hsl(var(--field-amber));
+  color: hsl(var(--field-amber-text));
 }
 
 /* Display statements carry the site voice: heavy, tight, confident. */
@@ -268,6 +305,15 @@ html.dark .eyebrow {
   }
 }
 
+/* Masked decoration is an image layer, not a page-wide background color for contrast sampling. */
+html body .plum-branch .plum-fallback__wood {
+  background-color: transparent;
+  background-image: linear-gradient(hsl(var(--foreground) / 0.26), hsl(var(--foreground) / 0.26));
+}
+html body .plum-branch .plum-fallback__buds {
+  background-color: transparent;
+  background-image: linear-gradient(hsl(var(--primary) / 0.64), hsl(var(--primary) / 0.64));
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

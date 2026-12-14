@@ -34,11 +34,11 @@ const rightItems = parse(right)
   .mdx-compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
   .mdx-compare-grid > section { border: 1px solid hsl(var(--border)); border-radius: 0.9rem; background: hsl(var(--card) / 0.56); padding: 0.95rem; }
   .mdx-compare-grid > section:last-child { box-shadow: inset 0 0.18rem hsl(var(--primary) / 0.32); }
-  .mdx-compare-label { margin: 0 0 0.6rem; color: hsl(var(--foreground)); font-size: 0.76rem; font-weight: 680; letter-spacing: 0.02em; }
+  .mdx-compare-label { margin: 0 0 0.6rem; color: hsl(var(--foreground)); font-size: var(--type-meta); font-weight: 680; letter-spacing: 0.02em; }
   .mdx-compare-grid ul { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
-  .mdx-compare-grid li { position: relative; padding-left: 0.9rem; color: hsl(var(--muted-foreground)); font-size: 0.76rem; line-height: 1.5; }
+  .mdx-compare-grid li { position: relative; padding-left: 0.9rem; color: hsl(var(--muted-foreground)); font-size: var(--type-meta); line-height: 1.5; }
   .mdx-compare-grid li::before { content: ''; position: absolute; top: 0.62em; left: 0; width: 0.34rem; height: 0.34rem; border-radius: 999px; background: hsl(var(--foreground) / 0.38); }
   .mdx-compare-grid > section:last-child li::before { background: hsl(var(--primary) / 0.75); }
-  .mdx-compare-source { margin: 0.55rem 0 0; color: hsl(var(--muted-foreground)); font-size: 0.66rem; }
+  .mdx-compare-source { margin: 0.55rem 0 0; color: hsl(var(--muted-foreground)); font-size: var(--type-meta); }
   @media (max-width: 640px) { .mdx-compare-grid { grid-template-columns: 1fr; } }
 </style>

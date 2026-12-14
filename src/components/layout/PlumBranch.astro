@@ -1,0 +1,333 @@
+---
+import budsNarrow from '@/assets/art/plum-buds-narrow.webp'
+import budsWide from '@/assets/art/plum-buds-wide.webp'
+import woodNarrow from '@/assets/art/plum-wood-narrow.webp'
+import woodWide from '@/assets/art/plum-wood-wide.webp'
+
+interface Props {
+  variant?: 'background' | 'mark'
+}
+
+const { variant = 'background' } = Astro.props
+---
+
+{
+  variant === 'background' ? (
+    <div class='plum-branch' data-plum-root aria-hidden='true'>
+      <div class='plum-fallback'>
+        <i class='plum-fallback__wood' />
+        <i class='plum-fallback__buds' />
+      </div>
+      <canvas data-plum-canvas width='1' height='1' />
+    </div>
+  ) : (
+    <svg class='plum-mark' viewBox='0 0 92 92' fill='none' aria-hidden='true'>
+      <path d='M84 8C69 24 65 40 54 52c-8 9-19 13-33 14m20-29c9 1 18-3 25-9M48 58c8 0 16-3 23-9M29 43c-3-8-2-16 3-24' />
+      <circle cx='34' cy='17' r='3.2' />
+      <circle cx='73' cy='47' r='3.2' />
+      <circle cx='17' cy='36' r='2.7' />
+    </svg>
+  )
+}
+
+<style
+  define:vars={{
+    'plum-wood-wide': `url("${woodWide.src}")`,
+    'plum-buds-wide': `url("${budsWide.src}")`,
+    'plum-wood-narrow': `url("${woodNarrow.src}")`,
+    'plum-buds-narrow': `url("${budsNarrow.src}")`
+  }}
+>
+  .plum-branch {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+    --plum-wood-mask: var(--plum-wood-wide);
+    --plum-buds-mask: var(--plum-buds-wide);
+    -webkit-mask-image: radial-gradient(
+      ellipse 72% 66% at 50% 46%,
+      transparent 0 30%,
+      rgb(0 0 0 / 0.16) 52%,
+      #000 86%
+    );
+    mask-image: radial-gradient(
+      ellipse 72% 66% at 50% 46%,
+      transparent 0 30%,
+      rgb(0 0 0 / 0.16) 52%,
+      #000 86%
+    );
+  }
+
+  .plum-fallback,
+  .plum-fallback i {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .plum-fallback i {
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: cover;
+    -webkit-mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-size: cover;
+  }
+
+  .plum-fallback__wood {
+    background: hsl(var(--foreground) / 0.26);
+    -webkit-mask-image: var(--plum-wood-mask);
+    mask-image: var(--plum-wood-mask);
+  }
+
+  .plum-fallback__buds {
+    background: hsl(var(--primary) / 0.64);
+    -webkit-mask-image: var(--plum-buds-mask);
+    mask-image: var(--plum-buds-mask);
+  }
+
+  .plum-branch canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .plum-branch[data-ready='true'] .plum-fallback {
+    visibility: hidden;
+  }
+
+  .plum-branch[data-ready='true'] canvas {
+    visibility: visible;
+  }
+
+  @media (max-aspect-ratio: 1/1) {
+    .plum-branch {
+      --plum-wood-mask: var(--plum-wood-narrow);
+      --plum-buds-mask: var(--plum-buds-narrow);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plum-branch canvas {
+      display: none;
+    }
+  }
+
+  @media print {
+    .plum-branch {
+      display: none !important;
+    }
+  }
+
+  .plum-mark {
+    width: 4.75rem;
+    height: 4.75rem;
+    color: hsl(var(--primary) / 0.55);
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: round;
+  }
+
+  .plum-mark circle {
+    fill: #de6240;
+    stroke: none;
+  }
+</style>
+
+<script>
+  import plumGeometry from '@/assets/art/plum-geometry.json'
+
+  interface PlumAnchor {
+    id: string
+    x: number
+    y: number
+    angle: number
+  }
+
+  interface PlumBranchGeometry {
+    anchor: number
+    depth: number
+    start: number
+    end: number
+    width: number
+    points: number[][]
+  }
+
+  interface PlumBudGeometry {
+    anchor: number
+    x: number
+    y: number
+    radius: number
+    angle: number
+    warm: boolean
+    start: number
+    end: number
+  }
+
+  interface PlumGeometry {
+    version: number
+    seed: number
+    duration: number
+    anchors: PlumAnchor[]
+    branches: PlumBranchGeometry[]
+    buds: PlumBudGeometry[]
+  }
+
+  const geometry: PlumGeometry = plumGeometry
+  const anchorAt = (index: number): PlumAnchor => {
+    const anchor = Number.isInteger(index) ? geometry.anchors[index] : undefined
+    if (!anchor) throw new Error(`Unknown plum anchor: ${index}`)
+    return anchor
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-plum-root]')
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-plum-canvas]')
+  const context = canvas?.getContext('2d')
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+
+  if (root && canvas && context && !motion.matches) {
+    let width = 0
+    let height = 0
+    let frame = 0
+    let startedAt = 0
+    let finished = false
+    let wood = 'rgb(60 4% 14% / 0.26)'
+    let buds = 'rgb(18 77% 33% / 0.64)'
+
+    const readColors = () => {
+      const styles = getComputedStyle(document.documentElement)
+      const foreground = styles.getPropertyValue('--foreground').trim()
+      const primary = styles.getPropertyValue('--primary').trim()
+      wood = `hsl(${foreground} / 0.26)`
+      buds = `hsl(${primary} / 0.64)`
+    }
+
+    const drawBranch = (branch: PlumBranchGeometry, progress: number) => {
+      const local = Math.max(
+        0,
+        Math.min(1, (progress - branch.start) / (branch.end - branch.start))
+      )
+      if (local === 0) return
+      const anchor = anchorAt(branch.anchor)
+      const unit = Math.min(width, height) / 1000
+      const segments = branch.points.length - 1
+      const grown = local * segments
+      context.save()
+      context.translate(anchor.x * width, anchor.y * height)
+      context.scale(unit, unit)
+      context.strokeStyle = wood
+      context.lineWidth = branch.width
+      context.lineCap = 'round'
+      context.lineJoin = 'round'
+      context.beginPath()
+      context.moveTo(branch.points[0][0], branch.points[0][1])
+      for (let index = 1; index < branch.points.length; index++) {
+        const amount = Math.max(0, Math.min(1, grown - (index - 1)))
+        if (amount === 0) break
+        const previous = branch.points[index - 1]
+        const point = branch.points[index]
+        context.lineTo(
+          previous[0] + (point[0] - previous[0]) * amount,
+          previous[1] + (point[1] - previous[1]) * amount
+        )
+      }
+      context.stroke()
+      context.restore()
+    }
+
+    const drawBud = (bud: PlumBudGeometry, progress: number) => {
+      const local = Math.max(0, Math.min(1, (progress - bud.start) / (bud.end - bud.start)))
+      if (local === 0) return
+      const anchor = anchorAt(bud.anchor)
+      const unit = Math.min(width, height) / 1000
+      const eased = 1 - (1 - local) ** 3
+      context.save()
+      context.translate(anchor.x * width + bud.x * unit, anchor.y * height + bud.y * unit)
+      context.rotate(bud.angle)
+      context.scale(eased, eased)
+      context.fillStyle = buds
+      context.beginPath()
+      context.ellipse(0, 0, bud.radius * 2.5 * unit, bud.radius * 1.75 * unit, 0, 0, Math.PI * 2)
+      context.fill()
+      context.restore()
+    }
+
+    const draw = (progress: number) => {
+      context.clearRect(0, 0, width, height)
+      for (const branch of geometry.branches) drawBranch(branch, progress)
+      for (const bud of geometry.buds) drawBud(bud, progress)
+    }
+
+    const tick = (now: number) => {
+      if (!startedAt) startedAt = now
+      const progress = Math.min(1, (now - startedAt) / geometry.duration)
+      draw(progress)
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick)
+      } else {
+        finished = true
+        frame = 0
+      }
+    }
+
+    const stop = () => {
+      if (frame) cancelAnimationFrame(frame)
+      frame = 0
+    }
+
+    const resize = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      const ratio = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+      context.setTransform(ratio, 0, 0, ratio, 0, 0)
+      if (finished) draw(1)
+    }
+
+    readColors()
+    resize()
+    draw(0)
+    frame = requestAnimationFrame((now) => {
+      root.dataset.ready = 'true'
+      tick(now)
+    })
+
+    window.addEventListener('resize', resize, { passive: true })
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) {
+          stop()
+        } else if (!finished) {
+          frame = requestAnimationFrame(tick)
+        }
+      },
+      { passive: true }
+    )
+    window.addEventListener('pagehide', stop, { passive: true })
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && !finished) frame = requestAnimationFrame(tick)
+    })
+    motion.addEventListener('change', (event) => {
+      if (!event.matches) return
+      stop()
+      finished = false
+      root.removeAttribute('data-ready')
+    })
+    new MutationObserver(() => {
+      readColors()
+      if (root.dataset.ready === 'true') {
+        draw(finished ? 1 : startedAt ? (performance.now() - startedAt) / geometry.duration : 0)
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  }
+</script>

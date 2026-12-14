@@ -1,6 +1,6 @@
 ---
 import { featuredPostIds } from '@/data/featured-posts'
-import { withBasePath } from '@/i18n/site'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import { getBlogCollection } from 'astro-pure/server'
@@ -14,21 +14,23 @@ import { writingLabel, type WritingKind } from '@/utils/writing'
 interface Props {
   activeKind?: WritingKind
   activeValue?: string
+  activeLanguage?: SiteLocale
 }
-const { activeKind, activeValue } = Astro.props
+const { activeKind, activeValue, activeLanguage } = Astro.props
+const languageOf = articleLanguage
 const allPosts = await getBlogCollection()
 const posts = allPosts
   .filter(
     (post) =>
-      !activeKind ||
-      (activeKind === 'type'
-        ? post.data.contentType === activeValue
-        : activeKind === 'topic'
-          ? post.data.topics.some((topic) => topic === activeValue)
-          : post.data.series === activeValue)
+      (!activeLanguage || languageOf(post) === activeLanguage) &&
+      (!activeKind ||
+        (activeKind === 'type'
+          ? post.data.contentType === activeValue
+          : activeKind === 'topic'
+            ? post.data.topics.some((topic) => topic === activeValue)
+            : post.data.series === activeValue))
   )
   .sort((left, right) => right.data.publishDate.valueOf() - left.data.publishDate.valueOf())
-const languageOf = articleLanguage
 const englishCount = posts.filter((post) => languageOf(post) === 'en-US').length
 const chineseCount = posts.filter((post) => languageOf(post) === 'zh-CN').length
 const featuredPost = !activeKind
@@ -55,10 +57,17 @@ const selectedPosts = featuredPostIds
   .filter((post) => post !== undefined)
 const curatedPosts =
   !activeKind && featuredPost
-    ? selectedPosts.filter((post) => originalArticleId(post) !== originalArticleId(featuredPost))
+    ? selectedPosts.filter(
+        (post) =>
+          posts.includes(post) && originalArticleId(post) !== originalArticleId(featuredPost)
+      )
     : []
 const browsePath =
-  activeKind && activeValue ? `/en/writing/${activeKind}/${activeValue}` : '/en/writing'
+  activeKind && activeValue
+    ? `/en/writing/${activeKind}/${activeValue}`
+    : activeLanguage
+      ? `/en/writing/language/${activeLanguage}`
+      : '/en/writing'
 const publicationRows = posts.filter((post) => !featuredEditions.includes(post))
 const mainRows = publicationRows
 const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US').length
@@ -68,26 +77,42 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   lang='en-US'
   data-pagefind-ignore={activeKind ? 'all' : undefined}
   meta={{
-    title: activeKind && activeValue ? writingLabel(activeKind, activeValue, 'en-US') : 'Writing',
+    title:
+      activeKind && activeValue
+        ? writingLabel(activeKind, activeValue, 'en-US')
+        : activeLanguage === 'en-US'
+          ? 'English articles'
+          : activeLanguage === 'zh-CN'
+            ? '中文文章'
+            : 'Writing',
     description:
       'Published notes on agent systems, tools, and building in public, in Chinese and English.'
   }}
   highlightColor={HIGHLIGHT_AMBER}
 >
-  <main class:list={['writing-page', { 'writing-page--filtered': Boolean(activeKind) }]}>
+  <main
+    class:list={[
+      'writing-page',
+      { 'writing-page--filtered': Boolean(activeKind || activeLanguage) }
+    ]}
+  >
     <header>
       <p>Writing</p>
       <h1>
         {
           activeKind && activeValue
             ? writingLabel(activeKind, activeValue, 'en-US')
-            : 'Notes on systems I am building, checking, and learning from.'
+            : activeLanguage === 'en-US'
+              ? 'English articles.'
+              : activeLanguage === 'zh-CN'
+                ? '中文文章。'
+                : 'Notes on systems I am building, checking, and learning from.'
         }
       </h1>
       {
-        activeKind ? (
+        activeKind || activeLanguage ? (
           <span data-writing-header-count>
-            {englishCount} {englishCount === 1 ? 'article' : 'articles'}
+            {posts.length} {posts.length === 1 ? 'article' : 'articles'}
           </span>
         ) : (
           <span>
@@ -102,17 +127,21 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
       <label for='language-filter'>Filter articles by language</label>
       <select id='language-filter' name='language' data-writing-language disabled>
         <option value='all'>All articles ({posts.length})</option>
-        <option value='en-US' selected>English ({englishCount})</option>
-        <option value='zh-CN'>Chinese ({chineseCount})</option>
+        <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
+          English ({englishCount})
+        </option>
+        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option>
       </select>
-      <span id='article-count' aria-live='polite'>{englishCount} articles across all sections</span>
+      <span id='article-count' aria-live='polite'>{posts.length} articles across all sections</span>
     </div>
     {
-      /* Only the archive root still has an English-only route; category language pages were removed. */
-      !activeKind && (
+      /* The archive root keeps a no-JavaScript path to the English-only list. */
+      !activeKind && !activeLanguage && (
         <noscript>
           <p>
-            <a href={withBasePath('/blog/language/en-US')}>Browse English articles without JavaScript</a>
+            <a href={withBasePath('/en/writing/language/en-US')}>
+              Browse English articles without JavaScript
+            </a>
           </p>
         </noscript>
       )
@@ -122,7 +151,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
         <section
           class='featured'
           aria-labelledby={`featured-title-${featuredPost.id}`}
-          hidden={languageOf(featuredPost) !== 'en-US'}
+          hidden={!activeLanguage && languageOf(featuredPost) !== 'en-US'}
           data-original-id={originalArticleId(featuredPost)}
           data-article
           data-content-type={featuredPost.data.contentType}
@@ -346,7 +375,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   }
   .writing-page--filtered h1 {
     max-width: none;
-    font-size: clamp(1.6rem, 4vw, 2.5rem);
+    font-size: var(--type-title);
     line-height: 1.15;
     letter-spacing: -0.035em;
   }
@@ -370,7 +399,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   }
   .writing-page > header > p {
     margin: 0;
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.13em;
@@ -378,7 +407,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   h1 {
     max-width: 17ch;
     margin: 0;
-    font-size: clamp(2.5rem, 6vw, 5.5rem);
+    font-size: var(--type-display);
     font-weight: 580;
     letter-spacing: -0.068em;
     line-height: 0.93;
@@ -386,7 +415,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   .writing-page > header > span {
     max-width: 60ch;
     color: hsl(var(--muted-foreground));
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     line-height: 1.7;
   }
   nav {
@@ -402,7 +431,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     border-radius: 999px;
     padding: 0.65rem 0.8rem;
     color: hsl(var(--foreground));
-    font-size: 0.7rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   nav a[aria-current] {
@@ -444,7 +473,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     justify-content: space-between;
     gap: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
   }
   .featured-label span {
     color: hsl(var(--field-amber-strong));
@@ -469,7 +498,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     max-width: 62ch;
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.9rem;
+    font-size: var(--type-body);
     line-height: 1.7;
   }
   .read {
@@ -477,7 +506,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     min-height: 2.75rem;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     font-weight: 640;
   }
   .curated,
@@ -500,7 +529,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   .section-kicker {
     margin: 0;
     color: hsl(var(--field-amber-strong));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -515,7 +544,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   .section-heading > span {
     flex: 0 0 auto;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     font-variant-numeric: tabular-nums;
   }
   .section-counts {
@@ -524,7 +553,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     justify-items: end;
     gap: 0.2rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     font-variant-numeric: tabular-nums;
   }
   .curated-grid {
@@ -570,7 +599,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   }
   .curated-description {
     color: hsl(var(--muted-foreground));
-    font-size: 0.84rem;
+    font-size: var(--type-body);
     line-height: 1.6;
   }
   .curated-read {
@@ -579,7 +608,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     gap: 0.35rem;
     margin-top: auto;
     color: hsl(var(--foreground));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
     font-weight: 640;
   }
   .publication-layout {
@@ -605,7 +634,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   }
   .article-card time {
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     font-variant-numeric: tabular-nums;
   }
   .article-card-copy {
@@ -624,7 +653,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   .article-card p {
     margin: 0.5rem 0 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     line-height: 1.65;
   }
   .article-card :global(.language-badge) {
@@ -647,7 +676,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     margin: 1rem 0 0;
     padding: 0.35rem 0 0.35rem 0.9rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.85rem;
+    font-size: var(--type-body);
   }
   .empty {
     border-left: 2px solid hsl(var(--field-amber));

@@ -1,7 +1,8 @@
 ---
-import { displayLabel, dateLabel } from '@/i18n/ui'
-import type { Project } from '@/data/projects'
 import { getProjectStories } from '@/data/project-stories'
+import type { Project } from '@/data/projects'
+import { withBasePath } from '@/i18n/site'
+import { dateLabel, displayLabel } from '@/i18n/ui'
 
 interface Props {
   projects: Project[]
@@ -16,40 +17,48 @@ const { projects } = Astro.props
       <p class='eyebrow'>项目与文章</p>
       <h2 id='content-graph-title'>查看项目的关联记录</h2>
     </div>
-    <p>
-      从项目进入构建笔记、技术文章和创作主页。
-    </p>
+    <p>从项目进入构建笔记、技术文章和创作主页。</p>
   </div>
 
   <div class='graph-list'>
-    {projects.map((project) => {
-      const stories = getProjectStories(project.repository)
-      return (
-        <article class='graph-node'>
-          <div class='node-meta' aria-label={`${project.title} 项目信息`}>
-            <span>{project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}</span>
-            <span>{displayLabel(project.status, 'zh-CN')}</span>
-            <span>更新于 {dateLabel(project.pushedAt, 'zh-CN')}</span>
-          </div>
-          <div class='node-main'>
-            <a class='node-title' href={`/projects#${project.repository}`} aria-label={`${project.title}, ${project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'} 的项目`}>{project.title}<span aria-hidden='true'>↗</span></a>
-            <div class='node-links' aria-label={`${project.title} 的关联内容`}>
-              {stories.map((story) => (
-                <a
-                  href={story.href}
-                  target={story.external ? '_blank' : undefined}
-                  rel={story.external ? 'noopener noreferrer' : undefined}
-                  data-interaction='content_graph_link'
-                  data-destination={story.kind}
-                >
-                  <span>{displayLabel(story.kind, 'zh-CN')}</span> {story.label} <span aria-hidden='true'>↗</span>
-                </a>
-              ))}
+    {
+      projects.map((project) => {
+        const stories = getProjectStories(project.repository)
+        return (
+          <article class='graph-node'>
+            <div class='node-meta' aria-label={`${project.title} 项目信息`}>
+              <span>{project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}</span>
+              <span>{displayLabel(project.status, 'zh-CN')}</span>
+              <span>更新于 {dateLabel(project.pushedAt, 'zh-CN')}</span>
             </div>
-          </div>
-        </article>
-      )
-    })}
+            <div class='node-main'>
+              <a
+                class='node-title'
+                href={withBasePath(`/work#${project.repository}`)}
+                aria-label={`${project.title}, ${project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'} 的项目`}
+              >
+                {project.title}
+                <span aria-hidden='true'>↗</span>
+              </a>
+              <div class='node-links' aria-label={`${project.title} 的关联内容`}>
+                {stories.map((story) => (
+                  <a
+                    href={withBasePath(story.href)}
+                    target={story.external ? '_blank' : undefined}
+                    rel={story.external ? 'noopener noreferrer' : undefined}
+                    data-interaction='content_graph_link'
+                    data-destination={story.kind}
+                  >
+                    <span>{displayLabel(story.kind, 'zh-CN')}</span> {story.label}{' '}
+                    <span aria-hidden='true'>↗</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </article>
+        )
+      })
+    }
   </div>
 </section>
 
@@ -69,7 +78,7 @@ const { projects } = Astro.props
   .eyebrow {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -85,7 +94,7 @@ const { projects } = Astro.props
   .graph-heading > p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.8rem;
+    font-size: var(--type-body);
     line-height: 1.65;
   }
   .graph-list {
@@ -105,7 +114,7 @@ const { projects } = Astro.props
     align-content: start;
     gap: 0.38rem 0.7rem;
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
   }
   .node-meta span:first-child {
@@ -122,7 +131,7 @@ const { projects } = Astro.props
     align-items: center;
     gap: 0.35rem;
     color: hsl(var(--foreground));
-    font-size: 0.95rem;
+    font-size: var(--type-body);
     font-weight: 550;
     text-decoration: none;
   }
@@ -138,7 +147,7 @@ const { projects } = Astro.props
   }
   .node-links a {
     color: hsl(var(--muted-foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     line-height: 1.5;
     text-decoration: none;
   }
@@ -150,7 +159,7 @@ const { projects } = Astro.props
   }
   .node-links a span:first-child {
     color: hsl(var(--foreground));
-    font-size:.75rem;
+    font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;

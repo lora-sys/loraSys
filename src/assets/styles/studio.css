@@ -1,0 +1,165 @@
+body #main-container {
+  font-family: Manrope, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+@font-face {
+  font-family: 'Satoshi Lock';
+  src: url('../fonts/satoshi-lock-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Satoshi Lock';
+  src: url('../fonts/satoshi-lock-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+body #library {
+  font-family: ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
+}
+body #library.shelf-type-ready {
+  --font-display: 'Satoshi Lock', ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
+  font-family: 'Satoshi Lock', ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
+}
+#main-container .site-header {
+  max-width: 1120px;
+  width: 100%;
+  margin-inline: auto;
+  min-height: 72px;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+#main-container .brand {
+  font: 650 1.55rem var(--font-display);
+  letter-spacing: -0.06em;
+  gap: 0.35rem;
+}
+#main-container .brand:after {
+  content: '.';
+  color: var(--signal);
+  margin-left: -0.35rem;
+}
+#main-container .primary-nav {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 40px;
+  padding: 3px 12px;
+  box-shadow: 0 1px 3px #28211806;
+}
+#main-container .primary-nav > :is(a, div > button),
+#main-container .more-toggle {
+  font-size: 14px;
+  font-weight: 550;
+}
+#main-container .primary-nav > a:after {
+  background: var(--signal);
+  bottom: 4px;
+}
+#main-container .site-header[data-scrolled] {
+  background: hsl(var(--background) / 0.96);
+  box-shadow: 0 6px 14px -14px #0005;
+  border-color: transparent;
+}
+#main-container .site-footer {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.75;
+    translate: 0 9px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  #main-content:not(:has(.home-page, .writing-index)) > :is(main, article, div),
+  .home-intro,
+  .studio .tile:not(.spotlight) {
+    animation: arrive 0.38s cubic-bezier(0.2, 0.75, 0.3, 1) backwards;
+  }
+  .studio .tile:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .studio .tile:nth-child(n + 3) {
+    animation-delay: 90ms;
+  }
+  .studio .tile:last-child {
+    animation-delay: 130ms;
+  }
+  #main-content :is(.prose, .article-body) :is(h2, h3):target {
+    animation: arrive 0.28s ease-out;
+  }
+  #main-container :is(.site-header, .site-footer) a {
+    transition:
+      color 0.18s ease,
+      translate 0.18s ease;
+  }
+  #main-content :is(.post-link, .publication-list a, .archive-list a, .prose a) {
+    transition:
+      color 0.18s,
+      text-decoration-color 0.18s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #main-container :is(.site-header, .site-footer) a:hover {
+      translate: 0 -2px;
+    }
+  }
+}
+@media (max-width: 640px) {
+  #main-container .site-header {
+    min-height: 60px;
+  }
+  #main-container .brand {
+    font-size: 1.3rem;
+  }
+}
+
+body:has(.article-info) #highlight-gradient {
+  opacity: 0.055;
+}
+body:has(.home-page) #main-container {
+  overflow-x: clip;
+}
+#main-container .site-header .brand-avatar {
+  width: 32px;
+  height: 32px;
+}
+#main-container .site-header .brand-avatar img {
+  object-fit: contain;
+}
+#main-container .site-header {
+  justify-content: space-between;
+}
+#main-container .site-header > .primary-nav {
+  margin-inline: auto;
+}
+#main-container .site-header > .header-tools {
+  margin-left: 0;
+}
+
+html:not(.dark) #main-container {
+  --field-amber-strong: 18 77% 33%;
+  --field-teal: 173 42% 30%;
+}
+html:not(.dark) #library {
+  --field-amber-strong: 31 62% 38%;
+  --field-teal: 173 38% 36%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #main-container .entered {
+    animation: arrive 0.34s cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+  #main-content .article-hero-image img {
+    transition: scale 0.36s ease;
+  }
+  @media (hover: hover) {
+    #main-content .article-hero-image:hover img {
+      scale: 1.015;
+    }
+  }
+}

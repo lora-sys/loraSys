@@ -1,40 +1,16 @@
 ---
-import type { GetStaticPaths, Page } from 'astro'
-import type { CollectionEntry } from 'astro:content'
-import { featuredPostIds } from '@/data/featured-posts'
+import type { GetStaticPaths } from 'astro'
 
-import { getBlogCollection } from 'astro-pure/server'
-import BlogListing from '@/components/blog/BlogListing.astro'
-import config from '@/site-config'
+import LegacyWritingRedirect from '@/components/blog/LegacyWritingRedirect.astro'
+import { writingPaths } from '@/utils/writing-pagination'
 
 export const prerender = true
-
-export const getStaticPaths = (async ({ paginate }) => {
-  const collections = (await getBlogCollection()).sort(
-    (left, right) => right.data.publishDate.valueOf() - left.data.publishDate.valueOf()
-  )
-  const featuredPosts = featuredPostIds
-    .map((id) => collections.find((post) => post.id === id))
-    .filter((post): post is CollectionEntry<'blog'> => Boolean(post))
-  const articles = collections
-  return paginate(articles, {
-    pageSize: config.content.blogPageSize,
-    props: {
-      collectionsCount: articles.length,
-      featuredPosts
-    }
-  })
+export const getStaticPaths = (async (context: Parameters<GetStaticPaths>[0]) => {
+  const pages = await writingPaths(context)
+  return pages.filter(({ params }) => !params.page || /^\d+$/.test(params.page))
 }) satisfies GetStaticPaths
 
-interface Props {
-  page: Page<CollectionEntry<'blog'>>
-  collectionsCount: number
-  featuredPosts: CollectionEntry<'blog'>[]
-  newsPosts?: CollectionEntry<'blog'>[]
-  newsCount?: number
-}
-
-const { page, collectionsCount, featuredPosts } = Astro.props
+const target = Astro.params.page ? `/writing/${Astro.params.page}` : '/writing'
 ---
 
-<BlogListing {page} {collectionsCount} {featuredPosts} />
+<LegacyWritingRedirect {target} />

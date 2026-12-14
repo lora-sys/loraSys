@@ -1,0 +1,381 @@
+---
+import { getImage, Image } from 'astro:assets'
+import { homepageFeatured } from '@/data/project-curation'
+import { projects } from '@/data/projects'
+import { favorites } from '@/data/showcase'
+import sync from '@/data/sync-report.json'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { monthDayLabel } from '@/i18n/ui'
+
+import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import Layout from '@/layouts/BaseLayout.astro'
+import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
+import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
+import wave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
+
+import '@/assets/styles/home.css'
+
+interface Props {
+  locale: SiteLocale
+}
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+const url = (zh: string, english: string) => withBasePath(t(zh, english))
+const work = url('/work', '/en/work')
+const articles = sortMDByDate(await getBlogCollection())
+  .filter(({ data }) => !data.draft && data.language === locale)
+  .slice(0, 3)
+const art = import.meta.glob<{ default: ImageMetadata }>('/src/assets/projects/*.webp')
+const descriptions: Record<string, string> = {
+  'Glassbox-Agent-Harness': t(
+    '回看 AI 助手的每一步操作，找到它做出决定的依据。',
+    'Review an agent’s actions and the evidence behind each decision.'
+  ),
+  'zhihu-threads': t(
+    '把知乎摘录串成可以追问、自测的学习线。',
+    'Turn excerpts into study threads and quizzes.'
+  ),
+  skills: t('把写代码、做设计时常用的工作流装进 Agent。', 'Reusable workflows for code and design.')
+}
+const selected = await Promise.all(
+  homepageFeatured(projects).map(async (project) => {
+    const file = en ? project.image.replace('-zh.webp', '-en.webp') : project.image
+    const image = await art[`/src/assets/projects/${file}`]?.()
+    return {
+      repo: project.repository,
+      name: project.repository === 'Glassbox-Agent-Harness' ? 'Glassbox' : project.title,
+      summary: descriptions[project.repository] ?? project.description,
+      href: `${work}#${project.repository}`,
+      source: project.links.find((link) => link.type === 'source')?.href,
+      image: image?.default,
+      poster:
+        image &&
+        (await getImage({ src: image.default, width: 608, format: 'avif', quality: 38 })).src
+    }
+  })
+)
+const track = favorites.find((item) => item.spotify)
+const steps = [
+  [
+    t('找到问题', 'Notice'),
+    t('先记下今天又重复做了一遍的事。', 'I start with a task I had to repeat today.')
+  ],
+  [
+    t('做个小工具', 'Build'),
+    t('先让最常用的那一步跑起来。', 'I build the smallest useful part first.')
+  ],
+  [
+    t('用完再写', 'Reflect'),
+    t('自己用一阵子，把踩过的坑写下来。', 'I use it for a while and write about what broke.')
+  ]
+]
+const lead = t(
+  '我给自己做工具，也写下它们是怎么从一个念头变成日常的。最近在做一个能回看每一步操作的 AI 助手。',
+  'I make tools for myself and write about how they become part of my day. Lately, I’ve been building AI assistants.'
+)
+---
+
+<Layout
+  lang={locale}
+  meta={{ title: t('Lora · 个人网站', 'Lora · Personal site'), description: lead }}
+>
+  {
+    selected[0]?.poster && (
+      <link slot='head' rel='preload' as='image' href={selected[0].poster} fetchpriority='high' />
+    )
+  }
+  <main class='home-page'>
+    <div class='studio'>
+      <header class='home-intro'>
+        <Image class='portrait' src={wave} width={180} height={180} alt='' loading='eager' />
+        <div>
+          <h1>{t('嗨，我是', 'Hey, I’m')} <strong>Lora</strong><i>.</i></h1>
+          <p class='home-lead'>{lead}</p>
+        </div>
+        <nav aria-label={t('首页快捷入口', 'Jump to section')}>
+          <a class='home-action' href='#work'>{t('作品', 'Work')}</a>
+          <a class='home-action' href='#writing'>{t('写作', 'Writing')}</a>
+          <a class='home-action hello' href='#contact'>{t('打个招呼', 'Say hello')} ↗</a>
+        </nav>
+      </header>
+      <div class='mosaic'>
+        <section class='tile spotlight' id='work' aria-label={t('精选作品', 'Selected projects')}>
+          <div class='lead-project-stage' aria-live='polite'>
+            {
+              selected.map(({ repo, name, summary, poster, href, source }, i) => (
+                <article data-project-card data-repo={repo} hidden={i !== 0}>
+                  {poster && (
+                    <img
+                      class='project-art'
+                      src={poster}
+                      alt=''
+                      width='608'
+                      height='380'
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      decoding={i === 0 ? 'sync' : 'async'}
+                      fetchpriority={i === 0 ? 'high' : 'low'}
+                    />
+                  )}
+                  <div class='project-copy'>
+                    <span class='stamp'>
+                      <i />
+                      {t('精选项目', 'Selected work')}{' '}
+                      <span>
+                        0{i + 1} / 0{selected.length}
+                      </span>
+                    </span>
+                    <div>
+                      <>
+                        <h2>{name}</h2>
+                        <p>{summary}</p>
+                      </>
+                    </div>
+                    <div class='go'>
+                      <a href={href} data-interaction='project_website' data-destination={repo}>
+                        {t('查看项目', 'View project')} ↗
+                      </a>
+                      {source && (
+                        <a
+                          href={source}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          data-interaction='project_source'
+                        >
+                          GitHub ↗
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))
+            }
+          </div>
+          <div class='section-meta' id='project-update'>
+            <EvidenceBadge kind='verified' {locale} /><time datetime={sync.syncedAt.slice(0, 10)}
+              >{monthDayLabel(sync.syncedAt, locale)}</time>
+          </div>
+          <div class='project-nav' hidden>
+            {
+              [-1, 1].map((n) => (
+                <button
+                  type='button'
+                  data-delta={n}
+                  aria-label={n < 0 ? t('上一项', 'Previous project') : t('下一项', 'Next project')}
+                >
+                  <svg
+                    width='20'
+                    height='20'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    stroke-width='1.7'
+                    aria-hidden='true'
+                  >
+                    <path d={n === 1 ? 'M4 12h16m-7-7 7 7-7 7' : 'M20 12H4m7-7-7 7 7 7'} />
+                  </svg>
+                </button>
+              ))
+            }
+          </div>
+        </section>
+        <section class='tile recent' id='writing'>
+          <div class='tile-head'>
+            <h2>{t('最近写的', 'Recent writing')}</h2><a href={url('/writing', '/en/writing')}
+              >{t('全部文章', 'All posts')} ↗</a>
+          </div>
+          <ul>
+            {
+              articles.map(({ id, data }) => (
+                <li class='writing-item'>
+                  <h3 lang={data.language}>
+                    <a href={withBasePath(`/blog/${id}`)}>{data.title}</a>
+                  </h3>
+                  <time datetime={data.publishDate.toISOString()}>
+                    {monthDayLabel(data.publishDate, locale)}
+                  </time>
+                  {en && (
+                    <span class='article-language'>
+                      {data.translationOf ? 'English translation' : 'English original'}
+                    </span>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+          {!articles.length && <p>{t('暂时没有文章。', 'No posts yet.')}</p>}
+          <span class='section-meta'><EvidenceBadge kind='field-note' {locale} /></span>
+        </section>
+        <section class='tile local'>
+          <h2>
+            <svg
+              width='19'
+              height='19'
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              stroke-width='1.7'
+              aria-hidden='true'
+              ><path d='M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z'></path><circle
+                cx='12'
+                cy='9'
+                r='3'></circle></svg
+            >{t('西安，中国', 'Xi’an, China')}
+          </h2>
+          <svg
+            class='dial'
+            viewBox='0 0 100 100'
+            aria-hidden='true'
+            stroke='currentColor'
+            stroke-linecap='round'
+          >
+            {
+              Array.from({ length: 60 }, (_, i) => (
+                <path
+                  transform={`rotate(${6 * i} 50 50)`}
+                  opacity={i % 5 ? '.32' : '1'}
+                  d={i % 5 ? 'M50 3v2' : 'M50 3v6'}
+                />
+              ))
+            }
+            <path data-hour d='M50 50V27' stroke-width='5'></path><path
+              data-minute
+              d='M50 50V13'
+              stroke-width='3'></path><path
+              data-second
+              d='M50 58V10'
+              stroke='var(--signal)'
+              stroke-width='1.5'></path><circle
+              cx='50'
+              cy='50'
+              r='4'
+              fill='var(--signal)'
+              stroke='none'></circle>
+          </svg>
+          <div class='tile-head'>
+            <span data-clock>UTC+8</span><small data-network role='status'></small>
+          </div>
+        </section>
+        {
+          track && (
+            <section class='tile music'>
+              <div class='tile-head'>
+                <>
+                  <h2>
+                    <a href='#library'>{t('从书架上挑一张', 'From my shelf')} ↗</a>
+                  </h2>
+                  <button
+                    type='button'
+                    data-close-player
+                    hidden
+                    aria-label={t('关闭播放器', 'Close player')}
+                  >
+                    ×
+                  </button>
+                </>
+              </div>
+              <div class='record'>
+                <img
+                  alt=''
+                  src={withBasePath(track.image)}
+                  width='118'
+                  height='118'
+                  loading='lazy'
+                />
+              </div>
+              <div class='song'>
+                <div>
+                  <>
+                    <strong>{track.name}</strong>
+                    <p>{track.artist}</p>
+                  </>
+                </div>
+                <button
+                  type='button'
+                  data-player={track.href}
+                  hidden
+                  aria-label={t('加载 Spotify 试听播放器', 'Load Spotify player')}
+                >
+                  <svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'>
+                    <path fill='currentColor' d='M6 3 21 12 6 21Z' />
+                  </svg>
+                </button>
+              </div>
+              <div class='player-host' />
+              <a
+                class='external-song'
+                href={track.href.replace('/embed/', '/')}
+                target='_blank'
+                rel='noopener noreferrer'
+              >
+                {t('去 Spotify 收听', 'Open Spotify')} ↗
+              </a>
+            </section>
+          )
+        }
+        <section class='tile others'>
+          <div class='tile-head'>
+            <h2>{t('其他作品', 'More work')}</h2><a href={work}>{t('全部作品', 'All work')} ↗</a>
+          </div>
+          {
+            selected.map(({ name, summary, href, image }, i) => (
+              <a class='other' hidden={!i} href={href}>
+                {image && <Image src={image} width={136} alt='' loading='lazy' />}
+                <div>
+                  <>
+                    <strong>{name}</strong>
+                    <p>{summary}</p>
+                  </>
+                </div>
+                <span aria-hidden='true'>↗</span>
+              </a>
+            ))
+          }
+        </section>
+        <section class='tile process' id='now' aria-label={t('工作流程', 'How I work')}>
+          <a href={url('/now', '/en/now')}>{t('我的工作流程', 'How I work')} ↗</a>
+          <div class='steps'>
+            {
+              steps.map(([name, detail], i) => (
+                <div hidden={i !== 0} data-step>
+                  <>
+                    <span>0{i + 1}</span>
+                    <strong>{name}</strong>
+                    <p>{detail}</p>
+                  </>
+                </div>
+              ))
+            }
+          </div>
+          <div class='controls' hidden>
+            {
+              steps.map(([name], i) => (
+                <button
+                  aria-label={name}
+                  aria-pressed={i === 0 ? 'true' : 'false'}
+                  data-select={i}
+                />
+              ))
+            }<button data-pause></button>
+          </div>
+        </section>
+      </div>
+      <aside class='home-about' id='about'>
+        <div>
+          <a href={url('/about', '/en/about')}>{t('关于我', 'About me')} ↗</a><a
+            href={url('/resume', '/en/resume')}>{t('简历', 'Résumé')} ↗</a>
+        </div>
+        <a class='to-shelf' href='#library'
+          ><i>✳</i> {t('往下翻翻我的书架', 'Explore my bookshelf')} ↓</a
+        >
+        <a href={url('/now', '/en/now')}>{t('我的近况', 'Now')} ↗</a>
+      </aside>
+    </div>
+    <section id='library' aria-label={t('动漫与收藏', 'Anime and favorites')}>
+      <PersonalShowcase {locale} />
+    </section>
+  </main>
+  <script>
+    import './bento'
+  </script>
+</Layout>

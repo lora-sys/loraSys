@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import { resumeData } from '@/data/resume'
+import { withBasePath } from '@/i18n/site'
 
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
@@ -37,8 +38,9 @@ const resume = resumeData.zh
       </ul>
       <div class='resume-actions'>
         <ResumePreview triggerLabel='在线预览 PDF 简历' />
-        <a href='/resume.pdf' download>下载 PDF <span aria-hidden='true'>↓</span></a>
-        <a href='/projects'>查看作品集 <span aria-hidden='true'>↗</span></a>
+        <a href={withBasePath('/resume.pdf')} download>下载 PDF <span aria-hidden='true'>↓</span></a
+        >
+        <a href={withBasePath('/work')}>查看作品集 <span aria-hidden='true'>↗</span></a>
       </div>
       <Image
         src={resumeDossier}
@@ -150,33 +152,52 @@ const resume = resumeData.zh
 
     <aside class='resume-note'>
       <p>完整两页 PDF 为正式版本，包含完整技能、项目与工作经历。</p>
-      <a href='/resume.pdf' download>下载正式简历 <span aria-hidden='true'>↓</span></a>
+      <a href={withBasePath('/resume.pdf')} download
+        >下载正式简历 <span aria-hidden='true'>↓</span></a
+      >
     </aside>
   </main>
 </BaseLayout>
 
 <style>
   .resume-page {
-    max-width: 58rem;
+    max-width: 55rem;
     margin: 0 auto;
     padding: clamp(2rem, 7vw, 5rem) 0 2rem;
   }
   .resume-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.55fr);
+    align-items: center;
+    gap: 0.4rem 2rem;
     padding-bottom: clamp(2rem, 6vw, 4rem);
     border-bottom: 1px solid hsl(var(--border));
+  }
+  .resume-hero > p,
+  .resume-hero > h1,
+  .resume-hero > ul,
+  .resume-actions {
+    grid-column: 1;
+  }
+  .resume-visual {
+    grid-column: 2;
+    grid-row: 1/7;
+    width: 100%;
+    max-height: 19rem;
+    object-fit: contain;
   }
   .resume-hero > p:first-child,
   .section-kicker {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
     font-weight: 720;
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }
   .resume-hero h1 {
     margin: 0.85rem 0 0;
-    font-size: clamp(2.5rem, 9vw, 5rem);
+    font-size: var(--type-display);
     letter-spacing: -0.07em;
     line-height: 0.9;
   }
@@ -199,7 +220,7 @@ const resume = resumeData.zh
     margin: 1.3rem 0 0;
     padding: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
     list-style: none;
   }
   .strengths {
@@ -217,7 +238,7 @@ const resume = resumeData.zh
     gap: 0.75rem;
     align-items: start;
     color: hsl(var(--muted-foreground));
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     line-height: 1.75;
     counter-increment: strength;
   }
@@ -229,9 +250,9 @@ const resume = resumeData.zh
     border: 1px solid hsl(var(--field-amber) / 0.38);
     border-radius: 50%;
     background: hsl(var(--field-amber) / 0.08);
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     content: '0' counter(strength);
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
     font-weight: 760;
     line-height: 1;
   }
@@ -262,7 +283,7 @@ const resume = resumeData.zh
     border-radius: 999px;
     padding: 0.48rem 0.78rem;
     color: hsl(var(--foreground));
-    font-size: 0.76rem;
+    font-size: var(--type-meta);
     font-weight: 630;
     text-decoration: none;
   }
@@ -277,14 +298,19 @@ const resume = resumeData.zh
   }
   .resume-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-top: 1px solid hsl(var(--border));
   }
   .resume-card {
-    padding: 1rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.8rem;
-    background: hsl(var(--card));
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 1rem;
+    padding: 1rem 0;
+    border: 0;
+    border-bottom: 1px solid hsl(var(--border));
+    border-radius: 0;
+    background: transparent;
   }
   .resume-card h3,
   .resume-record h3 {
@@ -293,7 +319,7 @@ const resume = resumeData.zh
   }
   .resume-card p,
   .resume-record p {
-    margin: 0.45rem 0 0;
+    margin: 0;
     color: hsl(var(--muted-foreground));
     font-size: 0.82rem;
     line-height: 1.7;
@@ -316,7 +342,7 @@ const resume = resumeData.zh
   .resume-record > p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
     text-align: right;
     white-space: nowrap;
   }
@@ -334,12 +360,9 @@ const resume = resumeData.zh
   .resume-note p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
   }
   @media (max-width: 640px) {
-    .resume-grid {
-      grid-template-columns: 1fr;
-    }
     .resume-record {
       grid-template-columns: 1fr;
     }
@@ -350,46 +373,6 @@ const resume = resumeData.zh
       align-items: flex-start;
       flex-direction: column;
     }
-  }
-  .resume-page {
-    max-width: 55rem;
-  }
-  .resume-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.55fr);
-    align-items: center;
-    gap: 0.4rem 2rem;
-  }
-  .resume-hero > p,
-  .resume-hero > h1,
-  .resume-hero > ul,
-  .resume-actions {
-    grid-column: 1;
-  }
-  .resume-visual {
-    grid-column: 2;
-    grid-row: 1/7;
-    width: 100%;
-    max-height: 19rem;
-    object-fit: contain;
-  }
-  .resume-grid {
-    grid-template-columns: 1fr;
-    gap: 0;
-    border-top: 1px solid hsl(var(--border));
-  }
-  .resume-card {
-    display: grid;
-    grid-template-columns: 11rem 1fr;
-    gap: 1rem;
-    border: 0;
-    border-bottom: 1px solid hsl(var(--border));
-    border-radius: 0;
-    padding: 1rem 0;
-    background: transparent;
-  }
-  .resume-card p {
-    margin: 0;
   }
   @media (max-width: 700px) {
     .resume-hero {

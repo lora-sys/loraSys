@@ -1,8 +1,9 @@
 ---
 import type { CollectionEntry } from 'astro:content'
+import { withBasePath } from '@/i18n/site'
 
-import { writingLabel } from '@/utils/writing'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
+import { writingLabel } from '@/utils/writing'
 
 import LanguageBadge from './LanguageBadge.astro'
 import FormattedDate from './LocalDate.astro'
@@ -16,9 +17,10 @@ const { post, posts } = Astro.props
 const isChinese = post.data.language !== 'en-US'
 const currentTopics = new Set(post.data.topics)
 const related = posts
-  .filter((candidate) =>
-    originalArticleId(candidate) !== originalArticleId(post) &&
-    articleLanguage(candidate) === articleLanguage(post)
+  .filter(
+    (candidate) =>
+      originalArticleId(candidate) !== originalArticleId(post) &&
+      articleLanguage(candidate) === articleLanguage(post)
   )
   .map((candidate) => {
     const sharedTopics = candidate.data.topics.filter((tag) => currentTopics.has(tag))
@@ -52,7 +54,7 @@ const related = posts
       <ul>
         {related.map(({ candidate, sharedTopics }) => (
           <li>
-            <a href={`/blog/${candidate.id}`}>
+            <a href={withBasePath(`/blog/${candidate.id}`)}>
               <div class='meta'>
                 <FormattedDate
                   locale={isChinese ? 'zh-CN' : 'en-US'}
@@ -168,7 +170,7 @@ const related = posts
     margin-top: auto;
     padding-top: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
   }
 
   @media (max-width: 700px) {
@@ -188,7 +190,9 @@ const related = posts
       transition: none;
     }
   }
-  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-    a:hover { transform:translateY(-2px); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    a:hover {
+      transform: translateY(-2px);
+    }
   }
 </style>

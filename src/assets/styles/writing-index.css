@@ -1,0 +1,63 @@
+body:has(.writing-index) {
+  /* Color roles, light scheme. Every text role clears 4.5:1 on the surface.
+     The surface itself is the site-wide --background role below, and the hairline is --border. */
+  --wi-ink: hsl(0 0% 0%); /* 21:1 */
+  --wi-text: hsl(220 13% 25%); /* 10.9:1 */
+  --wi-text-soft: hsl(0 0% 33.3%); /* 7.5:1 */
+  --wi-muted: hsl(0 0% 40%); /* 5.7:1 */
+  --wi-accent: hsl(18 77% 33%); /* Text-bearing orange on warm paper. */
+}
+
+html.dark body:has(.writing-index) {
+  --wi-ink: hsl(0 0% 100%); /* 20.4:1 */
+  --wi-text: hsl(220 14% 91%); /* 16.5:1 */
+  --wi-text-soft: hsl(0 0% 73.3%); /* 10.6:1 */
+  --wi-muted: hsl(0 0% 60%); /* 7.2:1 */
+  --wi-accent: hsl(173 45% 62%); /* 10.6:1 */
+}
+
+.writing-index {
+  /* Type scale: five fixed steps, no fluid clamp. */
+  --wi-size-display: 1.875rem;
+  --wi-size-title: 1.125rem;
+  --wi-size-body: 0.9375rem;
+  --wi-size-meta: 0.875rem;
+  --wi-size-label: 0.75rem;
+
+  --wi-weight-regular: 400;
+  --wi-weight-strong: 600;
+
+  /* Spacing: one 4px step, six values in use. */
+  --wi-space-1: 0.25rem;
+  --wi-space-2: 0.5rem;
+  --wi-space-3: 0.75rem;
+  --wi-space-4: 1rem;
+  --wi-space-6: 1.5rem;
+  --wi-space-8: 2rem;
+
+  /* Measure: 656px, the width Antfu's archive uses. */
+  --wi-measure: 41rem;
+
+  max-width: var(--wi-measure);
+  margin-inline: auto;
+  color: var(--wi-text);
+  font-size: var(--wi-size-body);
+  line-height: 1.7;
+}
+
+.writing-index :where(h1, h2, h3) {
+  color: var(--wi-ink);
+  font-weight: var(--wi-weight-strong);
+  letter-spacing: 0;
+}
+
+.writing-index :where(a) {
+  color: var(--wi-ink);
+  text-decoration: none;
+}
+
+.writing-index :where(a):hover {
+  color: var(--wi-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

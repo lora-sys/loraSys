@@ -1,6 +1,6 @@
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import AstroPureIntegration from 'astro-pure'
-import { defineConfig, fontProviders } from 'astro/config'
+import { defineConfig } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
@@ -24,13 +24,30 @@ import {
 } from './src/plugins/shiki-official/transformers.ts'
 import config from './src/site.config.ts'
 
+const site = 'https://lora-sys.github.io'
+const base = '/loraSys'
+const sitemapPathname = (link: string) => new URL(link).pathname.replace(/\/$/, '')
+const legacyBlogList = new RegExp(
+  `^${base}/blog/(?:\\d+|(?:type|topic|series)/[^/]+(?:/\\d+)?|language/[^/]+(?:/\\d+)?)$`
+)
+const excludedFromSitemap = (link: string) => {
+  const pathname = sitemapPathname(link)
+  return (
+    pathname === `${base}/projects` ||
+    pathname === `${base}/blog` ||
+    legacyBlogList.test(pathname) ||
+    new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||
+    new RegExp(`^${base}/en/writing/(?:type|topic|series)/[^/]+$`).test(pathname)
+  )
+}
+
 // https://astro.build/config
 export default defineConfig({
   // [Basic]
-  site: 'https://lora-sys.github.io',
+  site,
   // Deploy to a sub path
   // https://astro-pure.js.org/docs/setup/deployment#platform-with-base-path
-  base: '/loraSys',
+  base,
   trailingSlash: 'never',
   // root: './my-project-directory',
   server: { host: true, allowedHosts: ['.manus.computer'] },
@@ -116,8 +133,8 @@ export default defineConfig({
 
   // [Integrations]
   integrations: [mdx(),
-    // Legacy article aliases redirect to /blog and must not be listed as separate content.
-    sitemap({ filter: (page) => !/\/en\/writing\/[^/]+/.test(new URL(page).pathname) }),
+    // Legacy listing addresses are redirect-only and must not enter the sitemap.
+    sitemap({ filter: (page) => !excludedFromSitemap(page) }),
     AstroPureIntegration(config)
   ],
 
@@ -128,39 +145,6 @@ export default defineConfig({
     contentIntellisense: true,
     // Enable SVGO optimization for SVG assets
     // https://docs.astro.build/en/reference/experimental-flags/svg-optimization/
-    svgo: true,
-    // Enable font preloading and optimization
-    // https://docs.astro.build/en/reference/experimental-flags/fonts/
-    fonts: [
-      {
-        provider: fontProviders.fontshare(),
-        name: 'Satoshi',
-        cssVariable: '--font-satoshi',
-        styles: ['normal', 'italic'],
-        weights: [400, 500],
-        subsets: ['latin'],
-        // Astro's metric-adjusted fallback only maps generic sans-serif to Arial.
-        // Linux and Android have no Arial, so they fell back to a wider face and
-        // the 500-weight swap reflowed headings (CLS 0.03 on en/work). This local
-        // metric face resolves on those platforms with the same Arial metrics.
-        fallbacks: ['Satoshi Metric Fallback', 'sans-serif']
-      },
-      {
-        provider: fontProviders.local(),
-        name: 'Caveat Brush',
-        cssVariable: '--font-script',
-        options: {
-          variants: [
-            {
-              src: ['./src/assets/fonts/CaveatBrush-Regular.woff2'],
-              weight: 400,
-              style: 'normal'
-            }
-          ]
-        },
-        fallbacks: ['cursive'],
-        optimizedFallbacks: false
-      }
-    ]
+    svgo: true
   }
 })

@@ -5,6 +5,7 @@ import { profileZh as profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
 import { socialLinks } from '@/data/social'
 import { appearances } from '@/data/talks'
+import { withBasePath } from '@/i18n/site'
 
 import { Button, Icon } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
@@ -66,7 +67,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       <p>我喜欢把讨论中的想法做成可以运行、可以检查的东西。</p>
       <div class='lead-meta'>
         <span><Icon name='location' class='size-4' /> {profile.location}</span>
-        <a href='/now'><span class='status-dot'></span> 正在做什么</a>
+        <a href={withBasePath('/now')}><span class='status-dot'></span> 正在做什么</a>
       </div>
     </div>
     <Image
@@ -99,9 +100,9 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <h2 id='direction'>当前方向</h2>
   {profile.summary.map((paragraph) => <p>{paragraph}</p>)}
   <div class='not-prose about-actions'>
-    <Button title='查看作品' href='/projects' variant='ahead' />
+    <Button title='查看作品' href={withBasePath('/work')} variant='ahead' />
     <ResumePreview triggerLabel='在线预览简历' />
-    <Button title='联系我' href='/contact' variant='ahead' />
+    <Button title='联系我' href={withBasePath('/contact')} variant='ahead' />
   </div>
 
   <h2 id='capabilities'>怎么工作</h2>
@@ -126,7 +127,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <div class='not-prose project-index'>
     {
       openSourceProjects.map((project) => (
-        <a class='tactile-action' href={`/projects#${project.repository}`}>
+        <a class='tactile-action' href={withBasePath(`/work#${project.repository}`)}>
           <span class:list={['project-status', { active: project.active }]} />
           <strong>{project.title}</strong>
           <small>{project.technologies.slice(0, 3).join(' · ')}</small>
@@ -135,14 +136,14 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       ))
     }
   </div>
-  <p><a href='/projects'>查看完整项目档案 →</a></p>
+  <p><a href={withBasePath('/work')}>查看完整项目档案 →</a></p>
 
   <h2 id='records'>履历与公开记录</h2>
   <p>
     教育、技能、经历和正式项目说明以简历为准；公开活动与黑客松记录列在下一节，只保留有真实活动、源码或公开证据的经历。
   </p>
   <div class='not-prose record-links'>
-    <a href='/resume'>
+    <a href={withBasePath('/resume')}>
       <span>正式履历</span>
       <strong>简历页面</strong>
       <small>教育、技能、经历、重点项目与 PDF</small>
@@ -226,7 +227,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     padding-block: 0.7rem;
     color: hsl(var(--foreground));
     cursor: pointer;
-    font-size: 0.88rem;
+    font-size: var(--type-body);
     font-weight: 560;
   }
   .about-mobile-toc nav {
@@ -238,7 +239,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     margin: 0;
     padding-left: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.84rem;
+    font-size: var(--type-body);
   }
   .about-mobile-toc a {
     color: inherit;
@@ -251,7 +252,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .about-lead {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
     align-items: center;
     gap: clamp(1rem, 3vw, 2rem);
     margin-bottom: 3rem;
@@ -260,7 +261,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .journey-fragment {
     width: 100%;
-    max-height: 13rem;
+    max-height: 20rem;
     object-fit: contain;
     justify-self: end;
     pointer-events: none;
@@ -304,8 +305,8 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     width: 0.43rem;
     height: 0.43rem;
     border-radius: 50%;
-    background: hsl(var(--field-teal));
-    box-shadow: 0 0 0 3px hsl(var(--field-teal) / 0.12);
+    background: hsl(var(--field-amber-strong));
+    box-shadow: 0 0 0 3px hsl(var(--field-amber-strong) / 0.12);
   }
   .about-actions {
     display: flex;
@@ -327,7 +328,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .capability-list article > span,
   .capability-list small {
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
   }
   .capability-list h3 {
     margin: 0;
@@ -341,7 +342,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .capability-list p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     line-height: 1.55;
   }
   .project-index {
@@ -372,7 +373,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .project-index small,
   .project-index a > span:last-child {
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
   }
   .record-links {
     display: grid;
@@ -396,7 +397,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .record-links span,
   .record-links small {
     color: hsl(var(--muted-foreground));
-    font-size: 0.68rem;
+    font-size: var(--type-meta);
   }
   .record-links span {
     letter-spacing: 0.08em;
@@ -444,7 +445,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     align-content: start;
     gap: 0.2rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.72rem;
+    font-size: var(--type-meta);
   }
   .appearances .when time {
     color: hsl(var(--foreground));
@@ -453,7 +454,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .appearances .event p {
     margin: 0;
     color: hsl(var(--muted-foreground));
-    font-size: 0.66rem;
+    font-size: var(--type-meta);
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -465,7 +466,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .appearances .event strong {
     display: block;
     margin-bottom: 0.35rem;
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
   }
   .appearances .event > span {
     display: block;
@@ -482,7 +483,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .appearances .evidence a {
     color: hsl(var(--foreground));
-    font-size: 0.75rem;
+    font-size: var(--type-meta);
     text-decoration: none;
   }
   .appearances .evidence a span {
@@ -500,7 +501,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .appearances .evidence small {
     color: hsl(var(--muted-foreground));
-    font-size: 0.62rem;
+    font-size: var(--type-meta);
   }
   .contribution-wrap,
   .social-wrap {
@@ -517,7 +518,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     padding: 1rem 0.2rem;
   }
   .personal-now article > span {
-    color: hsl(var(--field-amber));
+    color: hsl(var(--field-amber-text));
     font-size: 0.64rem;
     font-weight: 680;
     letter-spacing: 0.1em;
@@ -533,20 +534,12 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     margin: 0;
     padding-left: 1rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
+    font-size: var(--type-meta);
     line-height: 1.55;
   }
   @media (max-width: 700px) {
     .about-mobile-toc {
       display: block;
-    }
-    .about-lead {
-      grid-template-columns: 1fr;
-    }
-    .journey-fragment {
-      width: min(100%, 16rem);
-      max-height: 10rem;
-      justify-self: center;
     }
     .personal-now {
       grid-template-columns: 1fr;
@@ -602,17 +595,12 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     }
   }
 
-  .about-lead {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  }
-  .journey-fragment {
-    max-height: 20rem;
-  }
   @media (max-width: 620px) {
     .about-lead {
       grid-template-columns: 1fr;
     }
     .journey-fragment {
+      width: min(100%, 16rem);
       justify-self: center;
       max-height: 15rem;
     }

@@ -6,6 +6,7 @@ import type { SiteMeta } from 'astro-pure/types'
 import { Button, Icon } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
 import PageLayout from '@/layouts/BaseLayout.astro'
+import ArticleBackToTop from '@/components/blog/ArticleBackToTop.astro'
 import { withBasePath } from '@/i18n/site'
 import { uiLocale } from '@/i18n/ui'
 import { integ } from '@/site-config'
@@ -95,22 +96,28 @@ const {
     </div>
   </div>
 
-  <BackToTop label={lang === 'en-US' ? 'Back to top' : '返回顶部'} header='content-header' content='content' needPercent={!showReadingProgress}>
-    {
-      showSidebar && showMobileSidebarButton && (
-        <button
-          slot='other-icons'
-          aria-label={lang === 'en-US' ? 'Toggle table of contents' : '展开或收起目录'}
-          class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
-          id='sidebar-btn'
-          aria-expanded='false'
-          aria-controls='sidebar'
-        >
-          <Icon name='list' />
-        </button>
-      )
-    }
-  </BackToTop>
+  {
+    showReadingProgress ? (
+      <ArticleBackToTop label={lang === 'en-US' ? 'Back to top' : '返回顶部'}>
+        {
+          showSidebar && showMobileSidebarButton && (
+            <button
+              slot='other-icons'
+              aria-label={lang === 'en-US' ? 'Toggle table of contents' : '展开或收起目录'}
+              class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
+              id='sidebar-btn'
+              aria-expanded='false'
+              aria-controls='sidebar'
+            >
+              <Icon name='list' />
+            </button>
+          )
+        }
+      </ArticleBackToTop>
+    ) : (
+      <BackToTop label={lang === 'en-US' ? 'Back to top' : '返回顶部'} header='content-header' content='content' needPercent />
+    )
+  }
 </PageLayout>
 
 <script>
