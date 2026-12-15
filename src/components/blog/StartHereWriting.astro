@@ -1,0 +1,183 @@
+---
+import { render, type CollectionEntry } from 'astro:content'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { dateLabel } from '@/i18n/ui'
+
+interface Props {
+  locale: SiteLocale
+  entries: { post: CollectionEntry<'blog'>; whyRead: string }[]
+}
+
+const { locale, entries } = Astro.props
+const items = await Promise.all(
+  entries.map(async ({ post, whyRead }) => {
+    const { remarkPluginFrontmatter } = await render(post)
+    const minutes = String(remarkPluginFrontmatter.minutesRead).match(/\d+/)?.[0] ?? '1'
+    return { post, whyRead, minutes }
+  })
+)
+const copy =
+  locale === 'en-US'
+    ? {
+        heading: 'Start here',
+        intro: 'If you only read three, take these. They show how I frame a problem.'
+      }
+    : {
+        heading: '从这里开始',
+        intro: '如果只读三篇，从这三篇开始。它们最能说明我怎样判断一个问题。'
+      }
+---
+
+<section class='start-here' data-locale={locale} data-start-here aria-labelledby='start-here-title'>
+  <h2 id='start-here-title'>{copy.heading}</h2>
+  <p class='start-here-intro'>{copy.intro}</p>
+  <ol class='start-here-list'>
+    {
+      items.map(({ post, whyRead, minutes }, index) => {
+        const { data, id } = post
+        return (
+          <li
+            class='start-here-item'
+            data-article
+            data-language={data.language}
+            data-content-type={data.contentType}
+            data-series={data.series}
+          >
+            <a
+              class='start-here-link'
+              lang={data.language}
+              href={withBasePath(`/blog/${id}`)}
+              data-astro-prefetch
+            >
+              <span class='start-here-number' aria-hidden='true'>
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span class='start-here-title'>{data.title}</span>
+            </a>
+            <p class='start-here-why' lang={data.language}>
+              {whyRead}
+            </p>
+            <span class='start-here-meta'>
+              <time datetime={data.publishDate.toISOString()}>
+                {dateLabel(data.publishDate, locale)}
+              </time>
+              <span aria-hidden='true'>·</span>
+              <span>{locale === 'en-US' ? `${minutes} min read` : `约 ${minutes} 分钟`}</span>
+            </span>
+          </li>
+        )
+      })
+    }
+  </ol>
+</section>
+
+<style>
+  /* Same row language as the featured list: one title, one reason, one meta line, no card. */
+  .start-here {
+    --sh-ink: var(--wi-ink);
+    --sh-soft: var(--wi-text-soft);
+    --sh-muted: var(--wi-muted);
+    --sh-accent: var(--wi-accent);
+    padding-block: 1.5rem;
+  }
+
+  .start-here[data-locale='en-US'] {
+    --sh-ink: hsl(var(--foreground));
+    --sh-soft: hsl(var(--muted-foreground));
+    --sh-muted: hsl(var(--muted-foreground));
+    --sh-accent: hsl(var(--field-amber-text));
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--sh-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  .start-here[data-locale='en-US'] h2 {
+    color: hsl(var(--field-amber-text));
+    font-size: 0.67rem;
+    font-weight: 680;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  .start-here-intro {
+    margin: 0.5rem 0 0;
+    color: var(--sh-soft);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .start-here-list {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .start-here-item {
+    position: relative;
+    display: grid;
+    gap: 0.125rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid hsl(var(--border, 0 0% 88%));
+  }
+
+  .start-here-item:first-child {
+    border-top: 0;
+  }
+
+  .start-here-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    color: var(--sh-ink);
+    font-size: 1.125rem;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+
+  /* The whole row is the click target; the link name stays the title alone. */
+  .start-here-link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .start-here-number {
+    flex: none;
+    color: var(--sh-accent);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .start-here-item:hover .start-here-title {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .start-here-why {
+    margin: 0;
+    color: var(--sh-soft);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .start-here-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    color: var(--sh-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .start-here-item:focus-within {
+    outline: 2px solid var(--sh-accent);
+    outline-offset: 4px;
+  }
+</style>

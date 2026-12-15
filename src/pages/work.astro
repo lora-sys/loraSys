@@ -286,8 +286,16 @@ const directoryItems: DirectoryItem[] = [
   }
   .supporting-work {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 1rem;
+  }
+  @media (min-width: 821px) {
+    .supporting-work > :global(article:nth-child(-n + 3)) {
+      grid-column: span 2;
+    }
+    .supporting-work > :global(article:nth-child(n + 4)) {
+      grid-column: span 3;
+    }
   }
   .work-principle {
     display: grid;

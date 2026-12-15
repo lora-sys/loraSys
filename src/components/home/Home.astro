@@ -10,6 +10,7 @@ import { monthDayLabel } from '@/i18n/ui'
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
 import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
+import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
 import wave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
 
@@ -71,8 +72,8 @@ const steps = [
   ]
 ]
 const lead = t(
-  '我给自己做工具，也写下它们是怎么从一个念头变成日常的。最近在做一个能回看每一步操作的 AI 助手。',
-  'I make tools for myself and write about how they become part of my day. Lately, I’ve been building AI assistants.'
+  '我喜欢把复杂的事情做简单。最近在做 AI Agent，也在记录自己是怎么构建它们的。',
+  'I like making complex things simple. Lately I’ve been building AI agents — and writing about how I build them.'
 )
 ---
 
@@ -371,6 +372,7 @@ const lead = t(
         <a href={url('/now', '/en/now')}>{t('我的近况', 'Now')} ↗</a>
       </aside>
     </div>
+    <FavoriteBook locale={locale} />
     <section id='library' aria-label={t('动漫与收藏', 'Anime and favorites')}>
       <PersonalShowcase {locale} />
     </section>

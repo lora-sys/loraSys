@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 import { withBasePath } from '@/i18n/site'
 
 import { Paginator } from 'astro-pure/components/pages'
+import { getBlogCollection } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import { writingLabel, type WritingKind } from '@/utils/writing'
@@ -12,6 +13,8 @@ import '@/assets/styles/writing-index.css'
 
 import BlogPostCard from './BlogPostCard.astro'
 import FeaturedWriting from './FeaturedWriting.astro'
+import { startHereEntries } from './start-here'
+import StartHereWriting from './StartHereWriting.astro'
 import WritingTaxonomy from './WritingTaxonomy.astro'
 
 interface Props {
@@ -49,6 +52,21 @@ const featuredForView = (page.currentPage === 1 ? featuredPosts : [])
       whyRead: '一篇来自公开构建过程的技术记录。'
     })
   }))
+// A fixed reading path for first-time readers. It only appears on the unfiltered
+// Chinese first page, and skips any note already shown in the featured list above.
+const featuredBaseIds = new Set(
+  featuredForView.map(({ post }) => post.data.translationOf ?? post.id)
+)
+const showStartHere = page.currentPage === 1 && !activeKind && activeLanguage !== 'en-US'
+const startHerePool: CollectionEntry<'blog'>[] = showStartHere ? await getBlogCollection() : []
+const startHereForView = startHereEntries
+  .filter((entry) => !featuredBaseIds.has(entry.id))
+  .flatMap((entry) => {
+    const post = startHerePool.find(
+      (candidate) => candidate.id === entry.id && candidate.data.language === 'zh-CN'
+    )
+    return post ? [{ post, whyRead: entry.whyRead['zh-CN'] }] : []
+  })
 const languageTitle =
   activeLanguage === 'zh-CN' ? '中文文章' : activeLanguage === 'en-US' ? '英文文章' : '全部文章'
 const meta = {
@@ -79,9 +97,11 @@ const languageFilters = [
   },
   { title: '英文', href: '/en/writing', active: false, lang: 'en-US' }
 ]
-const rows = page.data.filter(
-  (post) => !featuredForView.some(({ post: featuredPost }) => featuredPost.id === post.id)
-)
+const excludedIds = new Set([
+  ...featuredForView.map(({ post }) => post.id),
+  ...startHereForView.map(({ post }) => post.id)
+])
+const rows = page.data.filter((post) => !excludedIds.has(post.id))
 const yearGroups = new Map<number, CollectionEntry<'blog'>[]>()
 for (const post of rows) {
   const year = post.data.publishDate.getUTCFullYear()
@@ -121,6 +141,8 @@ for (const post of rows) {
       <a class='archive-route' href={withBasePath('/archives')}>完整归档</a>
       <WritingTaxonomy {activeKind} {activeValue} />
     </nav>
+
+    {startHereForView.length > 0 && <StartHereWriting locale='zh-CN' entries={startHereForView} />}
 
     {
       featuredForView.length > 0 && (
