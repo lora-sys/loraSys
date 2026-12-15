@@ -1,4 +1,5 @@
 ---
+import { projectCurationFor } from '@/data/project-curation'
 import { getProjectStories } from '@/data/project-stories'
 import type { Project } from '@/data/projects'
 import { localizeProject } from '@/i18n/project-copy'
@@ -33,7 +34,16 @@ const {
 } = Astro.props
 // Mobile image slot excludes the 2rem page inset, .84rem media padding, and 4px of borders.
 const mobilePosterSize = 'calc(100vw - 2.84rem - 4px)'
-const project = localizeProject(rawProject, compactLocale)
+const localizedProject = localizeProject(rawProject, compactLocale)
+const curation = projectCurationFor(localizedProject.repository)
+const project = curation
+  ? {
+      ...localizedProject,
+      image: curation.cover ?? localizedProject.image,
+      posterFit: curation.posterFit ?? localizedProject.posterFit,
+      description: curation.description[compactLocale]
+    }
+  : localizedProject
 const t = (zh: string, en: string) => text(compactLocale, zh, en)
 const caseHref =
   project.repository.toLowerCase() === 'zhihu-threads'
@@ -489,6 +499,11 @@ const filterAttributes = filterable
   .project-card--grid,
   .project-card--featured {
     flex-direction: column;
+    height: 100%;
+  }
+
+  .project-card--featured .project-actions {
+    margin-top: auto;
   }
 
   .project-card--lead {
@@ -610,7 +625,7 @@ const filterAttributes = filterable
   }
 
   .project-card--compact .project-heading h3 {
-    font-size: 2rem;
+    font-size: clamp(1.4rem, 2vw, 1.8rem);
   }
 
   .project-card--compact.project-card--lead .project-heading h3 {
@@ -625,7 +640,7 @@ const filterAttributes = filterable
 
   .project-card--compact .project-body > p {
     margin-top: 0.5rem;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: unset;
   }
 
   .project-card--compact .project-actions {

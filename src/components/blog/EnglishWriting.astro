@@ -7,9 +7,12 @@ import { getBlogCollection } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleClassification from '@/components/blog/ArticleClassification.astro'
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'
+import StartHereWriting from '@/components/blog/StartHereWriting.astro'
 import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { writingLabel, type WritingKind } from '@/utils/writing'
+
+import { startHereEntries } from './start-here'
 
 interface Props {
   activeKind?: WritingKind
@@ -68,7 +71,23 @@ const browsePath =
     : activeLanguage
       ? `/en/writing/language/${activeLanguage}`
       : '/en/writing'
-const publicationRows = posts.filter((post) => !featuredEditions.includes(post))
+// A fixed reading path for first-time readers, kept clear of the featured note.
+const showStartHere = !activeKind && activeLanguage !== 'zh-CN'
+const startHereForView = showStartHere
+  ? startHereEntries
+      .filter((entry) => !featuredPostIds.includes(entry.id))
+      .flatMap((entry) => {
+        const post = allPosts.find(
+          (candidate) =>
+            originalArticleId(candidate) === entry.id && languageOf(candidate) === 'en-US'
+        )
+        return post ? [{ post, whyRead: entry.whyRead['en-US'] }] : []
+      })
+  : []
+const startHereIds = new Set(startHereForView.map(({ post }) => post.id))
+const publicationRows = posts.filter(
+  (post) => !featuredEditions.includes(post) && !startHereIds.has(post.id)
+)
 const mainRows = publicationRows
 const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US').length
 ---
@@ -130,7 +149,8 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
         <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
           English ({englishCount})
         </option>
-        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option>
+        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option
+        >
       </select>
       <span id='article-count' aria-live='polite'>{posts.length} articles across all sections</span>
     </div>
@@ -184,6 +204,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
         </section>
       ))
     }
+    {startHereForView.length > 0 && <StartHereWriting locale='en-US' entries={startHereForView} />}
     {
       curatedPosts.length >= 3 && (
         <section class='curated' aria-labelledby='curated-title' data-curated-navigation>
@@ -305,6 +326,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   const curatedCards = [
     ...(curatedNavigation?.querySelectorAll<HTMLElement>('[data-language]') ?? [])
   ]
+  const startHereNavigation = document.querySelector<HTMLElement>('[data-start-here]')
   const sectionLists = [...document.querySelectorAll<HTMLOListElement>('[data-section-list]')]
   const sectionEmpties = [...document.querySelectorAll<HTMLElement>('[data-section-empty]')]
   const mainCount = document.querySelector<HTMLElement>('[data-section-count="main"]')
@@ -333,6 +355,11 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
       card.hidden = language !== 'all' && card.dataset.language !== language
     }
     if (curatedNavigation) curatedNavigation.hidden = curatedCards.every((card) => card.hidden)
+    if (startHereNavigation) {
+      startHereNavigation.hidden = [
+        ...startHereNavigation.querySelectorAll<HTMLElement>('[data-article]')
+      ].every((item) => item.hidden)
+    }
     for (const list of sectionLists) {
       const rows = [...list.querySelectorAll<HTMLElement>('[data-article]')]
       const count = rows.filter((article) => !article.hidden).length

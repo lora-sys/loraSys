@@ -159,8 +159,19 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
   }
   .supporting-work {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 1rem;
+  }
+  @media (min-width: 821px) {
+    .supporting-work {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .supporting-work > :global(article:nth-child(-n + 3)) {
+      grid-column: span 2;
+    }
+    .supporting-work > :global(article:nth-child(n + 4)) {
+      grid-column: span 3;
+    }
   }
   .archive-link {
     display: flex;
@@ -196,9 +207,6 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
     .hero-grid {
       grid-template-columns: 1fr;
       gap: 0.8rem;
-    }
-    .supporting-work {
-      grid-template-columns: 1fr;
     }
     .section-heading {
       align-items: start;

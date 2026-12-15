@@ -256,10 +256,15 @@
 }
 .recent,
 .others {
-  grid-column: span 5;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+.recent {
+  grid-column: span 5;
+}
+.others {
+  grid-column: span 5;
 }
 .recent {
   gap: 8px;
@@ -315,6 +320,18 @@
 .local {
   grid-column: span 3;
 }
+/* Only wide screens can give the quiet clock a narrow column; below this its labels wrap. */
+@media (min-width: 1051px) {
+  .local {
+    grid-column: span 2;
+  }
+  .studio .tile.local {
+    padding-inline: 18px;
+  }
+  .others {
+    grid-column: span 6;
+  }
+}
 .music {
   grid-column: span 4;
 }
@@ -329,13 +346,15 @@
   gap: 7px;
 }
 .dial {
-  width: 104px;
-  height: 104px;
+  width: 64px;
+  height: 64px;
   align-self: center;
+  opacity: 0.55;
 }
 .local [data-clock] {
-  font: 400 35px/1.2 var(--mono);
-  letter-spacing: -0.08em;
+  font: 400 16px/1.4 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--quiet);
 }
 .local small:not(:empty):before {
   content: '';
@@ -647,8 +666,8 @@
   .local .dial {
     grid-column: 2;
     grid-row: 1/3;
-    width: 85px;
-    height: 85px;
+    width: 64px;
+    height: 64px;
   }
   .local .tile-head {
     align-items: start;
@@ -676,7 +695,7 @@
     text-align: center;
   }
   .studio .local [data-clock] {
-    font-size: 32px;
+    font-size: 18px;
   }
   .studio .controls button[data-select] {
     width: 26px;
