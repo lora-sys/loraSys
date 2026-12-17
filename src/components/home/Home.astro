@@ -11,6 +11,7 @@ import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
 import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
+import LoraLabEntry from '@/components/home/LoraLabEntry.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
 import wave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
 
@@ -372,6 +373,7 @@ const lead = t(
         <a href={url('/now', '/en/now')}>{t('我的近况', 'Now')} ↗</a>
       </aside>
     </div>
+    <LoraLabEntry {locale} />
     <FavoriteBook locale={locale} />
     <section id='library' aria-label={t('动漫与收藏', 'Anime and favorites')}>
       <PersonalShowcase {locale} />

@@ -1,14 +1,15 @@
 ---
 import {
-  footerNavigation,
   getLocale,
   hasAlternate,
   localeMeta,
   localizedPath,
   primaryNavigation,
-  withBasePath
+  withBasePath,
+  type SiteLocale
 } from '@/i18n/site'
 
+import CommandPalette from '@/components/search/CommandPalette.astro'
 import { Icon } from 'astro-pure/user'
 import { Image } from 'astro:assets'
 import loraCheer from '@/assets/lora-visual/v3/lora-icon-cheer-v1.webp'
@@ -21,13 +22,12 @@ import loraWave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
 
 const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
 interface Props {
-  locale?: 'zh-CN' | 'en-US'
+  locale?: SiteLocale
   alternatePath?: string
 }
 const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
 const menu = primaryNavigation(locale)
-const moreMenu = footerNavigation(locale)
 const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 // 无对应路由的页面不提供语言切换，避免把访客丢回对方语言首页。
 const alternate = Astro.props.alternatePath
@@ -42,8 +42,7 @@ const isProjectPage =
 const isWritingPage =
   pathname.startsWith('/writing') ||
   pathname.startsWith('/blog') ||
-  pathname.startsWith('/en/writing') ||
-  pathname.startsWith('/archives')
+  pathname.startsWith('/en/writing')
 const isNowOrSearchPage =
   pathname.startsWith('/now') ||
   pathname.startsWith('/en/now') ||
@@ -65,7 +64,7 @@ const pageMood = isProjectPage
           : loraNeutral
 ---
 
-<header class='site-header' data-site-header data-section-path={withBasePath(pathname.startsWith('/blog/') ? locale === 'en-US' ? '/en/writing' : '/writing' : pathname)}>
+<header class='site-header' data-site-header data-pagefind-ignore='all' data-section-path={withBasePath(pathname.startsWith('/blog/') ? locale === 'en-US' ? '/en/writing' : '/writing' : pathname)}>
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
     <span class='brand-avatar' aria-hidden='true'>
       <Image class='brand-avatar__mood' src={pageMood} alt='' width={80} height={80} />
@@ -86,38 +85,22 @@ const pageMood = isProjectPage
         </a>
       ))
     }
-    <div class='more-menu'>
-      <button
-        class='more-toggle'
-        type='button'
-        data-more-toggle
-        aria-expanded='false'
-        aria-controls='more-navigation'
-      >
-        {locale === 'en-US' ? 'More' : '更多'}
-        <span class='more-caret' aria-hidden='true'>⌄</span>
-      </button>
-      <nav
-        id='more-navigation'
-        class='more-nav'
-        aria-label={locale === 'en-US' ? 'More pages' : '更多页面'}
-        data-more-nav
-        hidden
-      >
-        {moreMenu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
-        <a href={withBasePath(locale === 'en-US' ? '/en/contact' : '/contact')}>{copy.contactLabel}</a>
-      </nav>
-    </div>
   </nav>
 
   <div class='header-tools'>
     <a
       class='search-link'
       href={search}
-      title={`${copy.searchLabel} /`}
+      data-command-trigger
+      data-command-alternate={alternate}
+      title={`${copy.searchLabel} (⌘K)`}
       aria-label={copy.searchLabel}
-      aria-keyshortcuts='/'><Icon name='search' class='size-4' /></a
+      aria-keyshortcuts='Meta+K Control+K'
     >
+      <Icon name='search' class='size-4' />
+      <span class='search-link-label'>{copy.searchLabel}</span>
+      <kbd class='search-shortcut' aria-hidden='true'>⌘K</kbd>
+    </a>
     {
       alternate && (
         <a class='locale-toggle' href={alternate} hreflang={otherLocale} lang={otherLocale}>
@@ -156,9 +139,6 @@ const pageMood = isProjectPage
     hidden
   >
     {menu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
-    <span class='mobile-nav-label'>{locale === 'en-US' ? 'More pages' : '更多页面'}</span>
-    {moreMenu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
-    <a href={withBasePath(locale === 'en-US' ? '/en/contact' : '/contact')}>{copy.contactLabel}</a>
     {
       alternate && (
         <a href={alternate} hreflang={otherLocale} lang={otherLocale}>
@@ -168,6 +148,8 @@ const pageMood = isProjectPage
     }
   </nav>
 </header>
+
+<CommandPalette locale={locale} />
 
 <script is:inline>
   const themeButton = document.getElementById('toggleDarkMode')
@@ -194,8 +176,6 @@ const pageMood = isProjectPage
   const menuToggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]')
   const mobileNav = document.querySelector<HTMLElement>('[data-mobile-nav]')
   const themeButton = document.querySelector<HTMLButtonElement>('#toggleDarkMode')
-  const moreToggle = document.querySelector<HTMLButtonElement>('[data-more-toggle]')
-  const moreNav = document.querySelector<HTMLElement>('[data-more-nav]')
   const menuLabel = menuToggle?.querySelector<HTMLElement>('[data-menu-label]')
   const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
   let menuReturnFocus: HTMLElement | null = null
@@ -243,36 +223,24 @@ const pageMood = isProjectPage
     if (!open && (restoreFocus || mobileNav.contains(document.activeElement))) menuReturnFocus?.focus()
   }
 
+  const searchTrigger = document.querySelector<HTMLAnchorElement>('[data-command-trigger]')
+  searchTrigger?.addEventListener('click', () => {
+    if (menuToggle?.getAttribute('aria-expanded') === 'true') {
+      setMenu(false)
+      searchTrigger.focus({ preventScroll: true })
+    }
+  }, { capture: true })
+
   menuToggle?.addEventListener('click', () =>
     setMenu(menuToggle.getAttribute('aria-expanded') !== 'true')
   )
   mobileNav
     ?.querySelectorAll('a')
     .forEach((link) => link.addEventListener('click', () => setMenu(false)))
-  const setMore = (open: boolean) => {
-    if (!moreToggle || !moreNav) return
-    moreToggle.setAttribute('aria-expanded', String(open))
-    moreNav.hidden = !open
-    if (open) {
-      enterFeedback(moreNav)
-      moreNav.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
-    } else {
-      stopFeedback(moreNav)
-      if (moreNav.contains(document.activeElement)) moreToggle.focus()
-    }
-  }
-  moreToggle?.addEventListener('click', () =>
-    setMore(moreToggle.getAttribute('aria-expanded') !== 'true')
-  )
-  moreNav
-    ?.querySelectorAll('a')
-    .forEach((link) => link.addEventListener('click', () => setMore(false)))
   const currentPath = window.location.pathname.replace(/\/$/, '') || '/'
   const sectionPath = header?.dataset.sectionPath?.replace(/\/$/, '') || currentPath
   document
-    .querySelectorAll<HTMLAnchorElement>(
-      '[data-primary-nav] a, [data-more-nav] a, [data-mobile-nav] a'
-    )
+    .querySelectorAll<HTMLAnchorElement>('[data-primary-nav] a, [data-mobile-nav] a')
     .forEach((link) => {
       const linkPath = new URL(link.href, window.location.origin).pathname.replace(/\/$/, '') || '/'
       if (linkPath === currentPath) link.setAttribute('aria-current', 'page')
@@ -280,50 +248,31 @@ const pageMood = isProjectPage
     })
 
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return
-    if (menuToggle?.getAttribute('aria-expanded') === 'true') setMenu(false, true)
-    if (moreToggle?.getAttribute('aria-expanded') === 'true') {
-      setMore(false)
-      moreToggle.focus()
+    if (event.key === 'Escape') {
+      if (menuToggle?.getAttribute('aria-expanded') === 'true') setMenu(false, true)
+      return
     }
-  })
+    if (
+      event.key.toLowerCase() === 'k' &&
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      menuToggle?.getAttribute('aria-expanded') === 'true'
+    ) {
+      setMenu(false)
+      searchTrigger?.focus({ preventScroll: true })
+    }
+  }, { capture: true })
   document.addEventListener('pointerdown', (event) => {
     if (header && event.target instanceof Node && !header.contains(event.target)) {
       setMenu(false)
-      setMore(false)
     }
   })
   window.addEventListener('resize', () => {
     if (matchMedia('(min-width: 900px)').matches) setMenu(false)
-    else setMore(false)
   })
   window.addEventListener('scroll', updateScrollState, { passive: true })
   updateScrollState()
-
-  document.addEventListener('keydown', (event) => {
-    if (
-      event.key !== '/' ||
-      event.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.defaultPrevented
-    )
-      return
-    if (
-      event.target instanceof Element &&
-      event.target.closest(
-        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'
-      )
-    )
-      return
-    if (document.querySelector('dialog[open]')) return
-    const input = document.querySelector<HTMLInputElement>('.pagefind-ui__search-input')
-    event.preventDefault()
-    if (input) input.focus()
-    else document.querySelector<HTMLAnchorElement>('.search-link')?.click()
-  })
 
   themeButton?.addEventListener('click', () => {
     const root = document.documentElement
@@ -442,8 +391,7 @@ const pageMood = isProjectPage
   }
 
   .primary-nav a,
-  .mobile-nav a,
-  .more-nav a {
+  .mobile-nav a {
     border-radius: 0.5rem;
     padding: 0.5rem 0.62rem;
     color: hsl(var(--muted-foreground));
@@ -470,84 +418,24 @@ const pageMood = isProjectPage
   .primary-nav a:hover,
   .primary-nav a:focus-visible,
   .mobile-nav a:hover,
-  .mobile-nav a:focus-visible,
-  .more-nav a:hover,
-  .more-nav a:focus-visible {
+  .mobile-nav a:focus-visible {
     background: hsl(var(--muted));
     color: hsl(var(--foreground));
     transform: translateY(-1px);
   }
 
   .primary-nav a:active,
-  .mobile-nav a:active,
-  .more-nav a:active,
-  .more-toggle:active {
+  .mobile-nav a:active {
     transform: translateY(1px);
   }
 
   .primary-nav a[aria-current],
-  .mobile-nav a[aria-current],
-  .more-nav a[aria-current] {
+  .mobile-nav a[aria-current] {
     background: hsl(var(--field-amber) / 0.12);
     box-shadow: inset 0 -2px hsl(var(--field-amber));
     color: hsl(var(--foreground));
   }
 
-  .more-menu {
-    position: relative;
-  }
-
-  .more-toggle {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    border: 0;
-    border-radius: 0.5rem;
-    padding: 0.5rem 0.62rem;
-    background: transparent;
-    color: hsl(var(--muted-foreground));
-    font: inherit;
-    font-size: 0.77rem;
-  }
-
-  .more-toggle:hover,
-  .more-toggle:focus-visible,
-  .more-toggle[aria-expanded='true'] {
-    background: hsl(var(--muted));
-    color: hsl(var(--foreground));
-  }
-  .more-caret {
-    display: inline-block;
-    font-size: 1rem;
-    line-height: 1;
-    transition: transform 160ms ease;
-  }
-  .more-toggle[aria-expanded='true'] .more-caret { transform: rotate(180deg); }
-  .more-nav[hidden],
-  .mobile-nav[hidden] {
-    display: none;
-  }
-
-  .more-nav {
-    position: absolute;
-    top: calc(100% + 0.45rem);
-    right: 0;
-    z-index: 60;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(8rem, 1fr));
-    gap: 0.12rem;
-    min-width: 19rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.75rem;
-    padding: 0.4rem;
-    background: hsl(var(--background));
-    box-shadow: 0 14px 36px -24px hsl(var(--foreground) / 0.4);
-  }
-
-  .more-nav a {
-    padding: 0.56rem 0.62rem;
-    font-size: var(--type-meta);
-  }
   .header-tools {
     display: flex;
     align-items: center;
@@ -576,12 +464,28 @@ const pageMood = isProjectPage
     color: hsl(var(--field-amber-strong));
   }
   .search-link {
-    width: 2.25rem;
+    display: inline-flex;
+    width: auto;
+    gap: 0.4rem;
+    padding-inline: 0.6rem;
   }
-  .menu-toggle {
+  .search-link-label {
+    font-size: var(--type-meta);
+  }
+  .search-shortcut {
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.3rem;
+    padding: 0.05rem 0.25rem;
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .mobile-nav[hidden] {
     display: none;
   }
-  .mobile-nav-label {
+  .menu-toggle {
     display: none;
   }
   #toggleDarkMode[data-theme='dark'] .system,
@@ -612,6 +516,14 @@ const pageMood = isProjectPage
       min-width: 2.75rem;
       min-height: 2.75rem;
     }
+    .search-link {
+      width: 2.75rem;
+      padding-inline: 0;
+    }
+    .search-link-label,
+    .search-shortcut {
+      display: none;
+    }
     .menu-toggle {
       display: inline-grid;
     }
@@ -641,15 +553,6 @@ const pageMood = isProjectPage
       padding: 0.6rem 0.75rem;
       font-size: var(--type-body);
     }
-    .mobile-nav-label {
-      display: block;
-      margin: 0.45rem 0.75rem 0.1rem;
-      color: hsl(var(--muted-foreground));
-      font-size: var(--type-meta);
-      font-weight: 650;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -657,22 +560,15 @@ const pageMood = isProjectPage
     .brand-avatar img,
     .primary-nav a,
     .mobile-nav a,
-    .more-toggle,
-    .more-caret,
-    .primary-nav > a::after,
-    .more-nav a {
+    .primary-nav > a::after {
       transition: none;
     }
     .primary-nav a:hover,
     .primary-nav a:focus-visible,
     .mobile-nav a:hover,
     .mobile-nav a:focus-visible,
-    .more-nav a:hover,
-    .more-nav a:focus-visible,
     .primary-nav a:active,
-    .mobile-nav a:active,
-    .more-nav a:active,
-    .more-toggle:active {
+    .mobile-nav a:active {
       transform: none;
     }
   }

@@ -1,0 +1,455 @@
+---
+import { getCurrentFocusSummary } from '@/data/current-focus'
+import {
+  getNowTimeline,
+  nowUpdatedAt,
+  type NowLocale,
+  type NowTimelineEntry
+} from '@/data/now-timeline'
+import { withBasePath } from '@/i18n/site'
+
+interface Props {
+  locale: NowLocale
+}
+
+const { locale } = Astro.props
+const copy =
+  locale === 'zh-CN'
+    ? {
+        intro: '最近主要在做个人 Agent、可复用 Skills 和学习工具，也把构建过程写成可以公开检查的记录。',
+        updated: '更新于',
+        focus: '当前关注',
+        timeline: '时间线',
+        elsewhere: '其他平台',
+        chinese: '阅读中文近况',
+        english: 'Read the English update'
+      }
+    : {
+        intro:
+          'I build personal agents, reusable Skills and learning tools, and write about the process so others can follow the work.',
+        updated: 'Updated',
+        focus: 'Current focus',
+        timeline: 'Timeline',
+        elsewhere: 'Elsewhere',
+        chinese: '阅读中文近况',
+        english: 'Read the English update'
+      }
+
+const focusItems = getCurrentFocusSummary(locale)
+
+const grouped = new Map<string, NowTimelineEntry[]>()
+for (const entry of getNowTimeline()) {
+  const month = entry.date.slice(0, 7)
+  grouped.set(month, [...(grouped.get(month) ?? []), entry])
+}
+
+const formatMonth = (month: string) =>
+  new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'long',
+    timeZone: 'UTC'
+  }).format(new Date(`${month}-01T00:00:00Z`))
+
+const formatDay = (date: string) =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`)
+  )
+
+const formatUpdated = (date: string) =>
+  new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(`${date}T00:00:00Z`))
+
+const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
+  const localized = href[locale]
+  return localized.startsWith('/') ? withBasePath(localized) : localized
+}
+---
+
+<div class='not-prose now-page'>
+  <div class='now-meta'>
+    <p class='now-summary'>{copy.intro}</p>
+    <p class='now-updated'>
+      {copy.updated}
+      <time datetime={nowUpdatedAt}>{formatUpdated(nowUpdatedAt)}</time>
+    </p>
+  </div>
+
+  <section class='now-timeline-section' aria-labelledby='timeline'>
+    <h2 id='timeline'>{copy.timeline}</h2>
+    <div class='now-timeline'>
+      {
+        [...grouped].map(([month, entries]) => (
+          <section class='now-month' aria-labelledby={`month-${month}`}>
+            <h3 id={`month-${month}`}>
+              <time datetime={`${month}-01`}>{formatMonth(month)}</time>
+            </h3>
+            <ol>
+              {entries.map((entry) => (
+                <li class='now-entry'>
+                  <time class='now-entry-date' datetime={entry.date}>
+                    {formatDay(entry.date)}
+                  </time>
+                  <div class='now-entry-body'>
+                    <h4>{entry.title[locale]}</h4>
+                    <p>{entry.description[locale]}</p>
+                    {entry.links.length > 0 && (
+                      <p class='now-entry-links'>
+                        {entry.links.map((link) => (
+                          <a
+                            href={resolveHref(link.href)}
+                            target={link.external ? '_blank' : undefined}
+                            rel={link.external ? 'noopener noreferrer' : undefined}
+                          >
+                            {link.label[locale]}
+                            {link.external && <span aria-hidden='true'> ↗</span>}
+                          </a>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class='now-focus' aria-labelledby='current-focus'>
+    <h2 id='current-focus'>{copy.focus}</h2>
+    <div class='now-focus-list'>
+      {
+        focusItems.map((item) => (
+          <a href={item.href ? withBasePath(item.href) : undefined}>
+            <strong>{item.title}</strong>
+            <span>{item.description}</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <footer class='now-footer'>
+    <p>{copy.elsewhere}</p>
+    <div class='now-socials'>
+      <a href='https://peerlist.io/mierpiter' target='_blank' rel='noopener noreferrer'>
+        PeerList <span aria-hidden='true'>↗</span>
+      </a>
+      <a href='https://www.youtube.com/@MierPiter33280' target='_blank' rel='noopener noreferrer'>
+        YouTube <span aria-hidden='true'>↗</span>
+      </a>
+      <a href='https://space.bilibili.com/431821023' target='_blank' rel='noopener noreferrer'>
+        Bilibili <span aria-hidden='true'>↗</span>
+      </a>
+    </div>
+    <a class='now-language' href={withBasePath(locale === 'zh-CN' ? '/en/now' : '/now')}>
+      {locale === 'zh-CN' ? copy.english : copy.chinese}
+    </a>
+  </footer>
+</div>
+
+<style>
+  .now-page {
+    --timeline-date-width: 3.5rem;
+    --timeline-gap: 2.25rem;
+    --timeline-rail: calc(var(--timeline-date-width) + var(--timeline-gap));
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    width: min(100%, 64rem);
+    margin-inline: auto;
+    color: hsl(var(--foreground));
+  }
+
+  .now-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    border-bottom: 1px solid hsl(var(--border));
+    padding-bottom: 1rem;
+  }
+
+  .now-summary {
+    max-width: 62ch;
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-body);
+    line-height: 1.65;
+  }
+
+  .now-updated {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-mono);
+    font-size: var(--type-meta);
+    white-space: nowrap;
+  }
+
+  .now-updated time {
+    color: hsl(var(--foreground));
+  }
+
+  .now-focus,
+  .now-timeline-section {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .now-focus > h2,
+  .now-timeline-section > h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .now-focus-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .now-focus-list a {
+    display: grid;
+    align-content: start;
+    gap: 0.55rem;
+    min-height: 100%;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.9rem;
+    padding: 1rem;
+    background: hsl(var(--field-paper));
+    box-shadow: 0 8px 22px hsl(var(--foreground) / 0.035);
+    text-decoration: none;
+    transition:
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .now-focus-list a:hover {
+    border-color: hsl(var(--field-amber-strong) / 0.55);
+    transform: translateY(-2px);
+  }
+
+  .now-focus-list strong {
+    font-size: 0.98rem;
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .now-focus-list span {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.86rem;
+    line-height: 1.65;
+  }
+
+  .now-timeline {
+    position: relative;
+  }
+
+  .now-timeline::before {
+    position: absolute;
+    top: 1.9rem;
+    bottom: 1.5rem;
+    left: var(--timeline-rail);
+    width: 1px;
+    background: hsl(var(--field-amber-strong) / 0.78);
+    box-shadow: 2px 0 0 hsl(var(--field-amber-strong) / 0.16);
+    content: '';
+    transform: rotate(0.08deg);
+    transform-origin: top;
+  }
+
+  .now-month + .now-month {
+    margin-top: 1.75rem;
+  }
+
+  .now-month h3 {
+    margin: 0 0 0.85rem var(--timeline-rail);
+    color: hsl(var(--field-amber-text));
+    font-family: var(--font-mono);
+    font-size: var(--type-meta);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .now-month ol {
+    display: grid;
+    gap: 1.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .now-entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--timeline-date-width) minmax(0, 1fr);
+    gap: var(--timeline-gap);
+  }
+
+  .now-entry::before {
+    position: absolute;
+    top: 0.38rem;
+    left: calc(var(--timeline-rail) - 4px);
+    width: 9px;
+    height: 9px;
+    border: 1px solid hsl(var(--field-amber-strong));
+    border-radius: 46% 54% 52% 48%;
+    background: hsl(var(--field-paper));
+    box-shadow: 0 0 0 4px hsl(var(--field-amber-strong) / 0.09);
+    content: '';
+    transform: rotate(18deg);
+  }
+
+  .now-entry-date {
+    padding-top: 0.1rem;
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-mono);
+    font-size: var(--type-meta);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .now-entry-body {
+    min-width: 0;
+  }
+
+  .now-entry h4 {
+    margin: 0;
+    font-size: clamp(1rem, 1.8vw, 1.16rem);
+    font-weight: 650;
+    line-height: 1.5;
+  }
+
+  .now-entry p {
+    max-width: 62ch;
+    margin: 0.45rem 0 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.94rem;
+    line-height: 1.75;
+  }
+
+  .now-entry .now-entry-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin-top: 0.65rem;
+    font-size: var(--type-meta);
+  }
+
+  .now-entry-links a,
+  .now-socials a,
+  .now-language {
+    color: hsl(var(--foreground));
+    text-decoration-line: underline;
+    text-decoration-color: hsl(var(--field-amber-strong) / 0.45);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22rem;
+  }
+
+  .now-entry-links a:hover,
+  .now-socials a:hover,
+  .now-language:hover {
+    text-decoration-color: hsl(var(--field-amber-strong));
+  }
+
+  .now-entry-links a:focus-visible,
+  .now-socials a:focus-visible,
+  .now-language:focus-visible,
+  .now-focus-list a:focus-visible {
+    border-radius: 0.2rem;
+    outline: 2px solid hsl(var(--field-amber-text));
+    outline-offset: 4px;
+  }
+
+  .now-footer {
+    display: grid;
+    gap: 0.8rem;
+    border-top: 1px solid hsl(var(--border));
+    padding-top: 1.5rem;
+  }
+
+  .now-footer > p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-mono);
+    font-size: var(--type-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .now-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.25rem;
+    font-size: var(--type-meta);
+  }
+
+  .now-language {
+    width: max-content;
+    max-width: 100%;
+    margin-top: 0.35rem;
+    font-size: var(--type-meta);
+  }
+
+  @media (max-width: 760px) {
+    .now-focus-list {
+      grid-template-columns: 1fr;
+    }
+
+    .now-page {
+      --timeline-date-width: 0rem;
+      --timeline-gap: 1.5rem;
+      --timeline-rail: 1.5rem;
+    }
+
+    .now-timeline::before {
+      left: var(--timeline-rail);
+    }
+
+    .now-month h3 {
+      margin-left: var(--timeline-rail);
+    }
+
+    .now-entry {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+
+    .now-entry::before {
+      top: 0.42rem;
+      left: 0;
+    }
+
+    .now-entry-date,
+    .now-entry-body {
+      grid-column: 1;
+      padding-left: 1.5rem;
+      text-align: left;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .now-entry p {
+      font-size: 0.9rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .now-focus-list a {
+      transition: none;
+    }
+
+    .now-focus-list a:hover {
+      transform: none;
+    }
+  }
+</style>

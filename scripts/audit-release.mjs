@@ -1,9 +1,15 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const base = '/loraSys'
+const failures = []
+const labSource = readFileSync(join(root, 'src/data/lab.ts'), 'utf8')
+const labSlugs = [...labSource.matchAll(/slug:\s*'([^']+)'/g)].map((match) => match[1])
+if (labSlugs.length !== 4 || new Set(labSlugs).size !== 4) {
+  failures.push('lab data: expected exactly four distinct experiment records')
+}
 
 const required = [
   'index.html',
@@ -11,12 +17,10 @@ const required = [
   'work/index.html',
   'projects/index.html',
   'projects/zhihu-threads/index.html',
-  'lab/index.html',
   'about/index.html',
   'contact/index.html',
   'now/index.html',
   'search/index.html',
-  'archives/index.html',
   'resume/index.html',
   'terms/index.html',
   'en/index.html',
@@ -36,11 +40,13 @@ const required = [
   'sitemap-index.xml'
 ]
 
-const failures = []
-
 if (!existsSync(dist)) failures.push('dist/ does not exist; run the production build first')
 
 for (const output of required) {
+  if (!existsSync(join(dist, output))) failures.push(`missing required output: ${output}`)
+}
+for (const slug of labSlugs) {
+  const output = `lab/${slug}/index.html`
   if (!existsSync(join(dist, output))) failures.push(`missing required output: ${output}`)
 }
 
@@ -69,7 +75,8 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
   if (
     ['.html', '.xml', '.webmanifest'].includes(extname(file)) &&
     /=["']undefined(?:["'])/.test(source)
-  ) failures.push(`${label}: undefined HTML attribute`)
+  )
+    failures.push(`${label}: undefined HTML attribute`)
 
   if (extname(file) !== '.html') continue
 
@@ -92,29 +99,63 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
       !url.startsWith(`${base}/`) ||
       url.startsWith(`${base}/writing/`) ||
       url.startsWith(`${base}/work/`) ||
-      url.startsWith(`${base}/lab/`) ||
       url.startsWith(`${base}/about`) ||
       url.startsWith(`${base}/contact`) ||
       url.startsWith(`${base}/now`) ||
       url.startsWith(`${base}/search`) ||
-      url.startsWith(`${base}/archives`) ||
       url.startsWith(`${base}/terms`) ||
       url.startsWith(`${base}/resume`) ||
       url.startsWith(`${base}/en/`) ||
       url.startsWith(`${base}/404`)
-    ) continue
+    )
+      continue
 
     const clean = url.slice(base.length + 1).split(/[?#]/, 1)[0]
-    if (clean && !existsSync(join(dist, clean))) failures.push(`${label}: missing local asset ${url}`)
+    if (clean && !existsSync(join(dist, clean)))
+      failures.push(`${label}: missing local asset ${url}`)
   }
 }
 
 if (existsSync(dist)) {
+  for (const retired of ['lab/index.html', 'archives']) {
+    if (existsSync(join(dist, retired))) failures.push(`retired output still exists: ${retired}`)
+  }
+  for (const [file, requiredText] of [
+    ['work/index.html', 'id="experiments"'],
+    ['en/work/index.html', 'id="experiments"'],
+    ['work/index.html', 'data-experiment'],
+    ['en/work/index.html', 'data-experiment'],
+    ...labSlugs.map((slug) => [
+      'work/index.html',
+      `href="${base}/lab/${slug}"`
+    ]),
+    ...labSlugs.map((slug) => [
+      'en/work/index.html',
+      `href="${base}/lab/${slug}"`
+    ]),
+    ['writing/index.html', `${base}/rss.xml`],
+    ['en/writing/index.html', `${base}/rss.xml`],
+    ['about/index.html', `${base}/resume`],
+    ['about/index.html', `${base}/contact`],
+    ['en/about/index.html', `${base}/en/resume`],
+    ['en/about/index.html', `${base}/en/contact`]
+  ]) {
+    if (!readFileSync(join(dist, file), 'utf8').includes(requiredText)) {
+      failures.push(`${file}: missing required new feature evidence ${requiredText}`)
+    }
+  }
+  for (const file of files.filter((file) => file.endsWith('.html'))) {
+    const body = readFileSync(file, 'utf8')
+    if (/href=["'](?:\/loraSys)?\/(?:archives(?:\/|["'#?])|lab(?:\/index\.html)?\/?(?:["'#?]))/.test(body)) {
+      failures.push(`${relative(dist, file)}: retired list link remains`)
+    }
+  }
   const legacyProjects = readFileSync(join(dist, 'projects/index.html'), 'utf8')
   if (!/data-pagefind-ignore=["']all["']/.test(legacyProjects)) {
     failures.push('projects/index.html: legacy redirect must stay out of search')
   }
-  if (!/noindex/i.test(legacyProjects)) failures.push('projects/index.html: legacy redirect must stay noindex')
+  if (!/noindex/i.test(legacyProjects))
+    failures.push('projects/index.html: legacy redirect must stay noindex')
 
   const sitemapIndex = readFileSync(join(dist, 'sitemap-index.xml'), 'utf8')
   const sitemapDocuments = [...sitemapIndex.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
@@ -168,10 +209,12 @@ if (existsSync(dist)) {
     [...sitemapPathnames].filter((pathname) => pathname.startsWith(`${base}/blog/`))
   )
   for (const pathname of expectedBlogPaths) {
-    if (!actualBlogPaths.has(pathname)) failures.push(`sitemap: missing permanent article ${pathname}`)
+    if (!actualBlogPaths.has(pathname))
+      failures.push(`sitemap: missing permanent article ${pathname}`)
   }
   for (const pathname of actualBlogPaths) {
-    if (!expectedBlogPaths.has(pathname)) failures.push(`sitemap: unexpected blog route ${pathname}`)
+    if (!expectedBlogPaths.has(pathname))
+      failures.push(`sitemap: unexpected blog route ${pathname}`)
   }
   console.log(`Canonical sitemap articles: ${actualBlogPaths.size}/${articleIds.length}`)
 }
@@ -182,6 +225,8 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log(`Release audit passed: ${files.length} generated files and ${required.length} required outputs`)
+console.log(
+  `Release audit passed: ${files.length} generated files and ${required.length} required outputs`
+)
 
-await import("./audit-writing-taxonomy.mjs")
+await import('./audit-writing-taxonomy.mjs')

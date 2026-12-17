@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import RoomPage from '@/components/room/RoomPage.astro'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const poster = `${base}/room/poster.webp`
+const meta = {
+  title: 'Lora Lab · 房间',
+  description: '走进 Lora Lab 的独立三维房间，查看 Glassbox、阅读、工程实验与写作之间的真实连接。'
+}
+---
+
+<BaseLayout {meta} lang='zh-CN' alternatePath='/en/room'>
+  <link slot='head' rel='preload' as='image' href={poster} fetchpriority='high' />
+  <RoomPage locale='zh-CN' />
+</BaseLayout>

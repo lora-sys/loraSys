@@ -1,0 +1,863 @@
+---
+import { profile } from '@/data/profile'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+
+interface Props {
+  locale: SiteLocale
+}
+
+const { locale } = Astro.props
+const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '')
+const searchUrl = withBasePath(locale === 'en-US' ? '/en/search' : '/search')
+const zh = locale === 'zh-CN'
+---
+
+<dialog
+  class='command-palette'
+  data-command-palette
+  data-pagefind-ignore='all'
+  data-locale={locale}
+  data-base-url={baseUrl}
+  data-email={profile.email}
+  data-search-url={searchUrl}
+  aria-labelledby='command-palette-title'
+  aria-describedby='command-palette-help'
+>
+  <div class='command-panel'>
+    <h2 id='command-palette-title' class='sr-only'>
+      {zh ? '站点搜索与快捷操作' : 'Site search and quick actions'}
+    </h2>
+    <div class='search-row'>
+      <svg class='search-icon' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+        <circle cx='11' cy='11' r='6.5'></circle>
+        <path d='m16 16 4 4'></path>
+      </svg>
+      <input
+        type='search'
+        data-command-input
+        placeholder={zh
+          ? '搜索页面、项目、文章或实验…'
+          : 'Search pages, projects, articles, or experiments…'}
+        aria-label={zh ? '搜索站点' : 'Search the site'}
+        aria-controls='command-option-list'
+        aria-autocomplete='list'
+        aria-expanded='true'
+        role='combobox'
+        autocomplete='off'
+        autocapitalize='off'
+        spellcheck='false'
+        autofocus
+      />
+      <button
+        type='button'
+        class='close-button'
+        data-command-close
+        aria-label={zh ? '关闭搜索' : 'Close search'}
+      >
+        <svg viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+          <path d='m7 7 10 10M17 7 7 17'></path>
+        </svg>
+      </button>
+    </div>
+    <div class='meta-row' id='command-palette-help'>
+      <span>{zh ? '搜索与快捷操作' : 'Search and quick actions'}</span>
+      <span class='key-hint' aria-hidden='true'
+        >↑↓ {zh ? '选择' : 'navigate'} · ↵ {zh ? '打开' : 'open'} · esc</span
+      >
+    </div>
+    <div class='command-content'>
+      <p class='status-message' data-command-status role='status' aria-live='polite' hidden></p>
+      <ul
+        id='command-option-list'
+        class='option-list'
+        data-command-list
+        role='listbox'
+        aria-label={zh ? '搜索结果与快捷操作' : 'Search results and quick actions'}
+      >
+      </ul>
+      <p class='state-message' data-command-empty hidden>
+        {
+          zh
+            ? '没有匹配结果。试试更短的关键词，或打开完整搜索。'
+            : 'No matches. Try a shorter keyword, or open the full search.'
+        }
+      </p>
+      <div class='state-message error-state' data-command-error role='alert' hidden>
+        <p>
+          {
+            zh
+              ? '搜索暂时不可用，快捷操作仍可使用。'
+              : 'Search is temporarily unavailable. Quick actions still work.'
+          }
+        </p>
+        <button type='button' data-command-retry>{zh ? '重试搜索' : 'Retry search'}</button>
+      </div>
+    </div>
+    <footer class='command-footer'>
+      <p class='copy-status' data-command-copy-status role='status' aria-live='polite'></p>
+      <a class='full-search-link' data-command-full-search href={searchUrl}>
+        {zh ? '完整搜索' : 'Full search'}
+        <span aria-hidden='true'>↗</span>
+      </a>
+    </footer>
+  </div>
+</dialog>
+
+<script>
+  import {
+    commandKindLabel,
+    createCommandActions,
+    filterCommandActions,
+    searchCommandIndex,
+    type CommandAction,
+    type CommandSearchResult
+  } from './command-search'
+
+  type PaletteOption =
+    | { type: 'action'; value: CommandAction }
+    | { type: 'result'; value: CommandSearchResult }
+
+  const isEditable = (target: EventTarget | null): boolean =>
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      Boolean(
+        target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+      ))
+
+  function setupPalette(dialog: HTMLDialogElement): void {
+    const input = dialog.querySelector<HTMLInputElement>('[data-command-input]')
+    const list = dialog.querySelector<HTMLUListElement>('[data-command-list]')
+    const status = dialog.querySelector<HTMLElement>('[data-command-status]')
+    const empty = dialog.querySelector<HTMLElement>('[data-command-empty]')
+    const error = dialog.querySelector<HTMLElement>('[data-command-error]')
+    const retry = dialog.querySelector<HTMLButtonElement>('[data-command-retry]')
+    const closeButton = dialog.querySelector<HTMLButtonElement>('[data-command-close]')
+    const copyStatus = dialog.querySelector<HTMLElement>('[data-command-copy-status]')
+    const fullSearch = dialog.querySelector<HTMLAnchorElement>('[data-command-full-search]')
+    const locale = dialog.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
+    if (
+      !input ||
+      !list ||
+      !status ||
+      !empty ||
+      !error ||
+      !retry ||
+      !closeButton ||
+      !copyStatus ||
+      !fullSearch
+    )
+      return
+
+    const zh = locale === 'zh-CN'
+    const baseUrl = dialog.dataset.baseUrl ?? ''
+    const trigger = document.querySelector<HTMLAnchorElement>('a[data-command-trigger]')
+    const alternateUrl =
+      trigger?.dataset.commandAlternate || `${baseUrl}${locale === 'en-US' ? '/' : '/en'}`
+    const actions = createCommandActions(locale, baseUrl, {
+      email: dialog.dataset.email ?? '',
+      alternateUrl
+    })
+    let options: PaletteOption[] = []
+    let results: CommandSearchResult[] = []
+    let activeIndex = 0
+    let requestVersion = 0
+    let searchTimer: number | undefined
+    let resolvedQuery = ''
+    let busy = false
+    let failed = false
+    let previousFocus: HTMLElement | null = null
+    let previousOverflow = ''
+
+    const optionElements = (): HTMLElement[] => [
+      ...list.querySelectorAll<HTMLElement>('[role="option"]')
+    ]
+
+    const setActive = (index: number, scroll = false): void => {
+      const elements = optionElements()
+      if (!elements.length) {
+        input.removeAttribute('aria-activedescendant')
+        return
+      }
+      activeIndex = Math.max(0, Math.min(index, elements.length - 1))
+      elements.forEach((element, elementIndex) => {
+        element.setAttribute('aria-selected', String(elementIndex === activeIndex))
+      })
+      const active = elements[activeIndex]
+      input.setAttribute('aria-activedescendant', active.id)
+      if (scroll) active.scrollIntoView({ block: 'nearest' })
+    }
+
+    const addHeading = (label: string): void => {
+      const heading = document.createElement('li')
+      heading.className = 'option-heading'
+      heading.setAttribute('role', 'presentation')
+      heading.textContent = label
+      list.append(heading)
+    }
+
+    const addOption = (option: PaletteOption): void => {
+      const id = `command-option-${option.type}-${option.type === 'action' ? option.value.id : encodeURIComponent(option.value.id)}`
+      const element: HTMLElement =
+        option.type === 'action' && !option.value.href
+          ? document.createElement('button')
+          : document.createElement('a')
+      element.id = id
+      element.className = 'command-option'
+      element.setAttribute('role', 'option')
+      element.setAttribute('aria-selected', 'false')
+      element.tabIndex = -1
+      element.dataset.optionIndex = String(options.length)
+
+      if (element instanceof HTMLAnchorElement) {
+        element.href =
+          option.type === 'result' ? option.value.url : (option.value.href ?? fullSearch.href)
+        if (option.value.external) {
+          element.target = '_blank'
+          element.rel = 'noopener noreferrer'
+          const label = option.type === 'result' ? option.value.title : option.value.label
+          element.setAttribute(
+            'aria-label',
+            zh
+              ? `${label}（外部链接，在新标签页打开）`
+              : `${label} (external link, opens in a new tab)`
+          )
+        }
+      } else if (element instanceof HTMLButtonElement) {
+        element.type = 'button'
+      }
+
+      const glyph = document.createElement('span')
+      glyph.className = 'option-glyph'
+      glyph.setAttribute('aria-hidden', 'true')
+      glyph.textContent =
+        option.type === 'action'
+          ? option.value.glyph
+          : { project: 'P', article: 'A', lab: 'E', page: '•' }[option.value.kind]
+
+      const copy = document.createElement('span')
+      copy.className = 'option-copy'
+      const title = document.createElement('span')
+      title.className = 'option-title'
+      title.textContent = option.type === 'action' ? option.value.label : option.value.title
+      copy.append(title)
+
+      if (option.type === 'action') {
+        const detail = document.createElement('span')
+        detail.className = 'option-detail'
+        detail.textContent = option.value.detail
+        copy.append(detail)
+      } else if (option.value.excerpt) {
+        const excerpt = document.createElement('span')
+        excerpt.className = 'option-detail option-excerpt'
+        excerpt.textContent = option.value.excerpt
+        copy.append(excerpt)
+      }
+
+      const trailing = document.createElement('span')
+      trailing.className = 'option-trailing'
+      trailing.setAttribute('aria-hidden', 'true')
+      trailing.textContent =
+        option.type === 'action'
+          ? option.value.copyEmail
+            ? '@'
+            : option.value.external
+              ? '↗'
+              : '→'
+          : `${commandKindLabel(option.value.kind, locale)}${option.value.external ? ' ↗' : ''}`
+
+      element.append(glyph, copy, trailing)
+      element.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'mouse') setActive(Number(element.dataset.optionIndex))
+      })
+      list.append(element)
+      options.push(option)
+    }
+
+    const sameSiteHrefKey = (href: string): string | undefined => {
+      let url: URL
+      try {
+        url = new URL(href, window.location.href)
+      } catch {
+        return undefined
+      }
+      if (url.origin !== window.location.origin) return undefined
+      const pathname = url.pathname.replace(/\/+$/, '') || '/'
+      return `${pathname}${url.hash}`
+    }
+
+    const render = (resetActive = false): void => {
+      const query = input.value.trim()
+      const matchingActions = filterCommandActions(actions, query)
+      const actionHrefKeys = new Set(
+        matchingActions
+          .map((action) => (action.href ? sameSiteHrefKey(action.href) : undefined))
+          .filter((key): key is string => Boolean(key))
+      )
+      const visibleResults = results.filter((result) => {
+        const key = sameSiteHrefKey(result.url)
+        return !key || !actionHrefKeys.has(key)
+      })
+      options = []
+      list.replaceChildren()
+      list.setAttribute('aria-busy', String(busy))
+      status.hidden = !busy
+      status.textContent = busy ? (zh ? '正在搜索…' : 'Searching…') : ''
+      empty.hidden =
+        Boolean(query) === false ||
+        busy ||
+        failed ||
+        resolvedQuery !== query ||
+        matchingActions.length > 0 ||
+        visibleResults.length > 0
+      error.hidden = !failed
+
+      if (matchingActions.length) {
+        addHeading(zh ? '快捷操作' : 'Quick actions')
+        matchingActions.forEach((action) => addOption({ type: 'action', value: action }))
+      }
+      if (query && visibleResults.length) {
+        addHeading(zh ? '搜索结果' : 'Search results')
+        visibleResults.forEach((result) => addOption({ type: 'result', value: result }))
+      }
+
+      if (resetActive) activeIndex = 0
+      setActive(activeIndex)
+    }
+
+    const updateFullSearch = (): void => {
+      const url = new URL(fullSearch.href)
+      if (input.value.trim()) url.searchParams.set('q', input.value.trim())
+      else url.searchParams.delete('q')
+      fullSearch.href = `${url.pathname}${url.search}${url.hash}`
+    }
+
+    const runSearch = async (query: string, version: number): Promise<void> => {
+      busy = true
+      failed = false
+      render()
+      try {
+        const nextResults = await searchCommandIndex(query, baseUrl, locale)
+        if (version !== requestVersion || !dialog.open || input.value.trim() !== query) return
+        results = nextResults
+        resolvedQuery = query
+        busy = false
+        render()
+      } catch {
+        if (version !== requestVersion || !dialog.open || input.value.trim() !== query) return
+        results = []
+        busy = false
+        failed = true
+        render()
+      }
+    }
+
+    const scheduleSearch = (delay = 140): void => {
+      window.clearTimeout(searchTimer)
+      const query = input.value.trim()
+      const version = ++requestVersion
+      if (!query) {
+        busy = false
+        failed = false
+        results = []
+        resolvedQuery = ''
+        render(true)
+        return
+      }
+      busy = true
+      failed = false
+      render(true)
+      searchTimer = window.setTimeout(() => void runSearch(query, version), delay)
+    }
+
+    const copyText = async (text: string): Promise<void> => {
+      if (!navigator.clipboard || !window.isSecureContext) {
+        throw new Error('Clipboard API is unavailable')
+      }
+      await navigator.clipboard.writeText(text)
+    }
+
+    const open = (): void => {
+      if (dialog.open || document.querySelector('dialog[open]')) return
+      previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      previousOverflow = document.body.style.overflow
+      dialog.showModal()
+      document.body.style.overflow = 'hidden'
+      input.focus({ preventScroll: true })
+      input.select()
+      copyStatus.textContent = ''
+      updateFullSearch()
+      if (input.value.trim() && resolvedQuery !== input.value.trim()) scheduleSearch(0)
+      else render()
+    }
+
+    input.addEventListener('input', () => {
+      copyStatus.textContent = ''
+      updateFullSearch()
+      scheduleSearch()
+    })
+
+    input.addEventListener('keydown', (event) => {
+      if (event.isComposing) return
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const direction = event.key === 'ArrowDown' ? 1 : -1
+        const count = optionElements().length
+        if (count) setActive((activeIndex + direction + count) % count, true)
+      } else if (event.key === 'Enter') {
+        const selected = options[activeIndex]
+        if (selected?.type === 'action' || !busy) {
+          const active = optionElements()[activeIndex]
+          if (active) {
+            event.preventDefault()
+            active.click()
+          }
+        }
+      }
+    })
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      dialog.close()
+    })
+
+    list.addEventListener('click', (event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const option = target.closest<HTMLElement>('[role="option"]')
+      if (!option) return
+      const selected = options[Number(option.dataset.optionIndex)]
+      if (!selected) return
+      if (selected.type === 'action' && selected.value.copyEmail) {
+        event.preventDefault()
+        void copyText(selected.value.detail).then(
+          () => {
+            copyStatus.textContent = zh ? '邮箱已复制。' : 'Email copied.'
+          },
+          () => {
+            copyStatus.textContent = zh
+              ? '复制失败，请手动选择邮箱。'
+              : 'Copy failed. Please select the email manually.'
+            const detail = target.closest('[role="option"]')?.querySelector('.option-detail')
+            if (detail) {
+              const selection = window.getSelection()
+              const range = document.createRange()
+              range.selectNodeContents(detail)
+              selection?.removeAllRanges()
+              selection?.addRange(range)
+            }
+          }
+        )
+      } else {
+        dialog.close()
+      }
+    })
+
+    closeButton.addEventListener('click', () => dialog.close())
+    retry.addEventListener('click', () => scheduleSearch(0))
+    fullSearch.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return
+      const bounds = dialog.getBoundingClientRect()
+      const outside =
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      if (outside) dialog.close()
+    })
+    dialog.addEventListener('close', () => {
+      requestVersion += 1
+      window.clearTimeout(searchTimer)
+      busy = false
+      failed = false
+      document.body.style.overflow = previousOverflow
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+    })
+
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.isComposing || event.key.toLowerCase() !== 'k') return
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      if (isEditable(event.target) && !dialog.open) return
+      if (document.querySelector('dialog[open]') && !dialog.open) return
+      event.preventDefault()
+      if (dialog.open) dialog.close()
+      else open()
+    })
+
+    document.querySelectorAll<HTMLAnchorElement>('a[data-command-trigger]').forEach((trigger) => {
+      trigger.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return
+        event.preventDefault()
+        open()
+      })
+    })
+
+    render()
+  }
+
+  document.querySelectorAll<HTMLDialogElement>('[data-command-palette]').forEach(setupPalette)
+</script>
+
+<style>
+  .command-palette,
+  .command-palette * {
+    box-sizing: border-box;
+  }
+
+  .command-palette {
+    --command-top: min(12vh, 6rem);
+    width: min(42rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - var(--command-top) - 1rem);
+    margin: var(--command-top) auto auto;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    color: hsl(var(--field-ink));
+    font-family: var(--font-display);
+  }
+
+  .command-palette::backdrop {
+    background: hsl(var(--field-ink) / 0.48);
+  }
+
+  .command-panel {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    max-height: calc(100dvh - var(--command-top) - 1rem);
+    overflow: hidden;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-lg);
+    background: hsl(var(--field-paper));
+    box-shadow: 0 28px 90px -36px hsl(var(--field-ink) / 0.65);
+  }
+
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  .search-row:focus-within {
+    box-shadow: inset 0 0 0 2px hsl(var(--field-amber) / 0.72);
+  }
+
+  .search-icon {
+    flex: 0 0 1.2rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    stroke: hsl(var(--field-amber-text));
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  .search-row input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-2) 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: var(--type-body);
+  }
+
+  .search-row input::placeholder {
+    color: hsl(var(--muted-foreground));
+    opacity: 1;
+  }
+
+  .search-row input::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+
+  .close-button {
+    display: grid;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    cursor: pointer;
+  }
+
+  .close-button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+
+  .close-button:hover {
+    border-color: hsl(var(--border));
+    background: hsl(var(--field-warm) / 0.55);
+    color: hsl(var(--field-ink));
+  }
+
+  .close-button:focus-visible,
+  .full-search-link:focus-visible,
+  .error-state button:focus-visible {
+    outline: 2px solid hsl(var(--field-amber-text));
+    outline-offset: 3px;
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-5);
+    border-bottom: 1px solid hsl(var(--border) / 0.7);
+    color: hsl(var(--muted-foreground));
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+  }
+
+  .command-content {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .status-message {
+    margin: 0;
+    padding: var(--space-3) var(--space-5) 0;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+  }
+
+  .option-list {
+    min-height: 0;
+    margin: 0;
+    padding: var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    list-style: none;
+  }
+
+  :global(.option-heading) {
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    color: hsl(var(--muted-foreground));
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  :global(.command-option) {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 3.25rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  :global(.command-option[aria-selected='true']) {
+    border-color: hsl(var(--field-amber) / 0.38);
+    background: hsl(var(--field-amber) / 0.13);
+  }
+
+  :global(.option-glyph) {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-sm);
+    background: hsl(var(--card) / 0.7);
+    color: hsl(var(--field-amber-text));
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+  }
+
+  :global(.option-copy) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  :global(.option-title) {
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.option-detail) {
+    overflow: hidden;
+    user-select: text;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.option-excerpt) {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  :global(.option-trailing) {
+    padding-inline-start: var(--space-2);
+    color: hsl(var(--muted-foreground));
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+
+  .state-message {
+    margin: 0;
+    padding: var(--space-6) var(--space-5);
+    color: hsl(var(--muted-foreground));
+    font-size: 0.875rem;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  .error-state p {
+    margin: 0 0 var(--space-3);
+  }
+
+  .error-state button {
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius-sm);
+    background: hsl(var(--card));
+    color: hsl(var(--field-ink));
+    font: inherit;
+    font-size: var(--type-meta);
+    cursor: pointer;
+  }
+
+  .command-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 3.25rem;
+    padding: var(--space-3) var(--space-5) max(var(--space-3), env(safe-area-inset-bottom));
+    border-top: 1px solid hsl(var(--border));
+    background: hsl(var(--field-warm) / 0.28);
+  }
+
+  .copy-status {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: hsl(var(--field-amber-text));
+    font-size: var(--type-meta);
+    line-height: 1.5;
+  }
+
+  .full-search-link {
+    flex: 0 0 auto;
+    color: hsl(var(--field-ink));
+    font-size: var(--type-meta);
+    font-weight: 650;
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+
+  .full-search-link:hover {
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    :global(.command-option:hover) {
+      background: hsl(var(--field-amber) / 0.09);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .command-palette {
+      --command-top: max(0.5rem, env(safe-area-inset-top));
+      width: calc(100% - 1rem);
+      max-height: calc(100dvh - var(--command-top) - 0.5rem);
+    }
+
+    .command-panel {
+      max-height: calc(100dvh - var(--command-top) - 0.5rem);
+      border-radius: var(--radius-md);
+    }
+
+    .search-row {
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .meta-row,
+    .command-footer {
+      padding-inline: var(--space-4);
+    }
+
+    .key-hint {
+      display: none;
+    }
+
+    :global(.command-option) {
+      min-height: 3.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .command-palette[open] .command-panel {
+      animation: command-enter var(--motion-base) var(--motion-spring);
+    }
+
+    .command-palette[open]::backdrop {
+      animation: command-backdrop-enter var(--motion-base) ease-out;
+    }
+  }
+
+  @keyframes command-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes command-backdrop-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>

@@ -14,6 +14,7 @@ import PageLayout from '@/layouts/BaseLayout.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import ContentDirectory, { type DirectoryItem } from '@/components/projects/ContentDirectory.astro'
 import ContentGraph from '@/components/projects/ContentGraph.astro'
+import Experiments from '@/components/projects/Experiments.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
 import ProjectDemo from '@/components/projects/ProjectDemo.astro'
@@ -151,6 +152,7 @@ const directoryItems: DirectoryItem[] = [
       </div>
     </section>
 
+    <Experiments locale='zh-CN' />
     <aside class='work-principle'>
       <span>怎么浏览</span>
       <p>不需要按时间翻项目。可以直接按你感兴趣的主题进去看。</p>

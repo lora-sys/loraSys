@@ -1,0 +1,253 @@
+---
+import { withBasePath } from '@/i18n/site'
+import { labEntries } from '@/data/lab'
+
+interface Props {
+  locale: 'zh-CN' | 'en-US'
+}
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+---
+
+<section class='experiments' id='experiments' aria-labelledby='experiments-title'>
+  <header class='experiments-heading'>
+    <div>
+      <p class='eyebrow'>{t('工程实验', 'Engineering experiments')}</p>
+      <h2 id='experiments-title'>{t('实验', 'Experiments')}</h2>
+    </div>
+    <p>
+      {
+        t(
+          '围绕真实项目做的小型探索，记录问题、实现与结果。展开可查看细节，也可以打开完整记录。',
+          'Small explorations built from real projects. Open an entry for the question, implementation, and result, or read the full record.'
+        )
+      }
+    </p>
+  </header>
+  <div class='experiment-list'>
+    {
+      labEntries.map((entry, index) => (
+        <details class='experiment' data-experiment>
+          <summary>
+            <span class='experiment-index' aria-hidden='true'>
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span class='experiment-summary'>
+              <small>
+                {en ? entry.eyebrowEn : entry.eyebrow} · {entry.project}
+              </small>
+              <strong>{en ? entry.titleEn : entry.title}</strong>
+              <span>{en ? entry.summaryEn : entry.summary}</span>
+            </span>
+            <span class='experiment-toggle' aria-hidden='true'>
+              +
+            </span>
+          </summary>
+          <div class='experiment-detail'>
+            <h3>{t('问题', 'Question')}</h3>
+            <p class='experiment-question'>{en ? entry.questionEn : entry.question}</p>
+            <h3>{t('实现与结果', 'Implementation and result')}</h3>
+            <p>{en ? entry.summaryEn : entry.summary}</p>
+            <ul class='technology-list' aria-label={t('技术栈', 'Technologies')}>
+              {entry.technologies.map((technology) => (
+                <li>{technology}</li>
+              ))}
+            </ul>
+            <p>{en ? entry.resultEn : entry.result}</p>
+            <div class='experiment-actions'>
+              <a href={withBasePath(`/lab/${entry.slug}`)}>
+                {t('查看记录', 'Read record')}
+                {en && <span lang='zh-CN'>（中文）</span>}
+              </a>
+              <a href={entry.source} target='_blank' rel='noopener noreferrer'>
+                {t('查看源码', 'View source')} <span aria-hidden='true'>↗</span>
+              </a>
+              {entry.website && (
+                <a href={entry.website} target='_blank' rel='noopener noreferrer'>
+                  {t('打开演示网站', 'Open demo')} <span aria-hidden='true'>↗</span>
+                </a>
+              )}
+              <a href='#experiments'>{t('返回实验列表', 'Back to experiments')}</a>
+            </div>
+          </div>
+        </details>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .experiments {
+    display: grid;
+    gap: 1rem;
+    border-block: 1px solid hsl(var(--border));
+    padding-block: clamp(1.25rem, 3vw, 2rem);
+    scroll-margin-top: 5.5rem;
+  }
+  .experiments-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.8fr);
+    align-items: end;
+    gap: 1.5rem;
+  }
+  .eyebrow {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  h2 {
+    margin: 0.25rem 0 0;
+    font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+    font-weight: 580;
+    letter-spacing: -0.03em;
+  }
+  .experiments-heading > p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    line-height: 1.65;
+  }
+  .experiment {
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .experiment:last-child {
+    border-bottom: 0;
+  }
+  .experiment summary {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 2rem;
+    align-items: start;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  .experiment summary::-webkit-details-marker {
+    display: none;
+  }
+  .experiment summary:focus-visible,
+  .experiment-detail a:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  .experiment-index {
+    padding-top: 0.2rem;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    font-variant-numeric: tabular-nums;
+  }
+  .experiment-summary {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .experiment-summary small {
+    color: hsl(var(--field-amber-text));
+    font-size: var(--type-meta);
+  }
+  .experiment-summary strong {
+    font-size: 1.08rem;
+    font-weight: 620;
+  }
+  .experiment-summary > span {
+    max-width: 42rem;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    line-height: 1.6;
+  }
+  .experiment-toggle {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: 50%;
+    font-size: 1.1rem;
+    transition: transform 180ms ease;
+  }
+  .experiment[open] .experiment-toggle {
+    transform: rotate(45deg);
+  }
+  .experiment-detail {
+    max-width: 46rem;
+    padding: 0 0 1.5rem 3.5rem;
+  }
+  .experiment-detail h3 {
+    margin: 1rem 0 0.35rem;
+    font-size: var(--type-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .experiment-detail p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    line-height: 1.75;
+  }
+  .experiment-question {
+    border-inline-start: 2px solid hsl(var(--field-amber-strong));
+    padding-inline-start: 0.9rem;
+    color: hsl(var(--foreground)) !important;
+  }
+  .technology-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+  }
+  .technology-list li {
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    padding: 0.15rem 0.5rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.64rem;
+  }
+  .experiment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .experiment-actions a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    padding: 0.45rem 0.75rem;
+    color: hsl(var(--foreground));
+    font-size: var(--type-meta);
+    text-decoration: none;
+  }
+  .experiment-actions a:first-child {
+    border-color: hsl(var(--foreground));
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  @media (max-width: 700px) {
+    .experiments-heading {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: 0.75rem;
+    }
+    .experiment-detail {
+      padding-left: 0;
+    }
+  }
+  @media (max-width: 480px) {
+    .experiment summary {
+      grid-template-columns: 1.6rem minmax(0, 1fr) 2rem;
+      gap: 0.65rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .experiment-toggle {
+      transition: none;
+    }
+  }
+</style>

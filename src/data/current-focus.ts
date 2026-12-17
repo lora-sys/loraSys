@@ -22,12 +22,12 @@ const focusCopy = {
       {
         title: 'Glassbox · 个人 Agent 系统',
         description: '继续推进长期运行的个人 Agent 基础，同时用 Lora Pi Kit 固定可复现的运行环境、Skills 与权限边界。',
-        href: '/projects#Glassbox-Agent-Harness'
+        href: '/work#Glassbox-Agent-Harness'
       },
       {
         title: 'Lora Skills',
         description: '维护一组可安装的 Agent Skills，把个人站发布、AI 工程、视觉与内容工作流沉淀成可复用能力。',
-        href: '/projects#skills'
+        href: '/work#skills'
       },
       {
         title: 'Zhihu Threads',

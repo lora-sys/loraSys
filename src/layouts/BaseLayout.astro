@@ -49,11 +49,11 @@ const localPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\
 const pageKind =
   /^\/blog\/[^/]+\/?$/.test(localPath)
     ? 'article'
-    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|archives(?:\/|$)|terms(?:\/|$))/.test(
+    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|terms(?:\/|$))/.test(
           localPath
         )
       ? 'reading'
-    : /^\/(?:$|en\/?$|projects(?:\/|$)|en\/work(?:\/|$)|lab(?:\/|$))/.test(localPath)
+    : /^\/(?:$|en\/?$|projects(?:\/|$)|work(?:\/|$)|en\/work(?:\/|$))/.test(localPath)
       ? 'showcase'
       : 'regular'
 // 只有真实存在对应路由的页面才声明 hreflang alternate。

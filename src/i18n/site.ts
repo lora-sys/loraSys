@@ -26,6 +26,7 @@ const zhToEn: Record<string, string> = {
   '/writing': '/en/writing',
   '/now': '/en/now',
   '/about': '/en/about',
+  '/room': '/en/room',
   '/contact': '/en/contact',
   '/resume': '/en/resume',
   '/search': '/en/search',
@@ -94,34 +95,17 @@ export const primaryNavigation = (locale: SiteLocale) =>
         { title: '关于', href: '/about' }
       ]
 
-export const footerNavigation = (locale: SiteLocale) =>
-  locale === 'en-US'
-    ? [
-        { title: 'Lab in Chinese', href: '/lab' },
-        { title: 'Writing archive in Chinese', href: '/archives' },
-        { title: 'Résumé', href: '/en/resume' },
-        { title: 'RSS', href: '/rss.xml' }
-      ]
-    : [
-        { title: '实验室', href: '/lab' },
-        { title: '归档', href: '/archives' },
-        { title: '简历', href: '/resume' },
-        { title: 'RSS', href: '/rss.xml' }
-      ]
-
 export const localeMeta = (locale: SiteLocale) =>
   locale === 'en-US'
     ? {
         htmlLang: 'en-US',
         ogLocale: 'en_US',
         switchLabel: '中文',
-        contactLabel: 'Contact',
         searchLabel: 'Search'
       }
     : {
         htmlLang: 'zh-CN',
         ogLocale: 'zh_CN',
         switchLabel: 'EN',
-        contactLabel: '联系',
         searchLabel: '搜索'
       }

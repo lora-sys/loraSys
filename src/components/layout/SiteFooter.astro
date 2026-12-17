@@ -94,24 +94,6 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
     </nav>
   </div>
   <div class='colophon'>
-    <span>{config.footer.year} {config.author}</span>
-    {
-      config.footer.credits && (
-        <span>
-          <a href='https://github.com/withastro/astro' target='_blank' rel='noopener noreferrer'>
-            Astro
-          </a>{' '}
-          &amp;{' '}
-          <a
-            href='https://github.com/cworld1/astro-theme-pure'
-            target='_blank'
-            rel='noopener noreferrer'
-          >
-            Pure
-          </a>
-        </span>
-      )
-    }
     <span class='chapter-mark' title={en ? 'A small branch, still growing' : '一枝梅，仍在生长'}>
       <PlumBranch variant='mark' />
     </span>

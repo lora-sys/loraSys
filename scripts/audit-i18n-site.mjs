@@ -108,12 +108,14 @@ const keyRoutes = [
   'en/now/',
   'resume/',
   'en/resume/',
-  'lab/',
+  'lab/emergence-collaboration-protocol/',
+  'lab/moss-agent-capabilities/',
+  'lab/ai-company-os-feedback-loops/',
+  'lab/tarot-three-dimensional-cards/',
   'terms/',
   'terms/privacy-policy/',
   'search/',
   'en/search/',
-  'archives/',
   'blog/ai-engineering-harness/',
   'blog/wishlive/',
   'blog/type/projects/',
@@ -437,7 +439,37 @@ try {
         )
       }
     })
-    await check(`${viewport.width}: archive searches do not overwrite each other`, async () => {
+    await check(`${viewport.width}: experiments, RSS, and about actions are reachable`, async () => {
+      for (const route of ['work/', 'en/work/']) {
+        await open(route)
+        const experiments = page.locator('#experiments [data-experiment]')
+        assert.equal(await experiments.count(), 4)
+        for (let index = 0; index < 4; index += 1) {
+          const record = experiments.nth(index).locator('.experiment-actions a[href*="/lab/"]')
+          assert.equal(await record.count(), 1)
+          if (route.startsWith('en/')) assert.match(await record.textContent(), /中文/)
+        }
+        const summary = experiments.first().locator('summary')
+        await summary.focus()
+        await summary.press('Enter')
+        await page.waitForFunction(() => document.querySelector('#experiments details')?.open === true)
+        assert.equal(await experiments.first().locator('.experiment-actions a[href^="https://github.com/"]').count(), 1)
+        assert.ok(await summary.evaluate((el) => el === document.activeElement))
+      }
+      for (const route of ['writing/', 'en/writing/']) {
+        await open(route)
+        const feed = page.locator('a[href$="/rss.xml"]')
+        assert.equal(await feed.count(), 1)
+        assert.match(await feed.textContent(), /RSS/)
+      }
+      for (const [route, resume, contact] of [['about/', '/resume', '/contact'], ['en/about/', '/en/resume', '/en/contact']]) {
+        await open(route)
+        const actions = page.locator('.about-actions, .about-primary-actions').first()
+        assert.equal(await actions.locator(`a[href$="${resume}"]`).count(), 1)
+        assert.equal(await actions.locator(`a[href$="${contact}"]`).count(), 1)
+      }
+    })
+    await check(`${viewport.width}: project archive searches do not overwrite each other`, async () => {
       await open('work/?q=zhihu-threads')
       await page.locator('[data-content-browser][data-content-ready="true"]').waitFor()
       const input = page.locator('[data-content-browser] [data-content-search]')

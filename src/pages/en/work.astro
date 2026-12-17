@@ -5,6 +5,7 @@ import { withBasePath } from '@/i18n/site'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
+import Experiments from '@/components/projects/Experiments.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
 import ProjectDemo from '@/components/projects/ProjectDemo.astro'
@@ -79,6 +80,7 @@ const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repos
       )
     }
 
+    <Experiments locale='en-US' />
     <aside class='archive-link'>
       <div>
         <strong>Looking for the full archive?</strong><p>

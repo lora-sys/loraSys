@@ -82,6 +82,13 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     />
   </div>
 
+  <div class='not-prose about-actions'>
+    <Button title='查看作品' href={withBasePath('/work')} variant='ahead' />
+    <ResumePreview triggerLabel='在线预览简历' />
+    <Button title='简历' href={withBasePath('/resume')} variant='ahead' />
+    <Button title='联系我' href={withBasePath('/contact')} variant='ahead' />
+  </div>
+
   <details class='not-prose about-mobile-toc'>
     <summary>页面目录</summary>
     <nav aria-label='关于页面目录'>
@@ -99,11 +106,6 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
 
   <h2 id='direction'>当前方向</h2>
   {profile.summary.map((paragraph) => <p>{paragraph}</p>)}
-  <div class='not-prose about-actions'>
-    <Button title='查看作品' href={withBasePath('/work')} variant='ahead' />
-    <ResumePreview triggerLabel='在线预览简历' />
-    <Button title='联系我' href={withBasePath('/contact')} variant='ahead' />
-  </div>
 
   <h2 id='capabilities'>怎么工作</h2>
   <p>技术栈会变化，我更在意的是把问题拆清楚、留下验证证据，并让下一次修改不必重新猜一遍。</p>

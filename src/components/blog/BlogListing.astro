@@ -138,7 +138,20 @@ for (const post of rows) {
           </div>
         )
       }
-      <a class='archive-route' href={withBasePath('/archives')}>完整归档</a>
+      <a class='rss-route' href={withBasePath('/rss.xml')}>
+        <svg
+          aria-hidden='true'
+          viewBox='0 0 24 24'
+          width='16'
+          height='16'
+          fill='none'
+          stroke='currentColor'
+          stroke-width='1.8'
+          ><path d='M5 19a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16'
+          ></path></svg
+        >
+        RSS 订阅
+      </a>
       <WritingTaxonomy {activeKind} {activeValue} />
     </nav>
 
@@ -221,6 +234,13 @@ for (const post of rows) {
     font-size: var(--wi-size-meta);
   }
 
+  .rss-route {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--wi-accent) !important;
+  }
   .language-filter {
     display: flex;
     gap: var(--wi-space-4);

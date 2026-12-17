@@ -24,7 +24,7 @@ const contentTypes = [
   { id: 'article', zh: '文章', en: 'Articles' },
   { id: 'lab', zh: '实验', en: 'Experiments' },
   { id: 'page', zh: '站点页面', en: 'Site pages' },
-  { id: 'archive', zh: '归档', en: 'Archives' }
+  { id: 'archive', zh: '写作列表', en: 'Writing lists' }
 ]
 ---
 
@@ -81,8 +81,10 @@ const contentTypes = [
     <nav class='search-help' aria-label={t('浏览其他内容', 'Browse other content')}>
       <a href={work}>{t('浏览作品', 'Explore projects')}</a>
       <a href={writing}>{t('浏览文章', 'Browse writing')}</a>
-      <a href={withBasePath('/archives')}>{t('查看内容归档', 'Browse the archive in Chinese')}</a>
-      <a href={locale === 'en-US' ? '/search' : '/en/search'}
+      <a href={withBasePath(locale === 'en-US' ? '/en/about' : '/about')}>
+        {t('了解我', 'About me')}
+      </a>
+      <a href={withBasePath(locale === 'en-US' ? '/search' : '/en/search')}
         >{t('切换搜索语言', 'Search in the other language')}</a
       >
     </nav>
