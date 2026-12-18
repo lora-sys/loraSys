@@ -1,5 +1,5 @@
 ---
-import { withBasePath, type SiteLocale } from '@/i18n/site'
+import type { SiteLocale } from '@/i18n/site'
 
 interface Props {
   locale: SiteLocale
@@ -11,121 +11,52 @@ const t = (zh: string, english: string) => (en ? english : zh)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const poster = `${base}/room/poster.webp`
 
-const focusItems = [
-  { id: 'boy', index: '01', label: t('Glassbox', 'Glassbox') },
-  { id: 'mai', index: '02', label: t('阅读角', 'Reading corner') },
-  { id: 'desk', index: '03', label: t('工作台', 'Workbench') },
-  { id: 'books', index: '04', label: t('写作架', 'Writing shelf') }
-]
-
 const details = [
   {
     id: 'boy',
-    index: '01',
-    label: t('个人 Agent', 'Personal agent'),
-    title: t('Glassbox · 回看每一步决定', 'Glassbox · Review every decision'),
+    title: t('桌子旁', 'Beside the desk'),
     body: t(
-      '男生守着电脑，也在守着 Agent 的证据链。Glassbox 把动作、工具结果和审查依据放回同一条可追踪的流程。',
-      'The builder stays close to the computer and the agent’s evidence trail. Glassbox brings actions, tool results, and review evidence into one inspectable flow.'
-    ),
-    links: [
-      {
-        href: withBasePath(en ? '/en/work#Glassbox-Agent-Harness' : '/work#Glassbox-Agent-Harness'),
-        label: t('查看 Glassbox', 'Explore Glassbox')
-      }
-    ]
+      '他站在凳子边，侧身朝茶几另一头说话。',
+      'He stands beside the stool, turned slightly toward the other side of the table.'
+    )
   },
   {
     id: 'mai',
-    index: '02',
-    label: t('阅读与收藏', 'Reading and favorites'),
-    title: t('麻衣的阅读角', 'Mai’s reading corner'),
+    title: t('沙发前', 'In front of the sofa'),
     body: t(
-      '读书、收藏，以及把复杂问题写清楚的习惯。这里连向写作归档，也连向首页那张一直打开着的读书书架。',
-      'Books, favorites, and the habit of making complex questions clear. This corner opens the writing archive and the reading shelf on the home page.'
-    ),
-    links: [
-      {
-        href: withBasePath(en ? '/en/writing' : '/writing'),
-        label: t('浏览写作', 'Browse writing')
-      },
-      {
-        href: withBasePath(en ? '/en#favorite-book-title' : '/#favorite-book-title'),
-        label: t('首页收藏', 'Home favorites')
-      }
-    ]
+      '她站在沙发前，侧身看向桌子旁。',
+      'She stands in front of the sofa, looking back toward the desk.'
+    )
   },
   {
     id: 'desk',
-    index: '03',
-    label: t('作品与实验', 'Work and experiments'),
-    title: t('电脑前的工程实验', 'Engineering at the workbench'),
+    title: t('工作台', 'Workbench'),
     body: t(
-      'Agent、开发者工具和交互实验都从这张桌子开始。每个项目保留真实来源、实现边界和可以继续检查的入口。',
-      'Agents, developer tools, and interaction experiments start at this desk. Each project keeps its real source, limits, and a path for further inspection.'
-    ),
-    links: [
-      {
-        href: withBasePath(en ? '/en/work#experiments' : '/work#experiments'),
-        label: t('查看工程实验', 'Explore experiments')
-      }
-    ]
+      '键盘、杯子，还有一盆小植物，留在日常伸手可及的位置。',
+      'A keyboard, a mug, and a small plant stay within easy reach.'
+    )
   },
   {
     id: 'books',
-    index: '04',
-    label: t('写作与思考', 'Writing and thinking'),
-    title: t('书架上的金字塔原理', 'The pyramid principle on the shelf'),
+    title: t('书架', 'Bookshelf'),
     body: t(
-      '写作先把结论放在前面，再展开理由与事实。书架连向完整文章，也连向首页的金字塔原理读书笔记。',
-      'Writing leads with the conclusion, then opens the reasons and facts. The shelf leads to the full archive and the pyramid-principle notes on the home page.'
-    ),
-    links: [
-      {
-        href: withBasePath(en ? '/en/writing' : '/writing'),
-        label: t('阅读文章', 'Read the archive')
-      },
-      {
-        href: withBasePath(en ? '/en#favorite-book-title' : '/#favorite-book-title'),
-        label: t('金字塔原理', 'Pyramid principle')
-      }
-    ]
+      '书不算多，每一本都放在容易拿到的位置。',
+      'There are not many books, and each one is easy to reach.'
+    )
   }
 ]
 ---
 
-<main
-  class='room-page'
-  data-room
-  data-lang={en ? 'en' : 'zh'}
-  data-state='idle'
-  data-fallback='false'
->
-  <header class='room-intro'>
-    <div>
-      <p class='eyebrow'>Lora Lab · {t('独立房间', 'A separate room')}</p>
-      <h1>
-        {t('欢迎来我的房间。', 'Welcome to my room.')}
-      </h1>
-    </div>
-    <p class='room-lede'>
-      {
-        t(
-          '从工作桌看我做的项目，去书架翻翻最近的文章。三维房间只在点击进入后加载，下面的内容无需 3D 也能浏览。',
-          'See the projects on my workbench and recent writing on the shelf. The 3D room loads only after you enter; the content below works without it.'
-        )
-      }
-    </p>
-  </header>
-
-  <section class='room-shell' aria-label={t('Lora Lab 互动房间', 'Interactive Lora Lab room')}>
+<main class='room-page' data-room data-lang={en ? 'en' : 'zh'} data-state='idle'>
+  <section class='room-shell' aria-label={t('我的房间', 'My room')}>
     <div class='room-stage' data-stage>
+      <h1 class='room-title'>{t('我的房间', 'My room')}</h1>
       <img
         class='room-poster'
         src={poster}
         alt={t(
-          'Lora Lab 房间静态海报：两个站立的人站在房间中，旁边有电脑、书架和植物，没有窗户。',
-          'Static Lora Lab room poster: two people standing in a room with a computer, bookshelves, and plants, with no windows.'
+          '房间封面：一个男生在电脑前，一个女生侧身站在书架旁，旁边有沙发、植物和暖色灯光。',
+          'Room cover: a boy at the computer and a girl standing beside the bookshelf, with a sofa, plants, and warm light.'
         )}
         width='1400'
         height='876'
@@ -134,7 +65,6 @@ const details = [
       />
       <div class='room-stage__grain' aria-hidden='true'></div>
       <p class='room-progress' data-progress role='status' aria-live='polite'></p>
-      <p class='room-stage__edition' aria-hidden='true'>ROOM 01 / LORA LAB</p>
 
       <div class='room-entry'>
         <button class='room-enter tactile-action' type='button' data-room-enter>
@@ -145,122 +75,47 @@ const details = [
 
       <div class='room-error' data-room-error hidden>
         <p>
-          {
-            t(
-              '三维房间暂时没有加载成功。可以重试，或直接浏览下面的内容。',
-              'The 3D room could not load. Retry, or browse the notes below without WebGL.'
-            )
-          }
+          {t('房间暂时没有加载成功。可以再试一次。', 'The room could not load. You can try again.')}
         </p>
-        <div>
-          <button class='room-retry tactile-action' type='button' data-room-retry disabled>
-            {t('重新加载', 'Retry')}
-          </button>
-          <a href='#room-notes'>{t('无需 3D，继续浏览', 'Browse without 3D')}</a>
-        </div>
-      </div>
-
-      <div class='room-controls' aria-label={t('房间视角控制', 'Room view controls')}>
-        <div class='room-zoom' role='group' aria-label={t('缩放', 'Zoom')}>
-          <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled
-            >−</button
-          >
-          <button type='button' data-zoom='in' aria-label={t('放大', 'Zoom in')} disabled>+</button>
-        </div>
-        <button class='room-reset' type='button' data-reset disabled>
-          {t('退出聚焦', 'Exit focus')}
+        <button class='room-retry tactile-action' type='button' data-room-retry disabled>
+          {t('重新加载', 'Retry')}
         </button>
       </div>
-    </div>
 
-    <div class='room-toolbar'>
-      <p class='room-toolbar__label' id='room-focus-label'>
-        {t('选择一个角落', 'Choose a corner')}
-      </p>
-      <div class='room-focus' role='group' aria-labelledby='room-focus-label'>
-        {
-          focusItems.map((item) => (
-            <button type='button' data-focus={item.id} aria-pressed='false' disabled>
-              <span aria-hidden='true'>{item.index}</span>
-              {item.label}
-            </button>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section id='room-notes' class='room-notes' aria-labelledby='room-notes-title'>
-    <div class='room-notes__heading'>
-      <p class='eyebrow'>{t('四个角落', 'Four corners')}</p>
-      <h2 id='room-notes-title'>{t('房间里真正连接的东西', 'What the room connects to')}</h2>
-      <p>
-        {
-          t(
-            '聚焦房间里的物件会展开对应笔记；退出聚焦或按 Escape 回到全景。没有 WebGL 时，下面的链接仍然可用。',
-            'Focus an object to open its note. Exit focus or press Escape to return to the full room. The links below work without WebGL.'
-          )
-        }
-      </p>
+      <noscript>
+        <style is:inline>
+          .room-page .room-entry,
+          .room-page .room-controls {
+            display: none !important;
+          }
+        </style>
+        <p class='room-noscript'>
+          {t('这个房间需要 JavaScript 才能进入。', 'This room needs JavaScript to open.')}
+        </p>
+      </noscript>
     </div>
 
     <div class='room-details' aria-live='polite'>
-      <p class='room-detail-placeholder'>
-        {
-          t(
-            '选择一个角落，查看它连接的项目、阅读或写作。',
-            'Choose a corner to open its project, reading, or writing links.'
-          )
-        }
-      </p>
       {
         details.map((detail) => (
           <article class='room-detail' data-detail={detail.id} hidden>
-            <p class='room-detail__index' aria-hidden='true'>
-              {detail.index}
-            </p>
-            <div class='room-detail__body'>
-              <p class='room-detail__label'>{detail.label}</p>
-              <h3>{detail.title}</h3>
-              <p class='room-detail__copy'>{detail.body}</p>
-              <div class='room-detail__links'>
-                {detail.links.map((link) => (
-                  <a href={link.href}>
-                    {link.label}
-                    <span aria-hidden='true'>↗</span>
-                  </a>
-                ))}
-              </div>
-            </div>
+            <h2>{detail.title}</h2>
+            <p>{detail.body}</p>
           </article>
         ))
       }
     </div>
 
-    <nav
-      class='room-fallback-nav'
-      aria-label={t('无需 WebGL 的房间导航', 'Room navigation without WebGL')}
-    >
-      <span>{t('直接前往', 'Skip straight to')}</span>
-      {details.map((detail) => <a href={detail.links[0].href}>{detail.links[0].label}</a>)}
-    </nav>
+    <div class='room-controls' aria-label={t('房间视角控制', 'Room view controls')}>
+      <div class='room-zoom' role='group' aria-label={t('缩放', 'Zoom')}>
+        <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled>−</button>
+        <button type='button' data-zoom='in' aria-label={t('放大', 'Zoom in')} disabled>+</button>
+      </div>
+      <button class='room-reset' type='button' data-reset disabled>
+        {t('返回全景', 'Full room')}
+      </button>
+    </div>
   </section>
-
-  <noscript>
-    <style is:inline>
-      .room-page .room-entry,
-      .room-page .room-controls,
-      .room-page .room-toolbar {
-        display: none !important;
-      }
-      .room-page .room-detail[hidden] {
-        display: block !important;
-      }
-      .room-page .room-detail-placeholder {
-        display: none !important;
-      }
-    </style>
-  </noscript>
 </main>
 
 <style>
@@ -270,40 +125,8 @@ const details = [
     color: hsl(var(--foreground));
   }
 
-  .room-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(16rem, 0.75fr);
-    align-items: end;
-    gap: clamp(1.25rem, 4vw, 3.5rem);
-    padding: clamp(0.5rem, 2vw, 1.5rem) clamp(0.25rem, 2vw, 1.25rem) clamp(1.5rem, 3vw, 2.5rem);
-  }
-
-  .room-intro .eyebrow,
-  .room-notes .eyebrow {
-    margin: 0 0 0.75rem;
-  }
-
-  .room-intro h1 {
-    max-width: 15ch;
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(2.35rem, 5.4vw, 4.9rem);
-    font-weight: 750;
-    letter-spacing: -0.045em;
-    line-height: 1.02;
-    text-wrap: balance;
-  }
-
-  .room-lede {
-    max-width: 36ch;
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-body);
-    line-height: 1.75;
-    text-wrap: pretty;
-  }
-
   .room-shell {
+    position: relative;
     overflow: hidden;
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius-lg);
@@ -316,11 +139,24 @@ const details = [
   .room-stage {
     position: relative;
     isolation: isolate;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 1400 / 876;
     overflow: hidden;
     background:
       radial-gradient(circle at 50% 42%, hsl(38 52% 92% / 0.9), transparent 62%),
       linear-gradient(145deg, hsl(42 38% 90%), hsl(30 24% 82%));
+  }
+
+  .room-title {
+    position: absolute;
+    top: clamp(1rem, 2.4vw, 1.6rem);
+    left: clamp(1rem, 2.4vw, 1.6rem);
+    z-index: 3;
+    margin: 0;
+    color: hsl(28 12% 24%);
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 1.8vw, 1.3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
   .room-poster,
@@ -333,7 +169,7 @@ const details = [
   }
 
   .room-poster {
-    object-fit: cover;
+    object-fit: contain;
     transition:
       opacity var(--motion-story) ease,
       visibility var(--motion-story) ease;
@@ -353,6 +189,11 @@ const details = [
     cursor: grabbing;
   }
 
+  .room-stage :global(canvas):focus-visible {
+    outline: 3px solid hsl(var(--field-amber-strong));
+    outline-offset: -5px;
+  }
+
   .room-stage__grain {
     position: absolute;
     inset: 0;
@@ -362,43 +203,13 @@ const details = [
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
   }
 
-  .room-progress,
-  .room-stage__edition {
-    position: absolute;
-    z-index: 3;
-    top: clamp(0.85rem, 2vw, 1.35rem);
-    margin: 0;
-    border: 1px solid hsl(40 35% 85% / 0.72);
-    border-radius: var(--radius-pill);
-    padding: 0.42rem 0.7rem;
-    background: hsl(40 43% 97% / 0.82);
-    box-shadow: 0 8px 24px -20px hsl(var(--foreground) / 0.55);
-    color: hsl(28 12% 24%);
-    font-family: var(--mono);
-    font-size: var(--type-meta);
-    line-height: 1.3;
-    backdrop-filter: blur(10px);
-  }
-
   .room-progress {
-    left: clamp(0.85rem, 2vw, 1.35rem);
-  }
-
-  .room-progress:empty {
-    display: none;
-  }
-
-  .room-progress[data-state='ready'] {
-    color: hsl(var(--field-moss));
-  }
-
-  .room-progress[data-state='error'] {
-    color: hsl(var(--field-clay));
-  }
-
-  .room-stage__edition {
-    right: clamp(0.85rem, 2vw, 1.35rem);
-    letter-spacing: 0.08em;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .room-entry {
@@ -408,9 +219,8 @@ const details = [
     display: grid;
     align-content: end;
     justify-items: center;
-    gap: 0.65rem;
     padding: clamp(1.25rem, 4vw, 2.75rem);
-    background: linear-gradient(180deg, transparent 58%, hsl(28 18% 16% / 0.24));
+    background: linear-gradient(180deg, transparent 62%, hsl(28 18% 16% / 0.28));
     transition:
       opacity var(--motion-base) ease,
       visibility var(--motion-base) ease;
@@ -437,13 +247,19 @@ const details = [
       background var(--motion-base) ease;
   }
 
-  .room-enter span:last-child,
-  .room-retry span:last-child {
+  .room-enter span:last-child {
     transition: transform var(--motion-quick) var(--motion-spring);
   }
 
-  .room-enter:hover span:last-child {
-    transform: translate(2px, -2px);
+  @media (hover: hover) {
+    .room-enter:hover span:last-child {
+      transform: translate(2px, -2px);
+    }
+
+    .room-zoom button:hover,
+    .room-reset:hover {
+      background: hsl(40 43% 99% / 0.96);
+    }
   }
 
   .room-enter:disabled {
@@ -471,18 +287,10 @@ const details = [
   }
 
   .room-error p {
-    max-width: 34ch;
+    max-width: 30ch;
     margin: 0;
     color: hsl(var(--muted-foreground));
     line-height: 1.7;
-  }
-
-  .room-error > div {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.85rem 1.2rem;
   }
 
   .room-retry {
@@ -494,14 +302,6 @@ const details = [
   .room-retry:disabled {
     cursor: wait;
     opacity: 0.55;
-  }
-
-  .room-error a {
-    color: hsl(var(--foreground));
-    font-size: var(--type-meta);
-    font-weight: 650;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.24rem;
   }
 
   .room-controls {
@@ -552,11 +352,6 @@ const details = [
     backdrop-filter: blur(10px);
   }
 
-  .room-zoom button:hover,
-  .room-reset:hover {
-    background: hsl(40 43% 99% / 0.96);
-  }
-
   .room-zoom button:disabled,
   .room-reset:disabled {
     cursor: default;
@@ -578,133 +373,24 @@ const details = [
     pointer-events: none;
   }
 
-  .room-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 1rem clamp(1.25rem, 3vw, 2.5rem);
-    border-top: 1px solid hsl(var(--border));
-    padding: 0.85rem clamp(0.85rem, 2vw, 1.35rem);
-    background: hsl(var(--field-paper));
-  }
-
-  .room-toolbar__label {
-    flex: 0 0 auto;
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .room-focus {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.45rem;
-    width: 100%;
-  }
-
-  .room-focus button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.65rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    padding: 0.55rem 0.8rem;
-    background: transparent;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-meta);
-    font-weight: 650;
-    cursor: pointer;
-    transition:
-      border-color var(--motion-base) ease,
-      background var(--motion-base) ease,
-      color var(--motion-base) ease,
-      transform var(--motion-quick) var(--motion-spring);
-  }
-
-  .room-focus button span {
-    color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: 0.68rem;
-  }
-
-  .room-focus button:hover:not(:disabled),
-  .room-focus button[aria-pressed='true'] {
-    border-color: hsl(var(--field-amber-strong) / 0.34);
-    background: hsl(var(--field-amber) / 0.12);
-    color: hsl(var(--foreground));
-  }
-
-  .room-focus button:active:not(:disabled) {
-    transform: scale(var(--tactile-press));
-  }
-
-  .room-focus button:disabled {
-    cursor: default;
-    opacity: 0.46;
-  }
-
-  .room-notes {
-    display: grid;
-    grid-template-columns: minmax(15rem, 0.62fr) minmax(0, 1.38fr);
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-    padding: clamp(2.5rem, 6vw, 5rem) clamp(0.25rem, 2vw, 1.25rem) clamp(2rem, 4vw, 3rem);
-  }
-
-  .room-notes__heading h2 {
-    max-width: 13ch;
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.8rem, 3.5vw, 3rem);
-    font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.08;
-    text-wrap: balance;
-  }
-
-  .room-notes__heading > p:last-child {
-    max-width: 38ch;
-    margin: 1rem 0 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.94rem;
-    line-height: 1.75;
-  }
-
   .room-details {
-    min-height: 17rem;
-  }
-
-  .room-detail-placeholder {
-    display: grid;
-    align-content: center;
-    min-height: 17rem;
-    margin: 0;
-    border: 1px dashed hsl(var(--border));
-    border-radius: var(--radius-md);
-    padding: clamp(1.25rem, 4vw, 2.5rem);
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-body);
-    line-height: 1.7;
-  }
-
-  .room-details:has(.room-detail:not([hidden])) .room-detail-placeholder,
-  .room-page[data-fallback='true'] .room-detail-placeholder {
-    display: none;
+    position: absolute;
+    left: clamp(0.85rem, 2vw, 1.35rem);
+    bottom: clamp(0.85rem, 2vw, 1.35rem);
+    z-index: 4;
+    width: min(24rem, calc(100% - 12rem));
+    pointer-events: none;
   }
 
   .room-detail {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: clamp(1rem, 3vw, 2rem);
-    min-height: 17rem;
-    border: 1px solid hsl(var(--border));
+    margin: 0;
+    border: 1px solid hsl(40 35% 85% / 0.78);
     border-radius: var(--radius-md);
-    padding: clamp(1.35rem, 4vw, 2.5rem);
-    background: hsl(var(--field-paper));
-    box-shadow: var(--field-shadow);
+    padding: 0.95rem 1.1rem;
+    background: hsl(40 43% 97% / 0.9);
+    box-shadow: 0 14px 34px -26px hsl(var(--foreground) / 0.7);
+    color: hsl(var(--foreground));
+    backdrop-filter: blur(10px);
     animation: room-detail-in var(--motion-story) var(--motion-spring);
   }
 
@@ -712,89 +398,30 @@ const details = [
     display: none;
   }
 
-  .room-page[data-fallback='true'] .room-detail[hidden] {
-    display: grid;
-  }
-
-  .room-detail__index {
-    margin: 0;
-    color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.08em;
-  }
-
-  .room-detail__label {
-    margin: 0 0 0.55rem;
-    color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .room-detail h3 {
+  .room-detail h2 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(1.35rem, 2.6vw, 2rem);
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.18;
+    letter-spacing: -0.015em;
   }
 
-  .room-detail__copy {
-    max-width: 54ch;
-    margin: 0.9rem 0 0;
+  .room-detail p {
+    margin: 0.35rem 0 0;
     color: hsl(var(--muted-foreground));
-    line-height: 1.75;
+    font-size: 0.86rem;
+    line-height: 1.6;
   }
 
-  .room-detail__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem 1.1rem;
-    margin-top: 1.35rem;
-  }
-
-  .room-detail__links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    border-bottom: 1px solid hsl(var(--field-amber-strong) / 0.48);
-    padding-bottom: 0.16rem;
+  .room-noscript {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    z-index: 4;
+    margin: 0;
     color: hsl(var(--foreground));
-    font-size: var(--type-meta);
-    font-weight: 650;
-    text-decoration: none;
-  }
-
-  .room-detail__links a:hover {
-    border-bottom-color: hsl(var(--field-amber-strong));
-    color: hsl(var(--primary));
-  }
-
-  .room-fallback-nav {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.55rem 1.1rem;
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 1.1rem;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-meta);
-  }
-
-  .room-fallback-nav > span {
-    font-family: var(--mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .room-fallback-nav a {
-    color: hsl(var(--foreground));
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.22rem;
+    text-align: center;
   }
 
   @keyframes room-detail-in {
@@ -822,55 +449,39 @@ const details = [
     }
   }
 
-  @media (max-width: 859px) {
-    .room-intro,
-    .room-notes {
-      grid-template-columns: 1fr;
-    }
-
-    .room-lede,
-    .room-notes__heading > p:last-child {
-      max-width: 52ch;
-    }
-
-    .room-notes__heading h2 {
-      max-width: 18ch;
-    }
-  }
-
   @media (max-width: 639px) {
-    .room-intro {
-      gap: 1rem;
-      padding-inline: 1rem;
-    }
-
-    .room-intro h1 {
-      max-width: 13ch;
-      font-size: clamp(2.25rem, 11vw, 3.4rem);
-    }
-
-    .room-stage {
-      aspect-ratio: 4 / 3;
-    }
-
-    .room-poster {
-      object-fit: contain;
-    }
-
-    .room-stage__edition {
-      display: none;
-    }
-
     .room-stage__grain {
       display: none;
     }
 
+    .room-entry {
+      padding: 0.75rem;
+      background: linear-gradient(180deg, transparent 70%, hsl(28 18% 16% / 0.2));
+    }
+
+    .room-enter {
+      min-height: 2.55rem;
+      padding: 0.58rem 0.95rem;
+    }
+
+    .room-details {
+      position: static;
+      width: auto;
+      padding: 0.75rem 0.75rem 0;
+    }
+
     .room-controls {
-      right: 0.75rem;
-      bottom: 0.75rem;
-      flex-direction: column;
-      align-items: flex-end;
+      position: static;
+      display: none;
+      justify-content: flex-end;
       gap: 0.35rem;
+      border-top: 1px solid hsl(var(--border));
+      padding: 0.75rem;
+      background: hsl(40 43% 97%);
+    }
+
+    .room-page[data-state='ready'] .room-controls {
+      display: flex;
     }
 
     .room-zoom button,
@@ -883,39 +494,9 @@ const details = [
       padding-inline: 0.65rem;
     }
 
-    .room-progress,
     .room-zoom,
     .room-reset {
       backdrop-filter: none;
-    }
-
-    .room-entry {
-      padding-bottom: 1.35rem;
-    }
-
-    .room-toolbar {
-      align-items: stretch;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    .room-focus {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .room-notes {
-      padding-inline: 1rem;
-    }
-
-    .room-detail {
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
-    }
-
-    .room-details,
-    .room-detail-placeholder,
-    .room-detail {
-      min-height: 0;
     }
   }
 
@@ -923,7 +504,6 @@ const details = [
     .room-poster,
     .room-entry,
     .room-controls,
-    .room-focus button,
     .room-enter,
     .room-enter span:last-child {
       transition: none;
@@ -933,7 +513,6 @@ const details = [
       animation: none;
     }
 
-    .room-focus button:active:not(:disabled),
     .room-enter:active {
       transform: none;
     }
@@ -953,10 +532,7 @@ const details = [
     const retry = root.querySelector<HTMLButtonElement>('[data-room-retry]')
     const errorPanel = root.querySelector<HTMLElement>('[data-room-error]')
     const reset = root.querySelector<HTMLButtonElement>('[data-reset]')
-    const details = [...root.querySelectorAll<HTMLElement>('[data-detail]')]
-    const controls = [
-      ...root.querySelectorAll<HTMLButtonElement>('[data-focus], [data-zoom], [data-reset]')
-    ]
+    const controls = [...root.querySelectorAll<HTMLButtonElement>('[data-zoom], [data-reset]')]
 
     if (!stage || !progress || !enter || !retry || !errorPanel) return
 
@@ -967,12 +543,12 @@ const details = [
         ? {
             loading: 'Loading the 3D viewer…',
             loadingAction: 'Preparing…',
-            failed: 'The room could not load. Retry or browse the notes below.'
+            failed: 'The room could not load. Retry to try again.'
           }
         : {
             loading: '正在加载三维房间…',
             loadingAction: '正在准备…',
-            failed: '房间加载失败。可以重试，或直接浏览下面的笔记。'
+            failed: '房间加载失败。可以重新加载。'
           }
 
     let disposed = false
@@ -992,8 +568,6 @@ const details = [
       if (pending || root.dataset.state === 'ready') return
 
       disposed = false
-      root.dataset.fallback = 'false'
-      for (const detail of details) detail.hidden = true
       errorPanel.hidden = true
       setState('loading')
       setControls(false)
@@ -1030,7 +604,6 @@ const details = [
         setControls(false)
         progress.textContent = copy.failed
         progress.dataset.state = 'error'
-        root.dataset.fallback = 'true'
         errorPanel.hidden = false
         retry.disabled = false
         enter.disabled = false

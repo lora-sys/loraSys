@@ -43,7 +43,6 @@ interface RoomObject {
   object: THREE.Object3D
   bounds: THREE.Box3
   materials: THREE.MeshStandardMaterial[]
-  motion?: { started: number; character: boolean }
 }
 
 function materialList(object: THREE.Object3D): THREE.MeshStandardMaterial[] {
@@ -87,7 +86,17 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     loading: lang === 'en' ? 'Preparing the room' : '正在布置房间',
     ready: lang === 'en' ? 'Room ready' : '房间已就绪',
     failed: lang === 'en' ? 'Some objects could not load' : '部分物件加载失败',
-    unsupported: lang === 'en' ? 'This browser cannot display the room' : '当前浏览器无法显示房间'
+    unsupported: lang === 'en' ? 'This browser cannot display the room' : '当前浏览器无法显示房间',
+    keyboardHint:
+      lang === 'en'
+        ? 'Use arrow keys to choose an object, Enter to focus, and Escape to return.'
+        : '用方向键选择物件，按 Enter 聚焦，按 Escape 返回全景。',
+    labels: {
+      boy: lang === 'en' ? 'Beside the desk' : '桌子旁',
+      mai: lang === 'en' ? 'In front of the sofa' : '沙发前',
+      desk: lang === 'en' ? 'Workbench' : '工作台',
+      books: lang === 'en' ? 'Bookshelf' : '书架'
+    } as Record<FocusId, string>
   }
 
   let { software, lowPower } = detectLowPowerRenderer()
@@ -124,10 +133,15 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  renderer.domElement.setAttribute('role', 'img')
+  renderer.domElement.setAttribute('role', 'application')
+  renderer.domElement.setAttribute(
+    'aria-roledescription',
+    lang === 'en' ? 'interactive 3D room' : '互动三维房间'
+  )
+  renderer.domElement.tabIndex = 0
   renderer.domElement.setAttribute(
     'aria-label',
-    lang === 'en' ? 'Interactive 3D model of Lora Lab' : 'Lora Lab 互动三维模型'
+    `${lang === 'en' ? 'Interactive 3D room' : '互动三维房间'}. ${copy.keyboardHint}`
   )
   renderer.domElement.dataset.calls = '0'
   renderer.domElement.dataset.triangles = '0'
@@ -197,6 +211,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   >()
   let hovered: RoomObject | null = null
   let selected: RoomObject | null = null
+  let keyboardIndex = -1
   let disposed = false
   let visible = !document.hidden
   let failed = 0
@@ -433,6 +448,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (!object) {
       if (selected && selected !== hovered) setHighlight(selected, false)
       selected = null
+      showDetail(null)
       invalidate(false)
       return
     }
@@ -447,9 +463,17 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     for (const detail of root.querySelectorAll<HTMLElement>('[data-detail]')) {
       detail.hidden = detail.dataset.detail !== id
     }
-    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-focus]')) {
-      const active = button.dataset.focus === id
-      button.setAttribute('aria-pressed', String(active))
+    if (id) {
+      renderer.domElement.dataset.focus = id
+      renderer.domElement.setAttribute('aria-label', `${copy.labels[id]}. ${copy.keyboardHint}`)
+      if (progress) progress.textContent = copy.labels[id]
+    } else {
+      delete renderer.domElement.dataset.focus
+      renderer.domElement.setAttribute(
+        'aria-label',
+        `${lang === 'en' ? 'Interactive 3D room' : '互动三维房间'}. ${copy.keyboardHint}`
+      )
+      if (progress && loaded === MODEL_IDS.length && !failed) progress.textContent = copy.ready
     }
   }
 
@@ -475,10 +499,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (selected && selected !== object) setHighlight(selected, false)
     selected = object ?? null
     if (selected) setHighlight(selected, true)
-    if ((id === 'boy' || id === 'mai') && !reducedMotion.matches) {
-      const character = objects.get(id)
-      if (character) character.motion = { started: performance.now(), character: true }
-    }
+    keyboardIndex = FOCUS_IDS.indexOf(id)
     showDetail(id)
     useActivePixelRatio()
     invalidate()
@@ -486,16 +507,11 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
 
   const reset = () => {
     showDetail(null)
+    keyboardIndex = -1
     if (hovered && hovered !== selected) setHighlight(hovered, false)
     hovered = null
     if (selected) setHighlight(selected, false)
     selected = null
-    for (const object of objects.values()) {
-      if (!object.motion) continue
-      object.object.rotation.z = 0
-      object.object.rotation.x = 0
-      object.motion = undefined
-    }
     renderer.domElement.style.cursor = 'grab'
     if (reducedMotion.matches) {
       camera.position.copy(HOME_POSITION)
@@ -510,10 +526,41 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     invalidate()
   }
 
-  const onFocus = (event: Event) => {
-    const button = (event.target as Element).closest<HTMLElement>('[data-focus]')
-    const id = button?.dataset.focus as FocusId | undefined
-    if (id && FOCUS_IDS.includes(id)) focus(id)
+  const cycleFocus = (direction: 1 | -1) => {
+    keyboardIndex = (keyboardIndex + direction + FOCUS_IDS.length) % FOCUS_IDS.length
+    const id = FOCUS_IDS[keyboardIndex]
+    const object = objects.get(id) ?? hotspots.get(id) ?? null
+    if (hovered && hovered !== selected) setHighlight(hovered, false)
+    hovered = object
+    if (hovered) setHighlight(hovered, true)
+    renderer.domElement.dataset.focus = id
+    renderer.domElement.setAttribute('aria-label', `${copy.labels[id]}. ${copy.keyboardHint}`)
+    if (progress) progress.textContent = copy.labels[id]
+    invalidate(false)
+  }
+
+  const onCanvasKeydown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      cycleFocus(1)
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      cycleFocus(-1)
+      return
+    }
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      keyboardIndex = event.key === 'Home' ? -1 : 0
+      cycleFocus(event.key === 'Home' ? 1 : -1)
+      return
+    }
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const id = renderer.domElement.dataset.focus as FocusId | undefined
+    if (!id || !FOCUS_IDS.includes(id)) return
+    event.preventDefault()
+    focus(id)
   }
   const onReset = (event: Event) => {
     if ((event.target as Element).closest('[data-reset]')) reset()
@@ -573,9 +620,9 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   renderer.domElement.addEventListener('pointerdown', onPointerDown)
   renderer.domElement.addEventListener('pointerup', onPointerUp)
   renderer.domElement.addEventListener('pointercancel', onPointerCancel)
+  renderer.domElement.addEventListener('keydown', onCanvasKeydown)
   renderer.domElement.addEventListener('wheel', onWheel, { passive: true })
   showDetail(null)
-  root.addEventListener('click', onFocus)
   root.addEventListener('click', onReset)
   root.addEventListener('click', onZoom)
   controls.addEventListener('change', onControlChange)
@@ -606,25 +653,6 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         animation = null
       }
     }
-    for (const object of objects.values()) {
-      if (!object.motion) continue
-      active = true
-      const elapsed = (now - object.motion.started) / 1000
-      if (elapsed >= 1) {
-        object.object.rotation.z = 0
-        object.object.rotation.x = 0
-        object.motion = undefined
-        continue
-      }
-      const decay = (1 - elapsed) ** 2
-      if (object.motion.character) {
-        object.object.rotation.z = Math.sin(elapsed * Math.PI * 4) * 0.025 * decay
-        object.object.rotation.x = Math.sin(elapsed * Math.PI * 3) * 0.018 * decay
-      } else {
-        object.object.rotation.y += 0.003 * decay
-      }
-    }
-
     const changed = controls.update()
     if (changed) active = true
 
@@ -667,9 +695,19 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
       renderer.domElement.dataset.loaded = String(loaded)
       renderer.domElement.dataset.calls = String(renderer.info.render.calls)
       renderer.domElement.dataset.triangles = String(renderer.info.render.triangles)
+      renderer.domElement.dataset.zoom = camera.zoom.toFixed(3)
+      renderer.domElement.dataset.cameraPosition = camera.position
+        .toArray()
+        .map((value) => value.toFixed(3))
+        .join(',')
+      renderer.domElement.dataset.cameraTarget = controls.target
+        .toArray()
+        .map((value) => value.toFixed(3))
+        .join(',')
       needsRender = false
     }
     rendering = false
+    renderer.domElement.dataset.animating = String(active || settling)
     if (active || settling) frame = requestAnimationFrame(render)
   }
 
@@ -690,8 +728,8 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     renderer.domElement.removeEventListener('pointerdown', onPointerDown)
     renderer.domElement.removeEventListener('pointerup', onPointerUp)
     renderer.domElement.removeEventListener('pointercancel', onPointerCancel)
+    renderer.domElement.removeEventListener('keydown', onCanvasKeydown)
     renderer.domElement.removeEventListener('wheel', onWheel)
-    root.removeEventListener('click', onFocus)
     root.removeEventListener('click', onReset)
     root.removeEventListener('click', onZoom)
     controls.removeEventListener('change', onControlChange)

@@ -16,14 +16,23 @@ export interface RoomPlacement {
 export const placements: RoomPlacement[] = [
   { id: 'fence', x: -4.55, y: 0, z: -2.82, size: 1.75, axis: 'x', yaw: 0 },
   { id: 'desk', x: -2.55, y: 0, z: -1.48, size: 3.6, axis: 'x', yaw: 0, hotspot: 'desk' },
-  { id: 'computer', x: -1.28, y: 1.36, z: -1.2, size: 0.55, axis: 'x', yaw: 0, hotspot: 'desk' },
+  {
+    id: 'computer',
+    x: -1.28,
+    y: 1.36,
+    z: -1.2,
+    size: 0.55,
+    axis: 'x',
+    yaw: 0,
+    hotspot: 'desk'
+  },
   { id: 'stool', x: -2.55, y: 0, z: 0.02, size: 0.82, axis: 'x', yaw: 0 },
-  { id: 'boy', x: -2.45, y: 0.02, z: 0.92, size: 2.18, axis: 'y', yaw: 0.24, hotspot: 'boy' },
+  { id: 'boy', x: -3.45, y: 0.02, z: 0.38, size: 2.18, axis: 'y', yaw: 1.48, hotspot: 'boy' },
   { id: 'lamp-yellow', x: -3.92, y: 1.36, z: -1.72, size: 0.62, axis: 'y', yaw: 0 },
   { id: 'rug', x: 0, y: 0.004, z: 0.9, size: 3.55, axis: 'x', yaw: 0 },
   { id: 'tree', x: 4.18, y: 0, z: -2.08, size: 3.48, axis: 'y', yaw: -0.16 },
   { id: 'sofa', x: 2.82, y: 0, z: -0.12, size: 1.58, axis: 'y', yaw: -0.08 },
-  { id: 'mai', x: 1.28, y: 0.03, z: 1.24, size: 2.02, axis: 'y', yaw: -0.04, hotspot: 'mai' },
+  { id: 'mai', x: 2.85, y: 0.03, z: 0.9, size: 2.02, axis: 'y', yaw: -1.48, hotspot: 'mai' },
   { id: 'lamp-dark', x: 2.55, y: 0, z: -2.25, size: 1.45, axis: 'y', yaw: -0.35 }
 ]
 
@@ -131,11 +140,11 @@ function signTexture() {
     ctx.strokeStyle = '#b99972'
     ctx.lineWidth = 12
     ctx.strokeRect(12, 12, 1000, 232)
-    drawCat(ctx, 145, 126, 1.35)
+    drawCat(ctx, 350, 126, 1.35)
     ctx.fillStyle = '#4a4037'
     ctx.font = '600 104px Georgia, serif'
     ctx.textBaseline = 'middle'
-    ctx.fillText('Lora Lab', 265, 134)
+    ctx.fillText('Lora', 470, 134)
   })
 }
 
