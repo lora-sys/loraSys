@@ -56,7 +56,12 @@ const dateLabel = new Intl.DateTimeFormat(data.language === 'en-US' ? 'en-US' : 
 
   .post-link {
     font-size: var(--wi-size-title);
-    line-height: 1.2;
+    line-height: 1.45;
+  }
+
+  .post-link:lang(zh-CN) {
+    font-weight: var(--wi-weight-strong);
+    letter-spacing: -0.015em;
   }
 
   /* The whole row is the click target while the link name stays the title alone. */
@@ -72,8 +77,9 @@ const dateLabel = new Intl.DateTimeFormat(data.language === 'en-US' ? 'en-US' : 
 
   .post-meta {
     display: flex;
+    flex-wrap: wrap;
     flex: none;
-    gap: var(--wi-space-2);
+    gap: 0.3rem var(--wi-space-2);
     color: var(--wi-muted);
     font-size: var(--wi-size-meta);
     font-variant-numeric: tabular-nums;

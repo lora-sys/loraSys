@@ -1,7 +1,7 @@
 import { h } from 'hastscript'
 import type { ShikiTransformer } from 'shiki'
 
-const codeIconUrl = `${import.meta.env.BASE_URL}icons/code.svg`
+const codeIconUrl = (base: string) => `${base.replace(/\/+$/, '')}/icons/code.svg`
 
 function parseMetaString(str = '') {
   return Object.fromEntries(
@@ -73,7 +73,7 @@ export const addLanguage = (): ShikiTransformer => {
 }
 
 // Add a copy button to the code block
-export const addCopyButton = (timeout?: number): ShikiTransformer => {
+export const addCopyButton = (base: string, timeout?: number): ShikiTransformer => {
   const toggleMs = timeout || 2000
   return {
     name: 'shiki-transformer-copy-button',
@@ -90,12 +90,12 @@ export const addCopyButton = (timeout?: number): ShikiTransformer => {
         [
           h('div', { class: 'ready' }, [
             h('svg', { class: 'size-5' }, [
-              h('use', { href: `${codeIconUrl}#mingcute-clipboard-line` })
+              h('use', { href: `${codeIconUrl(base)}#mingcute-clipboard-line` })
             ])
           ]),
           h('div', { class: 'success hidden' }, [
             h('svg', { class: 'size-5' }, [
-              h('use', { href: `${codeIconUrl}#mingcute-file-check-line` })
+              h('use', { href: `${codeIconUrl(base)}#mingcute-file-check-line` })
             ])
           ])
         ]
@@ -106,7 +106,7 @@ export const addCopyButton = (timeout?: number): ShikiTransformer => {
 }
 
 // Add a copy button to the code block
-export const addCollapse = (displayLineCount?: number): ShikiTransformer => {
+export const addCollapse = (base: string, displayLineCount?: number): ShikiTransformer => {
   const line = displayLineCount || 15
   return {
     name: 'shiki-transformer-add-collapse',
@@ -126,7 +126,7 @@ export const addCollapse = (displayLineCount?: number): ShikiTransformer => {
         },
         [
           h('svg', { class: 'size-5' }, [
-            h('use', { href: `${codeIconUrl}#mingcute-arrow-down-line` })
+            h('use', { href: `${codeIconUrl(base)}#mingcute-arrow-down-line` })
           ]),
           h('span', { class: 'desc' }, '展开代码')
         ]

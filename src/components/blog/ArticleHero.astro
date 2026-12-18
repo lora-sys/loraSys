@@ -56,7 +56,7 @@ const category = writingLabel('type', contentType, locale)
   <h1>{title}</h1>
   <p class='article-deck'>{description}</p>
 
-  <dl class='article-meta-grid'>
+  <dl class='article-meta-inline'>
     <div>
       <dt>{t('作者', 'Author')}</dt>
       <dd>{config.author}</dd>
@@ -74,7 +74,7 @@ const category = writingLabel('type', contentType, locale)
     </div>
     <div>
       <dt>{t('阅读时长', 'Reading time')}</dt>
-      <dd>{t(`约 ${readingMinutes} 分钟`, `${readingMinutes} min`)}</dd>
+      <dd>{t(`约 ${readingMinutes} 分钟`, `${readingMinutes} min read`)}</dd>
     </div>
     {
       updatedDate && (
@@ -100,15 +100,13 @@ const category = writingLabel('type', contentType, locale)
   </div>
 </header>
 
-<div class='article-header-rule' aria-hidden='true'></div>
-
 <style>
   .article-info {
     width: min(100%, 48rem);
   }
 
   .article-kicker {
-    margin: 0 0 0.95rem;
+    margin: 0 0 0.55rem;
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
     font-weight: 650;
@@ -121,67 +119,62 @@ const category = writingLabel('type', contentType, locale)
     max-width: 19ch;
     margin: 0;
     color: hsl(var(--foreground));
-    font-size: clamp(2.55rem, 6.7vw, 4.8rem);
+    font-size: clamp(2.3rem, 5.6vw, 4.1rem);
     font-weight: 520;
-    letter-spacing: -0.045em;
-    line-height: 0.98;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
     text-wrap: balance;
   }
 
   .article-deck {
     max-width: 42rem;
-    margin: 1.2rem 0 0;
+    margin: 0.85rem 0 0;
     color: hsl(var(--muted-foreground));
-    font-size: clamp(1.02rem, 0.97rem + 0.25vw, 1.16rem);
-    line-height: 1.62;
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+    line-height: 1.55;
     text-wrap: pretty;
   }
 
-  .article-meta-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-    margin: 1.75rem 0 0;
-    border-block: 1px solid hsl(var(--border));
-  }
-
-  .article-meta-grid > div {
-    min-width: 0;
-    padding: 0.8rem 0.9rem 0.85rem 0;
-  }
-
-  .article-meta-grid > div + div {
-    border-left: 1px solid hsl(var(--border));
-    padding-left: 0.9rem;
-  }
-
-  .article-meta-grid dt {
-    margin: 0 0 0.28rem;
+  .article-meta-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.8rem;
+    margin: 1rem 0 0;
     color: hsl(var(--muted-foreground));
-    font-size: var(--type-meta);
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    line-height: 1.35;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    line-height: 1.7;
   }
 
-  .article-meta-grid dd {
+  .article-meta-inline > div {
+    display: inline-flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  .article-meta-inline > div + div::before {
+    content: '·';
+    margin-right: 0.45rem;
+    color: hsl(var(--border));
+  }
+
+  .article-meta-inline dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .article-meta-inline dd {
     margin: 0;
-    overflow-wrap: anywhere;
     color: hsl(var(--foreground));
-    font-size: 0.77rem;
-    font-weight: 530;
-    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
   }
 
   .article-support {
-    margin-top: 0.45rem;
-  }
-
-  .article-header-rule {
-    width: min(100%, 48rem);
-    margin-top: 1.5rem;
-    border-top: 1px solid hsl(var(--border));
+    margin-top: 0.2rem;
   }
 
   .article-draft {
@@ -210,41 +203,20 @@ const category = writingLabel('type', contentType, locale)
     box-shadow: none;
   }
 
-  @media (max-width: 720px) {
-    .article-meta-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .article-meta-grid > div:nth-child(3) {
-      border-left: 0;
-      border-top: 1px solid hsl(var(--border));
-      padding-left: 0;
-    }
-
-    .article-meta-grid > div:nth-child(4) {
-      border-top: 1px solid hsl(var(--border));
-    }
-
-    .article-meta-grid > div:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-      border-left: 0;
-      padding-left: 0;
-    }
-  }
-
   @media (max-width: 520px) {
     .article-info h1 {
-      font-size: clamp(2.35rem, 12vw, 3.35rem);
-      line-height: 1.02;
+      font-size: clamp(2rem, 10vw, 2.9rem);
+      line-height: 1.08;
     }
 
     .article-deck {
-      font-size: 1rem;
-      line-height: 1.58;
+      font-size: 0.98rem;
+      line-height: 1.55;
     }
 
-    .article-meta-grid > div {
-      padding-block: 0.72rem;
+    .article-meta-inline {
+      margin-top: 0.8rem;
+      font-size: 0.76rem;
     }
   }
 </style>

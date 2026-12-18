@@ -157,7 +157,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     </a>
     <WritingTaxonomy locale='en-US' {activeKind} {activeValue} />
     <div class='filter'>
-      <label for='language-filter'>Filter articles by language</label>
+      <label for='language-filter' class='filter-label'>Filter articles</label>
       <select id='language-filter' name='language' data-writing-language disabled>
         <option value='all'>All articles ({posts.length})</option>
         <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
@@ -494,6 +494,10 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     color: hsl(var(--muted-foreground));
     font-size: 0.875rem;
   }
+  .filter-label {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
   .filter select {
     min-height: 2.5rem;
     border: 1px solid hsl(var(--border));
@@ -690,9 +694,9 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
   }
   .article-card h3 {
     margin: 0;
-    font-size: clamp(1rem, 1.35vw, 1.25rem);
-    font-weight: 570;
-    line-height: 1.35;
+    font-size: clamp(1.12rem, 1.35vw, 1.38rem);
+    font-weight: 590;
+    line-height: 1.45;
   }
   .article-card h3 a {
     color: hsl(var(--foreground));
@@ -737,6 +741,26 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     }
   }
   @media (max-width: 620px) {
+    .writing-page {
+      gap: 1.2rem;
+    }
+    .filter {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.55rem 0.75rem;
+    }
+    .filter select {
+      width: 100%;
+      min-width: 0;
+    }
+    #article-count {
+      grid-column: 1 / -1;
+    }
+    .featured-label {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 0.5rem 0.75rem;
+    }
     .curated-grid,
     .article-grid {
       grid-template-columns: minmax(0, 1fr);

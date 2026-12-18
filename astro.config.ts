@@ -9,6 +9,7 @@ import remarkGfm from 'remark-gfm'
 
 // Local integrations
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
+import rehypePrefixPublicImages from './src/plugins/rehype-prefix-public-images.ts'
 // Shiki
 import {
   addCollapse,
@@ -78,6 +79,7 @@ export default defineConfig({
   markdown: {
     remarkPlugins: [remarkGfm, remarkMath],
     rehypePlugins: [
+      [rehypePrefixPublicImages, { base }],
       [rehypeKatex, {}],
       rehypeHeadingIds,
       [
@@ -113,9 +115,9 @@ export default defineConfig({
         // @ts-ignore this happens due to multiple versions of shiki types
         addLanguage(),
         // @ts-ignore this happens due to multiple versions of shiki types
-        addCopyButton(2000), // timeout in ms
+        addCopyButton(base, 2000), // timeout in ms
         // @ts-ignore this happens due to multiple versions of shiki types
-        addCollapse(15) // max lines that needs to collapse
+        addCollapse(base, 15) // max lines that needs to collapse
       ]
     }
   },
