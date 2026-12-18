@@ -12,7 +12,7 @@ const en = locale === 'en-US'
 <a
   class='lora-lab-entry'
   href={withBasePath(en ? '/en/room' : '/room')}
-  aria-label={en ? 'Visit Lora Lab, my room' : '前往 Lora Lab，我的房间'}
+  aria-label={en ? 'Visit my room' : '前往我的房间'}
 >
   <span class='room-icon' aria-hidden='true'>
     <span class='room-roof'></span>
@@ -20,11 +20,8 @@ const en = locale === 'en-US'
     <span class='room-door'></span>
   </span>
   <span class='room-copy'>
-    <strong>Lora Lab</strong>
-    <span>{en ? 'Come sit in my room' : '来我的房间坐坐'}</span>
-    <small>
-      {en ? 'Wander from my work desk to the bookshelf.' : '从工作桌逛到书架，看看房间里的小实验。'}
-    </small>
+    <strong>{en ? 'My room' : '我的房间'}</strong>
+    <span>{en ? 'Come sit in my room and see what I am reading.' : '来坐坐，看看我最近在读什么。'}</span>
   </span>
   <span class='room-arrow' aria-hidden='true'>↗</span>
 </a>
@@ -37,10 +34,10 @@ const en = locale === 'en-US'
     --lab-accent: var(--signal);
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
     width: min(100% - 32px, 1120px);
     margin: 8px auto 0;
-    padding: 18px 22px;
+    padding: 16px 20px;
     border: 1px solid hsl(var(--border));
     border-radius: 18px;
     background: var(--lab-surface);
@@ -127,20 +124,14 @@ const en = locale === 'en-US'
 
   .room-copy strong {
     font-family: var(--font-display);
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.3;
   }
 
   .room-copy > span {
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-
-  .room-copy small {
     color: var(--lab-quiet);
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   .room-arrow {
@@ -165,7 +156,7 @@ const en = locale === 'en-US'
       transform-origin: left center;
     }
 
-    .room-copy small {
+    .room-copy > span {
       text-wrap: pretty;
     }
   }

@@ -139,13 +139,13 @@ export function createCommandActions(
     {
       id: 'lora-lab',
       ...common(
-        'Lora Lab 房间',
-        'Lora Lab room',
-        '从工作桌逛到书架',
-        'Wander from my work desk to the bookshelf'
+        '我的房间',
+        'My room',
+        '来坐坐，看看我最近在读什么',
+        'Come sit in my room and see what I am reading'
       ),
       glyph: '⌂',
-      keywords: ['lora lab', 'room', '3d', 'home', '房间', '三维', '空间', '书架'],
+      keywords: ['lora lab', 'room', '3d', 'home', '房间', '我的房间', '三维', '空间', '书架', '阅读'],
       href: path('/room')
     },
     {

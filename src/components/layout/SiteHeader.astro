@@ -21,13 +21,29 @@ import loraThinking from '@/assets/lora-visual/v3/lora-icon-thinking-v1.webp'
 import loraWave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
 
 const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
+const sectionPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/'
+const activeNav =
+  sectionPath.startsWith('/work') || sectionPath.startsWith('/projects/')
+    ? '/work'
+    : sectionPath.startsWith('/writing') || sectionPath.startsWith('/blog/')
+      ? '/writing'
+      : sectionPath.startsWith('/now')
+        ? '/now'
+        : sectionPath.startsWith('/about')
+          ? '/about'
+          : sectionPath.startsWith('/room')
+            ? '/room'
+            : undefined
 interface Props {
   locale?: SiteLocale
   alternatePath?: string
 }
 const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
-const menu = primaryNavigation(locale)
+const menu = [
+  ...primaryNavigation(locale),
+  { href: locale === 'en-US' ? '/en/room' : '/room', title: locale === 'en-US' ? 'Room' : '房间' }
+]
 const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 // 无对应路由的页面不提供语言切换，避免把访客丢回对方语言首页。
 const alternate = Astro.props.alternatePath
@@ -80,7 +96,11 @@ const pageMood = isProjectPage
   >
     {
       menu.map((item) => (
-        <a class='tactile-action' href={withBasePath(item.href)}>
+        <a
+          class='tactile-action'
+          href={withBasePath(item.href)}
+          aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}
+        >
           {item.title}
         </a>
       ))
@@ -138,7 +158,11 @@ const pageMood = isProjectPage
     data-mobile-nav
     hidden
   >
-    {menu.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
+    {menu.map((item) => (
+      <a href={withBasePath(item.href)} aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}>
+        {item.title}
+      </a>
+    ))}
     {
       alternate && (
         <a href={alternate} hreflang={otherLocale} lang={otherLocale}>
@@ -338,6 +362,7 @@ const pageMood = isProjectPage
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
+    min-height: 2.75rem;
     margin-right: auto;
     color: hsl(var(--foreground));
     font-family: ui-sans-serif, system-ui, sans-serif;
@@ -392,10 +417,13 @@ const pageMood = isProjectPage
 
   .primary-nav a,
   .mobile-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     border-radius: 0.5rem;
     padding: 0.5rem 0.62rem;
     color: hsl(var(--muted-foreground));
-    font-size: 0.77rem;
+    font-size: 0.8125rem;
     font-weight: 590;
     text-decoration: none;
     transition:
@@ -448,8 +476,8 @@ const pageMood = isProjectPage
   #toggleDarkMode,
   .menu-toggle {
     display: inline-grid;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     place-items: center;
     border: 1px solid transparent;
     border-radius: 0.55rem;

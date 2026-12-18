@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import { socialLinks } from '@/data/social'
-import { localizedPath, primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
+import { primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
 import config from 'virtual:config'
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 
@@ -13,9 +13,11 @@ interface Props {
 }
 const { locale } = Astro.props
 const en = locale === 'en-US'
-const path = (href: string) => withBasePath(localizedPath(href, locale))
-const about = localizedPath('/about', locale)
-const navigation = primaryNavigation(locale).filter((item) => item.href !== about)
+const about = en ? '/en/about' : '/about'
+const navigation = [
+  ...primaryNavigation(locale).filter((item) => item.href !== about),
+  { href: en ? '/en/room' : '/room', title: en ? 'Room' : '房间' }
+]
 const policyNames: Record<string, string> = {
   '/terms/privacy-policy': 'Privacy',
   '/terms/terms-and-conditions': 'Terms of use',
@@ -67,7 +69,7 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
       <div>
         <strong>{en ? 'Explore' : '站点导航'}</strong>
         {navigation.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
-        <a href={path('/contact')}>{en ? 'Contact' : '联系'}</a>
+        <a href={withBasePath(en ? '/en/contact' : '/contact')}>{en ? 'Contact' : '联系'}</a>
         <a href={withBasePath('/rss.xml')}>RSS</a>
       </div>
       <div>
