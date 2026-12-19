@@ -1,10 +1,19 @@
 import type { APIRoute } from 'astro'
 
-const robotsTxt = `
-User-agent: *
+import { siteUrl } from '@/utils/seo'
+
+const robotsTxt = `User-agent: *
 Allow: /
 
-Sitemap: ${new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}sitemap-index.xml`, import.meta.env.SITE).href}
+# Explicit AI crawler policy: allow search, answer, and training crawlers for now.
+# Flip Google-Extended and GPTBot to Disallow: / to opt out of model training.
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+Sitemap: ${new URL('sitemap-index.xml', siteUrl).href}
 `.trim()
 
 export const GET: APIRoute = () =>

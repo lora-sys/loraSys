@@ -3,6 +3,7 @@ export type { Link, Project } from './projects'
 
 export const profile = {
   name: 'Lora',
+  alternateName: ['lora-sys', 'MierPiter33280'],
   role: 'AI Agent Developer & Full-stack Engineer',
   email: 'lorasys@outlook.com',
   summary: [

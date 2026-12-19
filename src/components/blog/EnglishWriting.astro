@@ -11,6 +11,7 @@ import ArticleClassification from '@/components/blog/ArticleClassification.astro
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'
 import StartHereWriting from '@/components/blog/StartHereWriting.astro'
 import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
+import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { writingLabel, type WritingKind } from '@/utils/writing'
 
@@ -92,25 +93,25 @@ const publicationRows = posts.filter(
 )
 const mainRows = publicationRows
 const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US').length
+const pageTitle =
+  activeKind && activeValue
+    ? writingLabel(activeKind, activeValue, 'en-US')
+    : activeLanguage === 'en-US'
+      ? 'English articles'
+      : activeLanguage === 'zh-CN'
+        ? '中文文章'
+        : 'Writing'
+const pageDescription =
+  'Published notes on agent systems, tools, and building in public, in Chinese and English.'
 ---
 
 <PageLayout
   lang='en-US'
   data-pagefind-ignore={activeKind ? 'all' : undefined}
-  meta={{
-    title:
-      activeKind && activeValue
-        ? writingLabel(activeKind, activeValue, 'en-US')
-        : activeLanguage === 'en-US'
-          ? 'English articles'
-          : activeLanguage === 'zh-CN'
-            ? '中文文章'
-            : 'Writing',
-    description:
-      'Published notes on agent systems, tools, and building in public, in Chinese and English.'
-  }}
+  meta={{ title: pageTitle, description: pageDescription }}
   highlightColor={HIGHLIGHT_AMBER}
 >
+  <CollectionPageJsonLd name={pageTitle} description={pageDescription} inLanguage='en-US' />
   <main
     class:list={[
       'writing-page',

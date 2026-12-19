@@ -27,6 +27,8 @@ interface Props {
   noindex?: boolean
   lang?: string
   alternatePath?: string
+  canonicalPath?: string
+  canonicalId?: string
 }
 
 const {
@@ -37,6 +39,8 @@ const {
   noindex = false,
   lang = config.locale.lang,
   alternatePath: articleAlternatePath,
+  canonicalPath,
+  canonicalId,
   ...props
 } = Astro.props
 const locale: SiteLocale = lang === 'en-US' ? 'en-US' : 'zh-CN'
@@ -57,10 +61,14 @@ const pageKind =
       ? 'showcase'
       : 'regular'
 // 只有真实存在对应路由的页面才声明 hreflang alternate。
+// 分页写作列表没有对应的英文分页，不能把第 2 页指向英文第 1 页。
 const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-const alternatePath = articleAlternatePath ?? (hasAlternate(localPath, otherLocale)
-  ? localizedPath(localPath, otherLocale)
-  : undefined)
+const isPaginatedWriting = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(localPath)
+const alternatePath =
+  articleAlternatePath ??
+  (!isPaginatedWriting && hasAlternate(localPath, otherLocale)
+    ? localizedPath(localPath, otherLocale)
+    : undefined)
 ---
 
 <html {lang}>
@@ -73,6 +81,8 @@ const alternatePath = articleAlternatePath ?? (hasAlternate(localPath, otherLoca
       {noindex}
       {ogImage}
       {title}
+      {canonicalPath}
+      {canonicalId}
       locale={locale}
       {alternatePath}
     />

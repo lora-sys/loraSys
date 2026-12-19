@@ -7,13 +7,18 @@ const target = withBasePath('/work')
 <PageLayout
   meta={{ title: '作品归档', description: '继续前往当前的作品归档。' }}
   noindex
+  canonicalPath={target}
+  canonicalId='legacy-canonical'
 >
-  <link slot='head' id='legacy-canonical' rel='canonical' href={target} />
   <section class='prose-page' data-pagefind-ignore='all'>
     <h1>作品归档已迁移</h1>
     <p><a href={target}>继续前往作品归档</a></p>
   </section>
 </PageLayout>
 <script is:inline>
-  location.replace(document.getElementById('legacy-canonical').href + location.search + location.hash)
+  location.replace(
+    new URL(document.getElementById('legacy-canonical').href).pathname +
+      location.search +
+      location.hash
+  )
 </script>

@@ -6,6 +6,7 @@ import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { text } from '@/i18n/ui'
+import { personId } from '@/utils/seo'
 import config from 'virtual:config'
 
 import { TOC } from 'astro-pure/components/pages'
@@ -87,8 +88,8 @@ const articleJsonLd = {
   keywords: data.topics.map((topic) => writingLabel('topic', topic, locale)),
   articleSection: writingLabel('type', data.contentType, locale),
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl.href },
-  author: { '@type': 'Person', name: config.author, url: siteUrl.href },
-  publisher: { '@type': 'Person', name: config.author, url: siteUrl.href },
+  author: { '@type': 'Person', '@id': personId, name: config.author, url: siteUrl.href },
+  publisher: { '@type': 'Person', '@id': personId, name: config.author, url: siteUrl.href },
   isPartOf: { '@type': 'Blog', name: 'Writing', url: blogIndexUrl.href },
   url: canonicalUrl.href
 }
