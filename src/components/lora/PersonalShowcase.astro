@@ -136,13 +136,7 @@ const copy = isEnglish
           data-viewer-description
           data-viewer-reveal></p>
         <p class='viewer-source' data-viewer-source data-viewer-reveal></p>
-        <a
-          class='viewer-detail'
-          data-viewer-detail
-          data-viewer-reveal
-          target='_blank'
-          rel='noopener noreferrer'>{copy.detail} ↗</a
-        >
+        <span class='viewer-detail' data-viewer-detail-slot data-viewer-reveal></span>
         <section
           class='viewer-media'
           data-viewer-media
@@ -161,12 +155,7 @@ const copy = isEnglish
           <p class='viewer-help' data-media-privacy>{copy.privacy}</p>
           <div class='media-actions'>
             <button class='viewer-play' type='button' data-viewer-play></button>
-            <a
-              class='viewer-original'
-              data-viewer-original
-              target='_blank'
-              rel='noopener noreferrer'>{copy.original} ↗</a
-            >
+            <span data-viewer-original-slot hidden></span>
             <button class='viewer-stop' type='button' data-viewer-stop hidden>{copy.stop}</button>
           </div>
           <iframe
@@ -179,20 +168,14 @@ const copy = isEnglish
             hidden></iframe>
           <p class='viewer-status' data-viewer-status role='status' aria-live='polite'></p>
           <p class='viewer-help media-help' data-media-help>{copy.help}</p>
-          <a
-            class='media-source-link'
-            data-media-source-link
-            target='_blank'
-            rel='noopener noreferrer'
-            hidden>{copy.provenance} ↗</a
-          >
+          <span data-media-source-link-slot hidden></span>
         </section>
       </div>
       <aside class='viewer-artwork'>
         <img class='viewer-image' data-viewer-image alt='' width='600' height='840' />
         <div class='viewer-artwork-meta'>
           <span class='viewer-medium' data-viewer-medium></span>
-          <a data-viewer-poster target='_blank' rel='noopener noreferrer'>{copy.poster} ↗</a>
+          <span data-viewer-poster-slot hidden></span>
         </div>
       </aside>
     </div>
@@ -250,8 +233,8 @@ const copy = isEnglish
     const source = viewer.querySelector<HTMLElement>('[data-viewer-source]')
     const medium = viewer.querySelector<HTMLElement>('[data-viewer-medium]')
     const indexLabel = viewer.querySelector<HTMLElement>('[data-viewer-index]')
-    const detail = viewer.querySelector<HTMLAnchorElement>('[data-viewer-detail]')
-    const posterSource = viewer.querySelector<HTMLAnchorElement>('[data-viewer-poster]')
+    const detail = viewer.querySelector<HTMLElement>('[data-viewer-detail-slot]')
+    const posterSource = viewer.querySelector<HTMLElement>('[data-viewer-poster-slot]')
     const previous = viewer.querySelector<HTMLButtonElement>('[data-viewer-prev]')
     const next = viewer.querySelector<HTMLButtonElement>('[data-viewer-next]')
     const close = viewer.querySelector<HTMLButtonElement>('[data-viewer-close]')
@@ -260,10 +243,10 @@ const copy = isEnglish
     const mediaSource = viewer.querySelector<HTMLElement>('[data-media-source]')
     const mediaCheckedRow = viewer.querySelector<HTMLElement>('[data-media-checked-row]')
     const mediaChecked = viewer.querySelector<HTMLElement>('[data-media-checked]')
-    const mediaSourceLink = viewer.querySelector<HTMLAnchorElement>('[data-media-source-link]')
+    const mediaSourceLink = viewer.querySelector<HTMLElement>('[data-media-source-link-slot]')
     const privacy = viewer.querySelector<HTMLElement>('[data-media-privacy]')
     const help = viewer.querySelector<HTMLElement>('[data-media-help]')
-    const original = viewer.querySelector<HTMLAnchorElement>('[data-viewer-original]')
+    const original = viewer.querySelector<HTMLElement>('[data-viewer-original-slot]')
     const play = viewer.querySelector<HTMLButtonElement>('[data-viewer-play]')
     const stop = viewer.querySelector<HTMLButtonElement>('[data-viewer-stop]')
     const player = viewer.querySelector<HTMLIFrameElement>('[data-viewer-player]')
@@ -297,6 +280,33 @@ const copy = isEnglish
     )
       return
     const labels: Record<string, string> = JSON.parse(viewer.dataset.copy || '{}')
+    // The viewer's links are real navigations, but their destinations only exist for the active
+    // item. Create the anchor with its href when that item resolves so the static page never
+    // ships anchors without href (which search engines flag as uncrawlable).
+    const setViewerLink = (
+      slot: HTMLElement,
+      href: string,
+      text: string,
+      dataAttribute: string,
+      className?: string
+    ) => {
+      slot.hidden = !href
+      if (!href) {
+        slot.replaceChildren()
+        return
+      }
+      let link = slot.querySelector<HTMLAnchorElement>('a')
+      if (!link) {
+        link = document.createElement('a')
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.setAttribute(dataAttribute, '')
+        if (className) link.className = className
+        slot.replaceChildren(link)
+      }
+      link.href = href
+      link.textContent = text
+    }
     let activeShelf: HTMLElement | null = null
     let activeItems: ViewerItem[] = []
     let activeIndex = 0
@@ -358,16 +368,16 @@ const copy = isEnglish
       medium.textContent = [item.year, item.medium].filter(Boolean).join(' — ')
       count.textContent = `${activeShelf?.querySelector('h2')?.childNodes[0]?.textContent?.trim() ?? ''} / ${String(activeIndex + 1).padStart(2, '0')}`
       indexLabel.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(activeItems.length).padStart(2, '0')}`
-      detail.href = item.href
+      setViewerLink(detail, item.href, `${labels.detail} ↗`, 'data-viewer-detail')
       const artworkUrl = httpsUrl(item.posterSource)
-      posterSource.hidden = !artworkUrl
-      if (artworkUrl) {
-        posterSource.href = artworkUrl
-        posterSource.textContent = `${labels.poster}: ${item.sourceLabel || new URL(artworkUrl).hostname} ↗`
-      } else {
-        posterSource.removeAttribute('href')
-        posterSource.textContent = labels.poster
-      }
+      setViewerLink(
+        posterSource,
+        artworkUrl,
+        artworkUrl
+          ? `${labels.poster}: ${item.sourceLabel || new URL(artworkUrl).hostname} ↗`
+          : labels.poster,
+        'data-viewer-poster'
+      )
 
       const video = item.video
       const videoId = video?.id ?? ''
@@ -406,10 +416,13 @@ const copy = isEnglish
       // A text-only entry leaves the copy shorter than the cover. Wide screens center it so the
       // two columns still read as balanced.
       viewer.classList.toggle('is-text-only', media.hidden)
-      original.hidden = !watchUrl
-      if (watchUrl) original.href = watchUrl
-      else original.removeAttribute('href')
-      original.textContent = `${labels.original}${bilibili ? ' · Bilibili' : youtube ? ' · YouTube' : spotifyUrl ? ' · Spotify' : ''} ↗`
+      setViewerLink(
+        original,
+        watchUrl,
+        `${labels.original}${bilibili ? ' · Bilibili' : youtube ? ' · YouTube' : spotifyUrl ? ' · Spotify' : ''} ↗`,
+        'data-viewer-original',
+        'viewer-original'
+      )
       mediaTitle.textContent =
         video?.title ||
         (item.spotify ? [item.name, item.artist].filter(Boolean).join(' · ') : item.name)
@@ -422,9 +435,14 @@ const copy = isEnglish
       mediaCheckedRow.hidden = !video?.checkedAt
       mediaChecked.textContent = video?.checkedAt || ''
       const provenanceUrl = httpsUrl(video?.sourceUrl)
-      mediaSourceLink.hidden = !provenanceUrl || provenanceUrl === watchUrl
-      if (provenanceUrl) mediaSourceLink.href = provenanceUrl
-      else mediaSourceLink.removeAttribute('href')
+      const showProvenance = Boolean(provenanceUrl) && provenanceUrl !== watchUrl
+      setViewerLink(
+        mediaSourceLink,
+        showProvenance ? provenanceUrl : '',
+        `${labels.provenance} ↗`,
+        'data-media-source-link',
+        'media-source-link'
+      )
       privacy.textContent = bilibili ? labels.external : embedUrl ? labels.privacy : labels.invalid
       help.hidden = !embedUrl
       play.hidden = !embedUrl
@@ -841,7 +859,11 @@ const copy = isEnglish
     color: var(--collection-accent);
     font-size: 0.7rem;
   }
-  .viewer-artwork-meta > a {
+  .viewer-artwork-meta > span {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .viewer-artwork-meta a {
     max-width: 100%;
     overflow-wrap: anywhere;
     color: hsl(var(--muted-foreground));
@@ -913,6 +935,10 @@ const copy = isEnglish
     color: var(--collection-accent);
     font-size: 0.76rem;
     font-weight: 600;
+  }
+  .viewer-detail a {
+    color: inherit;
+    text-decoration: underline;
     text-underline-offset: 0.2em;
   }
   .viewer-media {
@@ -1018,9 +1044,15 @@ const copy = isEnglish
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    border: 0;
+    padding: 0;
+    background: transparent;
     color: hsl(var(--muted-foreground));
+    font-family: inherit;
     font-size: 0.68rem;
+    text-decoration: underline;
     text-underline-offset: 0.2em;
+    cursor: pointer;
   }
   .viewer-footer {
     display: flex;
