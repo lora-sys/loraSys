@@ -230,6 +230,14 @@ if (existsSync(dist)) {
       return ''
     }
   }
+  const exactUrl = (href) => {
+    try {
+      const url = new URL(href)
+      return `${url.origin}${url.pathname}`
+    } catch {
+      return ''
+    }
+  }
   const pagePathname = (file) => {
     const rel = relative(dist, file).split('\\').join('/')
     if (rel === 'index.html') return base
@@ -305,8 +313,8 @@ if (existsSync(dist)) {
           failures.push(`${label}: canonical must use ${siteOrigin}: ${canonical}`)
         }
         const canonicalPath = normalizePathname(canonicalUrl.pathname)
-        if (!noindex && canonicalPath !== pathname) {
-          failures.push(`${label}: indexable page canonical must point to itself: ${canonicalPath}`)
+        if (!noindex && canonicalUrl.pathname !== pagePathname(file)) {
+          failures.push(`${label}: indexable page canonical must point to itself: ${canonicalUrl.pathname}`)
         }
         if (noindex && !canonicalPath.startsWith(base)) {
           failures.push(`${label}: canonical must stay inside ${base}: ${canonicalPath}`)
@@ -355,7 +363,7 @@ if (existsSync(dist)) {
         failures.push(`${label}: WebPage isPartOf must reference WebSite @id`)
       }
       if (webPage['@id'] && canonicals.length === 1) {
-        if (urlPathname(webPage['@id']) !== urlPathname(canonicals[0].href)) {
+        if (exactUrl(webPage['@id']) !== exactUrl(canonicals[0].href)) {
           failures.push(`${label}: WebPage @id must match canonical URL`)
         }
       }
@@ -396,7 +404,7 @@ if (existsSync(dist)) {
       }
       const self = hreflangs.find((link) => link.hreflang === htmlLangValue)
       if (!self) failures.push(`${label}: missing self hreflang ${htmlLangValue}`)
-      else if (canonicals.length === 1 && urlPathname(self.href) !== urlPathname(canonicals[0].href)) {
+      else if (canonicals.length === 1 && exactUrl(self.href) !== exactUrl(canonicals[0].href)) {
         failures.push(`${label}: self hreflang must match canonical URL`)
       }
       const xDefault = hreflangs.find((link) => link.hreflang === 'x-default')
@@ -405,7 +413,7 @@ if (existsSync(dist)) {
       } else {
         const zh = hreflangs.find((link) => link.hreflang === 'zh-CN')
         const expectedDefault = zh?.href ?? canonicals[0]?.href
-        if (expectedDefault && urlPathname(xDefault.href) !== urlPathname(expectedDefault)) {
+        if (expectedDefault && exactUrl(xDefault.href) !== exactUrl(expectedDefault)) {
           failures.push(`${label}: x-default must point to the default-language version`)
         }
       }
@@ -422,7 +430,10 @@ if (existsSync(dist)) {
           continue
         }
         const back = target.hreflangs.find((candidate) => candidate.hreflang === htmlLangValue)
-        if (!back || urlPathname(back.href) !== pathname) {
+        if (
+          !back ||
+          (canonicals.length === 1 && exactUrl(back.href) !== exactUrl(canonicals[0].href))
+        ) {
           failures.push(`${label}: hreflang is not reciprocal with ${targetPath}`)
         }
       }
@@ -467,6 +478,12 @@ if (existsSync(dist)) {
     const llms = readFileSync(llmsPath, 'utf8')
     if (!llms.startsWith('# ')) failures.push('llms.txt: missing H1 title')
     if (!/\n>\s/.test(llms)) failures.push('llms.txt: missing blockquote summary')
+    if (!llms.includes(`(${siteOrigin}${base})`)) {
+      failures.push('llms.txt: home link must match canonical root URL')
+    }
+    if (!llms.includes(`(${siteOrigin}${base}/en)`)) {
+      failures.push('llms.txt: English home link must match canonical URL')
+    }
     for (const route of ['about', 'work', 'writing', 'en/about', 'en/work', 'en/writing']) {
       if (!llms.includes(`${base}/${route}`)) failures.push(`llms.txt: missing core route ${route}`)
     }

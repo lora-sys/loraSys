@@ -5,7 +5,7 @@ import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import { articleLanguage } from '@/utils/article-translations'
 import { siteUrl } from '@/utils/seo'
 
-const absolute = (path: string) => new URL(path, siteUrl).href
+const absolute = (path: string) => new URL(path, siteUrl).href.replace(/\/$/, '')
 
 const corePages = [
   ['Home', '', 'Projects, writing, current work, and notes from Lora.'],
@@ -15,7 +15,7 @@ const corePages = [
   ['Now', 'now', 'Current focus and active experiments.'],
   ['Contact', 'contact', 'Contact and social profiles.'],
   ['Résumé', 'resume', 'Experience, education, and public contributions.'],
-  ['English home', 'en/', 'English entry point.'],
+  ['English home', 'en', 'English entry point.'],
   ['English about', 'en/about', 'English profile and background.'],
   ['English work', 'en/work', 'English project overview.'],
   ['English writing', 'en/writing', 'English writing index.']
@@ -28,7 +28,7 @@ export const GET: APIRoute = async () => {
   const lines = [
     '# Lora',
     '',
-    "> Lora is an AI Agent developer and full-stack engineer based in Xi'an, China. 个人网站，记录项目、技术写作、公开构建与正在进行的实验。",
+    '> Lora is an AI Agent developer and full-stack engineer. 个人网站，记录项目、技术写作、公开构建与正在进行的实验。',
     '',
     '## Core pages',
     '',

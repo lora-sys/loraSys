@@ -6,10 +6,12 @@ import config from '@/site-config'
 
 const siteOrigin = import.meta.env.SITE.replace(/\/$/, '')
 const baseUrl = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const basePath = baseUrl.replace(/\/$/, '')
 
 export const siteUrl = `${siteOrigin}${baseUrl}`
-export const websiteId = `${siteUrl}#website`
-export const personId = `${siteUrl}#person`
+export const siteRoot = `${siteOrigin}${basePath}`
+export const websiteId = `${siteRoot}#website`
+export const personId = `${siteRoot}#person`
 export const socialProfiles = socialLinks
   .filter((link) => link.href.startsWith('http'))
   .map((link) => link.href)
@@ -27,7 +29,7 @@ export const personNode = (locale: SiteLocale) => ({
   '@id': personId,
   name: config.author,
   alternateName: [...profile.alternateName],
-  url: siteUrl,
+  url: siteRoot,
   image: new URL('favicon/lora-mark-512.png', siteUrl).href,
   jobTitle: personJobTitle(locale),
   description: personDescription(locale),
@@ -38,13 +40,13 @@ export const websiteNode = (locale: SiteLocale) => ({
   '@type': 'WebSite' as const,
   '@id': websiteId,
   name: config.title,
-  url: siteUrl,
+  url: siteRoot,
   description: personDescription(locale),
   inLanguage: locale,
   publisher: {
     '@type': 'Person' as const,
     '@id': personId,
     name: config.author,
-    url: siteUrl
+    url: siteRoot
   }
 })

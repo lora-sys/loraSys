@@ -1,7 +1,7 @@
 ---
 import type { SiteLocale } from '@/i18n/site'
 
-import { personNode, siteUrl, websiteId } from '@/utils/seo'
+import { personNode, siteRoot, websiteId } from '@/utils/seo'
 import config from '@/site-config'
 
 interface Props {
@@ -15,7 +15,7 @@ const jsonLd = {
   '@type': 'ProfilePage',
   url: canonicalUrl.href,
   inLanguage: locale,
-  isPartOf: { '@type': 'WebSite', '@id': websiteId, name: config.title, url: siteUrl },
+  isPartOf: { '@type': 'WebSite', '@id': websiteId, name: config.title, url: siteRoot },
   mainEntity: personNode(locale)
 }
 const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c')

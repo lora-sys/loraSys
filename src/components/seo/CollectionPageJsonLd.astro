@@ -1,5 +1,5 @@
 ---
-import { siteUrl, websiteId } from '@/utils/seo'
+import { siteRoot, websiteId } from '@/utils/seo'
 
 interface Props {
   name: string
@@ -19,7 +19,7 @@ const jsonLd = {
   isPartOf: {
     '@type': 'WebSite',
     '@id': websiteId,
-    url: siteUrl
+    url: siteRoot
   }
 }
 const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c')
