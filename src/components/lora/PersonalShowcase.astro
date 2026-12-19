@@ -11,7 +11,8 @@ interface Props {
 }
 const { locale = 'zh-CN' } = Astro.props
 const isEnglish = locale === 'en-US'
-const localizeItems = (items: ShowcaseItem[]) => items.map((item) => localizeShowcase(item, isEnglish))
+const localizeItems = (items: ShowcaseItem[]) =>
+  items.map((item) => localizeShowcase(item, isEnglish))
 const copy = isEnglish
   ? {
       eyebrow: 'Outside the build log',
@@ -131,10 +132,7 @@ const copy = isEnglish
     <div class='viewer-surface'>
       <div class='viewer-copy'>
         <h3 id='archive-viewer-title' data-viewer-title data-viewer-reveal></h3>
-        <p
-          id='archive-viewer-description'
-          data-viewer-description
-          data-viewer-reveal></p>
+        <p id='archive-viewer-description' data-viewer-description data-viewer-reveal></p>
         <p class='viewer-source' data-viewer-source data-viewer-reveal></p>
         <span class='viewer-detail' data-viewer-detail-slot data-viewer-reveal></span>
         <section
@@ -172,7 +170,7 @@ const copy = isEnglish
         </section>
       </div>
       <aside class='viewer-artwork'>
-        <img class='viewer-image' data-viewer-image alt='' width='600' height='840' />
+        <img class='viewer-image' data-viewer-image alt='' width='600' height='840' hidden />
         <div class='viewer-artwork-meta'>
           <span class='viewer-medium' data-viewer-medium></span>
           <span data-viewer-poster-slot hidden></span>
@@ -206,7 +204,6 @@ const copy = isEnglish
     embed?: boolean
   }
 
-  // The same list the shelf renders, serialised once per archive by `ArchiveShelf.astro`.
   interface ViewerItem {
     name: string
     description: string
@@ -280,10 +277,7 @@ const copy = isEnglish
     )
       return
     const labels: Record<string, string> = JSON.parse(viewer.dataset.copy || '{}')
-    // The viewer's links are real navigations, but their destinations only exist for the active
-    // item. Create the anchor with its href when that item resolves so the static page never
-    // ships anchors without href (which search engines flag as uncrawlable).
-    const setViewerLink = (
+    const updateViewerLink = (
       slot: HTMLElement,
       href: string,
       text: string,
@@ -340,7 +334,7 @@ const copy = isEnglish
       stop.hidden = true
       play.hidden = !embedUrl
     }
-    const syncViewer = (requestedIndex: number) => {
+    const renderViewerItem = (requestedIndex: number) => {
       unload()
       activeIndex = Math.max(0, Math.min(activeItems.length - 1, requestedIndex))
       const item = activeItems[activeIndex]
@@ -353,9 +347,9 @@ const copy = isEnglish
             poster.src = fallback
           }
         : null
-      // Paint the local art behind the remote one: the sheet never opens on a blank rectangle.
       poster.style.backgroundImage = fallback ? `url("${fallback}")` : ''
       poster.style.backgroundSize = 'cover'
+      poster.hidden = false
       poster.src = item.image
       poster.alt = item.name
       poster.style.objectPosition = item.objectPosition || '50% 50%'
@@ -368,9 +362,9 @@ const copy = isEnglish
       medium.textContent = [item.year, item.medium].filter(Boolean).join(' — ')
       count.textContent = `${activeShelf?.querySelector('h2')?.childNodes[0]?.textContent?.trim() ?? ''} / ${String(activeIndex + 1).padStart(2, '0')}`
       indexLabel.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(activeItems.length).padStart(2, '0')}`
-      setViewerLink(detail, item.href, `${labels.detail} ↗`, 'data-viewer-detail')
+      updateViewerLink(detail, item.href, `${labels.detail} ↗`, 'data-viewer-detail')
       const artworkUrl = httpsUrl(item.posterSource)
-      setViewerLink(
+      updateViewerLink(
         posterSource,
         artworkUrl,
         artworkUrl
@@ -413,10 +407,8 @@ const copy = isEnglish
           watchUrl = url.href
       }
       media.hidden = !videoId && !spotifyUrl
-      // A text-only entry leaves the copy shorter than the cover. Wide screens center it so the
-      // two columns still read as balanced.
       viewer.classList.toggle('is-text-only', media.hidden)
-      setViewerLink(
+      updateViewerLink(
         original,
         watchUrl,
         `${labels.original}${bilibili ? ' · Bilibili' : youtube ? ' · YouTube' : spotifyUrl ? ' · Spotify' : ''} ↗`,
@@ -436,7 +428,7 @@ const copy = isEnglish
       mediaChecked.textContent = video?.checkedAt || ''
       const provenanceUrl = httpsUrl(video?.sourceUrl)
       const showProvenance = Boolean(provenanceUrl) && provenanceUrl !== watchUrl
-      setViewerLink(
+      updateViewerLink(
         mediaSourceLink,
         showProvenance ? provenanceUrl : '',
         `${labels.provenance} ↗`,
@@ -471,7 +463,6 @@ const copy = isEnglish
       const inset = (value: number) => Math.max(0, Math.round(value))
       return `inset(${inset(rect.top - box.top)}px ${inset(box.right - rect.right)}px ${inset(box.bottom - rect.bottom)}px ${inset(rect.left - box.left)}px round 3px)`
     }
-    // No fades: the sheet grows out of the cover, the poster bleeds in, the text wipes down.
     const reveal = () => {
       if (reducedMotion.matches) return
       animations.push(
@@ -583,12 +574,11 @@ const copy = isEnglish
         return
       event.preventDefault()
       if (viewer.open) return
-      // Also recover if another caller closed the dialog before its close event ran.
       cleanupViewer(false)
       activeShelf = shelf
       activeItems = JSON.parse(inventory.textContent || '[]') as ViewerItem[]
       returnTrigger = trigger
-      syncViewer(Number(trigger.dataset.itemIndex) || 0)
+      renderViewerItem(Number(trigger.dataset.itemIndex) || 0)
       previousOverflow = document.documentElement.style.overflow
       viewer.showModal()
       sessionActive = true
@@ -627,30 +617,43 @@ const copy = isEnglish
       play.focus({ preventScroll: true })
     })
     previous.addEventListener('click', () => {
-      syncViewer(activeIndex - 1)
+      renderViewerItem(activeIndex - 1)
       if (previous.disabled) next.focus()
     })
     next.addEventListener('click', () => {
-      syncViewer(activeIndex + 1)
+      renderViewerItem(activeIndex + 1)
       if (next.disabled) previous.focus()
     })
     viewer.addEventListener('keydown', (event) => {
       if (event.key === 'Tab') {
-        const focusable = [...viewer.querySelectorAll<HTMLElement>(
-          'a[href], button, input, select, textarea, iframe, [tabindex]'
-        )].filter((element) => element.tabIndex >= 0 &&
-          !element.matches(':disabled') && !element.closest('[hidden], [inert]') &&
-          element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden')
+        const focusable = [
+          ...viewer.querySelectorAll<HTMLElement>(
+            'a[href], button, input, select, textarea, iframe, [tabindex]'
+          )
+        ].filter(
+          (element) =>
+            element.tabIndex >= 0 &&
+            !element.matches(':disabled') &&
+            !element.closest('[hidden], [inert]') &&
+            element.getClientRects().length > 0 &&
+            getComputedStyle(element).visibility !== 'hidden'
+        )
         const first = focusable[0]
         const last = focusable[focusable.length - 1]
         const active = document.activeElement
         if (!first || !last) {
           event.preventDefault()
           close.focus()
-        } else if (event.shiftKey && (active === first || !focusable.includes(active as HTMLElement))) {
+        } else if (
+          event.shiftKey &&
+          (active === first || !focusable.includes(active as HTMLElement))
+        ) {
           event.preventDefault()
           last.focus()
-        } else if (!event.shiftKey && (active === last || !focusable.includes(active as HTMLElement))) {
+        } else if (
+          !event.shiftKey &&
+          (active === last || !focusable.includes(active as HTMLElement))
+        ) {
           event.preventDefault()
           first.focus()
         }
@@ -663,7 +666,7 @@ const copy = isEnglish
       )
         return
       event.preventDefault()
-      syncViewer(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1))
+      renderViewerItem(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1))
     })
     close.addEventListener('click', () => closeViewer())
     viewer.addEventListener('cancel', (event) => {
@@ -672,13 +675,10 @@ const copy = isEnglish
     })
     window.addEventListener('pagehide', () => closeViewer(false, false))
     viewer.addEventListener('close', () => {
-      // An old queued close event must not clear a newly opened session.
       if (!viewer.open) cleanupViewer()
     })
   }
 
-  // The archive sits far below the fold; wiring it on approach keeps first paint free of
-  // hundreds of listener bindings. Focus starts it immediately for keyboard users.
   document.querySelectorAll<HTMLElement>('[data-personal-showcase]').forEach((root) => {
     let started = false
     const start = () => {
@@ -817,8 +817,7 @@ const copy = isEnglish
     font-size: 1.5rem;
     cursor: pointer;
   }
-  /* The artwork leads on desktop: a weighty cover balanced by the reading column. It sticks
-     while a long entry scrolls, so the cover stays in view. */
+
   .viewer-surface {
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -870,8 +869,7 @@ const copy = isEnglish
     font-size: 0.7rem;
     text-underline-offset: 0.2em;
   }
-  /* With no media section the copy is shorter than the cover. Centering it keeps the two
-     columns balanced instead of leaving a gap under the text. */
+
   @media (min-width: 821px) {
     .archive-viewer.is-text-only .viewer-copy {
       align-self: center;

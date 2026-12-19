@@ -10,9 +10,14 @@ export function searchKindForPath(pathname: string, baseUrl = '/'): SearchKind {
   if (/^\/(?:work|projects|en\/work|en\/projects)(?:\/|$)/.test(path)) return 'project'
   // Only a canonical post is an article. Lists, taxonomy pages and legacy aliases are archives.
   const article = path.match(/^\/blog\/([^/]+)\/?$/)
-  if (article && !/^\d+$/.test(article[1]) && !['language', 'type', 'topic', 'series'].includes(article[1])) return 'article'
+  if (
+    article &&
+    !/^\d+$/.test(article[1]) &&
+    !['language', 'type', 'topic', 'series'].includes(article[1])
+  )
+    return 'article'
   if (/^\/(?:writing|blog|en\/writing)(?:\/|$)/.test(path)) return 'archive'
-  if (/^\/lab(?:\/|$)/.test(path)) return 'lab'
+  if (/^\/(?:lab|en\/lab)(?:\/|$)/.test(path)) return 'lab'
   if (/^\/archives(?:\/|$)/.test(path)) return 'archive'
   return 'page'
 }

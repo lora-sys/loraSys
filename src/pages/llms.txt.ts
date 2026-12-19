@@ -13,11 +13,17 @@ const corePages = [
   ['Work', 'work', 'Featured projects and the full project archive.'],
   ['Writing', 'writing', 'Articles on AI agents, developer tools, and building in public.'],
   ['Now', 'now', 'Current focus and active experiments.'],
+  [
+    'Lab',
+    'lab',
+    'Engineering experiments with questions, implementation notes, results, and source links.'
+  ],
   ['Contact', 'contact', 'Contact and social profiles.'],
   ['Résumé', 'resume', 'Experience, education, and public contributions.'],
   ['English home', 'en', 'English entry point.'],
   ['English about', 'en/about', 'English profile and background.'],
   ['English work', 'en/work', 'English project overview.'],
+  ['English lab', 'en/lab', 'English engineering experiment index.'],
   ['English writing', 'en/writing', 'English writing index.']
 ] as const
 

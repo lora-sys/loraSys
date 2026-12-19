@@ -32,6 +32,7 @@ interface StaticCommandEntry {
   titleEn: string
   keywords: string
   url: string
+  urlEn?: string
 }
 
 interface PagefindResultData {
@@ -64,7 +65,10 @@ const localizedPath = (locale: SiteLocale, path: string): string =>
   locale === 'en-US' ? `/en${path === '/' ? '' : path}` : path
 
 const normalizeSearchText = (value: string): string =>
-  value.toLocaleLowerCase().replace(/[\s_-]+/g, ' ').trim()
+  value
+    .toLocaleLowerCase()
+    .replace(/[\s_-]+/g, ' ')
+    .trim()
 
 const isStaticCommandEntry = (value: unknown): value is StaticCommandEntry => {
   if (!value || typeof value !== 'object') return false
@@ -145,8 +149,26 @@ export function createCommandActions(
         'Come sit in my room and see what I am reading'
       ),
       glyph: '⌂',
-      keywords: ['lora lab', 'room', '3d', 'home', '房间', '我的房间', '三维', '空间', '书架', '阅读'],
+      keywords: [
+        'lora lab',
+        'room',
+        '3d',
+        'home',
+        '房间',
+        '我的房间',
+        '三维',
+        '空间',
+        '书架',
+        '阅读'
+      ],
       href: path('/room')
+    },
+    {
+      id: 'lab',
+      ...common('实验室', 'Lab', '工程实验与完整记录', 'Engineering experiments and full records'),
+      glyph: 'LB',
+      keywords: ['lab', 'experiment', 'experiments', '实验', '实验室', '工程'],
+      href: path('/lab')
     },
     {
       id: 'resume',
@@ -301,11 +323,14 @@ function searchStaticIndex(
     )
     if (!exact && !terms.every((term) => haystack.includes(term))) continue
 
-    const url = new URL(entry.url, window.location.href)
+    const url = new URL(
+      locale === 'en-US' && entry.urlEn ? entry.urlEn : entry.url,
+      window.location.href
+    )
     const result: CommandSearchResult = {
       id: url.href.replace(/\/$/, ''),
       title,
-      url: entry.url,
+      url: locale === 'en-US' && entry.urlEn ? entry.urlEn : entry.url,
       excerpt: '',
       kind: entry.kind,
       external: url.origin !== window.location.origin,

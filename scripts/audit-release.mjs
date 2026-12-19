@@ -15,6 +15,7 @@ const required = [
   'index.html',
   'writing/index.html',
   'work/index.html',
+  'lab/index.html',
   'projects/index.html',
   'projects/zhihu-threads/index.html',
   'about/index.html',
@@ -25,6 +26,7 @@ const required = [
   'terms/index.html',
   'en/index.html',
   'en/work/index.html',
+  'en/lab/index.html',
   'en/writing/index.html',
   'en/writing/language/zh-CN/index.html',
   'en/writing/language/en-US/index.html',
@@ -47,8 +49,9 @@ for (const output of required) {
   if (!existsSync(join(dist, output))) failures.push(`missing required output: ${output}`)
 }
 for (const slug of labSlugs) {
-  const output = `lab/${slug}/index.html`
-  if (!existsSync(join(dist, output))) failures.push(`missing required output: ${output}`)
+  for (const output of [`lab/${slug}/index.html`, `en/lab/${slug}/index.html`]) {
+    if (!existsSync(join(dist, output))) failures.push(`missing required output: ${output}`)
+  }
 }
 
 const files = []
@@ -100,6 +103,7 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
       !url.startsWith(`${base}/`) ||
       url.startsWith(`${base}/writing/`) ||
       url.startsWith(`${base}/work/`) ||
+      url.startsWith(`${base}/lab`) ||
       url.startsWith(`${base}/about`) ||
       url.startsWith(`${base}/contact`) ||
       url.startsWith(`${base}/now`) ||
@@ -118,7 +122,7 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
 }
 
 if (existsSync(dist)) {
-  for (const retired of ['lab/index.html', 'archives']) {
+  for (const retired of ['archives']) {
     if (existsSync(join(dist, retired))) failures.push(`retired output still exists: ${retired}`)
   }
   for (const [file, requiredText] of [
@@ -126,14 +130,8 @@ if (existsSync(dist)) {
     ['en/work/index.html', 'id="experiments"'],
     ['work/index.html', 'data-experiment'],
     ['en/work/index.html', 'data-experiment'],
-    ...labSlugs.map((slug) => [
-      'work/index.html',
-      `href="${base}/lab/${slug}"`
-    ]),
-    ...labSlugs.map((slug) => [
-      'en/work/index.html',
-      `href="${base}/lab/${slug}"`
-    ]),
+    ...labSlugs.map((slug) => ['work/index.html', `href="${base}/lab/${slug}"`]),
+    ...labSlugs.map((slug) => ['en/work/index.html', `href="${base}/en/lab/${slug}"`]),
     ['writing/index.html', `${base}/rss.xml`],
     ['en/writing/index.html', `${base}/rss.xml`],
     ['about/index.html', `${base}/resume`],
@@ -147,7 +145,9 @@ if (existsSync(dist)) {
   }
   for (const file of files.filter((file) => file.endsWith('.html'))) {
     const body = readFileSync(file, 'utf8')
-    if (/href=["'](?:\/loraSys)?\/(?:archives(?:\/|["'#?])|lab(?:\/index\.html)?\/?(?:["'#?]))/.test(body)) {
+    if (
+      /href=["'](?:\/loraSys)?\/(?:archives(?:\/|["'#?])|lab\/index\.html(?:["'#?]))/.test(body)
+    ) {
       failures.push(`${relative(dist, file)}: retired list link remains`)
     }
   }
@@ -314,7 +314,9 @@ if (existsSync(dist)) {
         }
         const canonicalPath = normalizePathname(canonicalUrl.pathname)
         if (!noindex && canonicalUrl.pathname !== pagePathname(file)) {
-          failures.push(`${label}: indexable page canonical must point to itself: ${canonicalUrl.pathname}`)
+          failures.push(
+            `${label}: indexable page canonical must point to itself: ${canonicalUrl.pathname}`
+          )
         }
         if (noindex && !canonicalPath.startsWith(base)) {
           failures.push(`${label}: canonical must stay inside ${base}: ${canonicalPath}`)
@@ -440,10 +442,14 @@ if (existsSync(dist)) {
     }
   }
   if (personIds.size !== 1) {
-    failures.push(`Person @id must be consistent across pages: ${[...personIds].join(', ') || 'missing'}`)
+    failures.push(
+      `Person @id must be consistent across pages: ${[...personIds].join(', ') || 'missing'}`
+    )
   }
   if (websiteIds.size !== 1) {
-    failures.push(`WebSite @id must be consistent across pages: ${[...websiteIds].join(', ') || 'missing'}`)
+    failures.push(
+      `WebSite @id must be consistent across pages: ${[...websiteIds].join(', ') || 'missing'}`
+    )
   }
 
   for (const pathname of expectedBlogPaths) {
@@ -496,7 +502,8 @@ if (existsSync(dist)) {
       if (!llmsBlogPaths.has(pathname)) failures.push(`llms.txt: missing article ${pathname}`)
     }
     for (const pathname of llmsBlogPaths) {
-      if (!expectedBlogPaths.has(pathname)) failures.push(`llms.txt: unexpected blog route ${pathname}`)
+      if (!expectedBlogPaths.has(pathname))
+        failures.push(`llms.txt: unexpected blog route ${pathname}`)
     }
   }
 

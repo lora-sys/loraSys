@@ -6,8 +6,8 @@ import { localizeProject } from '@/i18n/project-copy'
 import { withBasePath } from '@/i18n/site'
 import { displayLabel, text, uiLocale } from '@/i18n/ui'
 
-import { Icon } from 'astro-pure/user'
 import CopyAction from '@/components/layout/CopyAction.astro'
+import Icon from '@/components/ui/Icon.astro'
 
 import ProjectMedia from './ProjectMedia.astro'
 
@@ -32,8 +32,7 @@ const {
   compactLocale = uiLocale(Astro.url.pathname),
   anchor = false
 } = Astro.props
-// Mobile image slot excludes the 2rem page inset, .84rem media padding, and 4px of borders.
-const mobilePosterSize = 'calc(100vw - 2.84rem - 4px)'
+const mobilePosterWidth = 'calc(100vw - 2.84rem - 4px)'
 const localizedProject = localizeProject(rawProject, compactLocale)
 const curation = projectCurationFor(localizedProject.repository)
 const project = curation
@@ -146,8 +145,8 @@ const filterAttributes = filterable
     {lens}
     locale={compactLocale}
     sizes={variant === 'lead'
-      ? `(max-width: 639px) ${mobilePosterSize}, (min-width: 1024px) 58vw, 100vw`
-      : `(min-width: 1024px) 35vw, (min-width: 640px) 46vw, ${mobilePosterSize}`}
+      ? `(max-width: 639px) ${mobilePosterWidth}, (min-width: 1024px) 58vw, 100vw`
+      : `(min-width: 1024px) 35vw, (min-width: 640px) 46vw, ${mobilePosterWidth}`}
   />
   {
     compact ? (
@@ -188,9 +187,7 @@ const filterAttributes = filterable
               : compactLocale === 'zh-CN'
                 ? '项目页'
                 : 'Project'}{' '}
-            <span aria-hidden='true' data-link-arrow>
-              ↗
-            </span>
+            <Icon name='arrow-up-right' size={14} data-link-arrow />
           </a>
           {source && (
             <a
@@ -201,11 +198,9 @@ const filterAttributes = filterable
               data-interaction='project_source'
               data-destination={project.repository}
             >
-              <Icon name='github-circle' class='size-4' aria-hidden='true' />
+              <Icon name='github' set='simple-icons' size={16} />
               {compactLocale === 'zh-CN' ? '仓库' : 'Repository'}{' '}
-              <span aria-hidden='true' data-link-arrow>
-                ↗
-              </span>
+              <Icon name='arrow-up-right' size={14} data-link-arrow />
             </a>
           )}
         </div>
@@ -265,9 +260,7 @@ const filterAttributes = filterable
                   data-destination={story.kind}
                 >
                   {displayLabel(story.kind, compactLocale)} · {story.label}
-                  <span aria-hidden='true' data-link-arrow>
-                    ↗
-                  </span>
+                  <Icon name='arrow-up-right' size={14} data-link-arrow />
                 </a>
               ))}
             </div>
@@ -278,7 +271,7 @@ const filterAttributes = filterable
           <div class='github-meta' aria-label={t('GitHub 仓库信息', 'GitHub repository metadata')}>
             {project.stars > 0 && (
               <span>
-                <Icon name='github-circle' class='size-3.5' aria-hidden='true' />
+                <Icon name='github' set='simple-icons' size={14} />
                 {project.stars} {t('收藏', project.stars === 1 ? 'star' : 'stars')}
               </span>
             )}
@@ -308,11 +301,9 @@ const filterAttributes = filterable
                 data-interaction='project_website'
                 data-destination={project.repository}
               >
-                <Icon name='earth' class='size-4' aria-hidden='true' />
+                <Icon name='globe' size={16} />
                 {t('访问网站', 'Visit website')}{' '}
-                <span aria-hidden='true' data-link-arrow>
-                  ↗
-                </span>
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
             )}
             {contribution && (
@@ -325,9 +316,7 @@ const filterAttributes = filterable
                 data-destination={project.repository}
               >
                 {t('贡献记录', 'Contribution PR')}{' '}
-                <span aria-hidden='true' data-link-arrow>
-                  ↗
-                </span>
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
             )}
             {source && (
@@ -339,11 +328,9 @@ const filterAttributes = filterable
                 data-interaction='project_source'
                 data-destination={project.repository}
               >
-                <Icon name='github-circle' class='size-4' aria-hidden='true' />
+                <Icon name='github' set='simple-icons' size={16} />
                 {project.source === 'External' ? t('原项目', 'Project') : t('源码', 'Source')}{' '}
-                <span aria-hidden='true' data-link-arrow>
-                  ↗
-                </span>
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
             )}
           </div>

@@ -3,6 +3,8 @@ import type { ContentOpportunity } from '@/data/content-intelligence'
 import { withBasePath } from '@/i18n/site'
 import { displayLabel } from '@/i18n/ui'
 
+import Icon from '@/components/ui/Icon.astro'
+
 export type DirectoryKind = 'Writing' | 'Channel' | 'Project' | 'Contribution'
 
 export interface DirectoryItem {
@@ -115,9 +117,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
                 {item.detail ? ` · ${item.detail}` : ''}
               </small>
             </span>
-            <span aria-hidden='true' data-link-arrow>
-              ↗
-            </span>
+            <Icon name='arrow-up-right' size={14} data-link-arrow />
           </a>
         ))
       }
@@ -134,9 +134,7 @@ const syncDate = new Intl.DateTimeFormat('zh-CN', {
             <li>
               <a href={withBasePath(`/work#${opportunity.repository}`)}>
                 {opportunity.title}
-                <span aria-hidden='true' data-link-arrow>
-                  ↗
-                </span>
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
               <small>
                 <strong>{displayLabel(opportunity.priority, 'zh-CN')}</strong> ·{' '}

@@ -3,7 +3,7 @@ import type { Project } from '@/data/projects'
 import { localizeProject } from '@/i18n/project-copy'
 import { displayLabel } from '@/i18n/ui'
 
-import { Icon } from 'astro-pure/user'
+import Icon from '@/components/ui/Icon.astro'
 
 import ProjectCard from './ProjectCard.astro'
 
@@ -70,7 +70,7 @@ const statusLabel = (status: Project['status']) =>
       </p>
     </div>
     <div class='search-field'>
-      <Icon name='search' class='size-4' aria-hidden='true' />
+      <Icon name='search' size={16} />
       <label class='sr-only' for='project-search'>搜索项目</label>
       <input
         id='project-search'
@@ -242,11 +242,11 @@ const statusLabel = (status: Project['status']) =>
                 <div class='archive-actions'>
                   {website && (
                     <a href={website} target='_blank' rel='noopener noreferrer'>
-                      网站 <span aria-hidden='true'>↗</span>
+                      网站 <Icon name='arrow-up-right' size={14} />
                     </a>
                   )}
                   <a href={sourceFor(project)} target='_blank' rel='noopener noreferrer'>
-                    源码 <span aria-hidden='true'>↗</span>
+                    源码 <Icon name='arrow-up-right' size={14} />
                   </a>
                 </div>
               </article>
@@ -388,7 +388,6 @@ const statusLabel = (status: Project['status']) =>
         parent = parent.parentElement
       }
     }
-    // Direct article links must reveal their target even inside a closed or filtered archive.
     const revealHashTarget = () => {
       let id: string
       try {

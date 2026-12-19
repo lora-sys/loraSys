@@ -55,7 +55,8 @@ const labIndex = labEntries.map((entry) => ({
     entry.source.split('/').at(-1),
     ...entry.technologies
   ].join(' '),
-  url: withBasePath(`/lab/${entry.slug}`)
+  url: withBasePath(`/lab/${entry.slug}`),
+  urlEn: withBasePath(`/en/lab/${entry.slug}`)
 }))
 
 export const GET = () => {

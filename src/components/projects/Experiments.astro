@@ -1,6 +1,8 @@
 ---
-import { withBasePath } from '@/i18n/site'
 import { labEntries } from '@/data/lab'
+import { withBasePath } from '@/i18n/site'
+
+import Icon from '@/components/ui/Icon.astro'
 
 interface Props {
   locale: 'zh-CN' | 'en-US'
@@ -16,14 +18,20 @@ const t = (zh: string, english: string) => (en ? english : zh)
       <p class='eyebrow'>{t('工程实验', 'Engineering experiments')}</p>
       <h2 id='experiments-title'>{t('实验', 'Experiments')}</h2>
     </div>
-    <p>
-      {
-        t(
-          '围绕真实项目做的小型探索，记录问题、实现与结果。展开可查看细节，也可以打开完整记录。',
-          'Small explorations built from real projects. Open an entry for the question, implementation, and result, or read the full record.'
-        )
-      }
-    </p>
+    <div class='experiments-intro'>
+      <p>
+        {
+          t(
+            '围绕真实项目做的小型探索，记录问题、实现与结果。展开可查看细节，也可以打开完整记录。',
+            'Small explorations built from real projects. Open an entry for the question, implementation, and result, or read the full record.'
+          )
+        }
+      </p>
+      <a href={withBasePath(en ? '/en/lab' : '/lab')}>
+        {t('全部实验', 'All experiments')}
+        <Icon name='arrow-up-right' size={14} data-link-arrow />
+      </a>
+    </div>
   </header>
   <div class='experiment-list'>
     {
@@ -40,9 +48,7 @@ const t = (zh: string, english: string) => (en ? english : zh)
               <strong>{en ? entry.titleEn : entry.title}</strong>
               <span>{en ? entry.summaryEn : entry.summary}</span>
             </span>
-            <span class='experiment-toggle' aria-hidden='true'>
-              +
-            </span>
+            <Icon class='experiment-toggle' name='plus' size={16} />
           </summary>
           <div class='experiment-detail'>
             <h3>{t('问题', 'Question')}</h3>
@@ -56,16 +62,18 @@ const t = (zh: string, english: string) => (en ? english : zh)
             </ul>
             <p>{en ? entry.resultEn : entry.result}</p>
             <div class='experiment-actions'>
-              <a href={withBasePath(`/lab/${entry.slug}`)}>
+              <a href={withBasePath(`${en ? '/en' : ''}/lab/${entry.slug}`)}>
                 {t('查看记录', 'Read record')}
-                {en && <span lang='zh-CN'>（中文）</span>}
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
               <a href={entry.source} target='_blank' rel='noopener noreferrer'>
-                {t('查看源码', 'View source')} <span aria-hidden='true'>↗</span>
+                {t('查看源码', 'View source')}{' '}
+                <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>
               {entry.website && (
                 <a href={entry.website} target='_blank' rel='noopener noreferrer'>
-                  {t('打开演示网站', 'Open demo')} <span aria-hidden='true'>↗</span>
+                  {t('打开演示网站', 'Open demo')}{' '}
+                  <Icon name='arrow-up-right' size={14} data-link-arrow />
                 </a>
               )}
               <a href='#experiments'>{t('返回实验列表', 'Back to experiments')}</a>
@@ -105,11 +113,25 @@ const t = (zh: string, english: string) => (en ? english : zh)
     font-weight: 580;
     letter-spacing: -0.03em;
   }
-  .experiments-heading > p {
+  .experiments-intro > p {
     margin: 0;
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
     line-height: 1.65;
+  }
+  .experiments-intro {
+    display: grid;
+    justify-items: start;
+    gap: 0.65rem;
+  }
+  .experiments-intro a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    color: hsl(var(--foreground));
+    font-size: var(--type-meta);
+    text-decoration: none;
   }
   .experiment {
     border-bottom: 1px solid hsl(var(--border));
@@ -165,7 +187,6 @@ const t = (zh: string, english: string) => (en ? english : zh)
     place-items: center;
     border: 1px solid hsl(var(--border));
     border-radius: 50%;
-    font-size: 1.1rem;
     transition: transform 180ms ease;
   }
   .experiment[open] .experiment-toggle {
@@ -217,6 +238,7 @@ const t = (zh: string, english: string) => (en ? english : zh)
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
+    gap: 0.35rem;
     border: 1px solid hsl(var(--border));
     border-radius: 999px;
     padding: 0.45rem 0.75rem;

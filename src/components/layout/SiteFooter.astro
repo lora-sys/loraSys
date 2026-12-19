@@ -3,8 +3,9 @@ import { Image } from 'astro:assets'
 import { socialLinks } from '@/data/social'
 import { primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
 import config from 'virtual:config'
-import PlumBranch from '@/components/layout/PlumBranch.astro'
 
+import PlumBranch from '@/components/layout/PlumBranch.astro'
+import Icon from '@/components/ui/Icon.astro'
 import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 import { terms } from '@/site-config'
 
@@ -25,7 +26,7 @@ const policyNames: Record<string, string> = {
   '/terms/disclaimer': 'Disclaimer'
 }
 const email = socialLinks.find((link) => link.icon === 'email')!
-const github = socialLinks.find((link) => link.icon === 'github-circle')!
+const github = socialLinks.find((link) => link.icon === 'github')!
 ---
 
 <footer id='contact'>
@@ -43,24 +44,15 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
       </div>
       <div class='actions'>
         <a href={email.href}>
-          <svg viewBox='0 0 24 24' aria-hidden='true'
-            ><rect x='2.5' y='5' width='19' height='14' rx='3'></rect><path d='m4 7 8 6 8-6'
-            ></path></svg
-          >
+          <Icon name='mail' size={18} />
           {en ? 'Email' : '写邮件'}
         </a>
         <a href={github.href} target='_blank' rel='me noopener noreferrer'>
-          <svg viewBox='0 0 24 24' aria-hidden='true'
-            ><path
-              d='M9 22v-3c-4 1-4-2-6-2.5M15 22v-4q0-1.5-1-2c4-.5 7-2 7-7q0-2-2-4Q20 3 19 2q-2 0-4 1.5a13 13 0 0 0-6 0Q7 2 5 2q-1 1 0 3.5-2 2-2 4c0 5 3 6.5 7 7q-1 .5-1 2'
-            ></path></svg
-          >
+          <Icon name='github' set='simple-icons' size={18} />
           GitHub
         </a>
         <a href={withBasePath(about)}>
-          <svg viewBox='0 0 24 24' aria-hidden='true'
-            ><circle cx='12' cy='8' r='4'></circle><path d='M4 21a8 7 0 0 1 16 0'></path></svg
-          >
+          <Icon name='circle-user-round' size={18} />
           {en ? 'About' : '关于我'}
         </a>
       </div>
@@ -69,8 +61,18 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
       <div>
         <strong>{en ? 'Explore' : '站点导航'}</strong>
         {navigation.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
-        <a href={withBasePath(en ? '/en/contact' : '/contact')}>{en ? 'Contact' : '联系'}</a>
-        <a href={withBasePath('/rss.xml')}>RSS</a>
+        <a href={withBasePath(en ? '/en/lab' : '/lab')}>
+          <Icon name='flask-conical' size={15} />
+          {en ? 'Lab' : '实验室'}
+        </a>
+        <a href={withBasePath(en ? '/en/contact' : '/contact')}>
+          <Icon name='mail' size={15} />
+          {en ? 'Contact' : '联系'}
+        </a>
+        <a href={withBasePath('/rss.xml')}>
+          <Icon name='rss' size={15} />
+          RSS
+        </a>
       </div>
       <div>
         {
@@ -100,7 +102,7 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
       <PlumBranch variant='mark' />
     </span>
     <a href='#main-container' class='top' aria-label={en ? 'Back to top' : '返回顶部'}>
-      <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 20V4m-7 7 7-7 7 7'></path></svg>
+      <Icon name='arrow-up' size={19} />
     </a>
   </div>
 </footer>
@@ -148,21 +150,16 @@ const github = socialLinks.find((link) => link.icon === 'github-circle')!
     margin: 0;
     text-wrap: balance;
   }
-  svg {
-    width: 1.2rem;
-    height: 1.2rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
   .signature {
     color: #ff996e;
     width: 6rem;
     height: auto;
     margin-top: 0.75rem;
+    fill: none;
+    stroke: currentColor;
     stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .actions,
   .colophon {
