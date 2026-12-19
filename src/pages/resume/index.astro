@@ -32,7 +32,6 @@ const resume = resumeData.zh
       <p class='resume-title'>{resume.title}</p>
       <p class='resume-summary'>{resume.summary}</p>
       <ul class='resume-meta' aria-label='联系信息'>
-        <li>{resume.contact.location}</li>
         <li><a href={`mailto:${resume.contact.email}`}>{resume.contact.email}</a></li>
         <li>{resume.contact.availability}</li>
       </ul>
@@ -59,8 +58,7 @@ const resume = resumeData.zh
       <h2 id='resume-education'>教育与荣誉</h2>
       <article class='resume-record'>
         <div>
-          <h3>{resume.education.school}</h3>
-          <p>{resume.education.degree}</p>
+          <h3>{resume.education.degree}</h3>
         </div>
         <p>{resume.education.period}</p>
       </article>

@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import thinking from '@/assets/lora-visual/v3/lora-icon-thinking-v1.webp'
 import { getCurrentFocusSummary } from '@/data/current-focus'
 import {
   getNowTimeline,
@@ -71,6 +73,7 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
 
 <div class='not-prose now-page'>
   <div class='now-meta'>
+    <Image class='now-art' src={thinking} width={288} alt='' loading='eager' />
     <p class='now-summary'>{copy.intro}</p>
     <p class='now-updated'>
       {copy.updated}
@@ -166,13 +169,22 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   }
 
   .now-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
+    display: grid;
+    grid-template-columns: 1fr clamp(5rem, 14vw, 9rem);
+    align-items: center;
     justify-content: space-between;
     gap: 0.35rem 1.5rem;
     border-bottom: 1px solid hsl(var(--border));
     padding-bottom: 1rem;
+  }
+
+  .now-art {
+    width: 100%;
+    height: auto;
+    grid-area: 1 / 2 / 3 / 3;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--folio-dot);
   }
 
   .now-summary {

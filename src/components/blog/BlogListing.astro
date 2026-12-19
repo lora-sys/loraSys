@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 import type { Page } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 import { withBasePath } from '@/i18n/site'
@@ -115,10 +117,12 @@ for (const post of rows) {
   </Fragment>
   <main class:list={['writing-index', { 'writing-index--filtered': compactHeader }]}>
     <header id='content-header' class='editorial-header'>
+      {!compactHeader && <p class='column-name'>Field notes</p>}
+      {!compactHeader && <Image class='column-art' src={reading} width={288} alt='' loading='eager' />}
       <h1>{compactHeader ? meta.title : '写作'}</h1>
       {
         !compactHeader && (
-          <p class='intro'>关于 AI Agent、工程实践和开源项目的文章，按发布时间排列。</p>
+          <p class='intro'>写 AI Agent、工程实践和开源项目，记录每次尝试的得失。</p>
         )
       }
       <p class='edition' aria-label={`当前显示 ${collectionsCount} 篇文章`}>

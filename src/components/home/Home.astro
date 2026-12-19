@@ -13,7 +13,7 @@ import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import LoraLabEntry from '@/components/home/LoraLabEntry.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
-import wave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
+import desk from '@/assets/lora-visual/v3/lora-plum-studio.webp'
 
 import '@/assets/styles/home.css'
 
@@ -61,20 +61,20 @@ const track = favorites.find((item) => item.spotify)
 const steps = [
   [
     t('找到问题', 'Notice'),
-    t('先记下今天又重复做了一遍的事。', 'I start with a task I had to repeat today.')
+    t('一件事做了好几遍，我就记下来，看看哪一步最费时间。', 'I start with a task I had to repeat today.')
   ],
   [
     t('做个小工具', 'Build'),
-    t('先让最常用的那一步跑起来。', 'I build the smallest useful part first.')
+    t('先写一个能替我做完这一步的小工具，下一次就用它。', 'I build the smallest useful part first.')
   ],
   [
     t('用完再写', 'Reflect'),
-    t('自己用一阵子，把踩过的坑写下来。', 'I use it for a while and write about what broke.')
+    t('自己用上一阵子，再把哪里出过错、最后怎么改的写下来。', 'I use it for a while and write about what broke.')
   ]
 ]
 const lead = t(
-  '我喜欢把复杂的事情做简单。最近在做 AI Agent，也在记录自己是怎么构建它们的。',
-  'I like making complex things simple. Lately I’ve been building AI agents — and writing about how I build them.'
+  '我做 AI Agent 和开发工具，也写下从第一行代码到真正用起来的故事。',
+  'I build AI agents and developer tools, and write about the problems I solve along the way.'
 )
 ---
 
@@ -82,51 +82,36 @@ const lead = t(
   lang={locale}
   meta={{ title: t('Lora · 个人网站', 'Lora · Personal site'), description: lead }}
 >
-  {
-    selected[0]?.poster && (
-      <link slot='head' rel='preload' as='image' href={selected[0].poster} fetchpriority='high' />
-    )
-  }
   <main class='home-page'>
     <div class='studio'>
       <header class='home-intro'>
-        <Image class='portrait' src={wave} width={180} height={180} alt='' loading='eager' />
-        <div>
-          <h1>{t('嗨，我是', 'Hey, I’m')} <strong>Lora</strong><i>.</i></h1>
+        <div class='intro-copy'>
+          <span class='byline'>{t('学生开发者', 'Student developer')}</span>
+          <h1>Lora<i>.</i></h1>
           <p class='home-lead'>{lead}</p>
+          <nav aria-label={t('首页快捷入口', 'Jump to section')}>
+            <a class='home-action hello' href={work}>{t('全部作品', 'All projects')} ↗</a>
+            <a class='home-action' href='#writing'>{t('最近文章', 'Writing')} ↓</a>
+            <a class='home-action' href='#contact'>{t('打个招呼', 'Contact')}</a>
+          </nav>
         </div>
-        <nav aria-label={t('首页快捷入口', 'Jump to section')}>
-          <a class='home-action' href='#writing'>{t('最近文章', 'Latest writing')}</a>
-          <a class='home-action hello' href='#contact'>{t('打个招呼', 'Say hello')} ↗</a>
-        </nav>
+        <div class='desk-art'>
+          <Image
+            src={desk}
+            alt=''
+            widths={[420, 696, 960, 1280]}
+            sizes='(max-width: 450px) 90vw, (max-width: 700px) 440px, (max-width: 1200px) 58vw, 685px'
+            format='avif'
+            quality={49}
+            priority
+          />
+        </div>
       </header>
+      <div class='desk-index'>
+        <h2>{t('作品与手记', 'Projects & notes')}</h2>
+        <a href={url('/now', '/en/now')}>{t('查看近况', 'Now')} ↗</a>
+      </div>
       <div class='mosaic'>
-        <section class='tile recent' id='writing'>
-          <div class='tile-head'>
-            <h2>{t('最近写的', 'Recent writing')}</h2><a href={url('/writing', '/en/writing')}
-              >{t('全部文章', 'All posts')} ↗</a>
-          </div>
-          <ul>
-            {
-              articles.map(({ id, data }) => (
-                <li class='writing-item'>
-                  <h3 lang={data.language}>
-                    <a href={withBasePath(`/blog/${id}`)}>{data.title}</a>
-                  </h3>
-                  <time datetime={data.publishDate.toISOString()}>
-                    {monthDayLabel(data.publishDate, locale)}
-                  </time>
-                  {en && (
-                    <span class='article-language'>
-                      {data.translationOf ? 'English translation' : 'English original'}
-                    </span>
-                  )}
-                </li>
-              ))
-            }
-          </ul>
-          {!articles.length && <p>{t('暂时没有文章。', 'No posts yet.')}</p>}
-        </section>
         <section class='tile spotlight' id='work' aria-label={t('精选作品', 'Selected projects')}>
           <div class='lead-project-stage' aria-live='polite'>
             {
@@ -139,9 +124,8 @@ const lead = t(
                       alt=''
                       width='608'
                       height='380'
-                      loading={i === 0 ? 'eager' : 'lazy'}
-                      decoding={i === 0 ? 'sync' : 'async'}
-                      fetchpriority={i === 0 ? 'high' : 'low'}
+                      loading='lazy'
+                      decoding='async'
                     />
                   )}
                   <div class='project-copy'>
@@ -206,22 +190,34 @@ const lead = t(
             }
           </div>
         </section>
+        <section class='tile recent' id='writing'>
+          <div class='tile-head'>
+            <h2>{t('最近写的', 'Recent writing')}</h2><a href={url('/writing', '/en/writing')}
+              >{t('全部文章', 'All posts')} ↗</a>
+          </div>
+          <ul>
+            {
+              articles.map(({ id, data }) => (
+                <li class='writing-item'>
+                  <h3 lang={data.language}>
+                    <a href={withBasePath(`/blog/${id}`)}>{data.title}</a>
+                  </h3>
+                  <time datetime={data.publishDate.toISOString()}>
+                    {monthDayLabel(data.publishDate, locale)}
+                  </time>
+                  {en && (
+                    <span class='article-language'>
+                      {data.translationOf ? 'English translation' : 'English original'}
+                    </span>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+          {!articles.length && <p>{t('暂时没有文章。', 'No posts yet.')}</p>}
+        </section>
         <section class='tile local'>
-          <h2>
-            <svg
-              width='19'
-              height='19'
-              viewBox='0 0 24 24'
-              fill='none'
-              stroke='currentColor'
-              stroke-width='1.7'
-              aria-hidden='true'
-              ><path d='M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z'></path><circle
-                cx='12'
-                cy='9'
-                r='3'></circle></svg
-            >{t('西安，中国', 'Xi’an, China')}
-          </h2>
+          <h2>{t('你的时间', 'Your time')}</h2>
           <svg
             class='dial'
             viewBox='0 0 100 100'
@@ -253,7 +249,7 @@ const lead = t(
               stroke='none'></circle>
           </svg>
           <div class='tile-head'>
-            <span data-clock>UTC+8</span><small data-network role='status'></small>
+            <span data-clock>--:--</span><small data-network role='status'></small>
           </div>
         </section>
         {
@@ -332,31 +328,34 @@ const lead = t(
             ))
           }
         </section>
-        <section class='tile process' id='now' aria-label={t('工作流程', 'How I work')}>
-          <a href={url('/now', '/en/now')}>{t('我的工作流程', 'How I work')} ↗</a>
-          <div class='steps'>
-            {
-              steps.map(([name, detail], i) => (
-                <div hidden={i !== 0} data-step>
-                  <>
-                    <span>0{i + 1}</span>
-                    <strong>{name}</strong>
-                    <p>{detail}</p>
-                  </>
-                </div>
-              ))
-            }
+        <section class='process' id='now' aria-labelledby='process-title'>
+          <div class='process-heading'>
+            <h2 id='process-title'>{t('我怎么做工具', 'How I build tools')}</h2>
+            <button type='button' data-pause hidden></button>
           </div>
           <div class='controls' hidden>
             {
               steps.map(([name], i) => (
                 <button
-                  aria-label={name}
+                  type='button'
+                  aria-controls='workflow-detail'
                   aria-pressed={i === 0 ? 'true' : 'false'}
                   data-select={i}
-                />
+                >
+                  <span>0{i + 1}</span>
+                  {name}
+                </button>
               ))
-            }<button data-pause></button>
+            }
+          </div>
+          <div class='steps' id='workflow-detail' aria-live='polite'>
+            {
+              steps.map(([name, detail]) => (
+                <p data-step>
+                  <strong>{name} · </strong>{detail}
+                </p>
+              ))
+            }
           </div>
         </section>
       </div>

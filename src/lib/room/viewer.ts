@@ -177,7 +177,8 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     pmrem.dispose()
   }
 
-  const hemisphere = new THREE.HemisphereLight(0xdce8ff, 0x8d6b4f, lowPower ? 1.05 : 0.95)
+  const daylight = lowPower ? 1.05 : 0.95
+  const hemisphere = new THREE.HemisphereLight(0xdce8ff, 0x8d6b4f, daylight)
   scene.add(hemisphere)
   const sun = new THREE.DirectionalLight(0xffd7ad, 2.65)
   sun.position.set(-5, 8, 7)
@@ -255,6 +256,34 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (settle) settling = true
     if (!visible || disposed || frame || rendering) return
     frame = requestAnimationFrame(render)
+  }
+
+  const lighting = root.querySelector<HTMLButtonElement>('[data-lighting]')!
+  const lamps = new THREE.Group()
+  lamps.visible = false
+  scene.add(lamps)
+  // Keep the lights just outside the shades so they reach the furniture below.
+  for (const [x, y, z, intensity] of [
+    [-3.85, 1.92, -1.38, 3.2],
+    [0.36, 0.94, 0.92, 1.8],
+    [2.55, 1.65, -1.85, 4.8]
+  ]) {
+    const light = new THREE.PointLight(0xffac54, intensity, 4.5)
+    light.position.set(x, y, z)
+    lamps.add(light)
+  }
+  const toggleLighting = () => {
+    const night = !lamps.visible
+    lamps.visible = night
+    root.dataset.light = night ? 'night' : 'day'
+    lighting.setAttribute('aria-pressed', String(night))
+    hemisphere.intensity = night ? 0.35 : daylight
+    sun.color.setHex(night ? 0x92aeff : 0xffd7ad)
+    sun.intensity = night ? 0.68 : 2.65
+    fill.intensity = night ? 0.32 : 0.58
+    rim.intensity = night ? 0.7 : 0.32
+    scene.environmentIntensity = night ? 0.09 : 0.3
+    invalidate(false)
   }
 
   const status = () => {
@@ -625,6 +654,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   showDetail(null)
   root.addEventListener('click', onReset)
   root.addEventListener('click', onZoom)
+  lighting.addEventListener('click', toggleLighting)
   controls.addEventListener('change', onControlChange)
 
   function render(now: number) {
@@ -732,6 +762,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     renderer.domElement.removeEventListener('wheel', onWheel)
     root.removeEventListener('click', onReset)
     root.removeEventListener('click', onZoom)
+    lighting.removeEventListener('click', toggleLighting)
     controls.removeEventListener('change', onControlChange)
     controls.dispose()
     disposeObject(scene)

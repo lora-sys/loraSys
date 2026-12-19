@@ -26,7 +26,8 @@ body #library.shelf-type-ready {
   max-width: 1120px;
   width: 100%;
   margin-inline: auto;
-  min-height: 72px;
+  min-height: 76px;
+  border-bottom: 1px solid hsl(var(--foreground) / 0.32);
   transition:
     background 0.2s,
     box-shadow 0.2s;
@@ -38,15 +39,11 @@ body #library.shelf-type-ready {
 }
 #main-container .brand:after {
   content: '.';
-  color: var(--signal);
+  color: var(--folio-dot);
   margin-left: -0.35rem;
 }
 #main-container .primary-nav {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  border-radius: 40px;
-  padding: 3px 12px;
-  box-shadow: 0 1px 3px #28211806;
+  gap: clamp(0.25rem, 1.25vw, 1.25rem);
 }
 #main-container .primary-nav > :is(a, div > button),
 #main-container .more-toggle {
@@ -54,7 +51,7 @@ body #library.shelf-type-ready {
   font-weight: 550;
 }
 #main-container .primary-nav > a:after {
-  background: var(--signal);
+  background: var(--folio-dot);
   bottom: 4px;
 }
 #main-container .site-header[data-scrolled] {

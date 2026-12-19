@@ -6,11 +6,9 @@ export const resumeData = {
     contact: {
       email: 'lorasys@outlook.com',
       phone: '134 6893 4893',
-      location: '西安',
       availability: '2027 届 · 可立即入职 · 每周 5 天 / 连续 3 个月'
     },
     education: {
-      school: '西安明德理工学院',
       degree: '计算机科学与技术 · 本科',
       period: '2023.07 — 2027.07',
       honors: ['成都 Monad Blitz 黑客松一等奖（2024）', '蓝桥杯 C++ 算法竞赛省级二等奖（2024）', 'ACM 算法竞赛铜川邀请赛铜牌（2024）']
@@ -77,7 +75,6 @@ export const resumeData = {
     contact: {
       email: 'lorasys@outlook.com',
       phone: '+86 134 6893 4893',
-      location: "Xi'an, China",
       availability: 'Class of 2027 · Available now · Five days a week for three months'
     },
     strengths: [

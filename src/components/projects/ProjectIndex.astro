@@ -1,0 +1,235 @@
+---
+import type { Project } from '@/data/projects'
+import { localizeProject } from '@/i18n/project-copy'
+import type { SiteLocale } from '@/i18n/site'
+
+interface Props {
+  projects: Project[]
+  locale: SiteLocale
+}
+
+const { projects, locale } = Astro.props
+const en = locale === 'en-US'
+---
+
+<header class='work-hero'>
+  <div class='poster-meta'>
+    <span class='poster-tag'>Selected work</span>
+    <span class='poster-edition'>{projects.length} {en ? 'projects' : '个项目'}</span>
+  </div>
+  <div class='hero-grid'>
+    <div class='poster-title'>
+      <h1>{en ? 'Projects' : '作品集'}</h1>
+      <p class='hero-copy'>
+        {en
+          ? 'Personal agents, learning tools and open-source experiments.'
+          : '个人 Agent、学习工具和开源实验。点开项目，看看它解决了什么问题。'}
+      </p>
+    </div>
+    <nav aria-label={locale === 'en-US' ? 'Project index' : '项目索引'}>
+      <div class='index-head' aria-hidden='true'>
+        <span>{locale === 'en-US' ? 'Index' : '目录'}</span>
+        <span>{String(projects.length).padStart(2, '0')}</span>
+      </div>
+      {
+        projects.map((project, index) => (
+          <a href={`#${project.repository}`}>
+            <span class='index-num' aria-hidden='true'>
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span class='index-name'>
+              {project.repository === 'Glassbox-Agent-Harness'
+                ? 'Glassbox'
+                : localizeProject(project, locale).title}
+            </span>
+            <span class='index-arrow' aria-hidden='true'>
+              ↗
+            </span>
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>
+
+<style>
+  .work-hero {
+    --poster-ink: #17140f;
+    --poster-ivory: #f3edde;
+    --poster-accent: #b33810;
+    --poster-accent-bright: #ff8a5c;
+    display: grid;
+    gap: clamp(0.9rem, 2vw, 1.4rem);
+    border: 1.5px solid var(--poster-ink);
+    padding: clamp(1rem, 2.4vw, 1.75rem);
+    background: var(--poster-ivory);
+    color: var(--poster-ink);
+  }
+  .poster-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1.5px solid var(--poster-ink);
+    padding-bottom: 0.7rem;
+    font: 600 0.68rem/1.2 var(--mono);
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .poster-tag {
+    color: var(--poster-accent);
+  }
+  .poster-edition {
+    text-align: right;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: end;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .poster-title {
+    min-width: 0;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.2rem, 6.6vw, 5.4rem);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .hero-copy {
+    max-width: 32ch;
+    margin: clamp(0.9rem, 2vw, 1.35rem) 0 0;
+    color: color-mix(in srgb, var(--poster-ink) 78%, transparent);
+    font-size: clamp(0.95rem, 1.2vw, 1.05rem);
+    line-height: 1.55;
+  }
+
+  h1:lang(en) {
+    font-size: clamp(3.5rem, 7.2vw, 6.2rem);
+    letter-spacing: -0.055em;
+  }
+  h1::after {
+    content: '';
+    display: inline-block;
+    width: 0.17em;
+    aspect-ratio: 1;
+    margin-left: 0.06em;
+    background: var(--folio-dot);
+    border-radius: 50%;
+  }
+  @media (max-width: 820px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+      align-items: start;
+      gap: 1rem;
+    }
+    .hero-copy {
+      max-width: 38rem;
+    }
+  }
+  @media (max-width: 580px) {
+    .work-hero {
+      gap: 0.85rem;
+      padding: 0.95rem 0.9rem 1.05rem;
+    }
+    .poster-meta {
+      gap: 0.5rem;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+    }
+    .poster-title h1 {
+      font-size: clamp(2.9rem, 14vw, 4.4rem);
+    }
+  }
+  nav {
+    --index-ink: var(--poster-ink, #17140f);
+    --index-ivory: var(--poster-ivory, #f3edde);
+    --index-accent: var(--poster-accent);
+    --index-accent-on-ink: var(--poster-accent-bright, #ff8a5c);
+    display: grid;
+    min-width: 0;
+    border-block: 1.5px solid var(--index-ink);
+  }
+  .index-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.42rem 0.45rem;
+    color: var(--index-ink);
+    font: 600 0.62rem/1 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.68;
+  }
+  a {
+    display: grid;
+    grid-template-columns: 2.35rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.1rem;
+    border-top: 1px solid color-mix(in srgb, var(--index-ink) 26%, transparent);
+    padding: 0.35rem 0.45rem;
+    color: var(--index-ink);
+    text-decoration: none;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .index-num {
+    color: var(--index-accent);
+    font: 600 0.72rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    transition: color 150ms ease;
+  }
+  .index-name {
+    font: 700 clamp(1rem, 1.45vw, 1.3rem) / 1.12 var(--font-display);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .index-arrow {
+    font-size: 1.05rem;
+    line-height: 1;
+    transition: transform 150ms ease;
+  }
+  a:is(:hover, :focus-visible) {
+    background: var(--index-ink);
+    color: var(--index-ivory);
+  }
+  a:is(:hover, :focus-visible) .index-num {
+    color: var(--index-accent-on-ink);
+  }
+  a:is(:hover, :focus-visible) .index-arrow {
+    transform: translate(2px, -2px);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--index-accent);
+    outline-offset: -2px;
+  }
+  a:active {
+    background: var(--index-accent);
+    color: #fff8ef;
+  }
+  a:active .index-num {
+    color: #fff8ef;
+  }
+  @media (max-width: 560px) {
+    a {
+      grid-template-columns: 2rem minmax(0, 1fr) auto;
+      min-height: 3rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a,
+    .index-num,
+    .index-arrow {
+      transition: none;
+    }
+    a:is(:hover, :focus-visible) .index-arrow {
+      transform: none;
+    }
+  }
+</style>

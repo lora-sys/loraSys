@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 import { featuredPostIds } from '@/data/featured-posts'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
@@ -116,7 +118,8 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
     ]}
   >
     <header>
-      <p>Writing</p>
+      <p>{activeKind || activeLanguage ? 'Writing' : 'Field notes'}</p>
+      {!activeKind && !activeLanguage && <Image class='column-art' src={reading} width={288} alt='' loading='eager' />}
       <h1>
         {
           activeKind && activeValue
@@ -125,7 +128,7 @@ const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US')
               ? 'English articles.'
               : activeLanguage === 'zh-CN'
                 ? '中文文章。'
-                : 'Notes on systems I am building, checking, and learning from.'
+                : 'Writing'
         }
       </h1>
       {

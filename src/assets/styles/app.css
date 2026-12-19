@@ -1,5 +1,6 @@
 /* Theme */
 :root {
+  --folio-dot: #ed602a;
   /* Primary */
   /* Text-bearing accent: Dark orange on warm paper, above the 4.5:1 floor. Decorative uses soften it with alpha. */
   --primary: 18 77% 33%;
@@ -305,15 +306,6 @@ html.dark .eyebrow {
   }
 }
 
-/* Masked decoration is an image layer, not a page-wide background color for contrast sampling. */
-html body .plum-branch .plum-fallback__wood {
-  background-color: transparent;
-  background-image: linear-gradient(hsl(var(--foreground) / 0.26), hsl(var(--foreground) / 0.26));
-}
-html body .plum-branch .plum-fallback__buds {
-  background-color: transparent;
-  background-image: linear-gradient(hsl(var(--primary) / 0.64), hsl(var(--primary) / 0.64));
-}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

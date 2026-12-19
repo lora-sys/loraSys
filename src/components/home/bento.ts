@@ -50,14 +50,14 @@ window.addEventListener('online', network)
 window.addEventListener('offline', network)
 network()
 function tick() {
-  const local = new Date(Date.now() + 8 * 3600000)
-  const minute = local.getUTCMinutes()
-  const hour = local.getUTCHours()
+  const local = new Date()
+  const minute = local.getMinutes()
+  const hour = local.getHours()
   clock.textContent = [hour, minute].map((value) => String(value).padStart(2, '0')).join(':')
   for (const [hand, angle] of Object.entries({
     hour: hour * 30 + minute / 2,
     minute: minute * 6,
-    second: local.getUTCSeconds() * 6
+    second: local.getSeconds() * 6
   })) {
     root.querySelector(`[data-${hand}]`)?.setAttribute('transform', `rotate(${angle} 50 50)`)
   }
@@ -66,14 +66,16 @@ function tick() {
 const processCard = root.querySelector<HTMLElement>('.process')!
 const steps = processCard.querySelectorAll<HTMLElement>('[data-step]')
 const controls = processCard.querySelector<HTMLElement>('.controls')!
-const selectors = controls.querySelectorAll('button[data-select]')
-const pause = controls.querySelector('button[data-pause]')!
+const selectors = controls.querySelectorAll<HTMLButtonElement>('button[data-select]')
+const pause = processCard.querySelector<HTMLButtonElement>('[data-pause]')!
 let step = 0
-let paused = reduced.matches
+let paused = true
 let visible = false
 let timer = 0
 let ticker = 0
 controls.hidden = false
+pause.hidden = reduced.matches
+choose(0)
 function choose(index: number) {
   step = index
   steps.forEach((el, i) => {
@@ -83,43 +85,43 @@ function choose(index: number) {
 }
 function schedule() {
   clearInterval(timer)
-  root.classList.toggle('still', paused)
   pause.textContent = paused ? '▶' : 'Ⅱ'
   pause.setAttribute(
     'aria-label',
     paused ? (en ? 'Play workflow' : '播放工作流程') : en ? 'Pause workflow' : '暂停工作流程'
   )
-  if (
-    visible &&
-    !paused &&
-    !document.hidden &&
-    !(matchMedia('(hover:hover)').matches && processCard.matches(':hover'))
-  ) {
+  if (visible && !paused && !document.hidden) {
     timer = window.setInterval(() => choose((step + 1) % steps.length), 4800)
   }
 }
-selectors.forEach((button, i) =>
+function stopRotation() {
+  paused = true
+  schedule()
+}
+selectors.forEach((button, i) => {
   button.addEventListener('click', () => {
-    paused = true
+    stopRotation()
     choose(i)
-    schedule()
   })
-)
+  button.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+    event.preventDefault()
+    const next = (i + (event.key === 'ArrowRight' ? 1 : -1) + steps.length) % steps.length
+    selectors[next].focus()
+    choose(next)
+  })
+})
 pause.addEventListener('click', () => {
   paused = !paused
   schedule()
 })
-processCard.addEventListener('pointerenter', schedule)
-processCard.addEventListener('pointerleave', schedule)
-processCard.addEventListener('focusin', (e) => {
-  if (e.target !== pause) {
-    paused = true
-    schedule()
-  }
+controls.addEventListener('focusin', stopRotation)
+processCard.addEventListener('pointerenter', (event) => {
+  if (event.pointerType === 'mouse') stopRotation()
 })
 reduced.addEventListener('change', () => {
-  paused = reduced.matches
-  schedule()
+  pause.hidden = reduced.matches
+  stopRotation()
 })
 new IntersectionObserver(([entry]) => {
   visible = entry.isIntersecting

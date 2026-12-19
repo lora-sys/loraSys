@@ -7,13 +7,13 @@ import { socialLinks } from '@/data/social'
 import { appearances } from '@/data/talks'
 import { withBasePath } from '@/i18n/site'
 
-import { Button, Icon } from 'astro-pure/user'
+import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
-import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-journey.webp'
+import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-hackathon.webp'
 
 const headings = [
   { depth: 2, slug: 'direction', text: '当前方向' },
@@ -66,7 +66,6 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       <span class='eyebrow'>{profile.role}</span>
       <p>我喜欢把讨论中的想法做成可以运行、可以检查的东西。</p>
       <div class='lead-meta'>
-        <span><Icon name='location' class='size-4' /> {profile.location}</span>
         <a href={withBasePath('/now')}><span class='status-dot'></span> 正在做什么</a>
       </div>
     </div>
@@ -264,6 +263,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .journey-fragment {
     width: 100%;
     max-height: 20rem;
+    background: radial-gradient(circle closest-side, var(--folio-dot) 98%, transparent 99%);
     object-fit: contain;
     justify-self: end;
     pointer-events: none;
