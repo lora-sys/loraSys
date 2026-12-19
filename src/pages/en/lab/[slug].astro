@@ -1,0 +1,16 @@
+---
+import { labEntries, type LabEntry } from '@/data/lab'
+
+import LabRecord from '@/components/lab/LabRecord.astro'
+
+export function getStaticPaths() {
+  return labEntries.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }))
+}
+
+interface Props {
+  entry: LabEntry
+}
+const { entry } = Astro.props
+---
+
+<LabRecord {entry} locale='en-US' />

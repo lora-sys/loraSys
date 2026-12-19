@@ -1,6 +1,8 @@
 ---
 import type { SiteLocale } from '@/i18n/site'
 
+import Icon from '@/components/ui/Icon.astro'
+
 interface Props {
   locale: SiteLocale
 }
@@ -110,7 +112,7 @@ const details = [
               </div>
               <button class='room-enter tactile-action' type='button' data-room-enter>
                 <span data-room-enter-label>{t('走进房间', 'Enter the room')}</span>
-                <span aria-hidden='true'>↗</span>
+                <Icon name='arrow-up-right' size={16} />
               </button>
             </div>
           </div>
@@ -152,9 +154,15 @@ const details = [
               </span>
               <p class='room-error__title'>{t('灯没有亮起来', 'The lamp did not light')}</p>
               <p class='room-error__body'>
-                {t('房间暂时没有加载成功。可以再试一次。', 'The room could not load. You can try again.')}
+                {
+                  t(
+                    '房间暂时没有加载成功。可以再试一次。',
+                    'The room could not load. You can try again.'
+                  )
+                }
               </p>
               <button class='room-retry tactile-action' type='button' data-room-retry disabled>
+                <Icon name='rotate-ccw' size={15} />
                 {t('重新加载', 'Retry')}
               </button>
             </div>
@@ -191,13 +199,19 @@ const details = [
 
         <div class='room-controls' aria-label={t('房间视角控制', 'Room view controls')}>
           <div class='room-zoom' role='group' aria-label={t('缩放', 'Zoom')}>
-            <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled>−</button>
-            <button type='button' data-zoom='in' aria-label={t('放大', 'Zoom in')} disabled>+</button>
+            <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled>
+              <Icon name='minus' size={16} />
+            </button>
+            <button type='button' data-zoom='in' aria-label={t('放大', 'Zoom in')} disabled>
+              <Icon name='plus' size={16} />
+            </button>
           </div>
           <button class='room-reset' type='button' data-reset disabled>
+            <Icon name='rotate-ccw' size={15} />
             {t('返回全景', 'Full room')}
           </button>
           <button class='room-light' type='button' data-lighting aria-pressed='false'>
+            <Icon name='lamp' size={16} />
             {t('夜灯', 'Night light')}
           </button>
         </div>
@@ -226,6 +240,14 @@ const details = [
     width: 100%;
     margin-inline: 0;
     color: hsl(var(--foreground));
+  }
+
+  .room-controls button,
+  .room-retry {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
   }
 
   .room-shell {
@@ -448,7 +470,11 @@ const details = [
     width: 2.6rem;
     height: 2.6rem;
     border-radius: 0.85rem;
-    background: radial-gradient(circle at 50% 45%, hsl(var(--field-amber) / 0.38), hsl(var(--field-amber) / 0.12));
+    background: radial-gradient(
+      circle at 50% 45%,
+      hsl(var(--field-amber) / 0.38),
+      hsl(var(--field-amber) / 0.12)
+    );
     box-shadow: 0 0 18px -4px hsl(var(--field-amber) / 0.55);
   }
 
@@ -506,7 +532,7 @@ const details = [
       filter var(--motion-base) ease;
   }
 
-  .room-enter span:last-child {
+  .room-enter > :last-child {
     transition: transform var(--motion-quick) var(--motion-spring);
   }
 
@@ -521,7 +547,7 @@ const details = [
       transform: translateY(-1px);
     }
 
-    .room-enter:not(:disabled):hover span:last-child {
+    .room-enter:not(:disabled):hover > :last-child {
       transform: translate(2px, -2px);
     }
   }
@@ -584,7 +610,12 @@ const details = [
     width: 2.6rem;
     height: 2.6rem;
     border-radius: 999px;
-    background: radial-gradient(circle at 50% 45%, hsl(45 95% 78%), hsl(var(--field-amber)) 62%, hsl(31 62% 38%));
+    background: radial-gradient(
+      circle at 50% 45%,
+      hsl(45 95% 78%),
+      hsl(var(--field-amber)) 62%,
+      hsl(31 62% 38%)
+    );
     animation: room-lamp-breathe 1.8s ease-in-out infinite;
   }
 
@@ -1126,7 +1157,7 @@ const details = [
     .room-entry,
     .room-controls,
     .room-enter,
-    .room-enter span:last-child,
+    .room-enter > :last-child,
     .room-zoom button,
     .room-reset,
     .room-light,
@@ -1198,7 +1229,6 @@ const details = [
       }
       return viewerImport
     }
-    // Warm the viewer chunk on intent so the three.js bundle is not on the click's critical path.
     const warmViewer = () => void loadViewer().catch(() => {})
 
     const setState = (state: 'idle' | 'loading' | 'ready' | 'error') => {

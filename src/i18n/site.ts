@@ -27,6 +27,7 @@ const zhToEn: Record<string, string> = {
   '/now': '/en/now',
   '/about': '/en/about',
   '/room': '/en/room',
+  '/lab': '/en/lab',
   '/contact': '/en/contact',
   '/resume': '/en/resume',
   '/search': '/en/search',
@@ -50,6 +51,7 @@ export const localizedPath = (pathname: string, target: SiteLocale): string => {
     if (/^\/(?:blog|writing)\/language\//.test(normalized))
       return normalized.replace(/^\/(?:blog|writing)/, '/en/writing').replace(/\/\d+$/, '')
     if (/^\/writing\/\d+$/.test(normalized)) return '/en/writing'
+    if (/^\/lab\/[^/]+$/.test(normalized)) return `/en${normalized}`
     if (normalized in zhToEn) return zhToEn[normalized]
     return normalized.startsWith('/blog/') ? normalized : '/en'
   }
@@ -58,41 +60,56 @@ export const localizedPath = (pathname: string, target: SiteLocale): string => {
   if (/^\/en\/writing\/language\/[^/]+$/.test(normalized))
     return normalized.replace(/^\/en\/writing/, '/writing')
   if (normalized in enToZh) return enToZh[normalized]
+  if (/^\/en\/lab\/[^/]+$/.test(normalized)) return normalized.replace(/^\/en/, '')
   if (normalized.startsWith('/en/writing/'))
     return `/blog/${normalized.slice('/en/writing/'.length)}`
   return '/'
 }
 
-// Article aliases are not translations. Only paired directory pages expose a language switch.
 export const hasAlternate = (pathname: string, target: SiteLocale): boolean => {
   const normalized = normalizePath(pathname)
   if (target === 'en-US')
     return (
       normalized in zhToEn ||
+      /^\/lab\/[^/]+$/.test(normalized) ||
       /^\/writing\/\d+$/.test(normalized) ||
       /^\/(?:blog|writing)\/language\//.test(normalized) ||
       /^\/(?:blog|writing)\/(type|topic|series)\/[^/]+/.test(normalized)
     )
   return (
     normalized in enToZh ||
+    /^\/en\/lab\/[^/]+$/.test(normalized) ||
     /^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized) ||
     /^\/en\/writing\/language\/[^/]+$/.test(normalized)
   )
 }
 
-export const primaryNavigation = (locale: SiteLocale) =>
+export type NavigationIcon =
+  | 'folder-open'
+  | 'file-text'
+  | 'clock-3'
+  | 'circle-user-round'
+  | 'armchair'
+
+export interface NavigationItem {
+  title: string
+  href: string
+  icon: NavigationIcon
+}
+
+export const primaryNavigation = (locale: SiteLocale): NavigationItem[] =>
   locale === 'en-US'
     ? [
-        { title: 'Work', href: '/en/work' },
-        { title: 'Writing', href: '/en/writing' },
-        { title: 'Now', href: '/en/now' },
-        { title: 'About', href: '/en/about' }
+        { title: 'Work', href: '/en/work', icon: 'folder-open' },
+        { title: 'Writing', href: '/en/writing', icon: 'file-text' },
+        { title: 'Now', href: '/en/now', icon: 'clock-3' },
+        { title: 'About', href: '/en/about', icon: 'circle-user-round' }
       ]
     : [
-        { title: '作品', href: '/work' },
-        { title: '写作', href: '/writing' },
-        { title: '近况', href: '/now' },
-        { title: '关于', href: '/about' }
+        { title: '作品', href: '/work', icon: 'folder-open' },
+        { title: '写作', href: '/writing', icon: 'file-text' },
+        { title: '近况', href: '/now', icon: 'clock-3' },
+        { title: '关于', href: '/about', icon: 'circle-user-round' }
       ]
 
 export const localeMeta = (locale: SiteLocale) =>

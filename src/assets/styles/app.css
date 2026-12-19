@@ -1,29 +1,25 @@
-/* Theme */
 :root {
   --folio-dot: #ed602a;
-  /* Primary */
-  /* Text-bearing accent: Dark orange on warm paper, above the 4.5:1 floor. Decorative uses soften it with alpha. */
+
   --primary: 18 77% 33%;
-  /* Foreground */
+
   --foreground: 60 4% 14%;
   --muted-foreground: 53 5% 37%;
-  /* Background */
+
   --background: 50 18% 93%;
   --muted: 220 14% 96%;
   --card: 48 100% 99%;
 
-  /* Basic */
   --border: 53 13% 86%;
   --input: 34 18% 84%;
   --ring: 18 77% 35%;
   --radius: 0.5rem;
 
-  /* Lora Field Notes: tactile, editorial and intentionally low-tech. */
   --field-paper: 40 43% 97%;
   --field-warm: 35 30% 88%;
   --field-ink: 28 12% 17%;
   --field-amber: 37 72% 55%;
-  /* Text-bearing amber: 6.18:1 on white. --field-amber is 2.28:1 there and may only fill shapes. */
+
   --field-amber-text: 31 62% 33%;
   --field-amber-strong: 31 62% 38%;
   --field-teal: 173 38% 36%;
@@ -37,7 +33,6 @@
   --tactile-press: 0.97;
   --field-shadow: 0 18px 44px -34px hsl(var(--foreground) / 0.46);
 
-  /* Type scale: one fluid ladder so pages stop hand-writing clamp() expressions. */
   --mono: 'Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-display:
     'Space Grotesk', ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
@@ -46,15 +41,12 @@
   --text-title: clamp(1.75rem, 4vw, 3.1rem);
   --text-lead: clamp(1.05rem, 1.5vw, 1.3rem);
 
-  /* The five sizes the rest of the site is allowed to use. A component that needs a size outside this ladder
-     is the thing to question, not the ladder. */
   --type-display: clamp(2.25rem, 6vw, 4rem);
   --type-title: clamp(1.5rem, 3vw, 2.25rem);
   --type-large: 1.125rem;
   --type-body: 1rem;
   --type-meta: 0.75rem;
 
-  /* Spacing scale: the shared rhythm for section and card layout. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -67,13 +59,11 @@
   --space-10: 8rem;
   --section-gap: clamp(4rem, 9vw, 7.5rem);
 
-  /* Radius tiers: pill for capsules, md for floating chrome, lg for hero surfaces. */
   --radius-sm: 0.5rem;
   --radius-md: 1rem;
   --radius-lg: clamp(1.25rem, 3vw, 2rem);
   --radius-pill: 999px;
 
-  /* Shared page measure. Feature pages can use .wide-visual up to 70rem. */
   --width-reading: 46.25rem;
   --width-article: 65rem;
   --width-regular: 55rem;
@@ -92,34 +82,29 @@
   --field-shadow: 0 18px 44px -30px hsl(0 0% 0% / 0.65);
 }
 .dark {
-  /* Primary */
   --primary: 39 78% 68%;
-  /* Foreground */
+
   --foreground: 0 0% 100%;
   --muted-foreground: 0 0% 73.3%;
-  /* Background */
+
   --background: 60 2% 8%;
   --muted: 0 0% 12%;
   --card: 60 3% 13%;
 
-  /* Basic */
   --border: 0 0% 18%;
   --input: 31 8% 20%;
   --ring: 39 78% 68%;
 }
 
-/* Lock zone contract. The anime & collections section was designed on warm paper and must not change.
-   Restate its text, hairline and page-background roles so the surrounding redesign cannot leak in. */
 [data-personal-showcase] {
   background-color: hsl(40 43% 97%);
   --ring: 37 72% 42%;
   --foreground: 28 12% 10%;
   --muted-foreground: 28 8% 31%;
   --border: 30 16% 78%;
-  /* Tailwind's preflight sets border-color from this token, which is computed on :root and inherited as a
-     finished colour. Restating it here is what keeps the section's hairlines on their original value. */
+
   --un-default-border-color: hsl(30 16% 78%);
-  /* Every descendant inherits border-color, so the section's own 1px rules resolve against this too. */
+
   border-color: hsl(30 16% 78%);
   color: hsl(28 12% 10%);
 }
@@ -134,6 +119,7 @@
   border-color: hsl(31 9% 25%);
   color: hsl(40 35% 92%);
 }
+/* UnoCSS Tailwind reset reads --un-default-border-color from :root. */
 :root {
   --un-default-border-color: hsl(var(--border) / 1);
 }
@@ -146,29 +132,41 @@ html {
 }
 
 html {
-  /* Long articles should reach an anchor immediately; interactive sections own their motion. */
   scroll-behavior: auto;
   scroll-padding-top: 5.5rem;
   scrollbar-gutter: stable;
 }
 
-/* Global */
+::selection {
+  background: hsl(var(--field-amber) / 0.3);
+  color: hsl(var(--foreground));
+}
+
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:where(p, li) {
+  text-wrap: pretty;
+}
+
+:where(a) {
+  text-underline-offset: 0.18em;
+}
+
 body {
   background-color: hsl(var(--background));
 }
 
-/* Original evidence images stay intact; the site supplies a shared paper archive frame. */
 :where(.prose, .certificate-dialog__image) img {
   border: 0.4rem solid hsl(var(--field-warm));
   outline: 1px solid hsl(var(--field-ink) / 0.24);
   box-shadow: var(--field-shadow);
 }
 
-/* Field Notes assets remain tactile in either scheme rather than becoming bright paper blocks in the dark. */
 .field-asset {
   box-shadow: var(--field-shadow);
-  transition:
-    opacity var(--motion-story) ease;
+  transition: opacity var(--motion-story) ease;
 }
 
 html.dark .field-asset {
@@ -177,8 +175,7 @@ html.dark .field-asset {
 
 html[data-theme-transition='true']
   :is(body, .site-header, .field-asset, .magic-card, .notes-grid > li, .lab-ledger, article) {
-  transition:
-    opacity var(--motion-story) ease;
+  transition: opacity var(--motion-story) ease;
 }
 
 @supports (view-transition-name: none) {
@@ -188,7 +185,6 @@ html[data-theme-transition='true']
     animation-timing-function: var(--motion-spring);
   }
 
-  /* 跨文档路由过渡：同源导航时的轻淡入淡出，渐进增强，不支持的浏览器保持即时跳转。 */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     @view-transition {
       navigation: auto;
@@ -232,9 +228,11 @@ html[data-theme-transition='true']
   }
 
   @keyframes theme-reveal {
-    from { opacity:0; }
+    from {
+      opacity: 0;
+    }
     to {
-      opacity:1;
+      opacity: 1;
     }
   }
 }
@@ -254,13 +252,10 @@ a {
   cursor: pointer;
 }
 
-/* Use this class when an action needs a small, honest tactile response. */
 .tactile-action {
-  transition:
-    transform var(--motion-quick) var(--motion-spring);
+  transition: transform var(--motion-quick) var(--motion-spring);
 }
 
-/* The shared eyebrow formula: small, uppercase, amber, tracking wide. */
 .eyebrow {
   font-size: var(--type-meta);
   font-weight: 650;
@@ -273,7 +268,6 @@ html.dark .eyebrow {
   color: hsl(var(--field-amber-text));
 }
 
-/* Display statements carry the site voice: heavy, tight, confident. */
 .display-statement {
   font-family: var(--font-display);
   font-size: var(--text-display);
@@ -297,12 +291,18 @@ html.dark .eyebrow {
 }
 
 @keyframes field-dialog-open {
-  from { opacity:0; transform:translateY(10px) scale(.99); }
-  to { opacity:1; transform:none; }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-@media (prefers-reduced-motion:no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   [data-article-media-viewer][open] {
-    animation:field-dialog-open var(--motion-story) var(--motion-spring);
+    animation: field-dialog-open var(--motion-story) var(--motion-spring);
   }
 }
 

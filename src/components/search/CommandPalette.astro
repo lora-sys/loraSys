@@ -2,6 +2,8 @@
 import { profile } from '@/data/profile'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
+import Icon from '@/components/ui/Icon.astro'
+
 interface Props {
   locale: SiteLocale
 }
@@ -28,10 +30,7 @@ const zh = locale === 'zh-CN'
       {zh ? '站点搜索与快捷操作' : 'Site search and quick actions'}
     </h2>
     <div class='search-row'>
-      <svg class='search-icon' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
-        <circle cx='11' cy='11' r='6.5'></circle>
-        <path d='m16 16 4 4'></path>
-      </svg>
+      <Icon class='search-icon' name='search' size={21} />
       <input
         type='search'
         data-command-input
@@ -54,9 +53,7 @@ const zh = locale === 'zh-CN'
         data-command-close
         aria-label={zh ? '关闭搜索' : 'Close search'}
       >
-        <svg viewBox='0 0 24 24' fill='none' aria-hidden='true'>
-          <path d='m7 7 10 10M17 7 7 17'></path>
-        </svg>
+        <Icon name='x' size={19} />
       </button>
     </div>
     <div class='meta-row' id='command-palette-help'>
@@ -338,8 +335,6 @@ const zh = locale === 'zh-CN'
       failed = false
       render()
       try {
-        // Paint the small static index as soon as it resolves, then refine with pagefind
-        // results instead of holding the whole palette on the slower pagefind load.
         const staticResults = await searchStaticCommands(query, baseUrl, locale)
         if (version !== requestVersion || !dialog.open || input.value.trim() !== query) return
         if (staticResults.length) {
@@ -566,9 +561,13 @@ const zh = locale === 'zh-CN'
     flex: 0 0 1.2rem;
     width: 1.2rem;
     height: 1.2rem;
+    color: hsl(var(--field-amber-text));
     stroke: hsl(var(--field-amber-text));
     stroke-width: 1.8;
     stroke-linecap: round;
+  }
+  .search-icon :global(*) {
+    stroke-width: 1.8;
   }
 
   .search-row input {

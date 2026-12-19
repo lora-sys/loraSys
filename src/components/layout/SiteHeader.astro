@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets'
 import {
   getLocale,
   hasAlternate,
@@ -10,8 +11,7 @@ import {
 } from '@/i18n/site'
 
 import CommandPalette from '@/components/search/CommandPalette.astro'
-import { Icon } from 'astro-pure/user'
-import { Image } from 'astro:assets'
+import Icon from '@/components/ui/Icon.astro'
 import loraCheer from '@/assets/lora-visual/v3/lora-icon-cheer-v1.webp'
 import loraCoding from '@/assets/lora-visual/v3/lora-icon-coding-v1.webp'
 import loraNeutral from '@/assets/lora-visual/v3/lora-icon-neutral-v1.webp'
@@ -42,10 +42,13 @@ const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
 const menu = [
   ...primaryNavigation(locale),
-  { href: locale === 'en-US' ? '/en/room' : '/room', title: locale === 'en-US' ? 'Room' : '房间' }
+  {
+    href: locale === 'en-US' ? '/en/room' : '/room',
+    title: locale === 'en-US' ? 'Room' : '房间',
+    icon: 'armchair' as const
+  }
 ]
 const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-// 无对应路由的页面不提供语言切换，避免把访客丢回对方语言首页。
 const alternate = Astro.props.alternatePath
   ? withBasePath(Astro.props.alternatePath)
   : hasAlternate(pathname, otherLocale)
@@ -54,7 +57,10 @@ const alternate = Astro.props.alternatePath
 const home = withBasePath(locale === 'en-US' ? '/en' : '/')
 const search = withBasePath(locale === 'en-US' ? '/en/search' : '/search')
 const isProjectPage =
-  pathname.startsWith('/work') || pathname.startsWith('/projects/') || pathname.startsWith('/en/work') || pathname.startsWith('/en/projects')
+  pathname.startsWith('/work') ||
+  pathname.startsWith('/projects/') ||
+  pathname.startsWith('/en/work') ||
+  pathname.startsWith('/en/projects')
 const isWritingPage =
   pathname.startsWith('/writing') ||
   pathname.startsWith('/blog') ||
@@ -64,8 +70,7 @@ const isNowOrSearchPage =
   pathname.startsWith('/en/now') ||
   pathname.startsWith('/search') ||
   pathname.startsWith('/en/search')
-const isContactPage =
-  pathname.startsWith('/contact') || pathname.startsWith('/en/contact')
+const isContactPage = pathname.startsWith('/contact') || pathname.startsWith('/en/contact')
 const isTermsPage = pathname.startsWith('/terms')
 const pageMood = isProjectPage
   ? loraCoding
@@ -80,11 +85,26 @@ const pageMood = isProjectPage
           : loraNeutral
 ---
 
-<header class='site-header' data-site-header data-pagefind-ignore='all' data-section-path={withBasePath(pathname.startsWith('/blog/') ? locale === 'en-US' ? '/en/writing' : '/writing' : pathname)}>
+<header
+  class='site-header'
+  data-site-header
+  data-pagefind-ignore='all'
+  data-section-path={withBasePath(
+    pathname.startsWith('/blog/') ? (locale === 'en-US' ? '/en/writing' : '/writing') : pathname
+  )}
+>
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
     <span class='brand-avatar' aria-hidden='true'>
       <Image class='brand-avatar__mood' src={pageMood} alt='' width={80} height={80} />
-      <Image class='brand-avatar__wave' src={loraWave} alt='' width={80} height={80} loading='lazy' fetchpriority='low' />
+      <Image
+        class='brand-avatar__wave'
+        src={loraWave}
+        alt=''
+        width={80}
+        height={80}
+        loading='lazy'
+        fetchpriority='low'
+      />
     </span>
     <span>Lora</span>
   </a>
@@ -101,6 +121,7 @@ const pageMood = isProjectPage
           href={withBasePath(item.href)}
           aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}
         >
+          <Icon name={item.icon} size={15} />
           {item.title}
         </a>
       ))
@@ -117,7 +138,7 @@ const pageMood = isProjectPage
       aria-label={copy.searchLabel}
       aria-keyshortcuts='Meta+K Control+K'
     >
-      <Icon name='search' class='size-4' />
+      <Icon name='search' size={16} />
       <span class='search-link-label'>{copy.searchLabel}</span>
       <kbd class='search-shortcut' aria-hidden='true'>⌘K</kbd>
     </a>
@@ -135,9 +156,9 @@ const pageMood = isProjectPage
         ? 'Theme: system. Activate to change theme.'
         : '主题：跟随系统。点击切换主题。'}
     >
-      <Icon class='system size-4' name='computer' />
-      <Icon class='light hidden size-4' name='sun' />
-      <Icon class='dark hidden size-4' name='moon' />
+      <Icon class='system' name='computer' size={18} />
+      <Icon class='light hidden' name='sun' size={18} />
+      <Icon class='dark hidden' name='moon' size={18} />
     </button>
     <button
       class='menu-toggle'
@@ -147,7 +168,7 @@ const pageMood = isProjectPage
       aria-controls='mobile-navigation'
     >
       <span class='sr-only' data-menu-label>{locale === 'en-US' ? 'Open menu' : '打开菜单'}</span
-      ><Icon name='menu' class='size-5' />
+      ><Icon name='menu' size={20} />
     </button>
   </div>
 
@@ -158,14 +179,21 @@ const pageMood = isProjectPage
     data-mobile-nav
     hidden
   >
-    {menu.map((item) => (
-      <a href={withBasePath(item.href)} aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}>
-        {item.title}
-      </a>
-    ))}
+    {
+      menu.map((item) => (
+        <a
+          href={withBasePath(item.href)}
+          aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}
+        >
+          <Icon name={item.icon} size={15} />
+          {item.title}
+        </a>
+      ))
+    }
     {
       alternate && (
         <a href={alternate} hreflang={otherLocale} lang={otherLocale}>
+          <Icon name='globe' size={15} />
           {locale === 'en-US' ? '中文' : 'English'}
         </a>
       )
@@ -244,16 +272,21 @@ const pageMood = isProjectPage
       enterFeedback(mobileNav)
       mobileNav.querySelector<HTMLElement>('a')?.focus({ preventScroll: true })
     } else stopFeedback(mobileNav)
-    if (!open && (restoreFocus || mobileNav.contains(document.activeElement))) menuReturnFocus?.focus()
+    if (!open && (restoreFocus || mobileNav.contains(document.activeElement)))
+      menuReturnFocus?.focus()
   }
 
   const searchTrigger = document.querySelector<HTMLAnchorElement>('[data-command-trigger]')
-  searchTrigger?.addEventListener('click', () => {
-    if (menuToggle?.getAttribute('aria-expanded') === 'true') {
-      setMenu(false)
-      searchTrigger.focus({ preventScroll: true })
-    }
-  }, { capture: true })
+  searchTrigger?.addEventListener(
+    'click',
+    () => {
+      if (menuToggle?.getAttribute('aria-expanded') === 'true') {
+        setMenu(false)
+        searchTrigger.focus({ preventScroll: true })
+      }
+    },
+    { capture: true }
+  )
 
   menuToggle?.addEventListener('click', () =>
     setMenu(menuToggle.getAttribute('aria-expanded') !== 'true')
@@ -268,25 +301,30 @@ const pageMood = isProjectPage
     .forEach((link) => {
       const linkPath = new URL(link.href, window.location.origin).pathname.replace(/\/$/, '') || '/'
       if (linkPath === currentPath) link.setAttribute('aria-current', 'page')
-      else if (sectionPath === linkPath || currentPath.startsWith(`${linkPath}/`)) link.setAttribute('aria-current', 'location')
+      else if (sectionPath === linkPath || currentPath.startsWith(`${linkPath}/`))
+        link.setAttribute('aria-current', 'location')
     })
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      if (menuToggle?.getAttribute('aria-expanded') === 'true') setMenu(false, true)
-      return
-    }
-    if (
-      event.key.toLowerCase() === 'k' &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.altKey &&
-      !event.shiftKey &&
-      menuToggle?.getAttribute('aria-expanded') === 'true'
-    ) {
-      setMenu(false)
-      searchTrigger?.focus({ preventScroll: true })
-    }
-  }, { capture: true })
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape') {
+        if (menuToggle?.getAttribute('aria-expanded') === 'true') setMenu(false, true)
+        return
+      }
+      if (
+        event.key.toLowerCase() === 'k' &&
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        menuToggle?.getAttribute('aria-expanded') === 'true'
+      ) {
+        setMenu(false)
+        searchTrigger?.focus({ preventScroll: true })
+      }
+    },
+    { capture: true }
+  )
   document.addEventListener('pointerdown', (event) => {
     if (header && event.target instanceof Node && !header.contains(event.target)) {
       setMenu(false)
@@ -386,7 +424,9 @@ const pageMood = isProjectPage
     width: 100%;
     height: 100%;
     object-fit: contain;
-    transition: opacity 180ms ease, transform 180ms ease;
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
   }
 
   .brand-avatar__mood {
@@ -432,15 +472,35 @@ const pageMood = isProjectPage
       transform var(--motion-quick) ease;
   }
 
-  .primary-nav > a { position:relative; }
-  .primary-nav > a::after {
-    content:''; position:absolute; inset:auto .62rem .25rem; height:2px;
-    background:hsl(var(--field-amber-strong)); transform:scaleX(0); transform-origin:left;
-    transition:transform 160ms ease;
+  .primary-nav > a {
+    position: relative;
   }
-  .primary-nav > a:is(:focus-visible, [aria-current])::after { transform:scaleX(1); }
-  @media (hover:hover) and (pointer:fine) {
-    .primary-nav > a:hover::after { transform:scaleX(1); }
+  .primary-nav > a::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.62rem 0.25rem;
+    height: 2px;
+    background: hsl(var(--field-amber-strong));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 160ms ease;
+  }
+  .primary-nav a,
+  .mobile-nav a {
+    gap: 0.4rem;
+  }
+  .primary-nav svg,
+  .mobile-nav svg,
+  .header-tools svg {
+    flex: none;
+  }
+  .primary-nav > a:is(:focus-visible, [aria-current])::after {
+    transform: scaleX(1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .primary-nav > a:hover::after {
+      transform: scaleX(1);
+    }
   }
 
   .primary-nav a:hover,

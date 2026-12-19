@@ -1,6 +1,5 @@
 ---
 import { Image } from 'astro:assets'
-import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 import { featuredPostIds } from '@/data/featured-posts'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
@@ -12,8 +11,10 @@ import LanguageBadge from '@/components/blog/LanguageBadge.astro'
 import StartHereWriting from '@/components/blog/StartHereWriting.astro'
 import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
+import Icon from '@/components/ui/Icon.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { writingLabel, type WritingKind } from '@/utils/writing'
+import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 
 import { startHereEntries } from './start-here'
 
@@ -74,7 +75,6 @@ const browsePath =
     : activeLanguage
       ? `/en/writing/language/${activeLanguage}`
       : '/en/writing'
-// A fixed reading path for first-time readers, kept clear of the featured note.
 const showStartHere = !activeKind && activeLanguage !== 'zh-CN'
 const startHereForView = showStartHere
   ? startHereEntries
@@ -120,7 +120,11 @@ const pageDescription =
   >
     <header>
       <p>{activeKind || activeLanguage ? 'Writing' : 'Field notes'}</p>
-      {!activeKind && !activeLanguage && <Image class='column-art' src={reading} width={288} alt='' loading='eager' />}
+      {
+        !activeKind && !activeLanguage && (
+          <Image class='column-art' src={reading} width={288} alt='' loading='eager' />
+        )
+      }
       <h1>
         {
           activeKind && activeValue
@@ -146,17 +150,7 @@ const pageDescription =
       }
     </header>
     <a class='rss-route' href={withBasePath('/rss.xml')}>
-      <svg
-        aria-hidden='true'
-        viewBox='0 0 24 24'
-        width='16'
-        height='16'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='1.8'
-        ><path d='M5 19a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16'
-        ></path></svg
-      >
+      <Icon name='rss' size={16} />
       RSS feed
     </a>
     <WritingTaxonomy locale='en-US' {activeKind} {activeValue} />
@@ -173,7 +167,6 @@ const pageDescription =
       <span id='article-count' aria-live='polite'>{posts.length} articles across all sections</span>
     </div>
     {
-      /* The archive root keeps a no-JavaScript path to the English-only list. */
       !activeKind && !activeLanguage && (
         <noscript>
           <p>
@@ -398,7 +391,6 @@ const pageDescription =
   })
   window.addEventListener('popstate', applyLanguage)
   applyLanguage()
-  // Do not accept a change before the URL state and change listener are ready.
   if (languageFilter) languageFilter.disabled = false
 </script>
 

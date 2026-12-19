@@ -85,7 +85,7 @@ function choose(index: number) {
 }
 function schedule() {
   clearInterval(timer)
-  pause.textContent = paused ? '▶' : 'Ⅱ'
+  pause.dataset.paused = String(paused)
   pause.setAttribute(
     'aria-label',
     paused ? (en ? 'Play workflow' : '播放工作流程') : en ? 'Pause workflow' : '暂停工作流程'
@@ -137,36 +137,3 @@ function resume() {
 }
 document.addEventListener('visibilitychange', resume)
 resume()
-
-const music = root.querySelector<HTMLElement>('.music')
-if (music) {
-  const launch = music.querySelector<HTMLButtonElement>('[data-player]')!
-  const close = music.querySelector<HTMLButtonElement>('[data-close-player]')!
-  const host = music.querySelector<HTMLElement>('.player-host')!
-  launch.hidden = false
-  music.classList.add('enabled')
-  function stopPlayer() {
-    host.replaceChildren()
-    close.hidden = true
-    music?.classList.remove('playing')
-  }
-  launch.addEventListener('click', () => {
-    const frame = document.createElement('iframe')
-    frame.title = 'Spotify · ' + music.querySelector('.song strong')?.textContent
-    frame.src = launch.dataset.player!
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture'
-    frame.referrerPolicy = 'no-referrer'
-    close.hidden = false
-    music.classList.add('playing')
-    host.replaceChildren(frame)
-    close.focus({ preventScroll: true })
-  })
-  close.addEventListener('click', () => {
-    stopPlayer()
-    launch.focus({ preventScroll: true })
-  })
-  document.querySelector('#library')?.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('.cover-trigger')) stopPlayer()
-  })
-  window.addEventListener('pagehide', stopPlayer)
-}

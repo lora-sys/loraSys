@@ -1,6 +1,8 @@
 ---
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
+import Icon from '@/components/ui/Icon.astro'
+
 interface Props {
   locale: SiteLocale
 }
@@ -9,11 +11,7 @@ const { locale } = Astro.props
 const en = locale === 'en-US'
 ---
 
-<a
-  class='lora-lab-entry'
-  href={withBasePath(en ? '/en/room' : '/room')}
-  aria-label={en ? 'Visit my room' : '前往我的房间'}
->
+<a class='lora-lab-entry' href={withBasePath(en ? '/en/room' : '/room')}>
   <span class='room-icon' aria-hidden='true'>
     <span class='room-roof'></span>
     <span class='room-window'></span>
@@ -21,9 +19,13 @@ const en = locale === 'en-US'
   </span>
   <span class='room-copy'>
     <strong>{en ? 'My room' : '我的房间'}</strong>
-    <span>{en ? 'Come sit in my room and see what I am reading.' : '来坐坐，看看我最近在读什么。'}</span>
+    <span
+      >{
+        en ? 'Come sit in my room and see what I am reading.' : '来坐坐，看看我最近在读什么。'
+      }</span
+    >
   </span>
-  <span class='room-arrow' aria-hidden='true'>↗</span>
+  <Icon class='room-arrow' name='arrow-up-right' size={20} />
 </a>
 
 <style>
@@ -136,7 +138,6 @@ const en = locale === 'en-US'
 
   .room-arrow {
     flex: none;
-    font-size: 20px;
     transition: translate 180ms ease;
   }
 

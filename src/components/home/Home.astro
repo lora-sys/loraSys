@@ -2,17 +2,18 @@
 import { getImage, Image } from 'astro:assets'
 import { homepageFeatured } from '@/data/project-curation'
 import { projects } from '@/data/projects'
-import { favorites } from '@/data/showcase'
 import sync from '@/data/sync-report.json'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { monthDayLabel } from '@/i18n/ui'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
-import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import LoraLabEntry from '@/components/home/LoraLabEntry.astro'
+import MusicPlayer from '@/components/home/MusicPlayer.astro'
+import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
+import Icon from '@/components/ui/Icon.astro'
 import desk from '@/assets/lora-visual/v3/lora-plum-studio.webp'
 
 import '@/assets/styles/home.css'
@@ -57,21 +58,33 @@ const selected = await Promise.all(
     }
   })
 )
-const track = favorites.find((item) => item.spotify)
+const currentProject = selected[0]
 const steps = [
-  [
-    t('找到问题', 'Notice'),
-    t('一件事做了好几遍，我就记下来，看看哪一步最费时间。', 'I start with a task I had to repeat today.')
-  ],
-  [
-    t('做个小工具', 'Build'),
-    t('先写一个能替我做完这一步的小工具，下一次就用它。', 'I build the smallest useful part first.')
-  ],
-  [
-    t('用完再写', 'Reflect'),
-    t('自己用上一阵子，再把哪里出过错、最后怎么改的写下来。', 'I use it for a while and write about what broke.')
-  ]
-]
+  {
+    icon: 'lightbulb',
+    name: t('找到问题', 'Notice'),
+    detail: t(
+      '一件事做了好几遍，我就记下来，看看哪一步最费时间。',
+      'I start with a task I had to repeat today.'
+    )
+  },
+  {
+    icon: 'wrench',
+    name: t('做个小工具', 'Build'),
+    detail: t(
+      '先写一个能替我做完这一步的小工具，下一次就用它。',
+      'I build the smallest useful part first.'
+    )
+  },
+  {
+    icon: 'notebook-pen',
+    name: t('用完再写', 'Reflect'),
+    detail: t(
+      '自己用上一阵子，再把哪里出过错、最后怎么改的写下来。',
+      'I use it for a while and write about what broke.'
+    )
+  }
+] as const
 const lead = t(
   '我做 AI Agent 和开发工具，也写下从第一行代码到真正用起来的故事。',
   'I build AI agents and developer tools, and write about the problems I solve along the way.'
@@ -86,14 +99,38 @@ const lead = t(
     <div class='studio'>
       <header class='home-intro'>
         <div class='intro-copy'>
-          <span class='byline'>{t('学生开发者', 'Student developer')}</span>
           <h1>Lora<i>.</i></h1>
           <p class='home-lead'>{lead}</p>
           <nav aria-label={t('首页快捷入口', 'Jump to section')}>
-            <a class='home-action hello' href={work}>{t('全部作品', 'All projects')} ↗</a>
-            <a class='home-action' href='#writing'>{t('最近文章', 'Writing')} ↓</a>
-            <a class='home-action' href='#contact'>{t('打个招呼', 'Contact')}</a>
+            <a class='home-action hello' href={work}>
+              <Icon name='folder-open' size={15} />
+              {t('全部作品', 'All projects')}
+              <Icon name='arrow-up-right' size={14} />
+            </a>
+            <a class='home-action' href='#writing'>
+              <Icon name='file-text' size={15} />
+              {t('最近文章', 'Writing')}
+              <Icon name='arrow-down' size={14} />
+            </a>
+            <a class='home-action' href='#contact'>
+              <Icon name='mail' size={15} />
+              {t('打个招呼', 'Contact')}
+            </a>
           </nav>
+          {
+            currentProject && (
+              <a class='hero-note' href={currentProject.href} data-interaction='hero_project'>
+                <span class='hero-note__mark' aria-hidden='true'>
+                  <Icon name='box' size={16} />
+                </span>
+                <span class='hero-note__copy'>
+                  <small>{t('最近在做', 'Now building')}</small>
+                  <strong>{currentProject.name}</strong>
+                </span>
+                <Icon name='arrow-up-right' size={16} data-link-arrow />
+              </a>
+            )
+          }
         </div>
         <div class='desk-art'>
           <Image
@@ -109,7 +146,11 @@ const lead = t(
       </header>
       <div class='desk-index'>
         <h2>{t('作品与手记', 'Projects & notes')}</h2>
-        <a href={url('/now', '/en/now')}>{t('查看近况', 'Now')} ↗</a>
+        <a href={url('/now', '/en/now')}>
+          <Icon name='clock-3' size={14} />
+          {t('查看近况', 'Now')}
+          <Icon name='arrow-up-right' size={14} />
+        </a>
       </div>
       <div class='mosaic'>
         <section class='tile spotlight' id='work' aria-label={t('精选作品', 'Selected projects')}>
@@ -144,7 +185,8 @@ const lead = t(
                     </div>
                     <div class='go'>
                       <a href={href} data-interaction='project_website' data-destination={repo}>
-                        {t('查看项目', 'View project')} ↗
+                        {t('查看项目', 'View project')}
+                        <Icon name='arrow-up-right' size={14} />
                       </a>
                       {source && (
                         <a
@@ -153,7 +195,9 @@ const lead = t(
                           rel='noopener noreferrer'
                           data-interaction='project_source'
                         >
-                          GitHub ↗
+                          <Icon name='github' set='simple-icons' size={14} />
+                          GitHub
+                          <Icon name='arrow-up-right' size={13} />
                         </a>
                       )}
                     </div>
@@ -164,7 +208,8 @@ const lead = t(
           </div>
           <div class='section-meta' id='project-update'>
             <EvidenceBadge kind='verified' {locale} /><time datetime={sync.syncedAt.slice(0, 10)}
-              >{monthDayLabel(sync.syncedAt, locale)}</time>
+              >{monthDayLabel(sync.syncedAt, locale)}</time
+            >
           </div>
           <div class='project-nav' hidden>
             {
@@ -174,17 +219,7 @@ const lead = t(
                   data-delta={n}
                   aria-label={n < 0 ? t('上一项', 'Previous project') : t('下一项', 'Next project')}
                 >
-                  <svg
-                    width='20'
-                    height='20'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    stroke='currentColor'
-                    stroke-width='1.7'
-                    aria-hidden='true'
-                  >
-                    <path d={n === 1 ? 'M4 12h16m-7-7 7 7-7 7' : 'M20 12H4m7-7-7 7 7 7'} />
-                  </svg>
+                  <Icon name={n < 0 ? 'chevron-left' : 'chevron-right'} size={20} />
                 </button>
               ))
             }
@@ -192,8 +227,12 @@ const lead = t(
         </section>
         <section class='tile recent' id='writing'>
           <div class='tile-head'>
-            <h2>{t('最近写的', 'Recent writing')}</h2><a href={url('/writing', '/en/writing')}
-              >{t('全部文章', 'All posts')} ↗</a>
+            <h2>{t('最近写的', 'Recent writing')}</h2>
+            <a href={url('/writing', '/en/writing')}>
+              <Icon name='file-text' size={14} />
+              {t('全部文章', 'All posts')}
+              <Icon name='arrow-up-right' size={14} />
+            </a>
           </div>
           <ul>
             {
@@ -217,7 +256,10 @@ const lead = t(
           {!articles.length && <p>{t('暂时没有文章。', 'No posts yet.')}</p>}
         </section>
         <section class='tile local'>
-          <h2>{t('你的时间', 'Your time')}</h2>
+          <h2>
+            <Icon name='clock-3' size={16} />
+            {t('你的时间', 'Your time')}
+          </h2>
           <svg
             class='dial'
             viewBox='0 0 100 100'
@@ -252,66 +294,15 @@ const lead = t(
             <span data-clock>--:--</span><small data-network role='status'></small>
           </div>
         </section>
-        {
-          track && (
-            <section class='tile music'>
-              <div class='tile-head'>
-                <>
-                  <h2>
-                    <a href='#library'>{t('从书架上挑一张', 'From my shelf')} ↗</a>
-                  </h2>
-                  <button
-                    type='button'
-                    data-close-player
-                    hidden
-                    aria-label={t('关闭播放器', 'Close player')}
-                  >
-                    ×
-                  </button>
-                </>
-              </div>
-              <div class='record'>
-                <img
-                  alt=''
-                  src={withBasePath(track.image)}
-                  width='118'
-                  height='118'
-                  loading='lazy'
-                />
-              </div>
-              <div class='song'>
-                <div>
-                  <>
-                    <strong>{track.name}</strong>
-                    <p>{track.artist}</p>
-                  </>
-                </div>
-                <button
-                  type='button'
-                  data-player={track.href}
-                  hidden
-                  aria-label={t('加载 Spotify 试听播放器', 'Load Spotify player')}
-                >
-                  <svg viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'>
-                    <path fill='currentColor' d='M6 3 21 12 6 21Z' />
-                  </svg>
-                </button>
-              </div>
-              <div class='player-host' />
-              <a
-                class='external-song'
-                href={track.href.replace('/embed/', '/')}
-                target='_blank'
-                rel='noopener noreferrer'
-              >
-                {t('去 Spotify 收听', 'Open Spotify')} ↗
-              </a>
-            </section>
-          )
-        }
+        <MusicPlayer locale={locale} />
         <section class='tile others'>
           <div class='tile-head'>
-            <h2>{t('其他作品', 'More work')}</h2><a href={work}>{t('全部作品', 'All work')} ↗</a>
+            <h2>{t('其他作品', 'More work')}</h2>
+            <a href={work}>
+              <Icon name='folder-open' size={14} />
+              {t('全部作品', 'All work')}
+              <Icon name='arrow-up-right' size={14} />
+            </a>
           </div>
           {
             selected.map(({ name, summary, href, image }, i) => (
@@ -323,7 +314,7 @@ const lead = t(
                     <p>{summary}</p>
                   </>
                 </div>
-                <span aria-hidden='true'>↗</span>
+                <Icon name='arrow-up-right' size={16} />
               </a>
             ))
           }
@@ -331,11 +322,14 @@ const lead = t(
         <section class='process' id='now' aria-labelledby='process-title'>
           <div class='process-heading'>
             <h2 id='process-title'>{t('我怎么做工具', 'How I build tools')}</h2>
-            <button type='button' data-pause hidden></button>
+            <button type='button' data-pause hidden>
+              <Icon class='pause-icon' name='pause' size={16} />
+              <Icon class='play-icon' name='play' size={16} />
+            </button>
           </div>
           <div class='controls' hidden>
             {
-              steps.map(([name], i) => (
+              steps.map(({ icon, name }, i) => (
                 <button
                   type='button'
                   aria-controls='workflow-detail'
@@ -343,6 +337,7 @@ const lead = t(
                   data-select={i}
                 >
                   <span>0{i + 1}</span>
+                  <Icon name={icon} size={15} />
                   {name}
                 </button>
               ))
@@ -350,9 +345,10 @@ const lead = t(
           </div>
           <div class='steps' id='workflow-detail' aria-live='polite'>
             {
-              steps.map(([name, detail]) => (
+              steps.map(({ name, detail }) => (
                 <p data-step>
-                  <strong>{name} · </strong>{detail}
+                  <strong>{name} · </strong>
+                  {detail}
                 </p>
               ))
             }
@@ -361,13 +357,27 @@ const lead = t(
       </div>
       <aside class='home-about' id='about'>
         <div>
-          <a href={url('/about', '/en/about')}>{t('关于我', 'About me')} ↗</a><a
-            href={url('/resume', '/en/resume')}>{t('简历', 'Résumé')} ↗</a>
+          <a href={url('/about', '/en/about')}>
+            <Icon name='circle-user-round' size={14} />
+            {t('关于我', 'About me')}
+            <Icon name='arrow-up-right' size={14} />
+          </a>
+          <a href={url('/resume', '/en/resume')}>
+            <Icon name='file-text' size={14} />
+            {t('简历', 'Résumé')}
+            <Icon name='arrow-up-right' size={14} />
+          </a>
         </div>
-        <a class='to-shelf' href='#library'
-          ><i>✳</i> {t('往下翻翻我的书架', 'Explore my bookshelf')} ↓</a
-        >
-        <a href={url('/now', '/en/now')}>{t('我的近况', 'Now')} ↗</a>
+        <a class='to-shelf' href='#library'>
+          <i aria-hidden='true'>✳</i>
+          {t('往下翻翻我的书架', 'Explore my bookshelf')}
+          <Icon name='arrow-down' size={14} />
+        </a>
+        <a href={url('/now', '/en/now')}>
+          <Icon name='clock-3' size={14} />
+          {t('我的近况', 'Now')}
+          <Icon name='arrow-up-right' size={14} />
+        </a>
       </aside>
     </div>
     <LoraLabEntry {locale} />
