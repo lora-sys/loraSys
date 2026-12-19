@@ -10,6 +10,7 @@ import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
 import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
 import ProjectDemo from '@/components/projects/ProjectDemo.astro'
+import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 
 const selectedRepositories = [
   'Glassbox-Agent-Harness',
@@ -25,16 +26,18 @@ const selectedWork = selectedRepositories.flatMap((repository) => {
 })
 const [leadProject, ...supportingProjects] = selectedWork
 const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repository]
+const pageDescription =
+  'Projects by Lora: personal agents, learning products, developer tools, hackathon builds, and open-source experiments.'
 ---
 
 <PageLayout
   lang='en-US'
   meta={{
     title: 'Work',
-    description:
-      'Projects by Lora: personal agents, learning products, developer tools, hackathon builds, and open-source experiments.'
+    description: pageDescription
   }}
 >
+  <CollectionPageJsonLd name='Work' description={pageDescription} inLanguage='en-US' />
   <main class='work-page'>
     <ProjectIndex projects={selectedWork} locale='en-US' />
 

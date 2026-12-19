@@ -12,6 +12,7 @@ import PageLayout from '@/layouts/CommonPage.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
+import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
 import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-hackathon.webp'
 
@@ -61,6 +62,10 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   {headings}
   showMobileSidebarButton={false}
 >
+  <Fragment slot='head'>
+    <ProfilePageJsonLd locale='zh-CN' />
+  </Fragment>
+
   <div class='not-prose about-lead'>
     <div class='about-lead-copy'>
       <span class='eyebrow'>{profile.role}</span>

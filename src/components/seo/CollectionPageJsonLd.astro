@@ -1,4 +1,6 @@
 ---
+import { siteUrl, websiteId } from '@/utils/seo'
+
 interface Props {
   name: string
   description: string
@@ -7,7 +9,6 @@ interface Props {
 
 const { name, description, inLanguage = 'zh-CN' } = Astro.props
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
-const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site)
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
@@ -17,7 +18,8 @@ const jsonLd = {
   inLanguage,
   isPartOf: {
     '@type': 'WebSite',
-    url: siteUrl.href
+    '@id': websiteId,
+    url: siteUrl
   }
 }
 const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c')

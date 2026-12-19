@@ -1,0 +1,59 @@
+import type { APIRoute } from 'astro'
+import type { CollectionEntry } from 'astro:content'
+
+import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { articleLanguage } from '@/utils/article-translations'
+import { siteUrl } from '@/utils/seo'
+
+const absolute = (path: string) => new URL(path, siteUrl).href
+
+const corePages = [
+  ['Home', '', 'Projects, writing, current work, and notes from Lora.'],
+  ['About', 'about', 'Background, direction, and public work.'],
+  ['Work', 'work', 'Featured projects and the full project archive.'],
+  ['Writing', 'writing', 'Articles on AI agents, developer tools, and building in public.'],
+  ['Now', 'now', 'Current focus and active experiments.'],
+  ['Contact', 'contact', 'Contact and social profiles.'],
+  ['Résumé', 'resume', 'Experience, education, and public contributions.'],
+  ['English home', 'en/', 'English entry point.'],
+  ['English about', 'en/about', 'English profile and background.'],
+  ['English work', 'en/work', 'English project overview.'],
+  ['English writing', 'en/writing', 'English writing index.']
+] as const
+
+export const GET: APIRoute = async () => {
+  const posts = (sortMDByDate(await getBlogCollection()) as CollectionEntry<'blog'>[]).filter(
+    (post) => !post.data.draft
+  )
+  const lines = [
+    '# Lora',
+    '',
+    "> Lora is an AI Agent developer and full-stack engineer based in Xi'an, China. 个人网站，记录项目、技术写作、公开构建与正在进行的实验。",
+    '',
+    '## Core pages',
+    '',
+    ...corePages.map(
+      ([title, path, description]) => `- [${title}](${absolute(path)}): ${description}`
+    ),
+    '',
+    '## Writing',
+    '',
+    ...posts.map((post) => {
+      const description = post.data.description.replace(/\s+/g, ' ').trim()
+      const date = post.data.publishDate.toISOString().slice(0, 10)
+      return `- [${post.data.title}](${absolute(`blog/${post.id}`)}): ${description} (${articleLanguage(post)}, ${date})`
+    }),
+    '',
+    '## Feeds',
+    '',
+    `- [RSS](${absolute('rss.xml')}): Full article feed.`,
+    `- [Sitemap](${absolute('sitemap-index.xml')}): XML sitemap index.`,
+    ''
+  ]
+
+  return new Response(lines.join('\n'), {
+    headers: {
+      'Content-Type': 'text/markdown; charset=utf-8'
+    }
+  })
+}

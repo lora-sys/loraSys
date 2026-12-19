@@ -1,0 +1,24 @@
+---
+import type { SiteLocale } from '@/i18n/site'
+
+import { personNode, siteUrl, websiteId } from '@/utils/seo'
+import config from '@/site-config'
+
+interface Props {
+  locale?: SiteLocale
+}
+
+const { locale = 'zh-CN' } = Astro.props
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: canonicalUrl.href,
+  inLanguage: locale,
+  isPartOf: { '@type': 'WebSite', '@id': websiteId, name: config.title, url: siteUrl },
+  mainEntity: personNode(locale)
+}
+const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c')
+---
+
+<script is:inline type='application/ld+json' set:html={jsonLdText} />

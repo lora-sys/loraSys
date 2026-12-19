@@ -8,6 +8,7 @@ import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
+import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-journey.webp'
 
 const featured = homepageFeatured(projects.filter((project) => project.featured))
@@ -35,6 +36,10 @@ const capabilities = [
   }}
   highlightColor={HIGHLIGHT_AMBER}
 >
+  <Fragment slot='head'>
+    <ProfilePageJsonLd locale='en-US' />
+  </Fragment>
+
   <main class='about-page'>
     <header>
       <p>ABOUT</p>
