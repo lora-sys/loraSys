@@ -108,7 +108,9 @@ const zh = locale === 'zh-CN'
     commandKindLabel,
     createCommandActions,
     filterCommandActions,
+    preloadSearch,
     searchCommandIndex,
+    searchStaticCommands,
     type CommandAction,
     type CommandSearchResult
   } from './command-search'
@@ -336,6 +338,15 @@ const zh = locale === 'zh-CN'
       failed = false
       render()
       try {
+        // Paint the small static index as soon as it resolves, then refine with pagefind
+        // results instead of holding the whole palette on the slower pagefind load.
+        const staticResults = await searchStaticCommands(query, baseUrl, locale)
+        if (version !== requestVersion || !dialog.open || input.value.trim() !== query) return
+        if (staticResults.length) {
+          results = staticResults
+          resolvedQuery = query
+          render()
+        }
         const nextResults = await searchCommandIndex(query, baseUrl, locale)
         if (version !== requestVersion || !dialog.open || input.value.trim() !== query) return
         results = nextResults
@@ -378,6 +389,7 @@ const zh = locale === 'zh-CN'
 
     const open = (): void => {
       if (dialog.open || document.querySelector('dialog[open]')) return
+      preloadSearch(baseUrl)
       previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
       previousOverflow = document.body.style.overflow
       dialog.showModal()
@@ -486,6 +498,9 @@ const zh = locale === 'zh-CN'
     })
 
     document.querySelectorAll<HTMLAnchorElement>('a[data-command-trigger]').forEach((trigger) => {
+      const warm = () => preloadSearch(baseUrl)
+      trigger.addEventListener('pointerenter', warm, { once: true })
+      trigger.addEventListener('focus', warm, { once: true })
       trigger.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           return

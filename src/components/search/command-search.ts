@@ -324,6 +324,28 @@ function searchStaticIndex(
     .map(({ result }) => result)
 }
 
+export async function searchStaticCommands(
+  query: string,
+  baseUrl: string,
+  locale: SiteLocale,
+  limit = 8
+): Promise<CommandSearchResult[]> {
+  const trimmedQuery = query.trim()
+  if (!trimmedQuery) return []
+  try {
+    const entries = await loadCommandIndex(baseUrl)
+    return searchStaticIndex(entries, trimmedQuery, locale).slice(0, limit)
+  } catch {
+    return []
+  }
+}
+
+/** Warm the small static index and the pagefind bundle before the first keystroke. */
+export function preloadSearch(baseUrl: string): void {
+  void loadCommandIndex(baseUrl).catch(() => {})
+  void loadPagefind(baseUrl).catch(() => {})
+}
+
 export async function searchCommandIndex(
   query: string,
   baseUrl: string,
