@@ -160,7 +160,10 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   .now-page {
     --timeline-date-width: 3.5rem;
     --timeline-gap: 2.25rem;
-    --timeline-rail: calc(var(--timeline-date-width) + var(--timeline-gap));
+    /* Text starts after the rail; the rail sits centered in the gap so the
+       vertical line and dot never overlap the heading or its links. */
+    --timeline-body-start: calc(var(--timeline-date-width) + var(--timeline-gap));
+    --timeline-rail: calc(var(--timeline-date-width) + var(--timeline-gap) / 2);
     display: grid;
     gap: clamp(1.5rem, 3vw, 2.5rem);
     width: min(100%, 64rem);
@@ -283,7 +286,7 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   }
 
   .now-month h3 {
-    margin: 0 0 0.85rem var(--timeline-rail);
+    margin: 0 0 0.85rem var(--timeline-body-start);
     color: hsl(var(--field-amber-text));
     font-family: var(--font-mono);
     font-size: var(--type-meta);
@@ -310,7 +313,7 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   .now-entry::before {
     position: absolute;
     top: 0.38rem;
-    left: calc(var(--timeline-rail) - 4px);
+    left: calc(var(--timeline-rail) - 4.5px);
     width: 9px;
     height: 9px;
     border: 1px solid hsl(var(--field-amber-strong));
@@ -420,15 +423,6 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
     .now-page {
       --timeline-date-width: 0rem;
       --timeline-gap: 1.5rem;
-      --timeline-rail: 1.5rem;
-    }
-
-    .now-timeline::before {
-      left: var(--timeline-rail);
-    }
-
-    .now-month h3 {
-      margin-left: var(--timeline-rail);
     }
 
     .now-entry {
@@ -438,13 +432,12 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
 
     .now-entry::before {
       top: 0.42rem;
-      left: 0;
     }
 
     .now-entry-date,
     .now-entry-body {
       grid-column: 1;
-      padding-left: 1.5rem;
+      padding-left: var(--timeline-body-start);
       text-align: left;
     }
   }
