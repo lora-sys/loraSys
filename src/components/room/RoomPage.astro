@@ -1188,6 +1188,18 @@ const details = [
     let disposed = false
     let pending: Promise<void> | null = null
     let cleanup: (() => void) | null = null
+    let viewerImport: Promise<typeof import('../../lib/room/viewer')> | null = null
+    const loadViewer = () => {
+      if (!viewerImport) {
+        viewerImport = import('../../lib/room/viewer').catch((error) => {
+          viewerImport = null
+          throw error
+        })
+      }
+      return viewerImport
+    }
+    // Warm the viewer chunk on intent so the three.js bundle is not on the click's critical path.
+    const warmViewer = () => void loadViewer().catch(() => {})
 
     const setState = (state: 'idle' | 'loading' | 'ready' | 'error') => {
       root.dataset.state = state
@@ -1212,7 +1224,7 @@ const details = [
       if (enterLabel) enterLabel.textContent = copy.loadingAction
 
       pending = (async () => {
-        const { mountRoom } = await import('../../lib/room/viewer')
+        const { mountRoom } = await loadViewer()
         if (disposed) return
 
         const stop = await mountRoom(root)
@@ -1260,6 +1272,9 @@ const details = [
     }
 
     enter.addEventListener('click', onEnter)
+    enter.addEventListener('pointerenter', warmViewer, { once: true })
+    enter.addEventListener('focus', warmViewer, { once: true })
+    enter.addEventListener('touchstart', warmViewer, { once: true, passive: true })
     retry.addEventListener('click', onRetry)
     root.addEventListener('keydown', onKeydown)
 
@@ -1270,6 +1285,9 @@ const details = [
       cleanup = null
       stage.querySelector('canvas')?.remove()
       enter.removeEventListener('click', onEnter)
+      enter.removeEventListener('pointerenter', warmViewer)
+      enter.removeEventListener('focus', warmViewer)
+      enter.removeEventListener('touchstart', warmViewer)
       retry.removeEventListener('click', onRetry)
       root.removeEventListener('keydown', onKeydown)
       cleanups.delete(root)

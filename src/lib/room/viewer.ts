@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 import { buildRoom, placements } from './layout'
 
@@ -18,6 +19,31 @@ const MODEL_IDS = [
   'lamp-dark',
   'lamp-yellow'
 ] as const
+
+// The composition needs these before the controls can open; the rest stream in behind it.
+const CORE_MODEL_IDS: ReadonlySet<string> = new Set([
+  'boy',
+  'mai',
+  'desk',
+  'computer',
+  'sofa',
+  'tree'
+])
+// Priority order for placement; every model request starts immediately because GitHub Pages
+// multiplexes over HTTP/2 and serialized waves multiply per-request latency.
+const LOAD_ORDER: readonly (typeof MODEL_IDS)[number][] = [
+  'boy',
+  'mai',
+  'desk',
+  'computer',
+  'sofa',
+  'tree',
+  'stool',
+  'rug',
+  'fence',
+  'lamp-dark',
+  'lamp-yellow'
+]
 
 const HOME_POSITION = new THREE.Vector3(6.8, 7.2, 12.8)
 const HOME_TARGET = new THREE.Vector3(0, 1.35, 0)
@@ -217,6 +243,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   let visible = !document.hidden
   let failed = 0
   let loaded = 0
+  let corePending = CORE_MODEL_IDS.size
   let frame = 0
   let rendering = false
   let previousTime = 0
@@ -288,12 +315,13 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
 
   const status = () => {
     if (!progress) return
+    const coreReady = corePending === 0
     progress.textContent = failed
       ? `${copy.failed} · ${loaded}/${MODEL_IDS.length}`
-      : loaded === MODEL_IDS.length
+      : coreReady
         ? `${copy.ready} · ${loaded}/${MODEL_IDS.length}`
         : `${copy.loading} · ${loaded}/${MODEL_IDS.length}`
-    progress.dataset.state = failed ? 'error' : loaded === MODEL_IDS.length ? 'ready' : 'loading'
+    progress.dataset.state = failed ? 'error' : coreReady ? 'ready' : 'loading'
     const understage = [...objects.values()]
       .filter((object) => object.bounds.min.y < -0.001)
       .map((object) => object.id)
@@ -384,31 +412,40 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   }
 
   const loader = new GLTFLoader()
-  let nextModel = 0
+  loader.setMeshoptDecoder(MeshoptDecoder)
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
-  const loadNext = async (): Promise<void> => {
-    while (!disposed && nextModel < MODEL_IDS.length) {
-      const id = MODEL_IDS[nextModel++]
-      try {
-        const gltf = await loader.loadAsync(`${base}room/${id}.glb`)
-        if (disposed) {
-          disposeObject(gltf.scene)
-          return
-        }
-        if (!placeModel(id, gltf.scene)) {
-          failed++
-          disposeObject(gltf.scene)
-        } else {
-          loaded++
-        }
-      } catch (error) {
-        if (disposed) return
-        failed++
-        console.warn(`[room] Could not load ${id}`, error)
+  let resolveCore = () => {}
+  const coreReady = new Promise<void>((resolve) => {
+    resolveCore = resolve
+  })
+  const settleCore = (id: string) => {
+    if (!CORE_MODEL_IDS.has(id)) return
+    corePending -= 1
+    if (corePending <= 0) resolveCore()
+  }
+  const loadModel = async (id: (typeof MODEL_IDS)[number]): Promise<void> => {
+    try {
+      const gltf = await loader.loadAsync(`${base}room/${id}.glb`)
+      if (disposed) {
+        disposeObject(gltf.scene)
+        return
       }
-      status()
-      invalidate()
+      if (!placeModel(id, gltf.scene)) {
+        failed++
+        disposeObject(gltf.scene)
+      } else {
+        loaded++
+        renderer.shadowMap.needsUpdate = true
+      }
+    } catch (error) {
+      if (disposed) return
+      failed++
+      console.warn(`[room] Could not load ${id}`, error)
+    } finally {
+      settleCore(id)
     }
+    status()
+    invalidate()
   }
   status()
   invalidate()
@@ -502,7 +539,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         'aria-label',
         `${lang === 'en' ? 'Interactive 3D room' : '互动三维房间'}. ${copy.keyboardHint}`
       )
-      if (progress && loaded === MODEL_IDS.length && !failed) progress.textContent = copy.ready
+      if (progress && corePending === 0 && !failed) progress.textContent = copy.ready
     }
   }
 
@@ -741,7 +778,8 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (active || settling) frame = requestAnimationFrame(render)
   }
 
-  await Promise.all([loadNext(), loadNext()])
+  for (const id of LOAD_ORDER) void loadModel(id)
+  await coreReady
   renderer.shadowMap.needsUpdate = true
   status()
   invalidate()
