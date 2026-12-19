@@ -58,6 +58,8 @@ export default defineConfig({
   output: 'static',
   // Small static pages avoid blocking on several separate stylesheet requests.
   build: { inlineStylesheets: 'always' },
+  // Prefetch internal links on hover/focus so MPA navigation starts from a warm cache.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   // Local (standalone)
   // adapter: node({ mode: 'standalone' }),
   // output: 'server',
