@@ -27,12 +27,36 @@ const policyNames: Record<string, string> = {
 }
 const email = socialLinks.find((link) => link.icon === 'email')!
 const github = socialLinks.find((link) => link.icon === 'github')!
+const navIcons = {
+  '/work': 'folder-open',
+  '/writing': 'notebook-pen',
+  '/now': 'activity',
+  '/map': 'map',
+  '/room': 'house',
+  '/about': 'circle-user-round',
+  '/resume': 'file-text',
+  '/en/work': 'folder-open',
+  '/en/writing': 'notebook-pen',
+  '/en/now': 'activity',
+  '/en/map': 'map',
+  '/en/room': 'house',
+  '/en/about': 'circle-user-round',
+  '/en/resume': 'file-text'
+} as const
 ---
 
 <footer id='contact'>
   <div class='panels'>
     <div class='letter'>
-      <Image src={correspondence} loading='lazy' alt='' widths={[160, 320, 480]} sizes='10rem' />
+      <Image
+        src={correspondence}
+        loading='lazy'
+        alt=''
+        widths={[320, 480, 640, 960]}
+        sizes='(min-width: 700px) 24rem, 80vw'
+        format='avif'
+        quality={90}
+      />
       <div>
         <p>{en ? 'Thanks for reading.' : '谢谢你读到这里。'}</p>
         <svg class='signature' viewBox='0 0 112 44' role='img' aria-label='Lora'>
@@ -60,7 +84,19 @@ const github = socialLinks.find((link) => link.icon === 'github')!
     <nav class='secondary-navigation' aria-label={en ? 'Secondary navigation' : '补充导航'}>
       <div>
         <strong>{en ? 'Explore' : '站点导航'}</strong>
-        {navigation.map((item) => <a href={withBasePath(item.href)}>{item.title}</a>)}
+        {
+          navigation.map((item) => (
+            <a href={withBasePath(item.href)}>
+              <Icon
+                name={
+                  item.href in navIcons ? navIcons[item.href as keyof typeof navIcons] : 'circle'
+                }
+                size={15}
+              />
+              {item.title}
+            </a>
+          ))
+        }
         <a href={withBasePath(en ? '/en/lab' : '/lab')}>
           <Icon name='flask-conical' size={15} />
           {en ? 'Lab' : '实验室'}

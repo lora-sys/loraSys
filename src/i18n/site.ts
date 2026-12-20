@@ -88,6 +88,7 @@ export type NavigationIcon =
   | 'folder-open'
   | 'file-text'
   | 'clock-3'
+  | 'map'
   | 'circle-user-round'
   | 'armchair'
 
@@ -103,12 +104,14 @@ export const primaryNavigation = (locale: SiteLocale): NavigationItem[] =>
         { title: 'Work', href: '/en/work', icon: 'folder-open' },
         { title: 'Writing', href: '/en/writing', icon: 'file-text' },
         { title: 'Now', href: '/en/now', icon: 'clock-3' },
+        { title: 'Map', href: '/en/map', icon: 'map' },
         { title: 'About', href: '/en/about', icon: 'circle-user-round' }
       ]
     : [
         { title: '作品', href: '/work', icon: 'folder-open' },
         { title: '写作', href: '/writing', icon: 'file-text' },
         { title: '近况', href: '/now', icon: 'clock-3' },
+        { title: '地图', href: '/map', icon: 'map' },
         { title: '关于', href: '/about', icon: 'circle-user-round' }
       ]
 

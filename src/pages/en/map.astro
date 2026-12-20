@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import TravelMap from '@/components/map/TravelMap.astro'
+import Icon from '@/components/ui/Icon.astro'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+---
+
+<BaseLayout
+  lang='en-US'
+  alternatePath='/map'
+  meta={{
+    title: 'Travel map · Lora',
+    description:
+      'Xi’an and Kagoshima: where I live now, and the bay and volcano I want to visit next.'
+  }}
+>
+  <main class='map-page'>
+    <header class='map-page__header'>
+      <p><Icon name='map-pin' size={14} /> PLACES & PLANS</p>
+      <h1>A small map of places and plans.</h1>
+      <span
+        >Xi’an is home base. Kagoshima is the next journey. Drag the map or switch places on the
+        right.</span
+      >
+    </header>
+    <TravelMap locale='en-US' />
+    <footer class='map-page__footer'>
+      <a href={`${base}/en/about`}>More about me <Icon name='arrow-up-right' size={14} /></a>
+      <a href={`${base}/en/contact`}>Say hello <Icon name='mail' size={14} /></a>
+    </footer>
+  </main>
+</BaseLayout>
+
+<style>
+  .map-page {
+    width: min(76rem, calc(100% - 2 * clamp(1.25rem, 4vw, 2.5rem)));
+    margin-inline: auto;
+    padding-block: clamp(3rem, 8vw, 6rem);
+  }
+  .map-page__header p {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: hsl(var(--field-amber-text));
+    font: 650 0.68rem/1 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .map-page__header h1 {
+    max-width: 18ch;
+    margin-top: 0.8rem;
+    font: 650 clamp(2.2rem, 6vw, 4.8rem) / 1.02 var(--font-display);
+    letter-spacing: -0.07em;
+  }
+  .map-page__header > span {
+    display: block;
+    max-width: 42rem;
+    margin-top: 1rem;
+    color: hsl(var(--muted-foreground));
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    line-height: 1.7;
+  }
+  .map-page .travel-map {
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+  }
+  .map-page__footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .map-page__footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: hsl(var(--muted-foreground));
+    font: 600 0.76rem/1 var(--mono);
+  }
+</style>

@@ -14,7 +14,7 @@ type Props = SharedProps &
     | { set: 'simple-icons'; name: keyof typeof simpleIcons.icons }
   )
 
-const { name, set = 'lucide', label, size = 18, class: className, ...attributes } = Astro.props
+const { name, set = 'lucide', label, size = 16, class: className, ...attributes } = Astro.props
 const collection = set === 'simple-icons' ? simpleIcons : lucideIcons
 const icons = collection.icons as Record<string, { body: string; width?: number; height?: number }>
 const icon = icons[name]
@@ -32,10 +32,14 @@ const accessibility = label
   {...accessibility}
   {...attributes}
   class={className}
+  data-icon-set={set}
   width={size}
   height={size}
   viewBox={`0 0 ${width} ${height}`}
   fill='currentColor'
+  stroke-width={set === 'lucide' ? 1.5 : undefined}
+  stroke-linecap={set === 'lucide' ? 'round' : undefined}
+  stroke-linejoin={set === 'lucide' ? 'round' : undefined}
   focusable='false'
   set:html={icon.body}
 />

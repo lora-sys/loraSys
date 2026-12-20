@@ -140,29 +140,70 @@ const notes: Note[] = [
           style={`--fb-spine-img: url(${spineArt.src})`}></span>
         <span class='fb-face fb-foreedge' aria-hidden='true'></span>
         <span class='fb-face fb-cover' aria-hidden='true'>
-          <Image src={coverArt} alt='' width={680} height={1080} loading='lazy' decoding='async' draggable={false} />
+          <Image
+            src={coverArt}
+            alt=''
+            width={680}
+            height={1080}
+            loading='lazy'
+            decoding='async'
+            draggable={false}
+          />
         </span>
+        <span
+          class='fb-3d'
+          data-fb-3d
+          data-cover-url={coverArt.src}
+          data-spine-url={spineArt.src}
+          hidden
+          aria-hidden='true'></span>
       </button>
     </div>
   </div>
 
-  <div class='fb-reader' data-fb-reader hidden>
+  <div
+    class='fb-reader'
+    data-fb-reader
+    role='dialog'
+    aria-modal='true'
+    aria-labelledby='favorite-book-reader-title'
+    tabindex='-1'
+    hidden
+  >
     <div class='fb-reader__backdrop' data-fb-close aria-hidden='true'></div>
-    <div
-      class='fb-reader__panel'
-      role='dialog'
-      aria-labelledby='favorite-book-reader-title'
-      tabindex='-1'
-    >
-      <button class='fb-reader__close' type='button' data-fb-close aria-label={t('合上', 'Close')}>
-        <span aria-hidden='true'>×</span>
-      </button>
+    <button class='fb-reader__close' type='button' data-fb-close aria-label={t('合上', 'Close')}>
+      <span aria-hidden='true'>×</span>
+    </button>
+    <div class='fb-reader__panel'>
       <p class='fb-reader__title' id='favorite-book-reader-title'>
         {t('金字塔原理 · 读书笔记', 'The Minto Pyramid Principle · Notes')}
       </p>
 
-      <div class='fb-sheet'>
-        <div class='fb-sheet__page'>
+      <div class='fb-bookview' data-fb-bookview>
+        <div class='fb-bookview__page fb-bookview__page--left'>
+          <p class='fb-bookview__kicker'>{t('读书笔记', 'Reading notes')}</p>
+          <p class='fb-bookview__book'>{t('金字塔原理', 'The Minto Pyramid Principle')}</p>
+          <p class='fb-bookview__author'>{t('芭芭拉·明托', 'Barbara Minto')}</p>
+          <nav class='fb-bookview__toc' aria-label={t('笔记目录', 'Note contents')}>
+            {
+              notes.map((note, i) => (
+                <button
+                  class='fb-bookview__toc-item'
+                  type='button'
+                  data-fb-toc={i}
+                  aria-current={i === 0 ? 'page' : undefined}
+                >
+                  <span class='fb-bookview__toc-index' aria-hidden='true'>
+                    {note.index}
+                  </span>
+                  <span class='fb-bookview__toc-label'>{note.heading}</span>
+                </button>
+              ))
+            }
+          </nav>
+          <p class='fb-bookview__hint'>{t('按 Esc 合上这本书', 'Press Esc to close the book')}</p>
+        </div>
+        <div class='fb-bookview__page fb-bookview__page--right'>
           <div class='fb-notes' data-fb-notes>
             {
               notes.map((note, i) => (
@@ -170,13 +211,24 @@ const notes: Note[] = [
                   <p class='fb-note__index' aria-hidden='true'>
                     {note.index}
                   </p>
-                  <h3 class='fb-note__heading' tabindex='-1'>{note.heading}</h3>
-                  {note.body?.map((para) => (
-                    <p class='fb-note__body'>{para}</p>
-                  ))}
+                  <h3 class='fb-note__heading' tabindex='-1' data-fb-type>
+                    {note.heading}
+                  </h3>
+                  {note.body?.length ? (
+                    <details class='fb-note__more'>
+                      <summary>{t('展开这段笔记', 'Read this note')}</summary>
+                      {note.body.map((para) => (
+                        <p class='fb-note__body' data-fb-type>
+                          {para}
+                        </p>
+                      ))}
+                    </details>
+                  ) : null}
                   {note.pyramid && (
-    <div class='fb-pyramid'>
-                      <div class='fb-pyramid__tier fb-pyramid__top'>{note.pyramid.top}</div>
+                    <div class='fb-pyramid'>
+                      <div class='fb-pyramid__tier fb-pyramid__top' data-fb-type>
+                        {note.pyramid.top}
+                      </div>
                       <details class='fb-pyramid__level'>
                         <summary>{note.pyramid.reasonLabel}</summary>
                         <div class='fb-pyramid__tier fb-pyramid__reasons'>
@@ -213,9 +265,6 @@ const notes: Note[] = [
             }
           </div>
         </div>
-        <div class='fb-sheet__cover' aria-hidden='true'>          <Image src={coverArt} alt='' width={680} height={1080} loading='lazy' decoding='async' />
-          <span class='fb-sheet__cover-back'></span>
-        </div>
       </div>
 
       <div class='fb-reader__controls'>
@@ -248,7 +297,7 @@ const notes: Note[] = [
       .favorite-book .fb-reader__backdrop,
       .favorite-book .fb-reader__close,
       .favorite-book .fb-reader__controls,
-      .favorite-book .fb-sheet__cover {
+      .favorite-book .fb-bookview__page--left {
         display: none !important;
       }
       .favorite-book .fb-reader__panel {
@@ -257,6 +306,7 @@ const notes: Note[] = [
         max-height: none !important;
         overflow: visible !important;
         margin-top: 2rem !important;
+        visibility: visible !important;
         opacity: 1 !important;
         transform: none !important;
         color: var(--fb-ink) !important;
@@ -264,11 +314,16 @@ const notes: Note[] = [
       .favorite-book .fb-reader__title {
         color: var(--fb-ink) !important;
       }
-      .favorite-book .fb-sheet {
+      .favorite-book .fb-bookview {
+        display: block !important;
+        height: auto !important;
+        filter: none !important;
         perspective: none !important;
       }
-      .favorite-book .fb-sheet__page {
-        min-height: 0 !important;
+      .favorite-book .fb-bookview__page {
+        height: auto !important;
+        overflow: visible !important;
+        box-shadow: none !important;
       }
       .favorite-book .fb-note[hidden] {
         display: block !important;
@@ -287,7 +342,7 @@ const notes: Note[] = [
 
 <style>
   .favorite-book {
-    --fb-w: clamp(196px, 23vw, 286px);
+    --fb-w: clamp(280px, 32vw, 430px);
     --fb-t: clamp(20px, 2.2vw, 32px);
     --fb-band: hsl(var(--field-warm));
     --fb-paper: hsl(40 40% 96%);
@@ -304,7 +359,7 @@ const notes: Note[] = [
   }
 
   .fb-inner {
-    width: min(880px, 100% - 2 * clamp(1.25rem, 4vw, 2.5rem));
+    width: min(1100px, 100% - 2 * clamp(1.25rem, 4vw, 2.5rem));
     margin-inline: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -369,6 +424,20 @@ const notes: Note[] = [
     padding-block: 14px 22px;
     justify-self: end;
   }
+  .fb-stage.is-presenting {
+    position: fixed;
+    left: 0;
+    top: 0;
+    margin: 0;
+    z-index: 3;
+    justify-self: auto;
+    pointer-events: none;
+    transform-origin: center;
+    will-change: transform;
+  }
+  .fb-stage-placeholder {
+    pointer-events: none;
+  }
   .fb-shadow {
     position: absolute;
     left: 50%;
@@ -404,6 +473,10 @@ const notes: Note[] = [
   .fb-book * {
     pointer-events: none;
   }
+  .fb-book .fb-3d,
+  .fb-book .fb-3d * {
+    pointer-events: auto;
+  }
   .fb-book[data-dragging],
   .fb-book[data-keyboard] {
     transition: none;
@@ -413,11 +486,12 @@ const notes: Note[] = [
   }
   @keyframes fb-book-settle {
     0% {
-      transform: rotateY(var(--fb-from-ry)) translateY(var(--fb-lift, 0px)) scale(var(--fb-scale, 1));
+      transform: rotateY(var(--fb-from-ry)) translateY(var(--fb-lift, 0px))
+        scale(var(--fb-scale, 1));
     }
     65% {
-      transform: rotateY(calc(var(--fb-ry) + var(--fb-inertia, 0deg))) translateY(var(--fb-lift, 0px))
-        scale(var(--fb-scale, 1));
+      transform: rotateY(calc(var(--fb-ry) + var(--fb-inertia, 0deg)))
+        translateY(var(--fb-lift, 0px)) scale(var(--fb-scale, 1));
     }
     100% {
       transform: rotateY(var(--fb-ry)) translateY(var(--fb-lift, 0px)) scale(var(--fb-scale, 1));
@@ -469,7 +543,10 @@ const notes: Note[] = [
     box-shadow:
       inset 3px 0 0 hsl(0 0% 100% / 0.16),
       0 20px 34px -20px hsl(28 40% 12% / 0.55);
-    transition: box-shadow var(--motion-base) ease;
+    transform-origin: left center;
+    transition:
+      box-shadow var(--motion-base) ease,
+      transform 880ms var(--motion-spring);
   }
   .fb-cover :global(img) {
     display: block;
@@ -478,10 +555,8 @@ const notes: Note[] = [
     object-fit: cover;
   }
 
-  .favorite-book[data-reader-open] .fb-stage {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
+  .fb-stage.is-open .fb-book:not(.is-3d) .fb-cover {
+    transform: translateZ(calc(var(--fb-t) / 2)) rotateY(-168deg);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -496,6 +571,24 @@ const notes: Note[] = [
     }
   }
 
+  .fb-book.is-3d {
+    transform: none !important;
+  }
+  .fb-book.is-3d .fb-face {
+    opacity: 0;
+  }
+  .fb-3d {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+  .fb-book.is-3d .fb-3d {
+    display: block;
+  }
+  .fb-3d canvas {
+    width: 100%;
+    height: 100%;
+  }
   .fb-reader {
     position: fixed;
     inset: 0;
@@ -523,7 +616,7 @@ const notes: Note[] = [
     position: absolute;
     top: clamp(0.75rem, 3vw, 1.5rem);
     right: clamp(0.75rem, 3vw, 1.5rem);
-    z-index: 2;
+    z-index: 4;
     width: 2.6rem;
     height: 2.6rem;
     display: grid;
@@ -538,20 +631,31 @@ const notes: Note[] = [
   }
   .fb-reader__panel {
     position: relative;
-    width: min(560px, 100%);
+    z-index: 2;
+    width: min(980px, 100%);
     max-height: calc(100dvh - 2 * clamp(1rem, 4vw, 2.25rem));
     display: flex;
     flex-direction: column;
+    min-height: 0;
     overflow: hidden;
+    visibility: hidden;
     transform: translateY(10px) scale(0.985);
     opacity: 0;
+    pointer-events: none;
     transition:
       transform var(--motion-story) var(--motion-spring),
-      opacity var(--motion-story) ease;
+      opacity var(--motion-story) ease,
+      visibility 0s linear var(--motion-story);
   }
-  .fb-reader[data-open] .fb-reader__panel {
+  .fb-reader[data-spread] .fb-reader__panel {
+    visibility: visible;
     transform: none;
     opacity: 1;
+    pointer-events: auto;
+    transition:
+      transform var(--motion-story) var(--motion-spring),
+      opacity var(--motion-story) ease,
+      visibility 0s linear 0s;
   }
   .fb-reader__title {
     flex: 0 0 auto;
@@ -565,55 +669,137 @@ const notes: Note[] = [
     text-align: center;
   }
 
-  .fb-sheet {
+  .fb-bookview {
+    position: relative;
+    flex: 0 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    height: min(64vh, 600px);
+    min-height: 300px;
+    perspective: 2200px;
+    border-radius: 5px 11px 11px 5px;
+    filter: drop-shadow(0 30px 46px hsl(28 30% 10% / 0.4));
+  }
+  .fb-bookview::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: clamp(26px, 4vw, 48px);
+    transform: translateX(-50%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      hsl(30 24% 30% / 0.14) 42%,
+      hsl(30 24% 18% / 0.24) 50%,
+      hsl(30 24% 30% / 0.14) 58%,
+      transparent
+    );
+    pointer-events: none;
+  }
+  .fb-bookview__page {
     position: relative;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    perspective: 2000px;
-    border-radius: 4px 10px 10px 4px;
-  }
-  .fb-sheet__page {
-    position: relative;
-    min-height: 420px;
-    border-radius: 4px 10px 10px 4px;
-    padding: clamp(1.5rem, 4vw, 2.4rem) clamp(1.6rem, 4.5vw, 2.6rem) clamp(1.5rem, 4vw, 2rem)
-      clamp(2rem, 5.5vw, 3.2rem);
-    background: linear-gradient(90deg, hsl(30 24% 84% / 0.65), transparent 9%), var(--fb-paper);
+    padding: clamp(1.4rem, 3.2vw, 2.3rem) clamp(1.3rem, 3vw, 2.2rem);
+    background: var(--fb-paper);
     color: var(--fb-ink);
-    box-shadow:
-      inset 18px 0 26px -28px hsl(28 30% 18% / 0.6),
-      0 30px 60px -34px hsl(28 30% 10% / 0.7);
+    scrollbar-width: thin;
+    scrollbar-color: hsl(30 20% 68%) transparent;
   }
-  .fb-sheet__cover {
-    position: absolute;
-    inset: 0;
-    transform-origin: left center;
-    transform: rotateY(0deg);
-    transform-style: preserve-3d;
-    transition: transform 0.78s var(--motion-spring);
-    border-radius: 4px 10px 10px 4px;
-    overflow: hidden;
-    box-shadow: 0 24px 50px -30px hsl(28 30% 10% / 0.7);
+  .fb-bookview__page--left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    border-radius: 5px 0 0 5px;
+    background:
+      linear-gradient(90deg, hsl(30 24% 82% / 0.7), transparent 12%),
+      linear-gradient(270deg, hsl(30 26% 62% / 0.28), transparent 10%), var(--fb-paper);
+    box-shadow: inset -20px 0 28px -30px hsl(28 30% 18% / 0.65);
   }
-  .fb-sheet__cover :global(img) {
-    position: absolute;
-    inset: 0;
-    display: block;
+  .fb-bookview__page--right {
+    border-radius: 0 11px 11px 0;
+    padding-left: clamp(1.6rem, 3.4vw, 2.5rem);
+    background: linear-gradient(90deg, hsl(30 24% 62% / 0.3), transparent 11%), var(--fb-paper);
+    box-shadow: inset 20px 0 28px -30px hsl(28 30% 18% / 0.65);
+  }
+  .fb-bookview__kicker {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: var(--type-meta);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fb-accent);
+  }
+  .fb-bookview__book {
+    margin: 0.4rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2.3vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--fb-ink);
+  }
+  .fb-bookview__author {
+    margin: 0;
+    font-size: var(--type-meta);
+    color: var(--fb-quiet);
+  }
+  .fb-bookview__toc {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: clamp(1rem, 3vh, 1.8rem);
+  }
+  .fb-bookview__toc-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.55rem;
+    align-items: baseline;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    backface-visibility: hidden;
+    padding: 0.45rem 0.45rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--fb-quiet);
+    font: inherit;
+    font-size: var(--type-meta);
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background var(--motion-quick) ease,
+      color var(--motion-quick) ease;
   }
-  .fb-sheet__cover-back {
-    position: absolute;
-    inset: 0;
-    transform: rotateY(180deg);
-    backface-visibility: hidden;
-    background: linear-gradient(90deg, transparent 92%, hsl(30 24% 84% / 0.6)), var(--fb-paper);
+  .fb-bookview__toc-item:hover {
+    background: hsl(30 30% 86% / 0.6);
+    color: var(--fb-ink);
   }
-  .fb-reader[data-open] .fb-sheet__cover {
-    transform: rotateY(-152deg);
+  .fb-bookview__toc-item:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 1px;
+  }
+  .fb-bookview__toc-item[aria-current='page'] {
+    color: var(--fb-ink);
+  }
+  .fb-bookview__toc-item[aria-current='page'] .fb-bookview__toc-index {
+    color: var(--fb-accent);
+  }
+  .fb-bookview__toc-index {
+    font-family: var(--mono);
+    letter-spacing: 0.1em;
+  }
+  .fb-bookview__toc-label {
+    font-weight: 600;
+  }
+  .fb-bookview__hint {
+    margin: auto 0 0;
+    padding-top: 1rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: hsl(28 10% 52%);
   }
 
   .fb-notes {
@@ -639,6 +825,18 @@ const notes: Note[] = [
     line-height: 1.2;
     color: var(--fb-ink);
   }
+  [data-fb-type].is-typing::after {
+    content: '▌';
+    margin-left: 0.08em;
+    color: var(--fb-accent);
+    font-weight: 400;
+    animation: fb-caret 820ms steps(2, jump-none) infinite;
+  }
+  @keyframes fb-caret {
+    50% {
+      opacity: 0;
+    }
+  }
   .fb-note__body {
     margin: 0 0 0.85rem;
     font-size: var(--type-body);
@@ -647,6 +845,19 @@ const notes: Note[] = [
     text-wrap: pretty;
   }
 
+  .fb-note__more {
+    margin-top: 0.9rem;
+    border-top: 1px solid hsl(var(--border));
+    padding-top: 0.75rem;
+  }
+  .fb-note__more summary {
+    cursor: pointer;
+    color: var(--fb-accent);
+    font: 600 0.78rem/1.4 var(--mono);
+  }
+  .fb-note__more .fb-note__body {
+    margin-top: 0.65rem;
+  }
   .fb-pyramid {
     margin-top: 1.1rem;
     display: grid;
@@ -798,6 +1009,21 @@ const notes: Note[] = [
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .fb-bookview__page {
+      transform-style: preserve-3d;
+    }
+    .fb-bookview__page--left {
+      transform-origin: right center;
+    }
+    .fb-bookview__page--right {
+      transform-origin: left center;
+    }
+    .fb-reader[data-spread] .fb-bookview__page--left {
+      animation: fb-unfold-left 620ms var(--motion-spring) both;
+    }
+    .fb-reader[data-spread] .fb-bookview__page--right {
+      animation: fb-unfold-right 620ms var(--motion-spring) both;
+    }
     .fb-note.is-enter {
       animation: fb-page-in var(--motion-story) var(--motion-spring);
     }
@@ -806,6 +1032,26 @@ const notes: Note[] = [
       inset: 0;
       pointer-events: none;
       animation: fb-page-out 360ms ease both;
+    }
+  }
+  @keyframes fb-unfold-left {
+    from {
+      opacity: 0;
+      transform: rotateY(-14deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fb-unfold-right {
+    from {
+      opacity: 0;
+      transform: rotateY(14deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
   @keyframes fb-page-in {
@@ -839,17 +1085,29 @@ const notes: Note[] = [
     }
     .fb-stage {
       justify-self: center;
-      --fb-w: clamp(168px, 44vw, 210px);
+      --fb-w: clamp(230px, 62vw, 320px);
     }
     .fb-reader {
-      padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+      padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem
+        max(0.75rem, env(safe-area-inset-bottom));
     }
     .fb-reader__panel {
       max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }
-    .fb-sheet__page {
-      min-height: 0;
-      padding: 1.25rem 1.1rem 1.25rem 1.5rem;
+    .fb-bookview {
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.4fr);
+      height: min(62vh, 540px);
+    }
+    .fb-bookview__page {
+      padding: 1.1rem 0.9rem 1.1rem 1.1rem;
+    }
+    .fb-bookview__page--right {
+      padding-left: 1.2rem;
+    }
+    .fb-bookview__toc-item {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.35rem;
+      padding-inline: 0.2rem;
     }
     .fb-reader__controls {
       gap: 0.65rem;
@@ -871,56 +1129,278 @@ const notes: Note[] = [
     }
   }
 
+  @media (max-width: 520px) {
+    .fb-bookview {
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1.58fr);
+    }
+    .fb-bookview__page--left {
+      align-items: center;
+      justify-content: center;
+      padding-inline: 0.35rem;
+    }
+    .fb-bookview__toc {
+      width: 100%;
+      margin-top: 0;
+    }
+    .fb-bookview__toc-item {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      padding-block: 0.75rem;
+    }
+    .fb-bookview__toc-label,
+    .fb-bookview__kicker,
+    .fb-bookview__book,
+    .fb-bookview__author,
+    .fb-bookview__hint {
+      display: none;
+    }
+  }
+
+  @media (max-height: 500px) and (orientation: landscape) {
+    .fb-reader {
+      padding: 0.5rem;
+    }
+    .fb-reader__panel {
+      max-height: calc(100dvh - 1rem);
+    }
+    .fb-reader__title {
+      margin-bottom: 0.35rem;
+    }
+    .fb-bookview {
+      height: calc(100dvh - 7rem);
+      min-height: 0;
+    }
+    .fb-reader__nav {
+      padding-block: 0.5rem;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .fb-book,
     .fb-book.is-settling,
     .fb-reader__backdrop,
     .fb-reader__panel,
-    .fb-sheet__cover,
     .fb-cover,
     .fb-open span,
-    .fb-note__link-go {
+    .fb-note__link-go,
+    .fb-bookview__toc-item {
       transition: none !important;
     }
-    .fb-note.is-enter {
+    .fb-note.is-enter,
+    .fb-reader[data-spread] .fb-bookview__page--left,
+    .fb-reader[data-spread] .fb-bookview__page--right {
       animation: none !important;
+    }
+    [data-fb-type].is-typing::after {
+      animation: none !important;
+      content: none !important;
     }
   }
 </style>
 
 <script>
+  import type { Book3DHandle } from '../../lib/book-3d'
+
   function setup(root: HTMLElement) {
     const bookElement = root.querySelector<HTMLButtonElement>('[data-fb-book]')
     const readerElement = root.querySelector<HTMLElement>('[data-fb-reader]')
-    if (!bookElement || !readerElement) return
+    const stageElement = root.querySelector<HTMLElement>('.fb-stage')
+    const innerElement = root.querySelector<HTMLElement>('.fb-inner')
+    if (!bookElement || !readerElement || !stageElement || !innerElement) return
     const book = bookElement
     const reader = readerElement
+    const bookStage = stageElement
+    const inner = innerElement
+    const panel = reader.querySelector<HTMLElement>('.fb-reader__panel')
+    const closeButton = reader.querySelector<HTMLButtonElement>('.fb-reader__close')
+    const pageScroller = root.querySelector<HTMLElement>('.fb-bookview__page--right')
 
     const openers = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-open]'))
     const closers = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-close]'))
     const notes = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-note]'))
+    const toc = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fb-toc]'))
+    const notesHost = root.querySelector<HTMLElement>('[data-fb-notes]')
     const prev = root.querySelector<HTMLButtonElement>('[data-fb-prev]')
     const next = root.querySelector<HTMLButtonElement>('[data-fb-next]')
     const counter = root.querySelector<HTMLElement>('[data-fb-counter]')
-    const sheet = root.querySelector<HTMLElement>('.fb-sheet')
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    const FLIGHT_MS = 560
+    const COVER_MS = 900
+    const FADE_MS = 380
+    const RETURN_MS = 440
+    const TYPE_BUDGET_MS = 1500
 
     let page = 0
     let lastFocus: HTMLElement | null = null
-    let closeTimer = 0
     let leaveTimer = 0
     let openFrame = 0
+    let book3d: Book3DHandle | null = null
+    let book3dOpen = false
+    let bookDisposed = false
+    let presenting = false
+    let closing = false
+    let phaseTimers: number[] = []
+    let flightAnimation: Animation | null = null
+    let fadeAnimation: Animation | null = null
+    let returnAnimation: Animation | null = null
+    let placeholder: HTMLElement | null = null
+    let savedStageStyle: string | null = null
+    let stageSize: { width: number; height: number } | null = null
+    let scrollLocked = false
+    let savedOverflow = ''
+    let typeRun = 0
+    let typeFrame = 0
+    let typeEntries: { el: HTMLElement; full: string }[] = []
+    let typingNote: HTMLElement | null = null
+
+    const book3dContainer = root.querySelector<HTMLElement>('[data-fb-3d]')
+    book3dContainer?.addEventListener('bookcontextlost', () => {
+      book3d?.dispose()
+      book3d = null
+      book.classList.remove('is-3d')
+      if (book3dContainer) book3dContainer.hidden = true
+    })
+    const mountBook = async () => {
+      if (!book3dContainer || bookDisposed || book3d) return
+      try {
+        const { mountBook3D } = await import('../../lib/book-3d')
+        if (bookDisposed) return
+        book3d = mountBook3D(book3dContainer, {
+          coverUrl: book3dContainer.dataset.coverUrl ?? '',
+          spineUrl: book3dContainer.dataset.spineUrl ?? ''
+        })
+        if (bookDisposed) {
+          book3d.dispose()
+          book3d = null
+          return
+        }
+        book3dContainer.hidden = false
+        book.classList.add('is-3d')
+        book3d.setOpen(book3dOpen)
+      } catch (error) {
+        console.warn('[book] 3D view unavailable', error)
+      }
+    }
+    if (book3dContainer && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          void mountBook()
+        },
+        { rootMargin: '160px' }
+      )
+      observer.observe(book)
+    }
 
     function getFocusable(scope: HTMLElement): HTMLElement[] {
       const sel =
         'a[href], button:not([disabled]), summary, input, select, textarea, [tabindex]:not([tabindex="-1"])'
       return Array.from(scope.querySelectorAll<HTMLElement>(sel)).filter(
-        (el) => !el.closest('[hidden]') && el.getClientRects().length > 0
+        (el) => !el.closest('[hidden]') && !el.closest('[inert]') && el.getClientRects().length > 0
       )
     }
 
+    function clearPhaseTimers() {
+      phaseTimers.forEach((timer) => window.clearTimeout(timer))
+      phaseTimers = []
+    }
+
+    function lockScroll() {
+      if (scrollLocked) return
+      savedOverflow = document.documentElement.style.overflow
+      scrollLocked = true
+      document.documentElement.style.overflow = 'hidden'
+    }
+
+    function unlockScroll() {
+      if (!scrollLocked) return
+      document.documentElement.style.overflow = savedOverflow
+      scrollLocked = false
+    }
+
+    function finishTypingEntries() {
+      for (const { el, full } of typeEntries) {
+        el.textContent = full
+        el.classList.remove('is-typing')
+      }
+      typeEntries = []
+      typingNote?.removeAttribute('aria-busy')
+      typingNote = null
+    }
+
+    function stopTyping() {
+      typeRun += 1
+      if (typeFrame) window.cancelAnimationFrame(typeFrame)
+      typeFrame = 0
+      finishTypingEntries()
+    }
+
+    function runTypewriter(targets: HTMLElement[], noteEl: HTMLElement) {
+      stopTyping()
+      const entries = targets
+        .map((el) => {
+          const full = (el.dataset.fbFull ?? el.textContent ?? '').trim()
+          el.dataset.fbFull = full
+          return { el, full }
+        })
+        .filter((entry) => entry.full.length > 0)
+      if (!entries.length) return
+      if (reduce.matches) {
+        for (const { el, full } of entries) el.textContent = full
+        return
+      }
+      const token = typeRun
+      typeEntries = entries
+      typingNote = noteEl
+      noteEl.setAttribute('aria-busy', 'true')
+      const total = entries.reduce((sum, entry) => sum + entry.full.length, 0)
+      let index = 0
+
+      const typeNext = () => {
+        if (token !== typeRun) return
+        if (index >= entries.length) {
+          typingNote?.removeAttribute('aria-busy')
+          typingNote = null
+          typeEntries = []
+          return
+        }
+        const { el, full } = entries[index]
+        index += 1
+        el.classList.add('is-typing')
+        el.textContent = ''
+        const duration = Math.max(160, (TYPE_BUDGET_MS * full.length) / total)
+        const start = performance.now()
+        const frame = (now: number) => {
+          if (token !== typeRun) return
+          const progress = Math.min(1, (now - start) / duration)
+          el.textContent = full.slice(0, Math.floor(full.length * progress))
+          if (progress >= 1) {
+            el.textContent = full
+            el.classList.remove('is-typing')
+            typeNext()
+            return
+          }
+          typeFrame = window.requestAnimationFrame(frame)
+        }
+        typeFrame = window.requestAnimationFrame(frame)
+      }
+      typeNext()
+    }
+
+    function visibleTypeables(scope: HTMLElement): HTMLElement[] {
+      return Array.from(scope.querySelectorAll<HTMLElement>('[data-fb-type]')).filter(
+        (el) => el.getClientRects().length > 0
+      )
+    }
+
+    function typeNote(noteEl: HTMLElement | undefined) {
+      if (!noteEl) return
+      runTypewriter(visibleTypeables(noteEl), noteEl)
+    }
+
     function render(dir?: number) {
-      if (sheet) sheet.scrollTop = 0
+      if (pageScroller) pageScroller.scrollTop = 0
       const outgoing = dir === undefined ? undefined : notes[page - Math.sign(dir)]
       notes.forEach((note, i) => {
         const on = i === page
@@ -936,9 +1416,14 @@ const notes: Note[] = [
         outgoing.classList.add('is-leave')
         window.clearTimeout(leaveTimer)
         leaveTimer = window.setTimeout(() => {
+          outgoing.classList.remove('is-leave')
           outgoing.hidden = page !== notes.indexOf(outgoing)
         }, 360)
       }
+      toc.forEach((item, i) => {
+        if (i === page) item.setAttribute('aria-current', 'page')
+        else item.removeAttribute('aria-current')
+      })
       const active = document.activeElement
       if (prev) prev.disabled = page <= 0
       if (next) next.disabled = page >= notes.length - 1
@@ -948,74 +1433,268 @@ const notes: Note[] = [
       } else if (dir !== undefined) {
         notes[page]?.querySelector<HTMLElement>('.fb-note__heading')?.focus({ preventScroll: true })
       }
-      if (sheet) sheet.scrollTop = 0
+      if (pageScroller) pageScroller.scrollTop = 0
       if (counter) counter.textContent = `${page + 1} / ${notes.length}`
     }
 
-    function open(event?: MouseEvent) {
-      lastFocus = event?.currentTarget instanceof HTMLElement ? event.currentTarget : book
-      window.clearTimeout(closeTimer)
-      window.cancelAnimationFrame(openFrame)
-      reader.hidden = false
-      reader.removeAttribute('inert')
-      reader.querySelector<HTMLElement>('.fb-reader__panel')?.setAttribute('aria-modal', 'true')
-      root.setAttribute('data-reader-open', '')
-      page = 0
-      render()
-      document.documentElement.style.overflow = 'hidden'
-      book.setAttribute('aria-expanded', 'true')
-      openFrame = window.requestAnimationFrame(() => reader.setAttribute('data-open', ''))
-      reader.querySelector<HTMLButtonElement>('button[data-fb-close]')?.focus({ preventScroll: true })
+    function goTo(index: number) {
+      if (index === page || index < 0 || index >= notes.length) return
+      const dir = index > page ? 1 : -1
+      page = index
+      render(dir)
+      if (reader.hasAttribute('data-spread')) typeNote(notes[page])
     }
 
-    function close() {
+    function centerTransform() {
+      if (!stageSize) return ''
+      const { width, height } = stageSize
+      const fit = Math.min(
+        1,
+        (window.innerHeight * 0.78) / height,
+        (window.innerWidth * 0.94) / width
+      )
+      const x = (window.innerWidth - width) / 2
+      const y = (window.innerHeight - height) / 2
+      return `translate(${x}px, ${y}px) scale(${fit.toFixed(3)})`
+    }
+
+    function openCover() {
+      bookStage.classList.add('is-open')
+      book3dOpen = true
+      book3d?.setOpen(true)
+    }
+
+    function revealSpread() {
+      if (!presenting) return
+      reader.setAttribute('data-spread', '')
+      if (panel) panel.inert = false
+      typeNote(notes[page])
+      if (!bookStage.classList.contains('is-presenting')) return
+      fadeAnimation?.cancel()
+      fadeAnimation = bookStage.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: FADE_MS,
+        easing: 'ease',
+        fill: 'forwards'
+      })
+      fadeAnimation.finished
+        .then(() => {
+          if (presenting) bookStage.style.visibility = 'hidden'
+        })
+        .catch(() => {})
+    }
+
+    function beginPresentation() {
+      const rect = bookStage.getBoundingClientRect()
+      stageSize = { width: rect.width, height: rect.height }
+      savedStageStyle = bookStage.getAttribute('style')
+
+      placeholder = document.createElement('div')
+      placeholder.className = 'fb-stage-placeholder'
+      placeholder.setAttribute('aria-hidden', 'true')
+      placeholder.style.width = `${rect.width}px`
+      placeholder.style.height = `${rect.height}px`
+      placeholder.style.justifySelf = getComputedStyle(bookStage).justifySelf
+      inner.insertBefore(placeholder, bookStage)
+
+      bookStage.classList.add('is-presenting')
+      bookStage.inert = true
+      bookStage.setAttribute('aria-hidden', 'true')
+      bookStage.style.width = `${rect.width}px`
+      bookStage.style.height = `${rect.height}px`
+      bookStage.style.boxSizing = 'border-box'
+      bookStage.style.transform = `translate(${rect.left}px, ${rect.top}px) scale(1)`
+      reader.appendChild(bookStage)
+
+      reader.hidden = false
+      reader.removeAttribute('inert')
+      root.setAttribute('data-reader-open', '')
+      if (panel) panel.inert = true
+      lockScroll()
+      openFrame = window.requestAnimationFrame(() => reader.setAttribute('data-open', ''))
+      closeButton?.focus({ preventScroll: true })
+
+      flightAnimation = bookStage.animate(
+        [
+          { transform: `translate(${rect.left}px, ${rect.top}px) scale(1)` },
+          { transform: centerTransform() }
+        ],
+        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)', fill: 'forwards' }
+      )
+      flightAnimation.finished
+        .then(() => {
+          const finishedFlight = flightAnimation
+          flightAnimation = null
+          if (!presenting) return
+          bookStage.style.transform = centerTransform()
+          finishedFlight?.cancel()
+          openCover()
+          phaseTimers.push(window.setTimeout(revealSpread, COVER_MS))
+        })
+        .catch(() => {})
+    }
+
+    function open(event?: MouseEvent) {
+      if (presenting || closing) return
+      presenting = true
+      lastFocus = event?.currentTarget instanceof HTMLElement ? event.currentTarget : book
       window.cancelAnimationFrame(openFrame)
-      reader.setAttribute('inert', '')
-      reader.querySelector<HTMLElement>('.fb-reader__panel')?.removeAttribute('aria-modal')
-      reader.removeAttribute('data-open')
-      book.setAttribute('aria-expanded', 'false')
-      root.removeAttribute('data-reader-open')
-      document.documentElement.style.overflow = ''
-      const finish = () => {
-        reader.hidden = true
+      page = 0
+      render()
+      book.setAttribute('aria-expanded', 'true')
+
+      if (reduce.matches) {
+        reader.hidden = false
+        reader.removeAttribute('inert')
+        reader.setAttribute('data-open', '')
+        reader.setAttribute('data-spread', '')
+        root.setAttribute('data-reader-open', '')
+        if (panel) panel.inert = false
+        lockScroll()
+        typeNote(notes[page])
+        closeButton?.focus({ preventScroll: true })
+        return
       }
-      window.clearTimeout(closeTimer)
-      if (reduce.matches) finish()
-      else closeTimer = window.setTimeout(finish, 280)
+
+      beginPresentation()
+    }
+
+    function restoreStage() {
+      bookStage.classList.remove('is-presenting', 'is-open')
+      bookStage.inert = false
+      bookStage.removeAttribute('aria-hidden')
+      bookStage.style.visibility = ''
+      if (savedStageStyle === null) bookStage.removeAttribute('style')
+      else bookStage.setAttribute('style', savedStageStyle)
+      savedStageStyle = null
+      if (placeholder?.parentNode) placeholder.parentNode.replaceChild(bookStage, placeholder)
+      placeholder = null
+      stageSize = null
+    }
+
+    function finishClose() {
+      if (!closing) return
+      closing = false
+      clearPhaseTimers()
+      flightAnimation?.cancel()
+      flightAnimation = null
+      fadeAnimation?.cancel()
+      fadeAnimation = null
+      returnAnimation?.cancel()
+      returnAnimation = null
+      if (bookStage.classList.contains('is-presenting')) restoreStage()
+      reader.hidden = true
       lastFocus?.focus({ preventScroll: true })
     }
 
-    const isOpen = () => !reader.hidden
+    function close() {
+      if (!presenting) return
+      presenting = false
+      closing = true
+      clearPhaseTimers()
+      stopTyping()
+      window.cancelAnimationFrame(openFrame)
+      reader.setAttribute('inert', '')
+      reader.removeAttribute('data-open')
+      reader.removeAttribute('data-spread')
+      book.setAttribute('aria-expanded', 'false')
+      book3dOpen = false
+      book3d?.setOpen(false)
+      root.removeAttribute('data-reader-open')
+      unlockScroll()
+
+      const flying = bookStage.classList.contains('is-presenting')
+      if (!flying || reduce.matches || !placeholder || !stageSize) {
+        finishClose()
+        return
+      }
+
+      flightAnimation?.cancel()
+      flightAnimation = null
+      fadeAnimation?.cancel()
+      fadeAnimation = null
+      bookStage.style.visibility = ''
+      bookStage.style.opacity = ''
+      bookStage.classList.remove('is-open')
+
+      const target = placeholder.getBoundingClientRect()
+      const computed = getComputedStyle(bookStage).transform
+      const from = computed && computed !== 'none' ? computed : bookStage.style.transform
+      returnAnimation = bookStage.animate(
+        [
+          { transform: from, opacity: 1 },
+          { transform: `translate(${target.left}px, ${target.top}px) scale(1)`, opacity: 1 }
+        ],
+        { duration: RETURN_MS, easing: 'cubic-bezier(0.3, 0.75, 0.3, 1)', fill: 'forwards' }
+      )
+      returnAnimation.finished.then(finishClose).catch(() => {})
+      phaseTimers.push(window.setTimeout(finishClose, RETURN_MS + 140))
+    }
+
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      bookDisposed = false
+      if (book3dContainer && !book3dContainer.querySelector('canvas')) void mountBook()
+    })
+    window.addEventListener('pagehide', () => {
+      bookDisposed = true
+      stopTyping()
+      clearPhaseTimers()
+      book3d?.dispose()
+      book3d = null
+      book.classList.remove('is-3d')
+      if (book3dContainer) book3dContainer.hidden = true
+    })
+
+    const onResize = () => {
+      if (!presenting || flightAnimation || !bookStage.classList.contains('is-presenting')) return
+      if (bookStage.style.visibility === 'hidden') return
+      bookStage.style.transform = centerTransform()
+    }
+    window.addEventListener('resize', onResize)
+
+    const isOpen = () => presenting || closing
+    const previewBook = (open: boolean) => {
+      if (!isOpen()) {
+        book3dOpen = open
+        book3d?.setOpen(open)
+      }
+    }
+    book.addEventListener('pointerenter', () => previewBook(true))
+    book.addEventListener('pointerleave', () => previewBook(false))
+    book.addEventListener('focus', () => previewBook(true))
+    book.addEventListener('blur', () => previewBook(false))
 
     openers.forEach((el) => el.addEventListener('click', open))
     closers.forEach((el) => el.addEventListener('click', close))
+    toc.forEach((item) => item.addEventListener('click', () => goTo(Number(item.dataset.fbToc))))
 
-    prev?.addEventListener('click', () => {
-      if (page > 0) {
-        page -= 1
-        render(-1)
-      }
-    })
-    next?.addEventListener('click', () => {
-      if (page < notes.length - 1) {
-        page += 1
-        render(1)
-      }
-    })
+    notesHost?.addEventListener(
+      'toggle',
+      (event) => {
+        const details = event.target
+        if (!(details instanceof HTMLDetailsElement) || !details.open) return
+        const note = details.closest<HTMLElement>('[data-fb-note]')
+        if (!note || note.hidden || !presenting) return
+        const targets = visibleTypeables(details)
+        if (targets.length) runTypewriter(targets, note)
+      },
+      true
+    )
+
+    prev?.addEventListener('click', () => goTo(page - 1))
+    next?.addEventListener('click', () => goTo(page + 1))
 
     document.addEventListener('keydown', (event) => {
-      if (!isOpen()) return
+      if (!presenting) return
       if (event.key === 'Escape') {
         event.preventDefault()
         close()
         return
       }
       if (event.key === 'ArrowRight' && page < notes.length - 1) {
-        page += 1
-        render(1)
+        goTo(page + 1)
       } else if (event.key === 'ArrowLeft' && page > 0) {
-        page -= 1
-        render(-1)
+        goTo(page - 1)
       } else if (event.key === 'Tab') {
         const focusable = getFocusable(reader)
         if (!focusable.length) return
@@ -1077,6 +1756,7 @@ const notes: Note[] = [
     book.addEventListener('click', open)
 
     book.addEventListener('pointerdown', (event) => {
+      if (book.classList.contains('is-3d')) return
       if (event.button !== 0 && event.pointerType === 'mouse') return
       cancelSettle()
       book.removeAttribute('data-keyboard')
@@ -1157,6 +1837,11 @@ const notes: Note[] = [
     book.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
+      if (book.classList.contains('is-3d')) {
+        book3dOpen = !book3dOpen
+        book3d?.setOpen(book3dOpen)
+        return
+      }
       cancelSettle()
       book.removeAttribute('data-dragging')
       book.setAttribute('data-keyboard', '')
@@ -1167,7 +1852,7 @@ const notes: Note[] = [
     })
     book.addEventListener('blur', () => {
       book.removeAttribute('data-keyboard')
-      resetRy()
+      if (!book.classList.contains('is-3d')) resetRy()
     })
 
     book.addEventListener('pointerup', endDrag)

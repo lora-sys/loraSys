@@ -1,0 +1,134 @@
+---
+import type { SiteLocale } from '@/i18n/site'
+
+interface Props {
+  locale: SiteLocale
+}
+const { locale } = Astro.props
+---
+
+<div class='local-clock-3d' data-local-clock-3d lang={locale} aria-hidden='true'>
+  <div class='local-clock-3d__fallback'>
+    <span class='local-clock-3d__face'></span>
+    <span class='local-clock-3d__hand local-clock-3d__hand--hour'></span>
+    <span class='local-clock-3d__hand local-clock-3d__hand--minute'></span>
+    <span class='local-clock-3d__pin'></span>
+  </div>
+  <div class='local-clock-3d__stage' data-local-clock-stage></div>
+</div>
+
+<style>
+  .local-clock-3d {
+    position: relative;
+    width: 104px;
+    height: 104px;
+    align-self: center;
+    justify-self: center;
+  }
+  .local-clock-3d__fallback,
+  .local-clock-3d__stage {
+    position: absolute;
+    inset: 0;
+  }
+  .local-clock-3d__stage {
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .local-clock-3d[data-ready='true'] .local-clock-3d__stage {
+    opacity: 1;
+  }
+  .local-clock-3d[data-ready='true'] .local-clock-3d__fallback {
+    opacity: 0;
+  }
+  .local-clock-3d__face {
+    position: absolute;
+    inset: 8%;
+    border: 0.24rem solid #3d342d;
+    border-radius: 50%;
+    background: #f3e7cf;
+    box-shadow: 0 0.8rem 1.4rem -0.8rem rgb(61 52 45 / 0.4);
+  }
+  .local-clock-3d__hand {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 0.06rem);
+    width: 0.12rem;
+    border-radius: 1rem;
+    background: #3d342d;
+    transform-origin: bottom center;
+  }
+  .local-clock-3d__hand--hour {
+    height: 24%;
+    rotate: -38deg;
+  }
+  .local-clock-3d__hand--minute {
+    height: 33%;
+    rotate: 72deg;
+  }
+  .local-clock-3d__pin {
+    position: absolute;
+    top: calc(50% - 0.18rem);
+    left: calc(50% - 0.18rem);
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
+    background: #c66a45;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .local-clock-3d__stage {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { FocusClockHandle } from '../../lib/focus-clock-3d'
+
+  const root = document.querySelector<HTMLElement>('[data-local-clock-3d]')
+  if (root) {
+    const stage = root.querySelector<HTMLElement>('[data-local-clock-stage]')
+    let clock: FocusClockHandle | null = null
+    let disposed = false
+    const mount = async () => {
+      if (!stage || disposed) return
+      try {
+        const { mountFocusClock } = await import('../../lib/focus-clock-3d')
+        if (disposed) return
+        clock = mountFocusClock(stage, { lang: root.lang.startsWith('en') ? 'en' : 'zh' })
+        stage.style.pointerEvents = 'none'
+        stage.tabIndex = -1
+        stage.setAttribute('aria-hidden', 'true')
+        root.dataset.ready = 'true'
+        if (disposed) {
+          clock.dispose()
+          clock = null
+        }
+      } catch {
+        root.dataset.ready = 'false'
+      }
+    }
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          void mount()
+        },
+        { rootMargin: '0px' }
+      )
+      observer.observe(root)
+    } else {
+      void mount()
+    }
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      disposed = false
+      if (stage && !stage.querySelector('canvas')) void mount()
+    })
+    window.addEventListener('pagehide', () => {
+      disposed = true
+      clock?.dispose()
+      clock = null
+    })
+  }
+</script>

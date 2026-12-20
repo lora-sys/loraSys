@@ -14,6 +14,7 @@ User-agent: GPTBot
 Allow: /
 
 Sitemap: ${new URL('sitemap-index.xml', siteUrl).href}
+# LLMs: ${new URL('llms.txt', siteUrl).href}
 `.trim()
 
 export const GET: APIRoute = () =>

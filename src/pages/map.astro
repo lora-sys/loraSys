@@ -1,0 +1,75 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import TravelMap from '@/components/map/TravelMap.astro'
+import Icon from '@/components/ui/Icon.astro'
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+---
+
+<BaseLayout
+  lang='zh-CN'
+  alternatePath='/en/map'
+  meta={{
+    title: '旅行地图 · Lora',
+    description: '西安与鹿儿岛：我现在生活的地方，和我想去看的海湾与火山。'
+  }}
+>
+  <main class='map-page'>
+    <header class='map-page__header'>
+      <p><Icon name='map-pin' size={14} /> PLACES & PLANS</p>
+      <h1>在地图上，看看我在哪。</h1>
+      <span>西安是起点，鹿儿岛是下一段旅程。拖拽地图，或切换右侧地点。</span>
+    </header>
+    <TravelMap locale='zh-CN' />
+    <footer class='map-page__footer'>
+      <a href={`${base}/about`}>继续了解我 <Icon name='arrow-up-right' size={14} /></a>
+      <a href={`${base}/contact`}>打个招呼 <Icon name='mail' size={14} /></a>
+    </footer>
+  </main>
+</BaseLayout>
+
+<style>
+  .map-page {
+    width: min(76rem, calc(100% - 2 * clamp(1.25rem, 4vw, 2.5rem)));
+    margin-inline: auto;
+    padding-block: clamp(3rem, 8vw, 6rem);
+  }
+  .map-page__header p {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: hsl(var(--field-amber-text));
+    font: 650 0.68rem/1 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .map-page__header h1 {
+    max-width: 18ch;
+    margin-top: 0.8rem;
+    font: 650 clamp(2.2rem, 6vw, 4.8rem) / 1.02 var(--font-display);
+    letter-spacing: -0.07em;
+  }
+  .map-page__header > span {
+    display: block;
+    max-width: 42rem;
+    margin-top: 1rem;
+    color: hsl(var(--muted-foreground));
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    line-height: 1.7;
+  }
+  .map-page .travel-map {
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+  }
+  .map-page__footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .map-page__footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: hsl(var(--muted-foreground));
+    font: 600 0.76rem/1 var(--mono);
+  }
+</style>

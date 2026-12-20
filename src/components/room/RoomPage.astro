@@ -20,7 +20,21 @@ const details = [
     body: t(
       '他站在凳子边，侧身朝茶几另一头说话。',
       'He stands beside the stool, turned slightly toward the other side of the table.'
-    )
+    ),
+    actions: [
+      { kind: 'character' as const, id: 'boy', action: 'wave', label: t('打招呼', 'Say hello') },
+      { kind: 'character' as const, id: 'boy', action: 'walk', label: t('走两步', 'Take a walk') },
+      { kind: 'character' as const, id: 'boy', action: 'jump', label: t('跳一下', 'Jump') },
+      {
+        kind: 'character' as const,
+        id: 'boy',
+        action: 'sit',
+        label: t('坐下／起身', 'Sit / stand')
+      },
+      { kind: 'character' as const, id: 'boy', action: 'talk', label: t('聊两句', 'Chat') },
+      { kind: 'character' as const, id: 'boy', action: 'laugh', label: t('笑一下', 'Laugh') },
+      { kind: 'character' as const, id: 'boy', action: 'look', label: t('看看四周', 'Look around') }
+    ]
   },
   {
     id: 'mai',
@@ -28,7 +42,118 @@ const details = [
     body: t(
       '她站在沙发前，侧身看向桌子旁。',
       'She stands in front of the sofa, looking back toward the desk.'
-    )
+    ),
+    actions: [
+      { kind: 'character' as const, id: 'mai', action: 'wave', label: t('打招呼', 'Say hello') },
+      { kind: 'character' as const, id: 'mai', action: 'walk', label: t('走两步', 'Take a walk') },
+      { kind: 'character' as const, id: 'mai', action: 'jump', label: t('跳一下', 'Jump') },
+      {
+        kind: 'character' as const,
+        id: 'mai',
+        action: 'sit',
+        label: t('坐下／起身', 'Sit / stand')
+      },
+      { kind: 'character' as const, id: 'mai', action: 'talk', label: t('聊两句', 'Chat') },
+      { kind: 'character' as const, id: 'mai', action: 'laugh', label: t('笑一下', 'Laugh') },
+      { kind: 'character' as const, id: 'mai', action: 'look', label: t('看看四周', 'Look around') }
+    ]
+  },
+  {
+    id: 'girl',
+    title: t('窗边的新朋友', 'The new friend by the window'),
+    body: t(
+      '她刚从参考图里走进房间，正在熟悉这张书桌。',
+      'She just stepped out of the reference image and is getting to know the desk.'
+    ),
+    actions: [
+      { kind: 'character' as const, id: 'girl', action: 'wave', label: t('打招呼', 'Say hello') },
+      { kind: 'character' as const, id: 'girl', action: 'walk', label: t('走两步', 'Take a walk') },
+      { kind: 'character' as const, id: 'girl', action: 'jump', label: t('跳一下', 'Jump') },
+      {
+        kind: 'character' as const,
+        id: 'girl',
+        action: 'sit',
+        label: t('坐下／起身', 'Sit / stand')
+      },
+      { kind: 'character' as const, id: 'girl', action: 'talk', label: t('聊两句', 'Chat') },
+      { kind: 'character' as const, id: 'girl', action: 'laugh', label: t('笑一下', 'Laugh') },
+      {
+        kind: 'character' as const,
+        id: 'girl',
+        action: 'look',
+        label: t('看看四周', 'Look around')
+      }
+    ]
+  },
+  {
+    id: 'new-boy',
+    title: t('刚进门的同学', 'The new classmate'),
+    body: t(
+      '他带着帽子，准备看看大家的实验记录。',
+      'He brought a cap and wants to see what everyone is building.'
+    ),
+    actions: [
+      {
+        kind: 'character' as const,
+        id: 'new-boy',
+        action: 'wave',
+        label: t('打招呼', 'Say hello')
+      },
+      {
+        kind: 'character' as const,
+        id: 'new-boy',
+        action: 'walk',
+        label: t('走两步', 'Take a walk')
+      },
+      { kind: 'character' as const, id: 'new-boy', action: 'jump', label: t('跳一下', 'Jump') },
+      {
+        kind: 'character' as const,
+        id: 'new-boy',
+        action: 'sit',
+        label: t('坐下／起身', 'Sit / stand')
+      },
+      { kind: 'character' as const, id: 'new-boy', action: 'talk', label: t('聊两句', 'Chat') },
+      { kind: 'character' as const, id: 'new-boy', action: 'laugh', label: t('笑一下', 'Laugh') },
+      {
+        kind: 'character' as const,
+        id: 'new-boy',
+        action: 'look',
+        label: t('看看四周', 'Look around')
+      }
+    ]
+  },
+  {
+    id: 'tree',
+    title: t('窗边的梅树', 'Plum tree'),
+    body: t(
+      '碰一碰梅树，让花瓣落进房间。',
+      'Touch the plum tree and let petals drift into the room.'
+    ),
+    actions: [
+      { kind: 'prop' as const, id: 'tree', action: 'petals', label: t('落一阵花瓣', 'Drop petals') }
+    ]
+  },
+  {
+    id: 'robot',
+    title: t('桌面机器人', 'Robot companion'),
+    body: t(
+      '它守着桌面，也会跟着音乐点头。',
+      'It watches over the desk and nods along to the music.'
+    ),
+    actions: [
+      { kind: 'companion' as const, id: 'robot', action: 'wave', label: t('打招呼', 'Say hello') },
+      { kind: 'companion' as const, id: 'robot', action: 'dance', label: t('跳支舞', 'Dance') },
+      { kind: 'companion' as const, id: 'robot', action: 'walk', label: t('走两步', 'Take a walk') }
+    ]
+  },
+  {
+    id: 'cat',
+    title: t('沙发上的猫', 'Sleepy cat'),
+    body: t('摸摸它，或者让它起来伸个懒腰。', 'Pet it, or ask it to get up and stretch.'),
+    actions: [
+      { kind: 'companion' as const, id: 'cat', action: 'pet', label: t('摸摸', 'Pet') },
+      { kind: 'companion' as const, id: 'cat', action: 'walk', label: t('走两步', 'Take a walk') }
+    ]
   },
   {
     id: 'desk',
@@ -36,15 +161,71 @@ const details = [
     body: t(
       '键盘、杯子，还有一盆小植物，留在日常伸手可及的位置。',
       'A keyboard, a mug, and a small plant stay within easy reach.'
-    )
+    ),
+    actions: []
   },
   {
     id: 'books',
     title: t('书架', 'Bookshelf'),
     body: t(
-      '书不算多，每一本都放在容易拿到的位置。',
-      'There are not many books, and each one is easy to reach.'
-    )
+      '书不算多，每一本都放在容易拿到的位置。抽一本看看今天读什么。',
+      'There are not many books, and each one is easy to reach. Pull one out to see what is on the reading list.'
+    ),
+    actions: [
+      { kind: 'book' as const, action: 'next', label: t('抽一本书', 'Pull a book') },
+      { kind: 'book' as const, action: 'previous', label: t('上一本', 'Previous') }
+    ]
+  },
+  {
+    id: 'alarm',
+    title: t('桌上的闹钟', 'Desk alarm'),
+    body: t(
+      '按下闹钟，让指针和铃铛一起动起来。',
+      'Ring the alarm and set the hands and bells in motion.'
+    ),
+    actions: [
+      { kind: 'prop' as const, id: 'alarm', action: 'toggle', label: t('响铃', 'Ring alarm') }
+    ]
+  },
+  {
+    id: 'radio',
+    title: t('旧收音机', 'Retro radio'),
+    body: t(
+      '打开收音机，给房间加一点背景节奏。',
+      'Turn on the radio and give the room a little background rhythm.'
+    ),
+    actions: [
+      {
+        kind: 'prop' as const,
+        id: 'radio',
+        action: 'toggle',
+        label: t('切换收音机', 'Toggle radio')
+      }
+    ]
+  },
+  {
+    id: 'beanbag',
+    title: t('软软的豆袋', 'Soft beanbag'),
+    body: t(
+      '让女孩走到豆袋旁坐下，休息一会儿。',
+      'Let the girl walk over and take a seat on the beanbag.'
+    ),
+    actions: [
+      { kind: 'prop' as const, id: 'beanbag', action: 'sit', label: t('请她坐下', 'Take a seat') }
+    ]
+  },
+  {
+    id: 'whiteboard',
+    title: t('小白板', 'Whiteboard'),
+    body: t('上面写着今天要解决的三件工程小事。', 'Three small engineering tasks for today.'),
+    actions: [
+      {
+        kind: 'prop' as const,
+        id: 'whiteboard',
+        action: 'note',
+        label: t('换一条笔记', 'Next note')
+      }
+    ]
   }
 ]
 ---
@@ -61,8 +242,8 @@ const details = [
         <p class='room-lead'>
           {
             t(
-              '转一转视角，看看桌上的小物件。也可以打开夜灯。',
-              'Look around the desk, explore the shelves, or turn on the night lights.'
+              '转一转视角，看看桌上的小物件。和角色打招呼，或打开夜灯。',
+              'Look around the desk, greet the characters, or turn on the night lights.'
             )
           }
         </p>
@@ -86,6 +267,19 @@ const details = [
           />
           <div class='room-stage__grain' aria-hidden='true'></div>
           <p class='room-progress' data-progress role='status' aria-live='polite'></p>
+          <div
+            class='room-bubbles'
+            role='group'
+            aria-label={t('角色消息', 'Character speech')}
+            aria-live='polite'
+          >
+            <div class='room-bubble' data-character-bubble='boy' hidden></div>
+            <div class='room-bubble' data-character-bubble='mai' hidden></div>
+            <div class='room-bubble' data-character-bubble='girl' hidden></div>
+            <div class='room-bubble' data-character-bubble='new-boy' hidden></div>
+            <div class='room-bubble' data-companion-bubble='robot' hidden></div>
+            <div class='room-bubble' data-companion-bubble='cat' hidden></div>
+          </div>
 
           <div class='room-entry'>
             <div class='room-invite'>
@@ -191,13 +385,112 @@ const details = [
                 <div class='room-detail__copy'>
                   <h2>{detail.title}</h2>
                   <p>{detail.body}</p>
+                  {detail.id === 'books' && (
+                    <p class='room-book-topic' data-book-topic>
+                      {t('Agent 系统', 'Agent Systems')}
+                    </p>
+                  )}
+                  {detail.actions.some((action) => action.kind === 'prop') && (
+                    <p class='room-prop-status' data-prop-status={detail.id} role='status' />
+                  )}
+                  {detail.actions.length > 0 && (
+                    <div class='room-detail__actions'>
+                      {detail.actions.map((action) =>
+                        action.kind === 'character' ? (
+                          <button
+                            type='button'
+                            data-character-id={action.id}
+                            data-character-action={action.action}
+                          >
+                            <Icon
+                              name={
+                                action.action === 'walk'
+                                  ? 'footprints'
+                                  : action.action === 'jump'
+                                    ? 'person-standing'
+                                    : action.action === 'sit'
+                                      ? 'armchair'
+                                      : action.action === 'talk'
+                                        ? 'messages-square'
+                                        : action.action === 'dance'
+                                          ? 'music-2'
+                                          : action.action === 'laugh'
+                                            ? 'smile'
+                                            : action.action === 'look'
+                                              ? 'scan-eye'
+                                              : 'hand'
+                              }
+                              size={14}
+                            />
+                            {action.label}
+                          </button>
+                        ) : action.kind === 'companion' ? (
+                          <button
+                            type='button'
+                            data-companion-id={action.id}
+                            data-companion-action={action.action}
+                          >
+                            <Icon
+                              name={
+                                action.action === 'dance'
+                                  ? 'music-2'
+                                  : action.action === 'walk'
+                                    ? 'footprints'
+                                    : action.action === 'pet'
+                                      ? 'heart'
+                                      : 'hand'
+                              }
+                              size={14}
+                            />
+                            {action.label}
+                          </button>
+                        ) : action.kind === 'book' ? (
+                          <button type='button' data-book-action={action.action}>
+                            <Icon name='book-open' size={14} />
+                            {action.label}
+                          </button>
+                        ) : (
+                          <button
+                            type='button'
+                            data-prop-id={action.id}
+                            data-prop-action={action.action}
+                            aria-pressed={
+                              action.action === 'toggle' || action.action === 'sit'
+                                ? 'false'
+                                : undefined
+                            }
+                          >
+                            <Icon
+                              name={
+                                action.id === 'alarm'
+                                  ? 'alarm-clock'
+                                  : action.id === 'radio'
+                                    ? 'radio'
+                                    : action.id === 'beanbag'
+                                      ? 'armchair'
+                                      : action.id === 'tree'
+                                        ? 'flower-2'
+                                        : 'notebook-pen'
+                              }
+                              size={14}
+                            />
+                            {action.label}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  )}
                 </div>
               </article>
             ))
           }
         </div>
 
-        <div class='room-controls' aria-label={t('房间视角控制', 'Room view controls')}>
+        <div
+          class='room-controls'
+          role='group'
+          aria-label={t('房间视角控制', 'Room view controls')}
+        >
           <div class='room-zoom' role='group' aria-label={t('缩放', 'Zoom')}>
             <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled>
               <Icon name='minus' size={16} />
@@ -213,6 +506,10 @@ const details = [
           <button class='room-light' type='button' data-lighting aria-pressed='false'>
             <Icon name='lamp' size={16} />
             {t('夜灯', 'Night light')}
+          </button>
+          <button class='room-light' type='button' data-ambient aria-pressed='true'>
+            <Icon name='sparkles' size={16} />
+            {t('小世界', 'Living world')}
           </button>
         </div>
       </div>
@@ -829,6 +1126,82 @@ const details = [
     font-size: 0.86rem;
     line-height: 1.6;
   }
+  .room-detail .room-book-topic {
+    color: hsl(var(--field-amber-text));
+    font: 600 0.72rem/1.4 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .room-detail .room-prop-status {
+    color: hsl(var(--field-amber-text));
+    font: 500 0.68rem/1.45 var(--mono);
+  }
+  .room-detail__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+    pointer-events: auto;
+  }
+  .room-detail__actions button {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.55rem;
+    background: hsl(var(--card) / 0.78);
+    color: hsl(var(--field-ink));
+    font: inherit;
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition:
+      background var(--motion-quick) ease,
+      transform var(--motion-quick) ease;
+  }
+  .room-detail__actions button:hover {
+    background: hsl(var(--card));
+    transform: translateY(-1px);
+  }
+  .room-detail__actions button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  .room-bubbles {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .room-bubble {
+    position: absolute;
+    max-width: 12rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    padding: 0.45rem 0.6rem;
+    background: hsl(var(--card) / 0.96);
+    box-shadow: 0 12px 26px -18px hsl(var(--field-ink) / 0.62);
+    color: hsl(var(--foreground));
+    font-size: 0.72rem;
+    line-height: 1.45;
+    text-align: center;
+    transform: translate(-50%, -100%);
+  }
+  .room-bubble::after {
+    position: absolute;
+    bottom: -0.3rem;
+    left: 50%;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 1px solid hsl(var(--border));
+    border-bottom: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    content: '';
+    transform: translateX(-50%) rotate(45deg);
+  }
 
   .room-controls {
     position: absolute;
@@ -1168,6 +1541,12 @@ const details = [
     .room-detail {
       animation: none;
     }
+    .room-detail__actions button {
+      transition: none;
+    }
+    .room-detail__actions button:hover {
+      transform: none;
+    }
 
     .room-enter,
     .room-retry,
@@ -1300,6 +1679,21 @@ const details = [
       event.preventDefault()
       reset?.click()
     }
+    const onContextLost = () => {
+      setState('error')
+      setControls(false)
+      progress.textContent = copy.failed
+      progress.dataset.state = 'error'
+      errorPanel.hidden = false
+      retry.disabled = false
+      enter.disabled = false
+      cleanup?.()
+      cleanup = null
+      disposed = true
+      stage.querySelector('canvas')?.remove()
+      retry.focus({ preventScroll: true })
+      if (enterLabel) enterLabel.textContent = lang === 'en' ? 'Enter the room' : '走进房间'
+    }
 
     enter.addEventListener('click', onEnter)
     enter.addEventListener('pointerenter', warmViewer, { once: true })
@@ -1307,19 +1701,28 @@ const details = [
     enter.addEventListener('touchstart', warmViewer, { once: true, passive: true })
     retry.addEventListener('click', onRetry)
     root.addEventListener('keydown', onKeydown)
+    stage.addEventListener('roomcontextlost', onContextLost)
 
     const stop = () => {
-      if (disposed && !cleanup) return
       disposed = true
       cleanup?.()
       cleanup = null
       stage.querySelector('canvas')?.remove()
+      setState('idle')
+      setControls(false)
+      progress.textContent = ''
+      progress.dataset.state = 'idle'
+      errorPanel.hidden = true
+      enter.disabled = false
+      retry.disabled = true
+      if (enterLabel) enterLabel.textContent = lang === 'en' ? 'Enter the room' : '走进房间'
       enter.removeEventListener('click', onEnter)
       enter.removeEventListener('pointerenter', warmViewer)
       enter.removeEventListener('focus', warmViewer)
       enter.removeEventListener('touchstart', warmViewer)
       retry.removeEventListener('click', onRetry)
       root.removeEventListener('keydown', onKeydown)
+      stage.removeEventListener('roomcontextlost', onContextLost)
       cleanups.delete(root)
     }
 
@@ -1342,7 +1745,7 @@ const details = [
   setupRooms()
   document.addEventListener('astro:page-load', setupRooms)
   document.addEventListener('astro:before-preparation', stopRooms)
-  window.addEventListener('pagehide', stopRooms, { once: true })
+  window.addEventListener('pagehide', stopRooms)
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) setupRooms()
   })

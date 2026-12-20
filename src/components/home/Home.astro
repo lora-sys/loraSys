@@ -9,10 +9,13 @@ import { monthDayLabel } from '@/i18n/ui'
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
+import LocalClock3D from '@/components/home/LocalClock3D.astro'
 import LoraLabEntry from '@/components/home/LoraLabEntry.astro'
 import MusicPlayer from '@/components/home/MusicPlayer.astro'
 import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
+import TravelMap from '@/components/map/TravelMap.astro'
+import ProjectArtifact3D from '@/components/projects/ProjectArtifact3D.astro'
 import Icon from '@/components/ui/Icon.astro'
 import desk from '@/assets/lora-visual/v3/lora-plum-studio.webp'
 
@@ -133,19 +136,43 @@ const lead = t(
           }
         </div>
         <div class='desk-art'>
-          <Image
-            src={desk}
-            alt=''
-            widths={[420, 696, 960, 1280]}
-            sizes='(max-width: 450px) 90vw, (max-width: 700px) 440px, (max-width: 1200px) 58vw, 685px'
-            format='avif'
-            quality={49}
-            priority
-          />
+          <div class='hero-machine'>
+            <div class='hero-machine__screen'>
+              <Image
+                src={desk}
+                alt=''
+                widths={[420, 696, 960, 1280]}
+                sizes='(max-width: 450px) 90vw, (max-width: 700px) 440px, (max-width: 1200px) 58vw, 685px'
+                format='avif'
+                quality={60}
+                priority
+              />
+              <div class='hero-object hero-object--agent' aria-hidden='true'>
+                <ProjectArtifact3D kind='agent' label='AI' />
+              </div>
+              <div class='hero-object hero-object--terminal' aria-hidden='true'>
+                <ProjectArtifact3D kind='terminal' label='OS' />
+              </div>
+              <i class='hero-petal hero-petal--one' aria-hidden='true'></i>
+              <i class='hero-petal hero-petal--two' aria-hidden='true'></i>
+              <i class='hero-petal hero-petal--three' aria-hidden='true'></i>
+              <span class='hero-machine__badge' aria-hidden='true'>LORA OS</span>
+            </div>
+            <div class='hero-machine__base' aria-hidden='true'>
+              <i></i>
+              <span>FIELD NOTES</span>
+            </div>
+            <div class='hero-machine__keyboard' aria-hidden='true'>
+              {Array.from({ length: 24 }, () => <i />)}
+            </div>
+          </div>
         </div>
       </header>
       <div class='desk-index'>
-        <h2>{t('作品与手记', 'Projects & notes')}</h2>
+        <h2>
+          <Icon name='layers-3' size={20} />
+          {t('作品与手记', 'Projects & notes')}
+        </h2>
         <a href={url('/now', '/en/now')}>
           <Icon name='clock-3' size={14} />
           {t('查看近况', 'Now')}
@@ -157,7 +184,7 @@ const lead = t(
           <div class='lead-project-stage' aria-live='polite'>
             {
               selected.map(({ repo, name, summary, poster, href, source }, i) => (
-                <article data-project-card data-repo={repo} hidden={i !== 0}>
+                <article data-project-card data-tilt='2' data-repo={repo} hidden={i !== 0}>
                   {poster && (
                     <img
                       class='project-art'
@@ -171,6 +198,7 @@ const lead = t(
                   )}
                   <div class='project-copy'>
                     <span class='stamp'>
+                      <Icon name='sparkles' size={13} />
                       <i />
                       {t('精选项目', 'Selected work')}{' '}
                       <span>
@@ -227,7 +255,10 @@ const lead = t(
         </section>
         <section class='tile recent' id='writing'>
           <div class='tile-head'>
-            <h2>{t('最近写的', 'Recent writing')}</h2>
+            <h2>
+              <Icon name='notebook-pen' size={17} />
+              {t('最近写的', 'Recent writing')}
+            </h2>
             <a href={url('/writing', '/en/writing')}>
               <Icon name='file-text' size={14} />
               {t('全部文章', 'All posts')}
@@ -239,6 +270,7 @@ const lead = t(
               articles.map(({ id, data }) => (
                 <li class='writing-item'>
                   <h3 lang={data.language}>
+                    <Icon name='file-text' size={14} />
                     <a href={withBasePath(`/blog/${id}`)}>{data.title}</a>
                   </h3>
                   <time datetime={data.publishDate.toISOString()}>
@@ -260,36 +292,7 @@ const lead = t(
             <Icon name='clock-3' size={16} />
             {t('你的时间', 'Your time')}
           </h2>
-          <svg
-            class='dial'
-            viewBox='0 0 100 100'
-            aria-hidden='true'
-            stroke='currentColor'
-            stroke-linecap='round'
-          >
-            {
-              Array.from({ length: 60 }, (_, i) => (
-                <path
-                  transform={`rotate(${6 * i} 50 50)`}
-                  opacity={i % 5 ? '.32' : '1'}
-                  d={i % 5 ? 'M50 3v2' : 'M50 3v6'}
-                />
-              ))
-            }
-            <path data-hour d='M50 50V27' stroke-width='5'></path><path
-              data-minute
-              d='M50 50V13'
-              stroke-width='3'></path><path
-              data-second
-              d='M50 58V10'
-              stroke='var(--signal)'
-              stroke-width='1.5'></path><circle
-              cx='50'
-              cy='50'
-              r='4'
-              fill='var(--signal)'
-              stroke='none'></circle>
-          </svg>
+          <LocalClock3D locale={locale} />
           <div class='tile-head'>
             <span data-clock>--:--</span><small data-network role='status'></small>
           </div>
@@ -297,7 +300,10 @@ const lead = t(
         <MusicPlayer locale={locale} />
         <section class='tile others'>
           <div class='tile-head'>
-            <h2>{t('其他作品', 'More work')}</h2>
+            <h2>
+              <Icon name='folder-open' size={17} />
+              {t('其他作品', 'More work')}
+            </h2>
             <a href={work}>
               <Icon name='folder-open' size={14} />
               {t('全部作品', 'All work')}
@@ -321,7 +327,10 @@ const lead = t(
         </section>
         <section class='process' id='now' aria-labelledby='process-title'>
           <div class='process-heading'>
-            <h2 id='process-title'>{t('我怎么做工具', 'How I build tools')}</h2>
+            <h2 id='process-title'>
+              <Icon name='wrench' size={17} />
+              {t('我怎么做工具', 'How I build tools')}
+            </h2>
             <button type='button' data-pause hidden>
               <Icon class='pause-icon' name='pause' size={16} />
               <Icon class='play-icon' name='play' size={16} />
@@ -356,6 +365,9 @@ const lead = t(
         </section>
       </div>
       <aside class='home-about' id='about'>
+        <div class='home-about__object' aria-hidden='true'>
+          <ProjectArtifact3D kind='graph' label='LOG' />
+        </div>
         <div>
           <a href={url('/about', '/en/about')}>
             <Icon name='circle-user-round' size={14} />
@@ -380,6 +392,7 @@ const lead = t(
         </a>
       </aside>
     </div>
+    <TravelMap locale={locale} compact />
     <LoraLabEntry {locale} />
     <FavoriteBook locale={locale} />
     <section id='library' aria-label={t('动漫与收藏', 'Anime and favorites')}>
@@ -387,6 +400,149 @@ const lead = t(
     </section>
   </main>
   <style>
+    .hero-machine__screen {
+      transform: perspective(1200px) rotateX(var(--hero-rx, 0deg)) rotateY(var(--hero-ry, 0deg));
+      transition: transform 180ms ease-out;
+    }
+    .hero-object {
+      position: absolute;
+      z-index: 2;
+      width: clamp(3.5rem, 8vw, 5.5rem);
+      aspect-ratio: 1;
+      pointer-events: auto;
+      cursor: pointer;
+      filter: drop-shadow(0 0.8rem 0.6rem rgb(43 28 19 / 0.22));
+    }
+    .hero-object--agent {
+      right: 5%;
+      bottom: 12%;
+    }
+    .hero-object--terminal {
+      top: 14%;
+      right: 8%;
+      width: clamp(3rem, 7vw, 4.6rem);
+    }
+    .hero-object :global(.project-artifact) {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+      pointer-events: auto;
+    }
+    .intro-copy > * {
+      animation: intro-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .intro-copy > :nth-child(2) {
+      animation-delay: 90ms;
+    }
+    .intro-copy > :nth-child(3) {
+      animation-delay: 180ms;
+    }
+    .intro-copy > :nth-child(4) {
+      animation-delay: 270ms;
+    }
+    .hero-machine__screen > img {
+      animation: hero-breathe 9s ease-in-out infinite alternate;
+    }
+    .hero-object--agent {
+      animation: hero-float 5.5s ease-in-out infinite;
+    }
+    .hero-object--terminal {
+      animation: hero-float 6.5s ease-in-out -1.8s infinite reverse;
+    }
+    .hero-petal {
+      position: absolute;
+      z-index: 3;
+      width: 0.38rem;
+      height: 0.55rem;
+      border-radius: 70% 30% 70% 30%;
+      background: #d98a67;
+      opacity: 0.7;
+      pointer-events: none;
+      animation: petal-drift 7s ease-in-out infinite;
+    }
+    .hero-petal--one {
+      top: 22%;
+      left: 18%;
+    }
+    .hero-petal--two {
+      top: 62%;
+      left: 28%;
+      animation-delay: -2.4s;
+    }
+    .hero-petal--three {
+      top: 38%;
+      right: 16%;
+      animation-delay: -4.2s;
+    }
+    @keyframes intro-rise {
+      from {
+        opacity: 0;
+        translate: 0 1rem;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+    @keyframes hero-breathe {
+      from {
+        scale: 1;
+        translate: 0 0;
+      }
+      to {
+        scale: 1.018;
+        translate: 0 -0.35%;
+      }
+    }
+    @keyframes hero-float {
+      0%,
+      100% {
+        translate: 0 0;
+      }
+      50% {
+        translate: 0 -0.45rem;
+      }
+    }
+    @keyframes petal-drift {
+      0%,
+      100% {
+        translate: 0 0;
+        rotate: -12deg;
+      }
+      50% {
+        translate: 0.8rem -1.1rem;
+        rotate: 28deg;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .intro-copy > *,
+      .hero-machine__screen,
+      .hero-machine__screen > img,
+      .hero-object,
+      .hero-petal {
+        animation: none !important;
+      }
+      .hero-machine__screen {
+        transform: none;
+      }
+    }
+    .desk-index h2,
+    .tile-head h2,
+    .process-heading h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .recent .writing-item h3 {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .recent .writing-item h3 svg {
+      flex: 0 0 auto;
+      translate: 0 0.1rem;
+    }
     .home-intro {
       padding-block: 30px 34px;
     }
@@ -420,6 +576,21 @@ const lead = t(
       padding-top: 3px;
     }
 
+    .home-page .travel-map {
+      margin-block: clamp(2.5rem, 6vw, 4.5rem);
+    }
+    .home-about__object {
+      width: clamp(5rem, 10vw, 7rem);
+      aspect-ratio: 1;
+      margin-bottom: 1rem;
+      filter: drop-shadow(0 1rem 0.8rem rgb(43 28 19 / 0.2));
+    }
+    .home-about__object :global(.project-artifact) {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+    }
     .home-about {
       padding-block: 34px 48px;
     }
@@ -440,5 +611,49 @@ const lead = t(
   </style>
   <script>
     import './bento'
+
+    const screen = document.querySelector<HTMLElement>('.hero-machine__screen')
+    if (screen) {
+      let frame = 0
+      screen.addEventListener('pointermove', (event) => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const rect = screen.getBoundingClientRect()
+        const x = (event.clientX - rect.left) / rect.width - 0.5
+        const y = (event.clientY - rect.top) / rect.height - 0.5
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(() => {
+          screen.style.setProperty('--hero-ry', `${(x * 2.2).toFixed(2)}deg`)
+          screen.style.setProperty('--hero-rx', `${(-y * 1.6).toFixed(2)}deg`)
+        })
+      })
+      screen.addEventListener('pointerleave', () => {
+        cancelAnimationFrame(frame)
+        screen.style.setProperty('--hero-ry', '0deg')
+        screen.style.setProperty('--hero-rx', '0deg')
+      })
+      screen.addEventListener('click', (event) => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        if (!(event.target instanceof Element) || !event.target.closest('.hero-object')) return
+        const rect = screen.getBoundingClientRect()
+        for (let index = 0; index < 6; index++) {
+          const petal = document.createElement('i')
+          petal.className = 'hero-petal hero-petal--burst'
+          petal.style.left = `${event.clientX - rect.left}px`
+          petal.style.top = `${event.clientY - rect.top}px`
+          screen.append(petal)
+          const angle = (Math.PI * 2 * index) / 6
+          petal.animate(
+            [
+              { transform: 'translate(0, 0) rotate(0deg)', opacity: 0.9 },
+              {
+                transform: `translate(${Math.cos(angle) * 4}rem, ${Math.sin(angle) * 3 - 1}rem) rotate(${index * 70}deg)`,
+                opacity: 0
+              }
+            ],
+            { duration: 900, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          ).onfinish = () => petal.remove()
+        }
+      })
+    }
   </script>
 </Layout>

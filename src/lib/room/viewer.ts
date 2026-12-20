@@ -1,54 +1,78 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
+import { createCharacter, type CharacterId, type CharacterRig } from './characters'
+import { loadCompanion, type CompanionId, type CompanionRig } from './companions'
 import { buildRoom, placements } from './layout'
+import { findRoomPath, type NavPoint, type NavRect } from './navigation'
+import { createPetalField } from './petals'
+import { createRoomProps, type RoomProps } from './props'
+import { loadRiggedCharacter } from './rigged-character'
 
 const MODEL_IDS = [
   'boy',
   'mai',
+  'girl',
+  'new-boy',
+  'robot',
+  'cat',
   'computer',
   'stool',
   'rug',
-  'fence',
-  'desk',
   'tree',
   'sofa',
-  'lamp-dark',
   'lamp-yellow'
 ] as const
 
-// The composition needs these before the controls can open; the rest stream in behind it.
-const CORE_MODEL_IDS: ReadonlySet<string> = new Set([
-  'boy',
-  'mai',
-  'desk',
-  'computer',
-  'sofa',
-  'tree'
-])
-// Priority order for placement; every model request starts immediately because GitHub Pages
-// multiplexes over HTTP/2 and serialized waves multiply per-request latency.
+const CORE_MODEL_IDS: ReadonlySet<string> = new Set()
+// Start every request immediately because GitHub Pages multiplexes over HTTP/2;
+// serialized waves multiply per-request latency.
 const LOAD_ORDER: readonly (typeof MODEL_IDS)[number][] = [
   'boy',
   'mai',
-  'desk',
+  'girl',
+  'new-boy',
+  'robot',
+  'cat',
   'computer',
   'sofa',
   'tree',
   'stool',
   'rug',
-  'fence',
-  'lamp-dark',
   'lamp-yellow'
 ]
 
-const HOME_POSITION = new THREE.Vector3(6.8, 7.2, 12.8)
+const HOME_POSITION = new THREE.Vector3(4.8, 6.4, 13.2)
 const HOME_TARGET = new THREE.Vector3(0, 1.35, 0)
-const FOCUS_IDS = ['boy', 'mai', 'desk', 'books'] as const
+const FOCUS_IDS = [
+  'boy',
+  'mai',
+  'girl',
+  'new-boy',
+  'desk',
+  'books',
+  'alarm',
+  'radio',
+  'beanbag',
+  'whiteboard',
+  'tree',
+  'robot',
+  'cat'
+] as const
 type FocusId = (typeof FOCUS_IDS)[number]
+const CHARACTER_IDS = new Set<CharacterId>(['boy', 'mai', 'girl', 'new-boy'])
+const COMPANION_IDS = new Set<CompanionId>(['robot', 'cat'])
+type ActorId = CharacterId | CompanionId
+const NAV_OBSTACLES: readonly NavRect[] = [
+  { minX: -4.05, maxX: -0.85, minZ: -2.3, maxZ: -0.8 },
+  { minX: 1.55, maxX: 4.35, minZ: -1.1, maxZ: 0.55 },
+  { minX: 3.5, maxX: 4.55, minZ: -2.7, maxZ: -1.55 },
+  { minX: -5.25, maxX: -4.28, minZ: -3.05, maxZ: -1.72 },
+  { minX: 3.35, maxX: 4.05, minZ: 1.55, maxZ: 2.05 }
+]
 
 function detectLowPowerRenderer(): { software: boolean; lowPower: boolean } {
   const canvas = document.createElement('canvas')
@@ -103,6 +127,9 @@ function disposeObject(object: THREE.Object3D): void {
 }
 
 export async function mountRoom(root: HTMLElement): Promise<() => void> {
+  const probe = document.createElement('canvas')
+  if (!probe.getContext('webgl2')) throw new Error('WebGL unavailable')
+  const startedAt = performance.now()
   const stage = root.querySelector<HTMLElement>('[data-stage]')
   const progress = root.querySelector<HTMLElement>('[data-progress]')
   if (!stage) throw new Error('Room stage is missing')
@@ -120,8 +147,17 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     labels: {
       boy: lang === 'en' ? 'Beside the desk' : '桌子旁',
       mai: lang === 'en' ? 'In front of the sofa' : '沙发前',
+      girl: lang === 'en' ? 'The new friend by the window' : '窗边的新朋友',
+      'new-boy': lang === 'en' ? 'The new classmate' : '刚进门的同学',
       desk: lang === 'en' ? 'Workbench' : '工作台',
-      books: lang === 'en' ? 'Bookshelf' : '书架'
+      books: lang === 'en' ? 'Bookshelf' : '书架',
+      alarm: lang === 'en' ? 'Desk alarm' : '桌上的闹钟',
+      radio: lang === 'en' ? 'Retro radio' : '旧收音机',
+      beanbag: lang === 'en' ? 'Soft beanbag' : '软软的豆袋',
+      whiteboard: lang === 'en' ? 'Whiteboard' : '小白板',
+      tree: lang === 'en' ? 'Plum tree' : '梅树',
+      robot: lang === 'en' ? 'Robot companion' : '桌面机器人',
+      cat: lang === 'en' ? 'Sleepy cat' : '打盹的猫'
     } as Record<FocusId, string>
   }
 
@@ -203,10 +239,10 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     pmrem.dispose()
   }
 
-  const daylight = lowPower ? 1.05 : 0.95
+  const daylight = lowPower ? 0.9 : 0.78
   const hemisphere = new THREE.HemisphereLight(0xdce8ff, 0x8d6b4f, daylight)
   scene.add(hemisphere)
-  const sun = new THREE.DirectionalLight(0xffd7ad, 2.65)
+  const sun = new THREE.DirectionalLight(0xffd7ad, 1.8)
   sun.position.set(-5, 8, 7)
   sun.castShadow = !lowPower
   const shadowSize = coarsePointer ? 512 : 1024
@@ -221,15 +257,17 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   sun.shadow.bias = -0.0001
   sun.shadow.radius = 3
   scene.add(sun)
-  const fill = new THREE.DirectionalLight(0xb9d4ff, 0.58)
+  const fill = new THREE.DirectionalLight(0xb9d4ff, 0.35)
   fill.position.set(7, 4, -6)
   scene.add(fill)
-  const rim = new THREE.DirectionalLight(0xffb7c8, 0.32)
+  const rim = new THREE.DirectionalLight(0xffb7c8, 0.18)
   rim.position.set(2, 5, -7)
   rim.visible = !lowPower
   scene.add(rim)
 
-  buildRoom(scene)
+  buildRoom(scene, lang === 'en' ? 'en' : 'zh')
+  const roomProps: RoomProps = createRoomProps(lang === 'en' ? 'en' : 'zh')
+  scene.add(roomProps.object)
 
   const objects = new Map<string, RoomObject>()
   const highlights = new Map<
@@ -251,11 +289,18 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   let slowFrames = 0
   let fastFrames = 0
   let idleFrames = 0
+  let lastMotion = ''
+  let lastPositionTelemetry = 0
+  let lastRenderTelemetry = 0
   let needsRender = true
   let settling = true
   let animation: { position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null = null
 
   const hotspots = new Map<string, RoomObject>()
+  scene.getObjectByName('room-props')?.traverse((node) => {
+    const propId = node.userData.propId
+    if (typeof propId === 'string') node.userData.hotspot = propId
+  })
   scene.updateMatrixWorld(true)
   scene.traverse((node) => {
     const hotspot = node.userData.hotspot
@@ -277,6 +322,92 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     })
   })
 
+  for (const id of ['alarm', 'radio', 'beanbag', 'whiteboard'] as const) {
+    const prop = hotspots.get(id)
+    if (prop) objects.set(id, prop)
+  }
+  renderer.domElement.dataset.hotspots = [...hotspots.keys()].join(',')
+
+  const bookMeshes: THREE.Mesh[] = []
+  scene.getObjectByName('room-hotspot-books')?.traverse((node) => {
+    if (node instanceof THREE.Mesh && node.userData.bookTopic) {
+      node.userData.baseZ = node.position.z
+      bookMeshes.push(node)
+    }
+  })
+  const bookTitle = root.querySelector<HTMLElement>('[data-book-topic]')
+  const defaultBookTitle = bookTitle?.textContent ?? ''
+  renderer.domElement.dataset.characterRigs = ''
+  renderer.domElement.dataset.bookCount = String(bookMeshes.length)
+  renderer.domElement.dataset.petals = 'idle'
+  let activeBookIndex = -1
+  const showBookTitle = () => {
+    if (!bookTitle) return
+    const book = bookMeshes[activeBookIndex]
+    const topic = book?.userData.bookTopic as { title: string; titleZh: string } | undefined
+    bookTitle.textContent = topic ? (lang === 'en' ? topic.title : topic.titleZh) : defaultBookTitle
+  }
+  const cycleBook = (direction = 1) => {
+    if (!bookMeshes.length) return
+    activeBookIndex = (activeBookIndex + direction + bookMeshes.length) % bookMeshes.length
+    showBookTitle()
+    invalidate()
+  }
+
+  const bubbleElements = new Map<ActorId, HTMLElement>()
+  const bubbleTimers = new Map<ActorId, number>()
+  const actionTimers = new Set<number>()
+  for (const id of ['boy', 'mai', 'girl', 'new-boy', 'robot', 'cat'] as const) {
+    const bubble = root.querySelector<HTMLElement>(
+      `[data-character-bubble="${id}"], [data-companion-bubble="${id}"]`
+    )
+    if (bubble) bubbleElements.set(id, bubble)
+  }
+  const speechPoint = new THREE.Vector3()
+  function getCharacterRig(id: CharacterId) {
+    return characters.get(id) ?? placeholderRigs.get(id)?.rig
+  }
+  const showSpeech = (id: ActorId, text: string, duration = 3.5) => {
+    const rig = CHARACTER_IDS.has(id as CharacterId)
+      ? getCharacterRig(id as CharacterId)
+      : companions.get(id as CompanionId)
+    const bubble = bubbleElements.get(id)
+    if (!rig || !bubble) return
+    if ('speak' in rig) rig.speak(text, duration)
+    bubble.textContent = text
+    bubble.hidden = false
+    const previous = bubbleTimers.get(id)
+    if (previous) window.clearTimeout(previous)
+    bubbleTimers.set(
+      id,
+      window.setTimeout(() => {
+        bubble.hidden = true
+        bubbleTimers.delete(id)
+        invalidate(false)
+      }, duration * 1000)
+    )
+    invalidate(false)
+  }
+  const updateBubbles = () => {
+    const width = renderer.domElement.clientWidth
+    const height = renderer.domElement.clientHeight
+    for (const [id, bubble] of bubbleElements) {
+      if (bubble.hidden) continue
+      const rig = CHARACTER_IDS.has(id as CharacterId)
+        ? getCharacterRig(id as CharacterId)
+        : companions.get(id as CompanionId)
+      if (!rig) continue
+      rig.speechAnchor.getWorldPosition(speechPoint)
+      speechPoint.project(camera)
+      if (speechPoint.z > 1) {
+        bubble.hidden = true
+        continue
+      }
+      bubble.style.left = `${(speechPoint.x * 0.5 + 0.5) * width}px`
+      bubble.style.top = `${(-speechPoint.y * 0.5 + 0.5) * height - 12}px`
+    }
+  }
+
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const invalidate = (settle = true) => {
     needsRender = true
@@ -289,7 +420,6 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   const lamps = new THREE.Group()
   lamps.visible = false
   scene.add(lamps)
-  // Keep the lights just outside the shades so they reach the furniture below.
   for (const [x, y, z, intensity] of [
     [-3.85, 1.92, -1.38, 3.2],
     [0.36, 0.94, 0.92, 1.8],
@@ -310,6 +440,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     fill.intensity = night ? 0.32 : 0.58
     rim.intensity = night ? 0.7 : 0.32
     scene.environmentIntensity = night ? 0.09 : 0.3
+    if (night) triggerPetals(9)
     invalidate(false)
   }
 
@@ -340,7 +471,11 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
       const original = highlights.get(material)
       if (!original) continue
       material.emissive.copy(active ? new THREE.Color(0xffa35c) : original.color)
-      material.emissiveIntensity = active ? Math.max(original.intensity, 0.16) : original.intensity
+      material.emissiveIntensity = active
+        ? CHARACTER_IDS.has(object.id as CharacterId)
+          ? 0.035
+          : Math.max(original.intensity, 0.16)
+        : original.intensity
     }
   }
 
@@ -355,8 +490,10 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         originals.add(original)
         if (!(original instanceof THREE.MeshStandardMaterial)) return original
         const material = original.clone()
-        material.envMapIntensity = 0.48
+        material.envMapIntensity = CHARACTER_IDS.has(id as CharacterId) ? 0.24 : 0.48
         material.side = THREE.FrontSide
+        if (CHARACTER_IDS.has(id as CharacterId))
+          material.roughness = Math.max(material.roughness, 0.9)
         if (id === 'tree') material.color.lerp(new THREE.Color('#ffd9e4'), 0.12)
         if (id === 'sofa') material.color.lerp(new THREE.Color('#fff0dc'), 0.08)
         if (id === 'rug') material.color.lerp(new THREE.Color('#e7b6ad'), 0.18)
@@ -411,6 +548,74 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     return roomObject
   }
 
+  const characters = new Map<CharacterId, CharacterRig>()
+  const companions = new Map<CompanionId, CompanionRig>()
+  const characterMotion = new Map<CharacterId, boolean>()
+  const placeholderRigs = new Map<
+    CharacterId,
+    { rig: ReturnType<typeof createCharacter>; pivot: THREE.Object3D }
+  >()
+  for (const placement of placements) {
+    if (!CHARACTER_IDS.has(placement.id as CharacterId)) continue
+    const id = placement.id as CharacterId
+    const rig = createCharacter(id)
+    const pivot = new THREE.Group()
+    pivot.position.set(placement.x, placement.y, placement.z)
+    rig.object.rotation.y = placement.yaw
+    rig.object.scale.setScalar(placement.size / 2.1)
+    pivot.add(rig.object)
+    scene.add(pivot)
+    placeholderRigs.set(id, { rig, pivot })
+    objects.set(id, {
+      id,
+      object: pivot,
+      bounds: new THREE.Box3().setFromObject(pivot),
+      materials: materialList(rig.object)
+    })
+  }
+  renderer.domElement.dataset.placeholders = [...placeholderRigs.keys()].join(',')
+  let companionFrames = 0
+  const petals = createPetalField()
+  scene.add(petals.object)
+  renderer.domElement.dataset.props = 'alarm,radio,beanbag,whiteboard'
+  let alarmActive = false
+  let radioActive = false
+  const triggerPetals = (duration = 7) => {
+    petals.trigger(duration)
+    renderer.domElement.dataset.petals = 'active'
+    invalidate()
+  }
+  const syncPropControls = () => {
+    const statuses: Record<string, string> = {
+      alarm:
+        lang === 'en'
+          ? `Alarm ${alarmActive ? 'on' : 'off'}.`
+          : `闹钟${alarmActive ? '已开启' : '已关闭'}。`,
+      radio:
+        lang === 'en'
+          ? `Radio ${radioActive ? 'on' : 'off'}.`
+          : `收音机${radioActive ? '已打开' : '已关闭'}。`,
+      beanbag: getCharacterRig('girl')?.isSitting()
+        ? lang === 'en'
+          ? 'The girl is sitting on the beanbag.'
+          : '女孩正坐在豆袋上。'
+        : lang === 'en'
+          ? 'The beanbag is free.'
+          : '豆袋现在空着。',
+      whiteboard: roomProps.getNote(),
+      tree: lang === 'en' ? 'Touch the tree to drop petals.' : '触碰梅树会落下花瓣。'
+    }
+    for (const [id, text] of Object.entries(statuses)) {
+      const status = root.querySelector<HTMLElement>(`[data-prop-status="${id}"]`)
+      if (status) status.textContent = text
+    }
+    root.querySelector('[data-prop-id="alarm"]')?.setAttribute('aria-pressed', String(alarmActive))
+    root.querySelector('[data-prop-id="radio"]')?.setAttribute('aria-pressed', String(radioActive))
+    root
+      .querySelector('[data-prop-id="beanbag"]')
+      ?.setAttribute('aria-pressed', String(Boolean(getCharacterRig('girl')?.isSitting())))
+  }
+
   const loader = new GLTFLoader()
   loader.setMeshoptDecoder(MeshoptDecoder)
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/')
@@ -418,24 +623,93 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   const coreReady = new Promise<void>((resolve) => {
     resolveCore = resolve
   })
+  if (corePending === 0) {
+    renderer.domElement.dataset.loadMs = String(Math.round(performance.now() - startedAt))
+    resolveCore()
+  }
   const settleCore = (id: string) => {
     if (!CORE_MODEL_IDS.has(id)) return
     corePending -= 1
-    if (corePending <= 0) resolveCore()
+    if (corePending <= 0) {
+      renderer.domElement.dataset.loadMs = String(Math.round(performance.now() - startedAt))
+      resolveCore()
+    }
+  }
+  const markLoaded = () => {
+    loaded += 1
+    if (loaded === MODEL_IDS.length) {
+      renderer.domElement.dataset.streamMs = String(Math.round(performance.now() - startedAt))
+    }
   }
   const loadModel = async (id: (typeof MODEL_IDS)[number]): Promise<void> => {
     try {
-      const gltf = await loader.loadAsync(`${base}room/${id}.glb`)
-      if (disposed) {
-        disposeObject(gltf.scene)
+      if (COMPANION_IDS.has(id as CompanionId)) {
+        const companionId = id as CompanionId
+        const companion = await loadCompanion(companionId, `${base}room/${id}.glb`)
+        if (disposed) {
+          companion.dispose()
+          return
+        }
+        if (placeModel(id, companion.object)) {
+          companions.set(companionId, companion)
+          markLoaded()
+        } else {
+          companion.dispose()
+          failed++
+        }
+        renderer.domElement.dataset.companions = [...companions.keys()].join(',')
         return
       }
-      if (!placeModel(id, gltf.scene)) {
-        failed++
-        disposeObject(gltf.scene)
+      if (CHARACTER_IDS.has(id as CharacterId)) {
+        const characterId = id as CharacterId
+        let rig: CharacterRig
+        try {
+          rig = await loadRiggedCharacter(characterId, `${base}room/${id}.glb`)
+        } catch (error) {
+          console.warn(`[room] Keeping procedural fallback for ${id}`, error)
+          if (!placeholderRigs.has(characterId)) {
+            const fallback = createCharacter(characterId)
+            const placed = placeModel(characterId, fallback.object)
+            placeholderRigs.set(characterId, {
+              rig: fallback,
+              pivot: placed?.object ?? fallback.object
+            })
+          }
+          return
+        }
+        if (disposed) {
+          rig.dispose()
+          return
+        }
+        if (placeModel(id, rig.object)) {
+          const placeholder = placeholderRigs.get(characterId)
+          if (placeholder) {
+            scene.remove(placeholder.pivot)
+            placeholder.rig.dispose()
+            placeholderRigs.delete(characterId)
+            renderer.domElement.dataset.placeholders = [...placeholderRigs.keys()].join(',')
+          }
+          characters.set(characterId, rig)
+          markLoaded()
+          renderer.domElement.dataset.characterRigs = [...characters.keys()].join(',')
+          renderer.shadowMap.needsUpdate = true
+        } else {
+          rig.dispose()
+          failed++
+        }
       } else {
-        loaded++
-        renderer.shadowMap.needsUpdate = true
+        const gltf = await loader.loadAsync(`${base}room/${id}.glb`)
+        if (disposed) {
+          disposeObject(gltf.scene)
+          return
+        }
+        if (!placeModel(id, gltf.scene)) {
+          failed++
+          disposeObject(gltf.scene)
+        } else {
+          markLoaded()
+          renderer.shadowMap.needsUpdate = true
+        }
       }
     } catch (error) {
       if (disposed) return
@@ -488,6 +762,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (hovered && hovered !== selected) setHighlight(hovered, false)
     hovered = object
     if (hovered) setHighlight(hovered, true)
+    if (hovered?.id === 'tree') triggerPetals(5)
     renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab'
     invalidate(false)
   }
@@ -506,6 +781,138 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     animation = null
     controls.enabled = true
   }
+  const pendingSit = new Set<CharacterId>()
+  const navPaths = new Map<CharacterId, NavPoint[]>()
+  const advanceNavPath = (id: CharacterId) => {
+    const path = navPaths.get(id)
+    if (!path?.length) {
+      navPaths.delete(id)
+      return
+    }
+    const next = path.shift()
+    const rig = getCharacterRig(id)
+    const pivot = objects.get(id)?.object
+    if (!next || !rig) {
+      navPaths.delete(id)
+      return
+    }
+    characterMotion.set(id, true)
+    rig.walkTo(next.x - (pivot?.position.x ?? 0), next.z - (pivot?.position.z ?? 0))
+  }
+  const walkCharacterTo = (id: CharacterId, x: number, z: number) => {
+    const rig = getCharacterRig(id)
+    const pivot = objects.get(id)?.object
+    if (!rig || !pivot) return
+    if (rig.isSitting()) {
+      rig.stand()
+      characterMotion.set(id, true)
+      syncPropControls()
+    }
+    const startPoint = new THREE.Vector3()
+    rig.object.getWorldPosition(startPoint)
+    const path = findRoomPath({ x: startPoint.x, z: startPoint.z }, { x, z }, NAV_OBSTACLES)
+    navPaths.set(id, path.slice(1))
+    advanceNavPath(id)
+    invalidate()
+  }
+  const toggleAlarm = () => {
+    alarmActive = !alarmActive
+    roomProps.setAlarm(alarmActive)
+    if (alarmActive) {
+      reactCharacter('boy', 'laugh')
+      reactCompanion('cat', 'pet')
+      showSpeech('mai', lang === 'en' ? 'That bell is very energetic.' : '那个铃铛也太有精神了。')
+    }
+    syncPropControls()
+    invalidate()
+  }
+  const toggleRadio = () => {
+    radioActive = !radioActive
+    roomProps.setRadio(radioActive)
+    if (radioActive) {
+      reactCharacter('new-boy', 'look')
+      reactCharacter('girl', 'look')
+      reactCompanion('robot', 'dance')
+      showSpeech('new-boy', lang === 'en' ? 'Now this is a proper soundtrack.' : '这才像样嘛。')
+    }
+    syncPropControls()
+    invalidate()
+  }
+  const sitOnBeanbag = () => {
+    const rig = getCharacterRig('girl')
+    if (!rig) return
+    if (rig.isSitting()) {
+      rig.stand()
+      characterMotion.set('girl', true)
+    } else {
+      pendingSit.add('girl')
+      walkCharacterTo('girl', 3.7, 2.5)
+    }
+    syncPropControls()
+    invalidate()
+  }
+  const talkTogether = () => {
+    for (const id of ['boy', 'mai', 'girl', 'new-boy'] as const) {
+      const rig = getCharacterRig(id)
+      if (!rig) continue
+      characterMotion.set(id, true)
+      rig.talk()
+    }
+    showSpeech(
+      'boy',
+      lang === 'en' ? 'The petals finally stay in frame.' : '花瓣终于留在画面里了。'
+    )
+    const timer = window.setTimeout(() => {
+      showSpeech('mai', lang === 'en' ? 'And the room feels alive.' : '房间也像活过来了。')
+    }, 1100)
+    actionTimers.add(timer)
+    const girlTimer = window.setTimeout(() => {
+      showSpeech('girl', lang === 'en' ? 'I found a quiet corner.' : '我找到一个安静的角落。')
+    }, 2100)
+    actionTimers.add(girlTimer)
+    const boyTimer = window.setTimeout(() => {
+      showSpeech('new-boy', lang === 'en' ? 'Can I read the whiteboard?' : '我可以看看小白板吗？')
+    }, 3100)
+    actionTimers.add(boyTimer)
+    invalidate()
+  }
+  const reactCharacter = (id: CharacterId, action: 'run' | 'dance' | 'laugh' | 'look') => {
+    const rig = getCharacterRig(id)
+    if (!rig) return
+    characterMotion.set(id, true)
+    rig.react(action)
+    const lines: Record<typeof action, [string, string]> = {
+      run: ['Race you to the window!', '比比谁先到窗边！'],
+      dance: ['This rhythm is not bad.', '这节奏还不错。'],
+      laugh: ['Okay, that got me.', '好吧，我笑了。'],
+      look: ['What changed over here?', '这边有什么变化？']
+    }
+    const line = lines[action]
+    showSpeech(id, lang === 'en' ? line[0] : line[1])
+    invalidate()
+  }
+  const reactCompanion = (id: CompanionId, action: 'wave' | 'dance' | 'walk' | 'pet') => {
+    const companion = companions.get(id)
+    if (!companion) return
+    companion.react(action)
+    const lines: Record<CompanionId, Record<typeof action, [string, string]>> = {
+      robot: {
+        wave: ['Systems online. Hello!', '系统上线。你好！'],
+        dance: ['Dance protocol engaged.', '舞蹈协议启动。'],
+        walk: ['Patrol mode.', '巡逻模式。'],
+        pet: ['Affection module unavailable.', '亲和模块暂不可用。']
+      },
+      cat: {
+        wave: ['Meow.', '喵。'],
+        dance: ['The cat declines.', '猫选择拒绝。'],
+        walk: ['Stretch mode.', '伸个懒腰。'],
+        pet: ['Purr...', '呼噜……']
+      }
+    }
+    const line = lines[id][action]
+    showSpeech(id, lang === 'en' ? line[0] : line[1])
+    invalidate()
+  }
   const onPointerUp = (event: PointerEvent) => {
     if (!event.isPrimary || pointerId !== event.pointerId) return
     pointerId = null
@@ -520,12 +927,43 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     }
     const id = focusIdForObject(object)
     if (id) focus(id)
+    if (CHARACTER_IDS.has(object.id as CharacterId)) {
+      const characterId = object.id as CharacterId
+      characterMotion.set(characterId, true)
+      getCharacterRig(characterId)?.wave()
+      const greetings: Record<CharacterId, [string, string]> = {
+        boy: ['Hey, welcome to my desk.', '嗨，欢迎来我的书桌。'],
+        mai: ['Make yourself at home.', '把这里当成自己家吧。'],
+        girl: ['I like the light by the window.', '我喜欢窗边的光。'],
+        'new-boy': ['Where should I put my notes?', '我的笔记放哪里比较好？']
+      }
+      const greeting = greetings[characterId]
+      showSpeech(characterId, lang === 'en' ? greeting[0] : greeting[1])
+    }
+    if (object.id === 'books') cycleBook()
+    if (object.id === 'alarm') toggleAlarm()
+    if (object.id === 'radio') toggleRadio()
+    if (object.id === 'beanbag') sitOnBeanbag()
+    if (object.id === 'whiteboard') {
+      roomProps.cycleNote()
+      for (const id of ['boy', 'mai', 'girl', 'new-boy'] as const) reactCharacter(id, 'look')
+      syncPropControls()
+      invalidate()
+    }
+    if (object.id === 'robot') reactCompanion('robot', 'wave')
+    if (object.id === 'cat') reactCompanion('cat', 'pet')
+    if (object.id === 'tree') {
+      triggerPetals(7)
+      reactCharacter('girl', 'look')
+    }
+    invalidate(false)
   }
   const onPointerCancel = () => {
     pointerId = null
   }
 
   const showDetail = (id: FocusId | null) => {
+    syncPropControls()
     for (const detail of root.querySelectorAll<HTMLElement>('[data-detail]')) {
       detail.hidden = detail.dataset.detail !== id
     }
@@ -552,7 +990,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     const position = target
       .clone()
       .add(direction.multiplyScalar(HOME_POSITION.distanceTo(HOME_TARGET)))
-    const zoom = id === 'boy' || id === 'mai' ? 1.9 : 1.55
+    const zoom = CHARACTER_IDS.has(id as CharacterId) ? 1.9 : 1.55
     if (reducedMotion.matches) {
       camera.position.copy(position)
       controls.target.copy(target)
@@ -572,12 +1010,25 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   }
 
   const reset = () => {
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest('[data-detail]')
+    ) {
+      renderer.domElement.focus({ preventScroll: true })
+    }
     showDetail(null)
+    activeBookIndex = -1
+    showBookTitle()
     keyboardIndex = -1
     if (hovered && hovered !== selected) setHighlight(hovered, false)
     hovered = null
     if (selected) setHighlight(selected, false)
     selected = null
+    delete renderer.domElement.dataset.focus
+    renderer.domElement.setAttribute(
+      'aria-label',
+      `${lang === 'en' ? 'Interactive 3D room' : '互动三维房间'}. ${copy.keyboardHint}`
+    )
     renderer.domElement.style.cursor = 'grab'
     if (reducedMotion.matches) {
       camera.position.copy(HOME_POSITION)
@@ -645,6 +1096,136 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     useActivePixelRatio()
     invalidate(false)
   }
+  const walkSteps: Record<CharacterId, number> = { boy: 0, mai: 0, girl: 0, 'new-boy': 0 }
+  const walkTargets: Record<CharacterId, readonly (readonly [number, number])[]> = {
+    boy: [
+      [-1.5, 1.55],
+      [-3.85, 1.7],
+      [-2.7, 0.85]
+    ],
+    mai: [
+      [1.35, 1.85],
+      [3.85, 0.15],
+      [2.15, -0.75]
+    ],
+    girl: [
+      [0.15, 1.65],
+      [1.8, 2.2],
+      [-0.4, 2.35]
+    ],
+    'new-boy': [
+      [-1.15, 2.15],
+      [-2.2, 2.35],
+      [0.2, 2.6]
+    ]
+  }
+  const onCharacterAction = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-character-action]')
+    if (!button) return
+    const id = button.dataset.characterId
+    if (!CHARACTER_IDS.has(id as CharacterId)) return
+    const characterId = id as CharacterId
+    const rig = getCharacterRig(characterId)
+    if (!rig) return
+    if (button.dataset.characterAction === 'walk') {
+      const targets = walkTargets[characterId]
+      const [x, z] = targets[walkSteps[characterId] % targets.length]
+      walkSteps[characterId] += 1
+      pendingSit.delete(characterId)
+      walkCharacterTo(characterId, x, z)
+    } else {
+      characterMotion.set(characterId, true)
+      const action = button.dataset.characterAction
+      if (action === 'jump') {
+        rig.jump()
+        showSpeech(characterId, lang === 'en' ? 'Hop!' : '跳一下！')
+      } else if (action === 'sit') {
+        if (rig.isSitting()) rig.stand()
+        else rig.sit()
+        syncPropControls()
+      } else if (action === 'talk') {
+        talkTogether()
+      } else if (action === 'dance' || action === 'laugh' || action === 'look') {
+        reactCharacter(characterId, action)
+      } else {
+        rig.wave()
+        showSpeech(characterId, lang === 'en' ? 'Hello there!' : '你好呀！')
+      }
+    }
+    invalidate()
+  }
+  const onCompanionAction = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-companion-action]')
+    if (!button) return
+    const id = button.dataset.companionId
+    const action = button.dataset.companionAction
+    if (!COMPANION_IDS.has(id as CompanionId)) return
+    if (action === 'wave' || action === 'dance' || action === 'walk' || action === 'pet') {
+      reactCompanion(id as CompanionId, action)
+    }
+  }
+  const onPropAction = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-prop-action]')
+    if (!button) return
+    const id = button.dataset.propId
+    if (id === 'alarm') toggleAlarm()
+    if (id === 'radio') toggleRadio()
+    if (id === 'beanbag') sitOnBeanbag()
+    if (id === 'whiteboard') {
+      roomProps.cycleNote()
+      for (const characterId of ['boy', 'mai', 'girl', 'new-boy'] as const) {
+        reactCharacter(characterId, 'look')
+      }
+      syncPropControls()
+      invalidate()
+    }
+    if (id === 'tree') {
+      triggerPetals(7)
+      reactCharacter('girl', 'look')
+    }
+  }
+  const ambientButton = root.querySelector<HTMLButtonElement>('[data-ambient]')
+  let ambientEnabled = !reducedMotion.matches
+  let ambientTimer = 0
+  let ambientTurn = 0
+  const syncAmbient = () => {
+    ambientButton?.setAttribute('aria-pressed', String(ambientEnabled))
+    renderer.domElement.dataset.ambient = ambientEnabled ? 'on' : 'off'
+  }
+  const runAmbient = () => {
+    if (!ambientEnabled || !visible || reducedMotion.matches) return
+    const id = ['boy', 'mai', 'girl', 'new-boy'][ambientTurn % 4] as CharacterId
+    ambientTurn += 1
+    characterMotion.set(id, true)
+    if (ambientTurn % 3 === 0) {
+      getCharacterRig(id)?.jump()
+      showSpeech(id, lang === 'en' ? 'A little stretch.' : '伸个懒腰。')
+    } else {
+      getCharacterRig(id)?.talk()
+      const lines: Record<CharacterId, [string, string]> = {
+        boy: ['Want to see what I am building?', '想看看我正在做什么吗？'],
+        mai: ['The room is quiet today.', '今天房间挺安静的。'],
+        girl: ['The window light is perfect.', '窗边的光刚刚好。'],
+        'new-boy': ['I found a new note to read.', '我发现一条新笔记。']
+      }
+      const line = lines[id]
+      showSpeech(id, lang === 'en' ? line[0] : line[1])
+    }
+    invalidate()
+  }
+  const onAmbientToggle = () => {
+    ambientEnabled = !ambientEnabled
+    syncAmbient()
+    if (ambientEnabled) runAmbient()
+  }
+  syncAmbient()
+  ambientTimer = window.setInterval(runAmbient, 12500)
+  ambientButton?.addEventListener('click', onAmbientToggle)
+  const onBookAction = (event: Event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-book-action]')
+    if (!button) return
+    cycleBook(button.dataset.bookAction === 'previous' ? -1 : 1)
+  }
   const onControlChange = () => {
     useActivePixelRatio()
     invalidate(false)
@@ -658,7 +1239,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     const height = stage.clientHeight
     if (!width || !height) return
     const aspect = width / height
-    const viewHeight = Math.max(8.4, 14.2 / aspect)
+    const viewHeight = Math.max(7.4, 13.2 / aspect)
     camera.left = (-viewHeight * aspect) / 2
     camera.right = (viewHeight * aspect) / 2
     camera.top = viewHeight / 2
@@ -679,8 +1260,16 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (visible) invalidate()
   }
   const onMotionChange = () => invalidate()
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    visible = false
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    renderer.domElement.dispatchEvent(new CustomEvent('roomcontextlost', { bubbles: true }))
+  }
   document.addEventListener('visibilitychange', onVisibility)
   reducedMotion.addEventListener('change', onMotionChange)
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost)
   renderer.domElement.addEventListener('pointermove', onPointerMove)
   renderer.domElement.addEventListener('pointerleave', onPointerLeave)
   renderer.domElement.addEventListener('pointerdown', onPointerDown)
@@ -691,6 +1280,10 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   showDetail(null)
   root.addEventListener('click', onReset)
   root.addEventListener('click', onZoom)
+  root.addEventListener('click', onCharacterAction)
+  root.addEventListener('click', onCompanionAction)
+  root.addEventListener('click', onBookAction)
+  root.addEventListener('click', onPropAction)
   lighting.addEventListener('click', toggleLighting)
   controls.addEventListener('change', onControlChange)
 
@@ -724,6 +1317,89 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if (changed) active = true
 
     const elapsed = previousTime ? now - previousTime : 0
+    const delta = elapsed / 1000
+    for (const { rig } of placeholderRigs.values()) {
+      if (rig.update(delta, now / 1000, reducedMotion.matches)) active = true
+    }
+    for (const [id, { rig }] of placeholderRigs) {
+      if (!rig.isWalking()) advanceNavPath(id)
+    }
+    for (const companion of companions.values()) {
+      if (companion.update(delta, now / 1000, reducedMotion.matches)) {
+        companionFrames += 1
+        active = true
+      }
+    }
+    for (const [id, rig] of characters) {
+      if (!characterMotion.get(id) && selected?.id !== id && hovered?.id !== id) continue
+      const wasMoving = Boolean(characterMotion.get(id))
+      const moving = rig.update(delta, now / 1000, reducedMotion.matches)
+      const object = objects.get(id)
+      object?.bounds.setFromObject(object.object)
+      if (wasMoving || moving) {
+        active = true
+        renderer.shadowMap.needsUpdate = true
+      }
+      characterMotion.set(id, moving)
+      if (!rig.isWalking()) advanceNavPath(id)
+    }
+    for (const id of pendingSit) {
+      const rig = getCharacterRig(id)
+      if (!rig || rig.isWalking()) continue
+      rig.sit()
+      characterMotion.set(id, true)
+      pendingSit.delete(id)
+      syncPropControls()
+    }
+    const motion = [...characters]
+      .filter(([id]) => characterMotion.get(id))
+      .map(([id]) => id)
+      .join(',')
+    if (motion !== lastMotion) {
+      renderer.domElement.dataset.motion = motion || 'idle'
+      lastMotion = motion
+    }
+    if (now - lastPositionTelemetry > 250) {
+      lastPositionTelemetry = now
+      renderer.domElement.dataset.companionFrames = String(companionFrames)
+      renderer.domElement.dataset.navPaths = String(navPaths.size)
+      renderer.domElement.dataset.characterPositions = [
+        ...new Set([...placeholderRigs.keys(), ...characters.keys()])
+      ]
+        .map((id) => {
+          const rig = getCharacterRig(id)
+          if (!rig) return ''
+          rig.object.getWorldPosition(speechPoint)
+          return `${id}:${speechPoint.x.toFixed(2)},${speechPoint.z.toFixed(2)}`
+        })
+        .filter(Boolean)
+        .join(';')
+      renderer.domElement.dataset.characterPose = [...characters]
+        .map(([id, rig]) => `${id}:${rig.isSitting() ? 'sitting' : 'standing'}`)
+        .join(',')
+      renderer.domElement.dataset.alarm = alarmActive ? 'on' : 'off'
+      renderer.domElement.dataset.radio = radioActive ? 'on' : 'off'
+      renderer.domElement.dataset.petals = petals.object.visible ? 'active' : 'idle'
+    }
+    let booksActive = false
+    bookMeshes.forEach((book, index) => {
+      const baseZ = Number(book.userData.baseZ)
+      const targetZ = baseZ + (index === activeBookIndex ? 0.24 : 0)
+      if (Math.abs(book.position.z - targetZ) < 0.001) return
+      book.position.z = reducedMotion.matches
+        ? targetZ
+        : THREE.MathUtils.lerp(book.position.z, targetZ, 0.16)
+      booksActive = true
+    })
+    if (booksActive) {
+      active = true
+      renderer.shadowMap.needsUpdate = true
+    }
+    if (petals.update(delta, reducedMotion.matches)) active = true
+    if (roomProps.update(delta, now / 1000, reducedMotion.matches)) {
+      active = true
+      renderer.shadowMap.needsUpdate = true
+    }
     if (previousActive && active && elapsed > 0 && elapsed < 250) {
       slowFrames = elapsed > (software ? 50 : 34) ? slowFrames + 1 : 0
       fastFrames = slowFrames === 0 && elapsed < 20 ? fastFrames + 1 : 0
@@ -758,29 +1434,35 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     }
 
     if (needsRender || active) {
+      updateBubbles()
       renderer.render(scene, camera)
-      renderer.domElement.dataset.loaded = String(loaded)
-      renderer.domElement.dataset.calls = String(renderer.info.render.calls)
-      renderer.domElement.dataset.triangles = String(renderer.info.render.triangles)
-      renderer.domElement.dataset.zoom = camera.zoom.toFixed(3)
-      renderer.domElement.dataset.cameraPosition = camera.position
-        .toArray()
-        .map((value) => value.toFixed(3))
-        .join(',')
-      renderer.domElement.dataset.cameraTarget = controls.target
-        .toArray()
-        .map((value) => value.toFixed(3))
-        .join(',')
+      if (now - lastRenderTelemetry > 250) {
+        lastRenderTelemetry = now
+        renderer.domElement.dataset.drawCalls = String(renderer.info.render.calls)
+        renderer.domElement.dataset.loaded = String(loaded)
+        renderer.domElement.dataset.calls = String(renderer.info.render.calls)
+        renderer.domElement.dataset.triangles = String(renderer.info.render.triangles)
+        renderer.domElement.dataset.zoom = camera.zoom.toFixed(3)
+        renderer.domElement.dataset.cameraPosition = camera.position
+          .toArray()
+          .map((value) => value.toFixed(3))
+          .join(',')
+        renderer.domElement.dataset.cameraTarget = controls.target
+          .toArray()
+          .map((value) => value.toFixed(3))
+          .join(',')
+        renderer.domElement.dataset.animating = String(active || settling)
+      }
       needsRender = false
     }
     rendering = false
-    renderer.domElement.dataset.animating = String(active || settling)
     if (active || settling) frame = requestAnimationFrame(render)
   }
 
   for (const id of LOAD_ORDER) void loadModel(id)
   await coreReady
   renderer.shadowMap.needsUpdate = true
+  triggerPetals(6)
   status()
   invalidate()
 
@@ -791,6 +1473,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     resizeObserver.disconnect()
     document.removeEventListener('visibilitychange', onVisibility)
     reducedMotion.removeEventListener('change', onMotionChange)
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
     renderer.domElement.removeEventListener('pointermove', onPointerMove)
     renderer.domElement.removeEventListener('pointerleave', onPointerLeave)
     renderer.domElement.removeEventListener('pointerdown', onPointerDown)
@@ -800,10 +1483,29 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     renderer.domElement.removeEventListener('wheel', onWheel)
     root.removeEventListener('click', onReset)
     root.removeEventListener('click', onZoom)
+    root.removeEventListener('click', onCharacterAction)
+    root.removeEventListener('click', onCompanionAction)
+    root.removeEventListener('click', onBookAction)
+    root.removeEventListener('click', onPropAction)
+    ambientButton?.removeEventListener('click', onAmbientToggle)
     lighting.removeEventListener('click', toggleLighting)
     controls.removeEventListener('change', onControlChange)
     controls.dispose()
+    window.clearInterval(ambientTimer)
+    for (const timer of bubbleTimers.values()) window.clearTimeout(timer)
+    for (const timer of actionTimers) window.clearTimeout(timer)
+    bubbleTimers.clear()
+    actionTimers.clear()
     disposeObject(scene)
+    roomProps.dispose()
+    for (const { rig, pivot } of placeholderRigs.values()) {
+      scene.remove(pivot)
+      rig.dispose()
+    }
+    placeholderRigs.clear()
+    companions.forEach((companion) => companion.dispose())
+    characters.forEach((rig) => rig.dispose())
+    petals.dispose()
     environment?.dispose()
     sun.shadow.dispose()
     renderer.dispose()

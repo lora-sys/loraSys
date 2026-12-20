@@ -1,16 +1,22 @@
 ---
-import { Image } from 'astro:assets'
+import { getImage } from 'astro:assets'
 import { linkApplication, linkApplicationText } from '@/data/links'
 import { primarySocialLinks, secondarySocialLinks } from '@/data/social'
 
-import { Icon } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import GiscusGuestbook from '@/components/community/GiscusGuestbook.astro'
+import Envelope3D from '@/components/contact/Envelope3D.astro'
 import SocialLedger from '@/components/contact/SocialLedger.astro'
 import CopyAction from '@/components/layout/CopyAction.astro'
+import Icon from '@/components/ui/Icon.astro'
 import contactCorrespondenceHero from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 
 const email = 'lorasys@outlook.com'
+const contactArt = await Promise.all(
+  [480, 768, 1152].map((width) =>
+    getImage({ src: contactCorrespondenceHero, width, format: 'avif', quality: 62 })
+  )
+)
 const headings = [
   { depth: 2, slug: 'start-here', text: '联系方式' },
   { depth: 2, slug: 'elsewhere', text: '其他平台' },
@@ -20,22 +26,15 @@ const headings = [
 ---
 
 <PageLayout title='联系' heading='想聊点什么？' {headings}>
-  <div class='not-prose contact-intro'>
-    <Image
-      src={contactCorrespondenceHero}
-      alt=''
-      aria-hidden='true'
-      class='contact-visual'
-      widths={[480, 768, 1152]}
-      sizes='(max-width: 620px) 100vw, (max-width: 960px) 50vw, 31rem'
-      loading='eager'
-      fetchpriority='high'
-    />
+  <div class='not-prose contact-intro' data-tilt='2.5'>
+    <div class='contact-visual'>
+      <Envelope3D imageUrl={contactArt[1].src} label='三维信封' />
+    </div>
     <p>
       项目、技术、开源、学习、内容合作，或者只是打个招呼都可以。邮件里简单说一下你是谁、想聊什么就好。
     </p>
     <a class='mail-cta tactile-action' href={`mailto:${email}`}>
-      <Icon name='email' class='size-4' /> 发送邮件 <span aria-hidden='true'>→</span>
+      <Icon name='mail' size={16} /> 发送邮件 <span aria-hidden='true'>→</span>
     </a>
   </div>
 
@@ -109,16 +108,17 @@ const headings = [
   }
   .contact-visual {
     position: static;
+    display: grid;
     grid-column: 2;
     grid-row: 1 / 3;
     width: 100%;
-    height: auto;
-    max-height: 20rem;
-    object-fit: contain;
-    opacity: 1;
+    min-height: 18rem;
+    place-items: center;
+    perspective: 900px;
     pointer-events: none;
-    mask-image: none;
-    -webkit-mask-image: none;
+  }
+  .contact-visual :global(.envelope3d) {
+    pointer-events: auto;
   }
   .contact-intro > :not(.contact-visual) {
     position: relative;

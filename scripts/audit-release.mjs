@@ -40,6 +40,7 @@ const required = [
   'rss.xml',
   'robots.txt',
   'llms.txt',
+  'llms-full.txt',
   'sitemap-index.xml'
 ]
 

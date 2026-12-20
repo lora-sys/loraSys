@@ -4,11 +4,12 @@ import { hasAlternate, localizedPath, type SiteLocale } from '@/i18n/site'
 import { ThemeProvider } from 'astro-pure/components/basic'
 import type { SiteMeta } from 'astro-pure/types'
 import BaseHead from '@/components/BaseHead.astro'
+import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
+import PlumBranch from '@/components/layout/PlumBranch.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
 import SiteHeader from '@/components/layout/SiteHeader.astro'
-import PlumBranch from '@/components/layout/PlumBranch.astro'
+import { SEARCH_KIND_FILTER, searchKindForPath } from '@/utils/search'
 import config from '@/site-config'
-import { searchKindForPath, SEARCH_KIND_FILTER } from '@/utils/search'
 
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseLayout /> component.
@@ -50,20 +51,19 @@ const description =
     ? config.description
     : 'Lora 的个人网站，记录 AI Agent、开发者工具、公开构建、技术写作与正在进行的实验。')
 const localPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
-const pageKind =
-  /^\/blog\/[^/]+\/?$/.test(localPath)
-    ? 'article'
-    : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|terms(?:\/|$))/.test(
-          localPath
-        )
-      ? 'reading'
+const pageKind = /^\/blog\/[^/]+\/?$/.test(localPath)
+  ? 'article'
+  : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|terms(?:\/|$))/.test(localPath)
+    ? 'reading'
     : /^\/(?:$|en\/?$|projects(?:\/|$)|work(?:\/|$)|en\/work(?:\/|$))/.test(localPath)
       ? 'showcase'
       : 'regular'
 // 只有真实存在对应路由的页面才声明 hreflang alternate。
 // 分页写作列表没有对应的英文分页，不能把第 2 页指向英文第 1 页。
 const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-const isPaginatedWriting = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(localPath)
+const isPaginatedWriting = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(
+  localPath
+)
 const alternatePath =
   articleAlternatePath ??
   (!isPaginatedWriting && hasAlternate(localPath, otherLocale)
@@ -97,6 +97,13 @@ const alternatePath =
   >
     <PlumBranch />
     {
+      localPath !== '/room' && localPath !== '/en/room' && (
+        <BackgroundCompanion
+          url={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/paper-crane.glb`}
+        />
+      )
+    }
+    {
       highlightColor && (
         <div
           id='highlight-gradient'
@@ -120,19 +127,35 @@ const alternatePath =
       <div class='site-footer'>
         <SiteFooter locale={locale} />
         <script>
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-            const reveal = new IntersectionObserver(entries => {
+          if (
+            !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            'IntersectionObserver' in window
+          ) {
+            const reveal = new IntersectionObserver((entries) => {
               for (const entry of entries) {
                 if (!entry.isIntersecting) continue
                 reveal.unobserve(entry.target)
                 entry.target.classList.add('entered')
-                entry.target.addEventListener('animationend', () => entry.target.classList.remove('entered'), {once: true})
+                entry.target.addEventListener(
+                  'animationend',
+                  () => entry.target.classList.remove('entered'),
+                  { once: true }
+                )
               }
             })
-            document.querySelectorAll('.post-card, .social-ledger li, .lab-card, .archive-section, .project-section, .site-footer .panels').forEach(node => {
-              if (node.getBoundingClientRect().top >= innerHeight) reveal.observe(node)
-            })
+            document
+              .querySelectorAll(
+                '.post-card, .social-ledger li, .lab-card, .archive-section, .project-section, .site-footer .panels'
+              )
+              .forEach((node) => {
+                if (node.getBoundingClientRect().top >= innerHeight) reveal.observe(node)
+              })
           }
+        </script>
+        <script>
+          import { initTilt } from '../lib/tilt'
+
+          initTilt()
         </script>
       </div>
     </div>

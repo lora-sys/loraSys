@@ -33,6 +33,7 @@ export const personNode = (locale: SiteLocale) => ({
   image: new URL('favicon/lora-mark-512.png', siteUrl).href,
   jobTitle: personJobTitle(locale),
   description: personDescription(locale),
+  knowsAbout: profile.skills,
   sameAs: socialProfiles
 })
 
@@ -43,6 +44,11 @@ export const websiteNode = (locale: SiteLocale) => ({
   url: siteRoot,
   description: personDescription(locale),
   inLanguage: locale,
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${siteRoot}/search?q={search_term_string}`,
+    'query-input': 'required name=search_term_string'
+  },
   publisher: {
     '@type': 'Person' as const,
     '@id': personId,

@@ -36,18 +36,28 @@ const copy = en
   ? {
       title: 'On repeat',
       tracks: 'Choose a track',
-      load: 'Load Spotify player',
-      close: 'Close player',
+      load: 'Play music',
+      pause: 'Pause music',
+      volume: 'Volume',
+      close: 'Stop player',
       open: 'Open in Spotify',
-      explicit: 'Explicit'
+      explicit: 'Explicit',
+      view3d: '3D',
+      toggle3d: 'Toggle 3D record player',
+      unavailable3d: '3D record player unavailable'
     }
   : {
       title: '今晚听什么',
       tracks: '选择曲目',
-      load: '加载 Spotify 播放器',
-      close: '关闭播放器',
+      load: '播放音乐',
+      pause: '暂停音乐',
+      volume: '音量',
+      close: '停止播放',
       open: '在 Spotify 收听',
-      explicit: 'Explicit'
+      explicit: 'Explicit',
+      view3d: '3D',
+      toggle3d: '切换 3D 唱片机',
+      unavailable3d: '3D 唱片机不可用'
     }
 ---
 
@@ -55,7 +65,12 @@ const copy = en
   class='tile music'
   data-music-player
   data-label-load={copy.load}
+  data-label-pause={copy.pause}
+  data-label-volume={copy.volume}
   data-label-explicit={copy.explicit}
+  data-label-3d={copy.view3d}
+  data-label-3d-name={copy.toggle3d}
+  data-label-3d-unavailable={copy.unavailable3d}
   data-tracks={JSON.stringify(
     tracks.map((track) => ({
       ...track,
@@ -104,6 +119,7 @@ const copy = en
       <span data-sleeve-title>{first.name}</span>
       <small>{first.artist}</small>
     </div>
+    <div class='music-3d' data-music-3d hidden></div>
   </div>
 
   <div class='song' data-song aria-live='polite'>
@@ -123,9 +139,26 @@ const copy = en
         }
       </p>
     </div>
-    <button type='button' data-player hidden aria-label={`${copy.load}: ${first.name}`}>
-      <Icon name='play' size={18} />
-    </button>
+    <div class='song-actions'>
+      <button type='button' data-3d-toggle hidden aria-pressed='false' aria-label={copy.toggle3d}>
+        <Icon name='box' size={15} />
+        <span data-3d-label>{copy.view3d}</span>
+      </button>
+      <button type='button' data-player aria-label={`${copy.load}: ${first.name}`}>
+        <Icon class='player-play-icon' name='play' size={18} />
+        <Icon class='player-pause-icon' name='pause' size={18} />
+      </button>
+    </div>
+  </div>
+
+  <div class='music-progress'>
+    <span data-current-time>0:00</span>
+    <input type='range' min='0' max='1000' value='0' data-seek aria-label={copy.load} />
+    <span data-duration-time>0:00</span>
+  </div>
+  <div class='music-volume'>
+    <Icon name='volume-2' size={14} />
+    <input type='range' min='0' max='100' value='70' data-volume aria-label={copy.volume} />
   </div>
 
   <div class='player-host' data-player-host></div>
@@ -141,93 +174,23 @@ const copy = en
   </a>
 </section>
 
+<style>
+  @media (scripting: none) {
+    .song-actions,
+    .music-progress,
+    .music-volume,
+    .track-switcher {
+      display: none !important;
+    }
+    .external-song {
+      display: inline-flex !important;
+    }
+  }
+</style>
+
 <script>
-  import type { SerializedMusicTrack } from '@/data/music'
+  import { initMusicPlayer } from '../../lib/music-player-controller'
 
   const root = document.querySelector<HTMLElement>('[data-music-player]')
-  if (!root) throw new Error('Missing music player')
-
-  const loadLabel = root.dataset.labelLoad ?? 'Load Spotify player'
-  const explicitLabel = root.dataset.labelExplicit ?? 'Explicit'
-  const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
-  const launch = root.querySelector<HTMLButtonElement>('[data-player]')!
-  const switcher = root.querySelector<HTMLElement>('.track-switcher')!
-  const close = root.querySelector<HTMLButtonElement>('[data-close-player]')!
-  const host = root.querySelector<HTMLElement>('[data-player-host]')!
-  const image = root.querySelector<HTMLImageElement>('[data-track-image]')!
-  const sleeve = root.querySelector<HTMLElement>('[data-track-sleeve]')!
-  const sleeveTitle = root.querySelector<HTMLElement>('[data-sleeve-title]')!
-  const sleeveArtist = sleeve.querySelector<HTMLElement>('small')!
-  const title = root.querySelector<HTMLElement>('[data-track-title]')!
-  const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
-  const release = root.querySelector<HTMLElement>('[data-track-release]')!
-  const note = root.querySelector<HTMLElement>('[data-track-note]')!
-  const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
-  const selectors = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-track-select]'))
-
-  let active = 0
-  launch.hidden = false
-  switcher.hidden = false
-  root.classList.add('enabled')
-
-  const renderTrack = (track: SerializedMusicTrack, index: number) => {
-    active = index
-    title.textContent = track.name
-    artist.textContent = track.artist
-    release.textContent = track.release
-    link.href = track.sourceHref
-    launch.setAttribute('aria-label', `${loadLabel}: ${track.name}`)
-    sleeveTitle.textContent = track.name
-    sleeveArtist.textContent = track.artist
-    image.hidden = !track.image
-    sleeve.hidden = Boolean(track.image)
-    if (track.image) image.src = track.image
-    note.hidden = !track.explicit
-    if (track.explicit) {
-      note.replaceChildren(
-        Object.assign(document.createElement('span'), { textContent: explicitLabel }),
-        document.createTextNode(` · ${track.description}`)
-      )
-    }
-    selectors.forEach((selector, selectorIndex) => {
-      selector.setAttribute('aria-pressed', String(selectorIndex === index))
-    })
-  }
-
-  const stopPlayer = () => {
-    host.replaceChildren()
-    close.hidden = true
-    root.classList.remove('playing')
-  }
-
-  selectors.forEach((selector, index) => {
-    selector.addEventListener('click', () => {
-      stopPlayer()
-      renderTrack(tracks[index], index)
-      launch.focus({ preventScroll: true })
-    })
-  })
-
-  launch.addEventListener('click', () => {
-    const track = tracks[active]
-    const frame = document.createElement('iframe')
-    frame.title = `Spotify · ${track.name}`
-    frame.src = track.embedHref
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture'
-    frame.referrerPolicy = 'no-referrer'
-    frame.allowFullscreen = true
-    close.hidden = false
-    root.classList.add('playing')
-    host.replaceChildren(frame)
-    close.focus({ preventScroll: true })
-  })
-
-  close.addEventListener('click', () => {
-    stopPlayer()
-    launch.focus({ preventScroll: true })
-  })
-  document.querySelector('#library')?.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('.cover-trigger')) stopPlayer()
-  })
-  window.addEventListener('pagehide', stopPlayer)
+  if (root) initMusicPlayer(root)
 </script>

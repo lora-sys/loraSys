@@ -13,6 +13,7 @@ const { locale } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const title = t('实验室', 'Lab')
+const labIcons = ['messages-square', 'network', 'boxes', 'layers'] as const
 const lead = t(
   '围绕真实项目做的小型探索。记录问题、实现、结果和仍然没有证明的部分。',
   'Small explorations built from real projects. Each record covers the question, implementation, result, and what remains unproven.'
@@ -39,9 +40,20 @@ const lead = t(
       <nav class='lab-directory' aria-label={t('实验目录', 'Experiment directory')}>
         {
           labEntries.map((entry, index) => (
-            <a class='lab-entry' href={withBasePath(`${en ? '/en' : ''}/lab/${entry.slug}`)}>
+            <a
+              class='lab-entry'
+              data-tilt='2'
+              href={withBasePath(`${en ? '/en' : ''}/lab/${entry.slug}`)}
+            >
               <span class='lab-entry__index' aria-hidden='true'>
-                {String(index + 1).padStart(2, '0')}
+                <span class='lab-cube'>
+                  <span class='lab-cube__face lab-cube__front'>
+                    <Icon name={labIcons[index % labIcons.length]} size={17} />
+                  </span>
+                  <span class='lab-cube__face lab-cube__top' />
+                  <span class='lab-cube__face lab-cube__right' />
+                </span>
+                <span>{String(index + 1).padStart(2, '0')}</span>
               </span>
               <span class='lab-entry__copy'>
                 <small>
@@ -139,14 +151,52 @@ const lead = t(
     color: inherit;
     text-decoration: none;
     transition:
+      transform 180ms ease,
       background-color var(--motion-quick) ease,
       padding-inline var(--motion-quick) ease;
   }
   .lab-entry__index {
+    display: grid;
+    justify-items: center;
+    gap: 0.55rem;
     padding-top: 0.2rem;
     color: hsl(var(--muted-foreground));
     font: 500 var(--type-meta)/1.4 var(--mono);
     font-variant-numeric: tabular-nums;
+  }
+  .lab-cube {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    transform-style: preserve-3d;
+    transform: rotateX(-18deg) rotateY(32deg);
+    transition: transform 240ms ease;
+  }
+  .lab-cube__face {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid hsl(var(--foreground) / 0.22);
+    background: hsl(var(--card));
+    color: hsl(var(--field-amber-text));
+  }
+  .lab-cube__front {
+    transform: translateZ(1rem);
+  }
+  .lab-cube__top {
+    background: hsl(var(--field-amber) / 0.24);
+    transform: rotateX(90deg) translateZ(1rem);
+  }
+  .lab-cube__right {
+    background: hsl(var(--field-ink) / 0.12);
+    transform: rotateY(90deg) translateZ(1rem);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lab-entry:hover .lab-cube,
+    .lab-entry:focus-visible .lab-cube {
+      transform: rotateX(-12deg) rotateY(44deg) translateZ(2px);
+    }
   }
   .lab-entry__copy {
     display: grid;
@@ -219,6 +269,13 @@ const lead = t(
   @media (prefers-reduced-motion: reduce) {
     .lab-entry {
       transition: none;
+    }
+    .lab-cube {
+      transition: none;
+    }
+    .lab-entry:hover .lab-cube,
+    .lab-entry:focus-visible .lab-cube {
+      transform: rotateX(-18deg) rotateY(32deg);
     }
     .lab-entry:hover {
       padding-inline: 0;

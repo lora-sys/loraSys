@@ -7,6 +7,7 @@ import { withBasePath } from '@/i18n/site'
 import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
+import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-journey.webp'
@@ -66,6 +67,10 @@ const capabilities = [
       </div>
     </header>
 
+    <div class='not-prose about-map'>
+      <TravelMap locale='en-US' compact />
+    </div>
+
     <section>
       <h2>Direction</h2>
       <div>
@@ -86,7 +91,7 @@ const capabilities = [
       <div class='capabilities'>
         {
           capabilities.map(([title, detail], index) => (
-            <article>
+            <article data-tilt='2'>
               <>
                 <span>0{index + 1}</span>
                 <strong>{title}</strong>
@@ -103,7 +108,7 @@ const capabilities = [
       <div class='current-work'>
         {
           focus.map((item) => (
-            <article>
+            <article data-tilt='2'>
               <>
                 <h3>
                   {item.href ? <a href={withBasePath(item.href)}>{item.title}</a> : item.title}
@@ -121,7 +126,7 @@ const capabilities = [
       <div class='project-links'>
         {
           featured.map((project) => (
-            <a href={withBasePath(`/en/work#${project.repository}`)}>
+            <a data-tilt='2' href={withBasePath(`/en/work#${project.repository}`)}>
               <>
                 <strong>{project.title}</strong>
                 <span>{project.technologies.slice(0, 3).join(' · ')}</span>
@@ -153,8 +158,14 @@ const capabilities = [
 </PageLayout>
 <style>
   .about-page {
+    width: 100%;
+    max-width: none;
+    margin-inline: auto;
     display: grid;
     gap: clamp(2rem, 5vw, 4rem);
+  }
+  .about-map {
+    margin-block: clamp(2rem, 5vw, 3.5rem);
   }
   header {
     display: grid;
