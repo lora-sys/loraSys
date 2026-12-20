@@ -1,0 +1,155 @@
+---
+import type { ProjectArtifactKind } from '../../lib/project-artifact-3d'
+
+interface Props {
+  kind: ProjectArtifactKind
+  accent?: string
+  label?: string
+}
+
+const { kind, accent = '#c97855', label = '' } = Astro.props
+---
+
+<div
+  class='project-artifact'
+  data-project-artifact
+  data-kind={kind}
+  data-accent={accent}
+  data-label={label}
+  aria-hidden='true'
+>
+  <div class='project-artifact__stage' data-project-artifact-stage></div>
+  <span class='project-artifact__fallback' aria-hidden='true'>{label || '3D'}</span>
+</div>
+
+<style>
+  .project-artifact {
+    position: absolute;
+    right: clamp(0.75rem, 3vw, 2.2rem);
+    bottom: clamp(0.75rem, 3vw, 2.2rem);
+    z-index: 4;
+    width: clamp(7rem, 28%, 15rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 1.4rem 1.2rem rgb(43 28 19 / 0.24));
+  }
+
+  .project-artifact__stage {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+
+  .project-artifact[data-ready='true'] .project-artifact__stage {
+    opacity: 1;
+  }
+
+  .project-artifact[data-ready='true'] .project-artifact__fallback {
+    opacity: 0;
+  }
+
+  .project-artifact__fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid hsl(var(--field-ink) / 0.24);
+    border-radius: 1.2rem;
+    background: hsl(var(--field-paper) / 0.82);
+    color: hsl(var(--field-amber-text));
+    font: 700 clamp(1.4rem, 4vw, 3rem) / 1 var(--mono);
+    transition: opacity 260ms ease;
+  }
+
+  @media (max-width: 640px) {
+    .project-artifact {
+      width: clamp(6rem, 34%, 10rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-artifact__stage,
+    .project-artifact__fallback {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { ProjectArtifactHandle } from '../../lib/project-artifact-3d'
+
+  document.querySelectorAll<HTMLElement>('[data-project-artifact]').forEach((root) => {
+    const stage = root.querySelector<HTMLElement>('[data-project-artifact-stage]')
+    let artifact: ProjectArtifactHandle | null = null
+    let disposed = false
+    let mountTimer = 0
+    const scheduleMount = () => {
+      if (root.closest('.hero-object, .home-about__object')) {
+        mountTimer = window.setTimeout(() => void mount(), 2500)
+      } else {
+        void mount()
+      }
+    }
+    const mount = async () => {
+      if (!stage || disposed) return
+      try {
+        const { mountProjectArtifact } = await import('../../lib/project-artifact-3d')
+        if (disposed) return
+        artifact = mountProjectArtifact(stage, {
+          kind: root.dataset.kind as NonNullable<
+            Parameters<typeof mountProjectArtifact>[1]['kind']
+          >,
+          accent: root.dataset.accent,
+          label: root.dataset.label
+        })
+        if (!stage.querySelector('canvas')) {
+          artifact.dispose()
+          artifact = null
+          root.dataset.ready = 'false'
+          return
+        }
+        root.dataset.ready = 'true'
+        if (disposed) {
+          artifact.dispose()
+          artifact = null
+        }
+      } catch {
+        root.dataset.ready = 'false'
+      }
+    }
+    root.addEventListener('artifactcontextlost', () => {
+      root.dataset.ready = 'false'
+      artifact?.dispose()
+      artifact = null
+    })
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          scheduleMount()
+        },
+        { rootMargin: '240px' }
+      )
+      observer.observe(root)
+    } else {
+      scheduleMount()
+    }
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      const restore = root.dataset.restore3d === 'true'
+      disposed = false
+      root.dataset.ready = 'false'
+      if (restore && stage && !stage.querySelector('canvas')) void mount()
+      delete root.dataset.restore3d
+    })
+    window.addEventListener('pagehide', () => {
+      if (stage?.querySelector('canvas')) root.dataset.restore3d = 'true'
+      disposed = true
+      if (mountTimer) window.clearTimeout(mountTimer)
+      artifact?.dispose()
+      artifact = null
+    })
+  })
+</script>

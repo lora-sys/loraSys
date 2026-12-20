@@ -1,11 +1,11 @@
 ---
-import { Image } from 'astro:assets'
 import { socialLinks } from '@/data/social'
 import { withBasePath } from '@/i18n/site'
 import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
 import GiscusGuestbook from '@/components/community/GiscusGuestbook.astro'
+import Envelope3D from '@/components/contact/Envelope3D.astro'
 import CopyAction from '@/components/layout/CopyAction.astro'
 import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 
@@ -28,16 +28,11 @@ const channels = socialLinks.filter((link) =>
       <p>CONTACT</p><h1>Want to talk?</h1><span
         >Projects, engineering, open source, learning, or just a hello are all welcome. A little
         context is enough to start.</span
-      ><a class='primary' href='mailto:lorasys@outlook.com'>Send an email ↗</a><Image
-        src={correspondence}
-        alt=''
-        aria-hidden='true'
+      ><a class='primary' href='mailto:lorasys@outlook.com'>Send an email ↗</a><div
         class='contact-visual'
-        widths={[360, 560, 720]}
-        sizes='(min-width: 700px) 18rem, 75vw'
-        loading='eager'
-        fetchpriority='high'
-      />
+      >
+        <Envelope3D imageUrl={correspondence.src} label='Interactive 3D envelope' />
+      </div>
     </header><section>
       {
         channels.map((channel) => (

@@ -1,0 +1,101 @@
+---
+interface Props {
+  url: string
+}
+const { url } = Astro.props
+---
+
+<div
+  class='background-companion'
+  data-background-companion
+  data-background-companion-url={url}
+  aria-hidden='true'
+>
+  <div class='background-companion__stage' data-background-companion-stage></div>
+</div>
+
+<style>
+  .background-companion {
+    position: fixed;
+    right: clamp(1rem, 4vw, 4rem);
+    bottom: clamp(4rem, 12vh, 8rem);
+    z-index: 1;
+    width: clamp(5rem, 10vw, 9rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 600ms ease;
+  }
+  .background-companion[data-ready='true'] {
+    opacity: 0.9;
+  }
+  .background-companion__stage {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 1rem 0.8rem rgb(43 28 19 / 0.16));
+  }
+  @media (max-width: 700px) {
+    .background-companion {
+      right: 0.5rem;
+      bottom: 5rem;
+      width: 4.5rem;
+      opacity: 0.72;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .background-companion {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { BackgroundCompanionHandle } from '../../lib/background-companion-3d'
+
+  const root = document.querySelector<HTMLElement>('[data-background-companion]')
+  if (root) {
+    const stage = root.querySelector<HTMLElement>('[data-background-companion-stage]')
+    let companion: BackgroundCompanionHandle | null = null
+    let disposed = false
+    const mount = async () => {
+      if (!stage || disposed) return
+      try {
+        const { mountBackgroundCompanion } = await import('../../lib/background-companion-3d')
+        if (disposed) return
+        companion = mountBackgroundCompanion(stage, {
+          url: root.dataset.backgroundCompanionUrl ?? ''
+        })
+        if (!stage.querySelector('canvas')) {
+          companion.dispose()
+          companion = null
+          root.dataset.ready = 'false'
+          return
+        }
+        root.dataset.ready = 'true'
+        if (disposed) {
+          companion.dispose()
+          companion = null
+        }
+      } catch {
+        root.dataset.ready = 'false'
+      }
+    }
+    root.addEventListener('backgroundcompanioncontextlost', () => {
+      root.dataset.ready = 'false'
+      companion?.dispose()
+      companion = null
+    })
+    if ('requestIdleCallback' in window) requestIdleCallback(mount, { timeout: 2600 })
+    else void mount()
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      disposed = false
+      if (stage && !stage.querySelector('canvas')) void mount()
+    })
+    window.addEventListener('pagehide', () => {
+      disposed = true
+      companion?.dispose()
+      companion = null
+    })
+  }
+</script>

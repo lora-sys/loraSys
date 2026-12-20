@@ -17,12 +17,18 @@ interface Props {
 const { id, title, eyebrow, items, locale = 'zh-CN' } = Astro.props
 const isEnglish = locale === 'en-US'
 const isAnime = id === 'anime'
+const bookColor = (name: string) => {
+  let hash = 0
+  for (const character of name) hash = (hash * 31 + character.codePointAt(0)!) % 360
+  return `hsl(${hash} 52% 54%)`
+}
 const labels = isEnglish
   ? {
       previous: `Previous ${title}`,
       next: `Next ${title}`,
       open: 'Open archive: {name}',
-      browse: 'Drag, click a tape or use the arrow keys to browse. Press Enter to open the current item.',
+      browse:
+        'Drag, click a tape or use the arrow keys to browse. Press Enter to open the current item.',
       timeline: `${title} timeline by year`,
       status: '{name}, {year}, item {index} of {count}',
       more: 'Open archive card',
@@ -69,7 +75,9 @@ const directMediaUrl = (item: ShowcaseItem) =>
 const directMediaLabel = (item: ShowcaseItem) =>
   item.spotify
     ? labels.listen
-    : labels.watch(item.video?.provider === 'bilibili' ? (isEnglish ? 'Bilibili' : 'B站') : 'YouTube')
+    : labels.watch(
+        item.video?.provider === 'bilibili' ? (isEnglish ? 'Bilibili' : 'B站') : 'YouTube'
+      )
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''))
 const backdrop = isAnime ? ['动漫', '档案'] : ['私', '藏']
@@ -137,10 +145,18 @@ const payload = items.map((item) => ({
                 {ring.map((v) => {
                   const item = items[v % count]
                   return (
-                    <div class='tape' data-tape data-v={v} aria-hidden='true'>
+                    <div
+                      class='tape'
+                      data-tape
+                      data-v={v}
+                      style={`--book-color:${bookColor(item.name)}`}
+                      aria-hidden='true'
+                    >
                       <div
                         class='face spine'
-                        style={item.broadcastPalette ? `--band:${item.broadcastPalette[0]}` : undefined}
+                        style={
+                          item.broadcastPalette ? `--band:${item.broadcastPalette[0]}` : undefined
+                        }
                       >
                         <span class='spine-index'>{String((v % count) + 1).padStart(2, '0')}</span>
                         <span class='spine-title'>{item.name}</span>
@@ -162,7 +178,9 @@ const payload = items.map((item) => ({
                           loading='lazy'
                           decoding='async'
                           referrerpolicy={item.image.startsWith('http') ? 'no-referrer' : undefined}
-                          data-fallback={item.imageFallback ? imageUrl(item.imageFallback) : undefined}
+                          data-fallback={
+                            item.imageFallback ? imageUrl(item.imageFallback) : undefined
+                          }
                           onerror={
                             item.imageFallback
                               ? `if(this.dataset.fallbackUsed!=='1'){this.dataset.fallbackUsed='1';this.src=this.dataset.fallback}`
@@ -189,17 +207,31 @@ const payload = items.map((item) => ({
             </button>
           </div>
           <div class='shelf-caption'>
-            <button type='button' class='caption-arrow' data-shelf-prev aria-label={labels.previous}>
+            <button
+              type='button'
+              class='caption-arrow'
+              data-shelf-prev
+              aria-label={labels.previous}
+            >
               <svg viewBox='0 0 24 12' width='24' height='12' fill='none' aria-hidden='true'>
                 <path d='M6 1L1 6l5 5M1 6h23' stroke='currentColor' stroke-width='1.2' />
               </svg>
             </button>
             <div class='caption-lines'>
               <div class='caption-mask'>
-                <p class='caption-title' data-caption-line data-caption-title>{startItem.name}</p>
+                <p class='caption-title' data-caption-line data-caption-title>
+                  {startItem.name}
+                </p>
               </div>
               <div class='caption-mask'>
-                <p class='caption-sub' data-caption-line data-caption-sub lang={isEnglish ? 'zh-CN' : 'en'}>{startItem.altName}</p>
+                <p
+                  class='caption-sub'
+                  data-caption-line
+                  data-caption-sub
+                  lang={isEnglish ? 'zh-CN' : 'en'}
+                >
+                  {startItem.altName}
+                </p>
               </div>
               <div class='caption-mask'>
                 <span class='caption-rule' data-caption-line aria-hidden='true' />
@@ -258,11 +290,6 @@ const payload = items.map((item) => ({
           </span>
         </div>
         <noscript>
-          <style is:inline>
-            .archive-shelf .shelf-live {
-              display: none;
-            }
-          </style>
           <div class='shelf-static'>
             {items.map((item) => (
               <article class='archive-card' data-archive-card>
@@ -405,7 +432,17 @@ const payload = items.map((item) => ({
       const meta = this.querySelector<HTMLElement>('[data-caption-meta]')
       const tapes = [...this.querySelectorAll<HTMLElement>('[data-tape]')]
       const covers = [...this.querySelectorAll<HTMLImageElement>('.cover img')]
-      if (!data || !frame || !probe || !trigger || !timeline || !track || !dot || !status || !cursor)
+      if (
+        !data ||
+        !frame ||
+        !probe ||
+        !trigger ||
+        !timeline ||
+        !track ||
+        !dot ||
+        !status ||
+        !cursor
+      )
         return
       if (!prev || !next || !title || !subtitle || !meta || !linesBox || tapes.length === 0) return
 
@@ -508,10 +545,11 @@ const payload = items.map((item) => ({
         }
         const token = ++swapToken
         leaving = lines.map((line) =>
-          line.animate(
-            [{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }],
-            { duration: 110, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }
-          )
+          line.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], {
+            duration: 110,
+            easing: 'cubic-bezier(.4,0,1,1)',
+            fill: 'forwards'
+          })
         )
         Promise.all(leaving.map((animation) => animation.finished.catch(() => undefined))).then(
           () => {
@@ -520,15 +558,12 @@ const payload = items.map((item) => ({
             leaving = []
             apply()
             lines.forEach((line, i) =>
-              line.animate(
-                [{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }],
-                {
-                  duration: 240,
-                  delay: i * 30,
-                  easing: 'cubic-bezier(.2,.8,.2,1)',
-                  fill: 'backwards'
-                }
-              )
+              line.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+                duration: 240,
+                delay: i * 30,
+                easing: 'cubic-bezier(.2,.8,.2,1)',
+                fill: 'backwards'
+              })
             )
           }
         )
@@ -548,6 +583,7 @@ const payload = items.map((item) => ({
       const setActive = (nextIndex: number) => {
         if (nextIndex === index) return
         index = nextIndex
+        tapes.forEach((tape, v) => tape.classList.toggle('is-active', v % count === index))
         const item = items[index]
         trigger.dataset.itemIndex = String(index)
         describe(item)
@@ -564,7 +600,6 @@ const payload = items.map((item) => ({
         placeDot()
       }
 
-      /** Target `s` for a film, going the short way round the ring. */
       const targetFor = (film: number) => {
         const base = Math.round(target)
         let delta = (((film - activeIndex(base, count)) % count) + count) % count
@@ -624,7 +659,10 @@ const payload = items.map((item) => ({
       }
 
       const setCursorState = (element: Element | null) => {
-        cursor.classList.toggle('is-open', Boolean(element?.closest('[data-cover-trigger]')) && settled)
+        cursor.classList.toggle(
+          'is-open',
+          Boolean(element?.closest('[data-cover-trigger]')) && settled
+        )
         cursor.classList.toggle('is-spine', Boolean(element?.closest('[data-tape]')))
         cursor.classList.toggle('is-btn', Boolean(element?.closest('button, a, [role="slider"]')))
       }
@@ -774,7 +812,8 @@ const payload = items.map((item) => ({
       const endTimeline = (event: PointerEvent) => {
         if (event.pointerId !== timelineDrag) return
         timelineDrag = -1
-        if (timeline.hasPointerCapture(event.pointerId)) timeline.releasePointerCapture(event.pointerId)
+        if (timeline.hasPointerCapture(event.pointerId))
+          timeline.releasePointerCapture(event.pointerId)
       }
       timeline.addEventListener('pointerup', endTimeline, { signal })
       timeline.addEventListener('pointercancel', endTimeline, { signal })
@@ -999,8 +1038,8 @@ const payload = items.map((item) => ({
   .shelf-backdrop span {
     writing-mode: vertical-rl;
     color: transparent;
-    font-family: 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
-      sans-serif;
+    font-family:
+      'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
     font-size: min(19vh, 12.5vw);
     font-weight: 800;
     line-height: 1.02;
@@ -1087,10 +1126,18 @@ const payload = items.map((item) => ({
     transform: translateZ(calc(var(--d) / 2));
     border: 1px solid hsl(var(--field-ink) / 0.28);
     background:
-      linear-gradient(var(--band, hsl(var(--field-teal))), var(--band, hsl(var(--field-teal))))
-        0 22% / 100% 12% no-repeat,
-      hsl(var(--field-warm));
+      linear-gradient(var(--band, var(--book-color)), var(--band, var(--book-color))) 0 22% / 100%
+        12% no-repeat,
+      linear-gradient(135deg, color-mix(in srgb, var(--book-color) 28%, #f5ead6), #f5ead6);
     color: hsl(var(--field-ink));
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms ease;
+  }
+  .tape:hover .spine,
+  .tape.is-active .spine {
+    transform: translateZ(calc(var(--d) / 2 + 1.1rem)) rotateY(-7deg);
+    box-shadow: 0 1.4rem 2.2rem -1.2rem rgb(20 16 10 / 0.55);
   }
   .spine::after {
     opacity: var(--shade-spine, 0);
@@ -1393,9 +1440,17 @@ const payload = items.map((item) => ({
   }
 
   .shelf-static {
-    display: grid;
+    display: none;
     grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
     gap: 1rem;
+  }
+  @media (scripting: none) {
+    .shelf-live {
+      display: none;
+    }
+    .shelf-static {
+      display: grid;
+    }
   }
   .archive-card {
     display: grid;

@@ -1,0 +1,507 @@
+---
+import 'leaflet/dist/leaflet.css'
+
+import type { NowLocale } from '@/data/now-timeline'
+
+interface Props {
+  locale: NowLocale
+  compact?: boolean
+}
+
+const { locale, compact = false } = Astro.props
+const en = locale === 'en-US'
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const places = [
+  {
+    id: 'xian',
+    name: en ? 'Xi’an' : '西安',
+    label: en ? 'Home base' : '现在生活的地方',
+    coordinates: [34.3416, 108.9398] as [number, number],
+    zoom: 11,
+    model: `${base}/room/xian-pagoda.glb`,
+    copy: en
+      ? 'City walls, morning noodles, and a quiet place to build. This is where most of the work begins.'
+      : '城墙、清晨的面食，以及一个可以安静搭建的地方。大多数工作和生活从这里开始。'
+  },
+  {
+    id: 'kagoshima',
+    name: en ? 'Kagoshima' : '鹿儿岛',
+    label: en ? 'Next journey' : '想去看看的地方',
+    coordinates: [31.5966, 130.5571] as [number, number],
+    zoom: 11,
+    model: `${base}/room/kagoshima-torii.glb`,
+    copy: en
+      ? 'A bay, a volcano, and a slower rhythm. A future trip to Sakurajima is on the map.'
+      : '海湾、火山和更慢的生活节奏。未来想去樱岛走一走。'
+  }
+]
+---
+
+<section
+  class:list={['travel-map', { 'travel-map--compact': compact }]}
+  data-travel-map
+  data-active-place='xian'
+  data-places={JSON.stringify(places)}
+  aria-labelledby='travel-map-title'
+>
+  <div
+    class='travel-map__map'
+    data-map
+    role='region'
+    aria-label={en ? 'Interactive travel map' : '交互式旅行地图'}
+  >
+  </div>
+  <aside class='travel-map__panel'>
+    <p class='travel-map__eyebrow'>{en ? 'PLACES & PLANS' : '地点与计划'}</p>
+    <h2 id='travel-map-title' data-map-title>{places[0].name}</h2>
+    <p class='travel-map__label' data-map-label>{places[0].label}</p>
+    <p class='travel-map__copy' data-map-copy>{places[0].copy}</p>
+    <div class='travel-map__places'>
+      {
+        places.map((place) => (
+          <button type='button' data-place={place.id} aria-pressed={place.id === 'xian'}>
+            <span>{place.name}</span>
+            <small>{place.label}</small>
+          </button>
+        ))
+      }
+    </div>
+    <button class='travel-map__overview' type='button' data-map-overview>
+      {en ? 'View the whole route' : '查看两地连线'}
+    </button>
+    <div class='travel-map__landmark' data-map-landmark aria-hidden='true'>
+      <div class='travel-map__landmark-fallback' data-map-landmark-fallback>
+        <span>{places[0].id === 'xian' ? '雁塔' : '鳥居'}</span>
+      </div>
+      <div class='travel-map__landmark-stage' data-map-landmark-stage></div>
+    </div>
+    <p class='travel-map__coordinates' data-map-coordinates>34.3416° N · 108.9398° E</p>
+    <p class='travel-map__hint'>
+      {en ? 'Drag to explore · pinch or use + / − to zoom' : '拖拽探索 · 双指或 + / − 缩放'}
+    </p>
+  </aside>
+</section>
+
+<style>
+  .travel-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 0.75fr);
+    min-height: 38rem;
+    overflow: hidden;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.2rem;
+    background: hsl(var(--card));
+    box-shadow: 0 2rem 4rem -3rem rgb(43 28 19 / 0.45);
+  }
+  .travel-map__map {
+    min-height: 38rem;
+    background: #d9d2bf;
+    transform: perspective(1400px) rotateX(3deg);
+    transform-origin: center;
+    transform-style: preserve-3d;
+  }
+  .travel-map__map .leaflet-container {
+    width: 100%;
+    height: 100%;
+    background: #d9d2bf;
+    font: inherit;
+  }
+  .travel-map__map :global(.leaflet-control-zoom) {
+    border: 0;
+    box-shadow: 0 0.4rem 1rem -0.6rem rgb(43 28 19 / 0.5);
+  }
+  .travel-map__map :global(.leaflet-control-attribution) {
+    font-size: 0.58rem;
+  }
+  .travel-map__map :global(.map-pin) {
+    background: none;
+    border: 0;
+  }
+  .travel-map__map :global(.map-pin__dot) {
+    display: grid;
+    width: 1.65rem;
+    height: 1.65rem;
+    place-items: center;
+    border: 0.22rem solid #fff4e4;
+    border-radius: 50%;
+    background: #c97855;
+    color: #fff4e4;
+    box-shadow: 0 0.6rem 1rem -0.5rem rgb(43 28 19 / 0.6);
+    font: 700 0.62rem/1 var(--mono);
+  }
+  .travel-map__map :global(.map-pin__label) {
+    display: block;
+    width: max-content;
+    margin-top: 0.3rem;
+    border-radius: 999px;
+    padding: 0.22rem 0.48rem;
+    background: #fff4e4;
+    color: #3d342d;
+    box-shadow: 0 0.4rem 0.8rem -0.5rem rgb(43 28 19 / 0.5);
+    font: 650 0.66rem/1 var(--mono);
+  }
+  .travel-map__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.4rem, 3vw, 2.4rem);
+    border-left: 1px solid hsl(var(--border));
+    background:
+      radial-gradient(circle at 90% 10%, hsl(var(--field-amber) / 0.2), transparent 42%),
+      hsl(var(--card));
+  }
+  .travel-map__eyebrow {
+    color: hsl(var(--field-amber-text));
+    font: 650 0.66rem/1 var(--mono);
+    letter-spacing: 0.16em;
+  }
+  .travel-map h2 {
+    margin-top: 0.55rem;
+    font: 650 clamp(2rem, 4vw, 3.4rem) / 1 var(--font-display);
+    letter-spacing: -0.06em;
+  }
+  .travel-map__label {
+    margin-top: 0.35rem;
+    color: hsl(var(--muted-foreground));
+    font: 550 0.76rem/1.4 var(--mono);
+  }
+  .travel-map__copy {
+    margin-top: 1rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9rem;
+    line-height: 1.75;
+  }
+  .travel-map__places {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+    margin-top: 1.2rem;
+  }
+  .travel-map__places button {
+    display: grid;
+    gap: 0.2rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.65rem;
+    padding: 0.65rem 0.7rem;
+    background: transparent;
+    color: hsl(var(--foreground));
+    text-align: left;
+    cursor: pointer;
+  }
+  .travel-map__places button[aria-pressed='true'] {
+    border-color: hsl(var(--field-amber-strong));
+    background: hsl(var(--field-amber) / 0.22);
+  }
+  .travel-map__places button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  .travel-map__places span {
+    font: 650 0.82rem/1.2 var(--mono);
+  }
+  .travel-map__places small {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.62rem;
+  }
+  .travel-map__overview {
+    align-self: start;
+    margin-top: 0.65rem;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1 var(--mono);
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+    cursor: pointer;
+  }
+  .travel-map__overview:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  .travel-map__landmark {
+    position: relative;
+    width: min(100%, 15rem);
+    aspect-ratio: 1;
+    align-self: center;
+    margin-block: auto;
+    filter: drop-shadow(0 1.2rem 1rem rgb(43 28 19 / 0.2));
+  }
+  .travel-map__landmark-fallback,
+  .travel-map__landmark-stage {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .travel-map__landmark-fallback {
+    color: hsl(var(--field-amber-text));
+    font: 650 2rem/1 var(--font-display);
+  }
+  .travel-map__landmark-stage {
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+  .travel-map__landmark[data-ready='true'] .travel-map__landmark-stage {
+    opacity: 1;
+  }
+  .travel-map__landmark[data-ready='true'] .travel-map__landmark-fallback {
+    opacity: 0;
+  }
+  .travel-map__coordinates,
+  .travel-map__hint {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.62rem/1.5 var(--mono);
+    text-align: center;
+  }
+  .travel-map--compact {
+    min-height: 26rem;
+  }
+  .travel-map--compact .travel-map__map {
+    min-height: 26rem;
+  }
+  .travel-map--compact .travel-map__landmark {
+    width: min(100%, 10rem);
+    margin-block: 0.8rem;
+  }
+  .travel-map--compact .travel-map__copy {
+    font-size: 0.82rem;
+  }
+  @media (max-width: 860px) {
+    .travel-map {
+      grid-template-columns: 1fr;
+    }
+    .travel-map__map {
+      min-height: 24rem;
+      transform: none;
+    }
+    .travel-map__panel {
+      border-top: 1px solid hsl(var(--border));
+      border-left: 0;
+    }
+    .travel-map__landmark {
+      margin-block: 1.2rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .travel-map__map {
+      transform: none;
+    }
+    .travel-map__landmark-stage {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { Marker } from 'leaflet'
+
+  import type { MapLandmarkHandle } from '../../lib/map-landmark-3d'
+
+  const root = document.querySelector<HTMLElement>('[data-travel-map]')
+  if (root) {
+    const mapHost = root as HTMLElement & { __mapDispose?: (() => void) | null }
+    let disposeMap: (() => void) | null = null
+    const initMap = async () => {
+      mapHost.__mapDispose?.()
+      mapHost.__mapDispose = null
+      if (root.dataset.mapReady === 'true') return
+      const L = (await import('leaflet')).default
+      const restoreMap = root.dataset.restoreMap === 'true'
+      const mapElement = root.querySelector<HTMLElement>('[data-map]')!
+      const title = root.querySelector<HTMLElement>('[data-map-title]')!
+      const label = root.querySelector<HTMLElement>('[data-map-label]')!
+      const copy = root.querySelector<HTMLElement>('[data-map-copy]')!
+      const coordinates = root.querySelector<HTMLElement>('[data-map-coordinates]')!
+      const landmark = root.querySelector<HTMLElement>('[data-map-landmark]')!
+      const landmarkStage = root.querySelector<HTMLElement>('[data-map-landmark-stage]')!
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-place]'))
+      const places = JSON.parse(root.dataset.places ?? '[]') as Array<{
+        id: string
+        name: string
+        label: string
+        coordinates: [number, number]
+        zoom: number
+        model: string
+        copy: string
+      }>
+      let savedPlace: string | null = null
+      try {
+        savedPlace = sessionStorage.getItem('lora-map-place')
+      } catch {
+        savedPlace = null
+      }
+      let active =
+        places.find((place) => place.id === (savedPlace ?? root.dataset.activePlace)) ?? places[0]
+      let landmark3d: MapLandmarkHandle | null = null
+      let landmarkRequest = 0
+      let disposed = false
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+      const mountLandmark = async (place: (typeof places)[number]) => {
+        if (landmark3d && active.id === place.id && landmark.dataset.ready === 'true') return
+        const request = ++landmarkRequest
+        landmark3d?.dispose()
+        landmark3d = null
+        landmark.dataset.ready = 'loading'
+        try {
+          const { mountMapLandmark } = await import('../../lib/map-landmark-3d')
+          if (disposed || request !== landmarkRequest || active.id !== place.id) return
+          landmark3d = mountMapLandmark(landmarkStage, { url: place.model })
+          if (!landmarkStage.querySelector('canvas')) {
+            landmark3d.dispose()
+            landmark3d = null
+            landmark.dataset.ready = 'false'
+            return
+          }
+          landmark.dataset.ready = 'true'
+        } catch {
+          landmark.dataset.ready = 'false'
+        }
+      }
+
+      const map = L.map(mapElement, {
+        center: active.coordinates,
+        zoom: active.zoom,
+        minZoom: 3,
+        maxZoom: 18,
+        scrollWheelZoom: false,
+        zoomControl: true,
+        attributionControl: true
+      })
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map)
+      root.dataset.mapReady = 'true'
+
+      const markers = new Map<string, Marker>()
+      for (const place of places) {
+        const marker = L.marker(place.coordinates, {
+          icon: L.divIcon({
+            className: 'map-pin',
+            html: `<span class="map-pin__dot">${place.id === 'xian' ? 'A' : 'B'}</span><span class="map-pin__label">${place.name}</span>`,
+            iconSize: [40, 52],
+            iconAnchor: [20, 22]
+          }),
+          title: place.name
+        })
+          .addTo(map)
+          .bindPopup(`<strong>${place.name}</strong><br/>${place.label}`)
+        marker.on('click', () => selectPlace(place))
+        markers.set(place.id, marker)
+      }
+
+      const route = L.polyline(
+        places.map((place) => place.coordinates),
+        {
+          color: '#c97855',
+          weight: 2,
+          dashArray: '5 9',
+          opacity: 0.75
+        }
+      ).addTo(map)
+      const routeBounds = L.latLngBounds(places.map((place) => place.coordinates))
+      root
+        .querySelector<HTMLButtonElement>('[data-map-overview]')
+        ?.addEventListener('click', () => {
+          map.fitBounds(routeBounds, { padding: [42, 42], maxZoom: 5, animate: !reduced.matches })
+        })
+
+      const selectPlace = (place: (typeof places)[number], fly = true) => {
+        if (!fly && savedPlace) place = places.find((item) => item.id === savedPlace) ?? place
+        active = place
+        root.dataset.activePlace = place.id
+        try {
+          sessionStorage.setItem('lora-map-place', place.id)
+        } catch {}
+        title.textContent = place.name
+        label.textContent = place.label
+        copy.textContent = place.copy
+        coordinates.textContent = `${place.coordinates[0].toFixed(4)}° N · ${place.coordinates[1].toFixed(4)}° E`
+        const fallback = landmark.querySelector<HTMLElement>('[data-map-landmark-fallback] span')
+        if (fallback) fallback.textContent = place.id === 'xian' ? '雁塔' : '鳥居'
+        buttons.forEach((button) =>
+          button.setAttribute('aria-pressed', String(button.dataset.place === place.id))
+        )
+        if (fly) {
+          if (reduced.matches) map.setView(place.coordinates, place.zoom, { animate: false })
+          else map.flyTo(place.coordinates, place.zoom, { duration: 1.2 })
+        }
+        void mountLandmark(place)
+      }
+      selectPlace(active, false)
+      root.dataset.restoreMap = 'false'
+      if (!restoreMap) {
+        map.fitBounds(routeBounds, { padding: [42, 42], maxZoom: 5, animate: !reduced.matches })
+      }
+
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+          const place = places.find((item) => item.id === button.dataset.place)
+          if (place) selectPlace(place)
+        })
+      })
+      landmark.addEventListener('maplandmarkcontextlost', () => {
+        landmark.dataset.ready = 'false'
+        landmark3d?.dispose()
+        landmark3d = null
+      })
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          if (!landmark3d && landmark.dataset.ready !== 'loading') void mountLandmark(active)
+        },
+        { rootMargin: '200px' }
+      )
+      observer.observe(root)
+      disposeMap = () => {
+        disposed = true
+        landmarkRequest += 1
+        observer.disconnect()
+        landmark3d?.dispose()
+        landmark3d = null
+        route.remove()
+        markers.forEach((marker) => marker.remove())
+        map.remove()
+        mapElement.classList.remove('leaflet-container')
+        root.dataset.mapReady = 'false'
+        root.dataset.restoreMap = 'true'
+      }
+      mapHost.__mapDispose = disposeMap
+    }
+    const mapObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        mapObserver.disconnect()
+        void initMap()
+      },
+      { rootMargin: '200px' }
+    )
+    mapObserver.observe(root)
+    window.addEventListener('popstate', () => {
+      if (root.dataset.restoreMap !== 'true') return
+      disposeMap?.()
+      disposeMap = null
+      mapHost.__mapDispose = null
+      initMap()
+    })
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      if (root.dataset.restoreMap === 'true') {
+        disposeMap?.()
+        disposeMap = null
+        mapHost.__mapDispose = null
+        void initMap()
+      } else if (root.dataset.mapReady !== 'true') {
+        mapObserver.observe(root)
+      }
+    })
+    window.addEventListener('pagehide', () => {
+      mapObserver.disconnect()
+      disposeMap?.()
+      disposeMap = null
+    })
+  }
+</script>

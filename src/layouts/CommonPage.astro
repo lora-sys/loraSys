@@ -12,6 +12,8 @@ interface Props {
   description?: string
   headings?: MarkdownHeading[]
   showMobileSidebarButton?: boolean
+  showSidebar?: boolean
+  wide?: boolean
 }
 
 const { title, heading, description, headings, showMobileSidebarButton, ...props } = Astro.props

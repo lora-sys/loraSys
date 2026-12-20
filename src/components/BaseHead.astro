@@ -1,13 +1,15 @@
 ---
+import { socialLinks } from '@/data/social'
+import { localeMeta, type SiteLocale } from '@/i18n/site'
 import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url'
 import spaceGrotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
 import plexMono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
+import patrickHand from '@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2?url'
 import config from 'virtual:config'
 
 import type { SiteMeta } from 'astro-pure/types'
-import { socialLinks } from '@/data/social'
-import { localeMeta, type SiteLocale } from '@/i18n/site'
 import { personId, personNode, siteRoot, websiteId, websiteNode } from '@/utils/seo'
+import lxgwWenkai from '@/assets/fonts/lxgw-wenkai-subset.woff2?url'
 
 type Props = SiteMeta & {
   noindex?: boolean
@@ -48,19 +50,15 @@ const canonicalURL = new URL(canonicalPath ?? Astro.url.pathname, Astro.site)
 const socialImageURL = new URL(ogImage ? ogImage : config.socialCard, Astro.url).href
 const alternateURL = alternateWithBase ? new URL(alternateWithBase, Astro.site) : undefined
 const twitterCreator = socialLinks.find((link) => link.name === 'X')?.handle
-const pathname = Astro.url.pathname.replace(/\/+$/, '')
-const isRoomPage = pathname === `${basePath}/room` || pathname === `${basePath}/en/room`
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://giscus.app",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://giscus.app https://sdk.scdn.co",
   "style-src 'self' 'unsafe-inline' https://giscus.app",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  isRoomPage
-    ? "connect-src 'self' data: blob: https://giscus.app"
-    : "connect-src 'self' data: https://giscus.app",
+  "connect-src 'self' data: blob: https://giscus.app",
   'frame-src https://giscus.app https://www.youtube.com https://open.spotify.com',
   "media-src 'self' https:",
   "worker-src 'self' blob:",
@@ -68,7 +66,7 @@ const contentSecurityPolicy = [
   "form-action 'self'"
 ].join('; ')
 const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-const defaultURL = locale === 'zh-CN' ? canonicalURL : alternateURL ?? canonicalURL
+const defaultURL = locale === 'zh-CN' ? canonicalURL : (alternateURL ?? canonicalURL)
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   ...websiteNode(locale)
@@ -92,7 +90,10 @@ const profileJsonLd = {
 
 <meta http-equiv='Content-Security-Policy' content={contentSecurityPolicy} />
 <meta charset='utf-8' />
-<meta content='width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover' name='viewport' />
+<meta
+  content='width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover'
+  name='viewport'
+/>
 <meta content='IE=edge' http-equiv='X-UA-Compatible' />
 <title>{siteTitle}</title>
 
@@ -104,20 +105,34 @@ const profileJsonLd = {
 <link rel='apple-touch-icon' sizes='180x180' href={`${baseUrl}favicon/lora-wave-180.png`} />
 <link rel='manifest' href={`${baseUrl}favicon/site.webmanifest`} />
 
-<link rel='preload' href={manrope} as='font' type='font/woff2' crossorigin='anonymous' />
+{
+  locale !== 'en-US' && (
+    <>
+      <link rel='preload' href={manrope} as='font' type='font/woff2' crossorigin='anonymous' />
+      <link rel='preload' href={lxgwWenkai} as='font' type='font/woff2' crossorigin='anonymous' />
+    </>
+  )
+}
+{
+  locale === 'en-US' && (
+    <link rel='preload' href={patrickHand} as='font' type='font/woff2' crossorigin='anonymous' />
+  )
+}
 <style
   is:inline
-  set:html={`@font-face{font-family:Manrope;src:url('${manrope}') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}@font-face{font-family:'Space Grotesk';src:url('${spaceGrotesk}') format('woff2');font-style:normal;font-weight:300 700;font-display:swap}@font-face{font-family:'Plex Mono';src:url('${plexMono}') format('woff2');font-style:normal;font-weight:400;font-display:swap}body{font-family:Manrope,'PingFang SC','Microsoft YaHei',sans-serif}`}
-/>
+  set:html={`@font-face{font-family:Manrope;src:url('${manrope}') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}@font-face{font-family:'Space Grotesk';src:url('${spaceGrotesk}') format('woff2');font-style:normal;font-weight:300 700;font-display:swap}@font-face{font-family:'Plex Mono';src:url('${plexMono}') format('woff2');font-style:normal;font-weight:400;font-display:swap}@font-face{font-family:'Patrick Hand';src:url('${patrickHand}') format('woff2');font-style:normal;font-weight:400;font-display:swap}body{font-family:Manrope,'PingFang SC','Microsoft YaHei',sans-serif}@font-face{font-family:'LXGW WenKai';src:url('${lxgwWenkai}') format('woff2');font-style:normal;font-weight:400;font-display:swap}html[lang='en-US'] body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}html[lang='en-US'] #main-container{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}`}
+></style>
 
 <link rel='canonical' id={canonicalId} href={canonicalURL} />
-{!noindex && (
-  <>
-    <link rel='alternate' hreflang={locale} href={canonicalURL} />
-    {alternateURL && <link rel='alternate' hreflang={otherLocale} href={alternateURL} />}
-    <link rel='alternate' hreflang='x-default' href={defaultURL} />
-  </>
-)}
+{
+  !noindex && (
+    <>
+      <link rel='alternate' hreflang={locale} href={canonicalURL} />
+      {alternateURL && <link rel='alternate' hreflang={otherLocale} href={alternateURL} />}
+      <link rel='alternate' hreflang='x-default' href={defaultURL} />
+    </>
+  )
+}
 
 <meta content={siteTitle} name='title' />
 <meta content={description} name='description' />
@@ -139,29 +154,38 @@ const profileJsonLd = {
 <meta content={`${config.title} — ${description}`} property='og:image:alt' />
 <meta content='1200' property='og:image:width' />
 <meta content='630' property='og:image:height' />
-{articleDate && (
-  <>
-    <meta content={config.author} property='article:author' />
-    <meta content={articlePublishedAt ?? articleDate} property='article:published_time' />
-    {articleModifiedAt && <meta content={articleModifiedAt} property='article:modified_time' />}
-  </>
-)}
+{
+  articleDate && (
+    <>
+      <meta content={config.author} property='article:author' />
+      <meta content={articlePublishedAt ?? articleDate} property='article:published_time' />
+      {articleModifiedAt && <meta content={articleModifiedAt} property='article:modified_time' />}
+    </>
+  )
+}
 
 <meta content='summary_large_image' property='twitter:card' />
 <meta content={canonicalURL} property='twitter:url' />
 <meta content={title} property='twitter:title' />
 <meta content={description} property='twitter:description' />
 <meta content={socialImageURL} property='twitter:image' />
-{twitterCreator && (
-  <>
-    <meta content={twitterCreator} property='twitter:creator' />
-    <meta content={twitterCreator} property='twitter:site' />
-  </>
-)}
+{
+  twitterCreator && (
+    <>
+      <meta content={twitterCreator} property='twitter:creator' />
+      <meta content={twitterCreator} property='twitter:site' />
+    </>
+  )
+}
 
 <script is:inline type='application/ld+json' set:html={JSON.stringify(websiteJsonLd)} />
 <script is:inline type='application/ld+json' set:html={JSON.stringify(webPageJsonLd)} />
 <script is:inline type='application/ld+json' set:html={JSON.stringify(profileJsonLd)} />
 <link href={`${baseUrl}sitemap-index.xml`} rel='sitemap' />
-<link rel='alternate' type='application/rss+xml' title={config.title} href={new URL(`${baseUrl}rss.xml`, Astro.site)} />
+<link
+  rel='alternate'
+  type='application/rss+xml'
+  title={config.title}
+  href={new URL(`${baseUrl}rss.xml`, Astro.site)}
+/>
 <meta content={Astro.generator} name='generator' />

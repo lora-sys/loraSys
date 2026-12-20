@@ -1,0 +1,413 @@
+---
+import type { NowLocale } from '@/data/now-timeline'
+
+interface Props {
+  locale: NowLocale
+}
+
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const label = en ? 'Toggle focus clock' : '切换专注时钟'
+const idle = en ? 'Focus mode off' : '专注模式关闭'
+const active = en ? 'Focus mode on' : '专注模式开启'
+const hint = en ? 'Click the clock or press Enter' : '点击时钟或按回车'
+const start = en ? 'Start focus' : '开始专注'
+const reset = en ? 'Reset' : '重置'
+const finished = en ? 'Focus complete' : '专注完成'
+---
+
+<div
+  class='focus-clock'
+  lang={locale}
+  data-focus-clock
+  data-focus-clock-label={label}
+  data-focus-clock-idle={idle}
+  data-focus-clock-active={active}
+  data-focus-clock-finished={finished}
+  role='group'
+  aria-label={label}
+>
+  <div class='focus-clock__fallback' aria-hidden='true'>
+    <span class='focus-clock__bell focus-clock__bell--left'></span>
+    <span class='focus-clock__bell focus-clock__bell--right'></span>
+    <span class='focus-clock__face'>
+      <span class='focus-clock__hand focus-clock__hand--hour'></span>
+      <span class='focus-clock__hand focus-clock__hand--minute'></span>
+      <span class='focus-clock__pin'></span>
+    </span>
+    <span class='focus-clock__foot focus-clock__foot--left'></span>
+    <span class='focus-clock__foot focus-clock__foot--right'></span>
+  </div>
+  <div
+    class='focus-clock__stage'
+    data-focus-clock-stage
+    role='button'
+    tabindex='0'
+    aria-label={label}
+    aria-pressed='false'
+  >
+  </div>
+  <p class='focus-clock__caption'>
+    <span data-focus-clock-state>{idle}</span>
+    <small>{hint}</small>
+  </p>
+  <div class='focus-clock__timer'>
+    <strong data-focus-timer>25:00</strong>
+    <div>
+      <button type='button' data-focus-start>{start}</button>
+      <button type='button' data-focus-reset>{reset}</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .focus-clock {
+    position: relative;
+    display: grid;
+    width: clamp(7rem, 18vw, 10rem);
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 1.4rem;
+    color: hsl(var(--foreground));
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .focus-clock__stage:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 4px;
+  }
+
+  .focus-clock__fallback,
+  .focus-clock__stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  .focus-clock__stage {
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .focus-clock[data-ready='true'] .focus-clock__stage {
+    opacity: 1;
+  }
+
+  .focus-clock[data-ready='true'] .focus-clock__fallback {
+    opacity: 0;
+  }
+
+  .focus-clock__fallback {
+    transition: opacity 240ms ease;
+  }
+
+  .focus-clock__face {
+    position: absolute;
+    inset: 12%;
+    display: block;
+    border: 0.28rem solid #3d342d;
+    border-radius: 50%;
+    background: #f3e7cf;
+    box-shadow:
+      inset 0 0 0 0.18rem #fff8e9,
+      0 1.1rem 1.8rem -1rem rgb(61 52 45 / 0.45);
+  }
+
+  .focus-clock__bell {
+    position: absolute;
+    top: 4%;
+    width: 28%;
+    height: 24%;
+    border-radius: 70% 70% 42% 42%;
+    background: #c66a45;
+    transform-origin: bottom center;
+  }
+
+  .focus-clock__bell--left {
+    left: 8%;
+    rotate: -24deg;
+  }
+
+  .focus-clock__bell--right {
+    right: 8%;
+    rotate: 24deg;
+  }
+
+  .focus-clock__hand {
+    position: absolute;
+    bottom: 50%;
+    left: calc(50% - 0.075rem);
+    width: 0.15rem;
+    border-radius: 1rem;
+    background: #3d342d;
+    transform-origin: bottom center;
+  }
+
+  .focus-clock__hand--hour {
+    height: 25%;
+    rotate: -38deg;
+  }
+
+  .focus-clock__hand--minute {
+    height: 34%;
+    rotate: 72deg;
+  }
+
+  .focus-clock__pin {
+    position: absolute;
+    top: calc(50% - 0.2rem);
+    left: calc(50% - 0.2rem);
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #c66a45;
+  }
+
+  .focus-clock__foot {
+    position: absolute;
+    bottom: 4%;
+    width: 12%;
+    height: 18%;
+    border-radius: 0 0 0.4rem 0.4rem;
+    background: #3d342d;
+  }
+
+  .focus-clock__foot--left {
+    left: 25%;
+    rotate: 12deg;
+  }
+
+  .focus-clock__foot--right {
+    right: 25%;
+    rotate: -12deg;
+  }
+
+  .focus-clock__caption {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 50%;
+    z-index: 3;
+    display: grid;
+    width: max-content;
+    max-width: 14rem;
+    translate: -50% 0;
+    text-align: center;
+    font-size: 0.68rem;
+    line-height: 1.4;
+  }
+
+  .focus-clock__caption span {
+    font-family: var(--mono);
+    color: hsl(var(--field-amber-text));
+  }
+
+  .focus-clock__caption small {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.62rem;
+  }
+  .focus-clock__timer {
+    position: absolute;
+    top: calc(100% + 2.9rem);
+    left: 50%;
+    z-index: 3;
+    display: grid;
+    width: max-content;
+    translate: -50% 0;
+    justify-items: center;
+    gap: 0.45rem;
+  }
+  .focus-clock__timer strong {
+    color: hsl(var(--field-amber-text));
+    font: 700 1.05rem/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .focus-clock__timer > div {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .focus-clock__timer button {
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    padding: 0.3rem 0.55rem;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: 600 0.64rem/1 var(--mono);
+    cursor: pointer;
+  }
+  .focus-clock__timer button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  .focus-clock[data-focus='true'] .focus-clock__face {
+    box-shadow:
+      inset 0 0 0 0.18rem #fff8e9,
+      0 0 0 0.35rem rgb(198 106 69 / 0.18),
+      0 1.1rem 1.8rem -1rem rgb(61 52 45 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .focus-clock__fallback,
+    .focus-clock__stage {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import type { FocusClockHandle } from '../../lib/focus-clock-3d'
+
+  const root = document.querySelector<HTMLElement>('[data-focus-clock]')
+  if (root) {
+    const stage = root.querySelector<HTMLElement>('[data-focus-clock-stage]')
+    const state = root.querySelector<HTMLElement>('[data-focus-clock-state]')
+    const idle = root.dataset.focusClockIdle ?? 'Focus mode off'
+    const active = root.dataset.focusClockActive ?? 'Focus mode on'
+    const finished = root.dataset.focusClockFinished ?? 'Focus complete'
+    const timer = root.querySelector<HTMLElement>('[data-focus-timer]')
+    const startButton = root.querySelector<HTMLButtonElement>('[data-focus-start]')!
+    const resetButton = root.querySelector<HTMLButtonElement>('[data-focus-reset]')!
+    const startLabel = startButton.textContent ?? 'Start focus'
+    const pauseLabel = root.lang.startsWith('en') ? 'Pause' : '暂停'
+    let clock: FocusClockHandle | null = null
+    let disposed = false
+    let fallbackRemaining = 25 * 60
+    let fallbackRunning = false
+    let fallbackTimer = 0
+    const formatRemaining = (seconds: number) => {
+      const safe = Math.max(0, Math.ceil(seconds))
+      return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`
+    }
+    const syncTimer = () => {
+      const remaining = clock ? clock.getRemaining() : fallbackRemaining
+      const running = clock ? clock.isRunning() : fallbackRunning
+      if (timer) timer.textContent = formatRemaining(remaining)
+      startButton.textContent = running ? pauseLabel : startLabel
+      startButton.setAttribute('aria-pressed', String(running))
+    }
+    const syncState = () => {
+      const on = (stage ?? root).dataset.focus === 'true'
+      root.dataset.focus = String(on)
+      stage?.setAttribute('aria-pressed', String(on))
+      if (state) state.textContent = on ? active : idle
+      syncTimer()
+    }
+    const observer = new MutationObserver(syncState)
+    if (stage) {
+      observer.observe(stage, {
+        attributes: true,
+        attributeFilter: ['data-focus', 'data-remaining', 'data-running', 'data-finished']
+      })
+    }
+    const stopFallbackTimer = () => {
+      if (fallbackTimer) window.clearInterval(fallbackTimer)
+      fallbackTimer = 0
+      fallbackRunning = false
+    }
+    const startFallbackTimer = () => {
+      if (fallbackRunning) return
+      fallbackRunning = true
+      fallbackTimer = window.setInterval(() => {
+        fallbackRemaining = Math.max(0, fallbackRemaining - 1)
+        if (fallbackRemaining === 0) stopFallbackTimer()
+        syncTimer()
+      }, 1000)
+    }
+    startButton.addEventListener('click', () => {
+      if (clock) {
+        if (clock.isRunning()) clock.pause()
+        else clock.start()
+      } else if (fallbackRunning) {
+        stopFallbackTimer()
+      } else {
+        if (fallbackRemaining <= 0) fallbackRemaining = 25 * 60
+        startFallbackTimer()
+      }
+      syncTimer()
+    })
+    resetButton.addEventListener('click', () => {
+      if (clock) clock.reset()
+      else {
+        stopFallbackTimer()
+        fallbackRemaining = 25 * 60
+      }
+      syncTimer()
+    })
+    const toggleFallbackFocus = () => {
+      if (!stage) return
+      const on = stage.dataset.focus !== 'true'
+      stage.dataset.focus = String(on)
+      syncState()
+    }
+    stage?.addEventListener('click', () => {
+      if (!stage.querySelector('canvas')) toggleFallbackFocus()
+    })
+    stage?.addEventListener('keydown', (event) => {
+      if (stage.querySelector('canvas')) return
+      if (event.key !== 'Enter' && event.key !== ' ') return
+      event.preventDefault()
+      toggleFallbackFocus()
+    })
+    root.addEventListener('focusclockcomplete', () => {
+      if (state) state.textContent = finished
+      fallbackRemaining = 0
+      stopFallbackTimer()
+      syncTimer()
+    })
+    root.addEventListener('focusclockcontextlost', (event) => {
+      const detail = (event as CustomEvent<{ remaining?: number; running?: boolean }>).detail
+      const remaining = Number(detail?.remaining ?? stage?.dataset.remaining ?? fallbackRemaining)
+      const running = Boolean(detail?.running ?? stage?.dataset.running === 'true')
+      fallbackRemaining = remaining
+      stopFallbackTimer()
+      if (running) startFallbackTimer()
+      root.dataset.ready = 'false'
+      clock?.dispose()
+      clock = null
+      syncTimer()
+    })
+    const mount = async () => {
+      if (!stage || disposed) return
+      try {
+        const { mountFocusClock } = await import('../../lib/focus-clock-3d')
+        if (disposed) return
+        clock = mountFocusClock(stage, { lang: root.lang.startsWith('en') ? 'en' : 'zh' })
+        stage.dataset.lang = root.lang.startsWith('en') ? 'en' : 'zh'
+        root.dataset.ready = 'true'
+        if (disposed) {
+          clock.dispose()
+          clock = null
+          return
+        }
+        syncState()
+      } catch {
+        root.dataset.ready = 'false'
+      }
+    }
+    if ('IntersectionObserver' in window) {
+      const visibility = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          visibility.disconnect()
+          void mount()
+        },
+        { rootMargin: '200px' }
+      )
+      visibility.observe(root)
+    } else {
+      void mount()
+    }
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      disposed = false
+      if (stage && !stage.querySelector('canvas')) void mount()
+    })
+    window.addEventListener('pagehide', () => {
+      disposed = true
+      stopFallbackTimer()
+      clock?.dispose()
+      clock = null
+    })
+  }
+</script>

@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
+export const ROOM_BOUNDS = { minX: -4.5, maxX: 4.5, minZ: -2.5, maxZ: 3 } as const
+
 export interface RoomPlacement {
   id: string
   x: number
@@ -14,26 +16,36 @@ export interface RoomPlacement {
 }
 
 export const placements: RoomPlacement[] = [
-  { id: 'fence', x: -4.55, y: 0, z: -2.82, size: 1.75, axis: 'x', yaw: 0 },
-  { id: 'desk', x: -2.55, y: 0, z: -1.48, size: 3.6, axis: 'x', yaw: 0, hotspot: 'desk' },
   {
     id: 'computer',
     x: -1.28,
-    y: 1.36,
+    y: 1.22,
     z: -1.2,
     size: 0.55,
     axis: 'x',
     yaw: 0,
     hotspot: 'desk'
   },
-  { id: 'stool', x: -2.55, y: 0, z: 0.02, size: 0.82, axis: 'x', yaw: 0 },
-  { id: 'boy', x: -3.45, y: 0.02, z: 0.38, size: 2.18, axis: 'y', yaw: 1.48, hotspot: 'boy' },
-  { id: 'lamp-yellow', x: -3.92, y: 1.36, z: -1.72, size: 0.62, axis: 'y', yaw: 0 },
+  { id: 'stool', x: -3.55, y: 0, z: -0.1, size: 0.7, axis: 'y', yaw: 0 },
+  { id: 'boy', x: -3.9, y: 0.02, z: 2.65, size: 2.05, axis: 'y', yaw: 1.48, hotspot: 'boy' },
+  { id: 'lamp-yellow', x: -3.78, y: 1.22, z: -1.72, size: 0.56, axis: 'y', yaw: 0 },
   { id: 'rug', x: 0, y: 0.004, z: 0.9, size: 3.55, axis: 'x', yaw: 0 },
-  { id: 'tree', x: 4.18, y: 0, z: -2.08, size: 3.48, axis: 'y', yaw: -0.16 },
-  { id: 'sofa', x: 2.82, y: 0, z: -0.12, size: 1.58, axis: 'y', yaw: -0.08 },
-  { id: 'mai', x: 2.85, y: 0.03, z: 0.9, size: 2.02, axis: 'y', yaw: -1.48, hotspot: 'mai' },
-  { id: 'lamp-dark', x: 2.55, y: 0, z: -2.25, size: 1.45, axis: 'y', yaw: -0.35 }
+  { id: 'tree', x: 4.0, y: 0, z: -2.3, size: 2.6, axis: 'y', yaw: -0.16, hotspot: 'tree' },
+  { id: 'robot', x: -1.05, y: 1.26, z: -1.3, size: 1.15, axis: 'y', yaw: 0.22, hotspot: 'robot' },
+  { id: 'cat', x: 2.35, y: 0.7, z: -0.62, size: 0.62, axis: 'y', yaw: -0.42, hotspot: 'cat' },
+  { id: 'sofa', x: 2.95, y: 0, z: -0.25, size: 1.5, axis: 'y', yaw: -0.04, hotspot: 'sofa' },
+  { id: 'mai', x: 3.1, y: 0.03, z: 1.55, size: 2.05, axis: 'y', yaw: -1.48, hotspot: 'mai' },
+  { id: 'girl', x: 1.55, y: 0.02, z: 2.75, size: 1.95, axis: 'y', yaw: -0.35, hotspot: 'girl' },
+  {
+    id: 'new-boy',
+    x: -1.9,
+    y: 0.02,
+    z: 2.85,
+    size: 2.05,
+    axis: 'y',
+    yaw: 0.55,
+    hotspot: 'new-boy'
+  }
 ]
 
 type Solid = THREE.BufferGeometry
@@ -145,21 +157,6 @@ function signTexture() {
     ctx.font = '600 104px Georgia, serif'
     ctx.textBaseline = 'middle'
     ctx.fillText('Lora', 470, 134)
-  })
-}
-
-function bannerTexture() {
-  return canvasTexture(384, 512, (ctx) => {
-    ctx.fillStyle = '#eee1c9'
-    ctx.fillRect(0, 0, 384, 512)
-    ctx.fillStyle = '#d9bfa0'
-    ctx.fillRect(0, 0, 384, 28)
-    ctx.fillRect(0, 484, 384, 28)
-    drawCat(ctx, 192, 220, 2.2)
-    ctx.fillStyle = '#8a6b50'
-    ctx.font = '500 34px Georgia, serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('LORA LAB', 192, 396)
   })
 }
 
@@ -282,7 +279,34 @@ function shadowTexture() {
   })
 }
 
-export function buildRoom(scene: THREE.Scene): void {
+export const BOOK_TOPICS = [
+  { title: 'Agent Systems', titleZh: 'Agent 系统', color: '#78907c' },
+  { title: 'Developer Tools', titleZh: '开发工具', color: '#b97661' },
+  { title: 'Field Notes', titleZh: '构建笔记', color: '#c9a15f' },
+  { title: 'Open Source', titleZh: '开源协作', color: '#687f93' },
+  { title: 'Lab Notes', titleZh: '实验记录', color: '#94788e' },
+  { title: 'Design Notes', titleZh: '设计笔记', color: '#d8c8a7' }
+] as const
+
+function bookSpineTexture(title: string, color: string) {
+  return canvasTexture(128, 512, (ctx) => {
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, 128, 512)
+    ctx.fillStyle = 'rgba(255, 255, 255, .16)'
+    ctx.fillRect(10, 18, 108, 476)
+    ctx.save()
+    ctx.translate(64, 256)
+    ctx.rotate(-Math.PI / 2)
+    ctx.fillStyle = '#fbf3e6'
+    ctx.font = '600 25px Georgia, serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(title, 0, 0, 420)
+    ctx.restore()
+  })
+}
+
+export function buildRoom(scene: THREE.Scene, lang: 'zh' | 'en' = 'zh'): void {
   const materials = new Map<string, Material>()
   const batches = new Map<Material, Solid[]>()
   const transform = new THREE.Matrix4()
@@ -433,7 +457,6 @@ export function buildRoom(scene: THREE.Scene): void {
     add(geometry, material(color), x, y, z)
   }
 
-  // A deep walnut base and staggered honey planks give the room a readable side wall.
   woodBox(10.8, 0.68, 6.8, palette.woodDeep, 0, -0.4, 0, 0.16)
   woodBox(10.92, 0.1, 6.92, palette.woodDark, 0, -0.09, 0, 0.12)
   woodBox(10.98, 0.07, 6.98, palette.brass, 0, -0.145, 0, 0.1)
@@ -478,7 +501,6 @@ export function buildRoom(scene: THREE.Scene): void {
   woodBox(4.5, 0.2, 0.66, palette.woodLight, -2.5, -0.38, 4.2, 0.06)
   woodBox(4.5, 0.2, 0.66, palette.woodHoney, -2.5, -0.6, 4.68, 0.06)
 
-  // The original rug and low table form one quiet foreground group.
   cylinder(0.8, 0.8, 0.1, palette.woodHoney, 0, 0.49, 1.08, 40)
   cylinder(0.68, 0.74, 0.08, palette.wood, 0, 0.41, 1.08, 32)
   cylinder(0.12, 0.16, 0.34, palette.woodDark, 0, 0.22, 1.08, 16)
@@ -494,53 +516,15 @@ export function buildRoom(scene: THREE.Scene): void {
   lampGlow.emissiveIntensity = 0.75
   add(new THREE.CylinderGeometry(0.07, 0.13, 0.14, 20), lampGlow, 0.36, 0.775, 0.92)
 
-  // The pergola stays timber-forward; a few warm bulbs suggest late afternoon.
-  for (const x of [-4.55, -0.62]) {
-    for (const z of [-2.52, -0.42]) woodBox(0.18, 3.25, 0.18, palette.wood, x, 1.63, z, 0.035)
-  }
-  woodBox(4.2, 0.2, 0.22, palette.woodDark, -2.58, 3.24, -2.52, 0.04)
-  woodBox(4.2, 0.2, 0.22, palette.woodDark, -2.58, 3.24, -0.42, 0.04)
-  for (let x = -4.5; x <= -0.7; x += 0.52)
-    woodBox(0.13, 0.14, 2.35, palette.woodLight, x, 3.34, -1.47, 0.025)
-  woodBox(0.16, 0.16, 2.35, palette.wood, -4.55, 3.46, -1.47, 0.03)
-  woodBox(0.16, 0.16, 2.35, palette.wood, -0.62, 3.46, -1.47, 0.03)
-  for (let i = 0; i < 8; i++) {
-    const x = -4.5 + (i % 4) * 0.24
-    const y = 3.12 - Math.floor(i / 4) * 0.22
-    ball(
-      0.12,
-      i % 3 ? palette.leaf : palette.leafLight,
-      x,
-      y,
-      -2.4 + (i % 4) * 0.08,
-      1.25,
-      0.55,
-      0.8
-    )
-  }
-  for (let i = 0; i < 6; i++) {
-    const x = -4.25 + i * 0.66
-    cylinder(0.012, 0.012, 0.16, palette.woodDeep, x, 3.08, -0.44, 8)
-    ball(0.055, '#ffe3a3', x, 2.98, -0.44, 1, 1.25, 1)
-  }
-
-  const banner = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.72, 0.96),
-    new THREE.MeshStandardMaterial({
-      map: bannerTexture(),
-      roughness: 0.95,
-      side: THREE.DoubleSide
-    })
-  )
-  banner.position.set(-4.39, 2.27, -0.34)
-  banner.rotation.y = Math.PI / 2
-  scene.add(banner)
-  woodBox(0.82, 0.045, 0.045, palette.woodDark, -4.39, 2.83, -0.34, 0.015)
-
-  // Two hand-painted screens belong to the desk hotspot group.
   const deskHotspot = new THREE.Group()
   deskHotspot.name = 'room-hotspot-desk'
   deskHotspot.userData.hotspot = 'desk'
+  box(3.2, 0.16, 1.45, palette.woodHoney, -2.45, 1.3, -1.35, 0.05)
+  for (const x of [-3.88, -1.02]) {
+    for (const z of [-1.94, -0.76]) {
+      box(0.14, 1.24, 0.14, palette.woodDark, x, 0.62, z, 0.025)
+    }
+  }
   for (const [x, map] of [
     [-3.13, codeTexture()],
     [-1.97, sunsetTexture()]
@@ -563,7 +547,6 @@ export function buildRoom(scene: THREE.Scene): void {
   }
   scene.add(deskHotspot)
 
-  // Keyboard, mouse, mug and desk plant keep the work surface lived-in.
   box(1.12, 0.055, 0.36, '#e8e1d5', -2.75, 1.39, -0.96, 0.025)
   const keyboard = new THREE.Mesh(
     new THREE.PlaneGeometry(1.04, 0.32),
@@ -588,12 +571,52 @@ export function buildRoom(scene: THREE.Scene): void {
       0.65
     )
 
-  // The shelf is moved clear of the sakura canopy and merged into one mesh.
+  const plum = new THREE.Group()
+  plum.name = 'room-plum-branch'
+  plum.position.set(-3.92, 1.5, -1.28)
+  const plumVase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.12, 0.22, 18),
+    new THREE.MeshStandardMaterial({ color: '#d8c8a7', roughness: 0.82 })
+  )
+  plumVase.position.y = 0.11
+  plum.add(plumVase)
+  const branchMaterial = new THREE.MeshStandardMaterial({ color: '#6d4a35', roughness: 0.9 })
+  const blossomMaterials = ['#edb6b0', '#f3ccc4', '#d98f8c'].map(
+    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.72 })
+  )
+  const branch = (length: number, x: number, y: number, z: number, rz: number, rx: number) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, length, 8), branchMaterial)
+    mesh.position.set(x, y, z)
+    mesh.rotation.set(rx, 0, rz)
+    plum.add(mesh)
+  }
+  branch(0.52, 0, 0.48, 0, -0.18, 0.08)
+  branch(0.34, -0.12, 0.62, 0.01, 0.72, 0.12)
+  branch(0.3, 0.13, 0.68, -0.01, -0.68, -0.08)
+  branch(0.24, -0.22, 0.76, 0.02, 1.05, 0.18)
+  branch(0.22, 0.24, 0.82, -0.02, -1.02, -0.16)
+  for (let i = 0; i < 14; i++) {
+    const angle = i * 2.4
+    const radius = 0.06 + (i % 3) * 0.035
+    const blossom = new THREE.Mesh(
+      new THREE.SphereGeometry(0.045 + (i % 2) * 0.01, 10, 8),
+      blossomMaterials[i % blossomMaterials.length]
+    )
+    blossom.scale.set(1, 0.72, 0.9)
+    blossom.position.set(
+      Math.cos(angle) * radius + (i > 9 ? 0.18 : -0.12),
+      0.72 + (i % 5) * 0.055,
+      Math.sin(angle) * radius
+    )
+    plum.add(blossom)
+  }
+  scene.add(plum)
+
   const shelf = new THREE.Group()
   shelf.name = 'room-hotspot-books'
   shelf.userData.hotspot = 'books'
   shelf.position.set(1.22, 0, -2.5)
-  const shelfParts: Solid[] = []
+  const shelfFrameParts: Solid[] = []
   const shelfBox = (
     w: number,
     h: number,
@@ -611,29 +634,56 @@ export function buildRoom(scene: THREE.Scene): void {
     for (let i = 0; i < geometry.attributes.position.count; i++)
       colors.set([tint.r, tint.g, tint.b], i * 3)
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    shelfParts.push(geometry)
+    shelfFrameParts.push(geometry)
   }
   shelfBox(1.5, 2.28, 0.12, palette.woodDark, 0, 1.14, -0.2)
   shelfBox(0.12, 2.28, 0.46, palette.wood, -0.69, 1.14, 0)
   shelfBox(0.12, 2.28, 0.46, palette.wood, 0.69, 1.14, 0)
   for (const y of [0.08, 0.63, 1.18, 1.73, 2.24])
     shelfBox(1.5, 0.09, 0.46, palette.woodLight, 0, y, 0)
-  const bookColors = ['#78907c', '#b97661', '#c9a15f', '#687f93', '#94788e', '#d8c8a7']
+  const shelfFrame = new THREE.Mesh(
+    mergeGeometries(shelfFrameParts),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
+  )
+  shelfFrameParts.forEach((geometry) => geometry.dispose())
+  shelfFrameParts.length = 0
+  shelfFrame.castShadow = true
+  shelfFrame.receiveShadow = true
+  shelf.add(shelfFrame)
+
   for (let level = 0; level < 4; level++) {
     let x = -0.56
     for (let i = 0; i < 8; i++) {
       const width = 0.09 + (i % 3) * 0.018
       const height = 0.3 + ((i + level) % 4) * 0.045
       if (x + width > 0.57) break
-      shelfBox(
-        width,
-        height,
-        0.29,
-        bookColors[(i + level * 2) % bookColors.length],
-        x + width / 2,
-        0.15 + level * 0.55 + height / 2,
-        0.035
+      const topic = BOOK_TOPICS[(i + level * 2) % BOOK_TOPICS.length]
+      const book = new THREE.Mesh(
+        new RoundedBoxGeometry(width, height, 0.29, 1, 0.012),
+        new THREE.MeshStandardMaterial({
+          color: topic.color,
+          emissive: topic.color,
+          emissiveIntensity: 0.08,
+          roughness: 0.74
+        })
       )
+      book.position.set(x + width / 2, 0.15 + level * 0.55 + height / 2, 0.035)
+      book.castShadow = true
+      book.receiveShadow = true
+      book.userData.bookTopic = topic
+      const spine = new THREE.Mesh(
+        new THREE.PlaneGeometry(width * 0.78, height * 0.82),
+        new THREE.MeshStandardMaterial({
+          map: bookSpineTexture(lang === 'en' ? topic.title : topic.titleZh, topic.color),
+          transparent: true,
+          emissive: topic.color,
+          emissiveIntensity: 0.12,
+          roughness: 0.82
+        })
+      )
+      spine.position.z = 0.151
+      book.add(spine)
+      shelf.add(book)
       x += width + 0.035
     }
   }
@@ -641,25 +691,22 @@ export function buildRoom(scene: THREE.Scene): void {
   shelfBox(0.22, 0.22, 0.2, '#efe4d2', -0.43, 1.34, 0.02)
   shelfBox(0.09, 0.16, 0.08, '#efe4d2', -0.48, 1.51, 0.02)
   shelfBox(0.09, 0.16, 0.08, '#efe4d2', -0.38, 1.51, 0.02)
-  const shelfMesh = new THREE.Mesh(
-    mergeGeometries(shelfParts),
+  const shelfTrim = new THREE.Mesh(
+    mergeGeometries(shelfFrameParts),
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })
   )
-  shelfParts.forEach((geometry) => geometry.dispose())
-  shelfMesh.castShadow = true
-  shelfMesh.receiveShadow = true
-  shelf.add(shelfMesh)
+  shelfFrameParts.forEach((geometry) => geometry.dispose())
+  shelfTrim.castShadow = true
+  shelfTrim.receiveShadow = true
+  shelf.add(shelfTrim)
   scene.add(shelf)
 
-  // Sage cushions and a dark reading lamp sit behind the sofa, never in front of it.
   box(0.52, 0.42, 0.2, palette.sage, 2.5, 0.73, 0.02, 0.09, -0.12, 0.02, -0.16)
   box(0.4, 0.34, 0.18, palette.clay, 3.12, 0.68, 0.04, 0.08, 0.1, -0.02, 0.14)
 
-  // The supplied sakura carries the canopy; keep only its planter.
   cylinder(0.55, 0.44, 0.44, '#a97455', 4.18, 0.23, -2.08, 24)
   cylinder(0.49, 0.49, 0.045, palette.woodDeep, 4.18, 0.46, -2.08, 24)
 
-  // Pots and lanterns are sparse enough to read as a composed courtyard.
   const pot = (x: number, z: number, size = 1) => {
     cylinder(0.2 * size, 0.15 * size, 0.34 * size, '#b9805e', x, 0.18 * size, z, 18)
     cylinder(0.17 * size, 0.17 * size, 0.025, palette.woodDeep, x, 0.36 * size, z, 18)
@@ -689,7 +736,6 @@ export function buildRoom(scene: THREE.Scene): void {
     box(0.27, 0.05, 0.27, palette.woodDeep, x, 0.37, z, 0.015)
   }
 
-  // The cat sign sits on the thick front face rather than floating above the floor.
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(2.45, 0.5),
     new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.88 })
@@ -698,7 +744,6 @@ export function buildRoom(scene: THREE.Scene): void {
   scene.add(sign)
   woodBox(2.58, 0.6, 0.07, palette.woodLight, 1.18, -0.37, 3.405, 0.06)
 
-  // One soft pool anchors the plinth; smaller pools ground each major object.
   const shadowMap = shadowTexture()
   const addShadow = (
     x: number,
@@ -750,7 +795,6 @@ export function buildRoom(scene: THREE.Scene): void {
   scene.add(shadows)
   shadowGeometry.forEach((geometry) => geometry.dispose())
 
-  // Static solids collapse to one opaque draw call plus one textured wood draw call.
   for (const [mat, geometries] of batches) {
     const merged = mergeGeometries(geometries)
     geometries.forEach((geometry) => geometry.dispose())
@@ -761,7 +805,6 @@ export function buildRoom(scene: THREE.Scene): void {
     scene.add(mesh)
   }
 
-  // Stable anchors let the viewer attach every GLB without deriving transforms twice.
   for (const placement of placements) {
     const anchor = new THREE.Group()
     anchor.name = `room-asset-${placement.id}`

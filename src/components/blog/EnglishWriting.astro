@@ -117,6 +117,7 @@ const pageDescription =
       'writing-page',
       { 'writing-page--filtered': Boolean(activeKind || activeLanguage) }
     ]}
+    data-active-language={activeLanguage ?? 'en-US'}
   >
     <header>
       <p>{activeKind || activeLanguage ? 'Writing' : 'Field notes'}</p>
@@ -277,7 +278,7 @@ const pageDescription =
                 {mainRows.map((post) => (
                   <li
                     class='article-card'
-                    hidden={languageOf(post) !== 'en-US'}
+                    hidden={languageOf(post) !== (activeLanguage ?? 'en-US')}
                     data-original-id={originalArticleId(post)}
                     data-article
                     data-content-type={post.data.contentType}
@@ -343,7 +344,10 @@ const pageDescription =
   const mainCount = document.querySelector<HTMLElement>('[data-section-count="main"]')
 
   const applyLanguage = () => {
-    const requested = new URL(location.href).searchParams.get('language') ?? 'en-US'
+    const requested =
+      new URL(location.href).searchParams.get('language') ??
+      document.querySelector<HTMLElement>('[data-active-language]')?.dataset.activeLanguage ??
+      'en-US'
     const language = ['all', 'en-US', 'zh-CN'].includes(requested) ? requested : 'en-US'
     if (languageFilter) languageFilter.value = language
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.writing-taxonomy a')) {

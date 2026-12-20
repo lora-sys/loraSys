@@ -9,6 +9,7 @@ import { displayLabel, text, uiLocale } from '@/i18n/ui'
 import CopyAction from '@/components/layout/CopyAction.astro'
 import Icon from '@/components/ui/Icon.astro'
 
+import ProjectArtifact3D from './ProjectArtifact3D.astro'
 import ProjectMedia from './ProjectMedia.astro'
 
 interface Props {
@@ -94,6 +95,20 @@ const primaryCategory =
   project.categories.find((category) => !['Featured', 'Open Source'].includes(category)) ??
   'Open Source'
 const visibleTechnologies = project.technologies.slice(0, 3)
+const artifactKind = /agent|arena|harness/i.test(project.repository)
+  ? 'agent'
+  : /vision|modal/i.test(project.repository)
+    ? 'vision'
+    : /mossguard|shield/i.test(project.repository)
+      ? 'shield'
+      : /market|trandingos|ecomatrix/i.test(project.repository)
+        ? 'market'
+        : /second-brain|graph/i.test(project.repository)
+          ? 'graph'
+          : /nano-vllm|terminal|cli/i.test(project.repository)
+            ? 'terminal'
+            : 'browser'
+const showArtifact = variant === 'lead' || variant === 'featured'
 const technologyOverflow = Math.max(0, project.technologies.length - visibleTechnologies.length)
 const pushedAt = new Intl.DateTimeFormat(compactLocale, {
   month: 'short',
@@ -129,9 +144,23 @@ const filterAttributes = filterable
     { 'project-card--magic': lens, 'project-card--compact': compact }
   ]}
   data-project-card
+  data-tilt='3'
   data-project-magic={lens ? '' : undefined}
   {...filterAttributes}
 >
+  {
+    showArtifact && (
+      <ProjectArtifact3D
+        kind={artifactKind}
+        label={project.title
+          .split(/\s+/)
+          .map((part) => part[0])
+          .join('')
+          .slice(0, 3)
+          .toUpperCase()}
+      />
+    )
+  }
   {
     lens && !compact && (
       <span class='open-case-label' aria-hidden='true'>
@@ -352,8 +381,6 @@ const filterAttributes = filterable
     media?.removeAttribute('data-lens-active')
     const card =
       target instanceof Element ? target.closest<HTMLElement>('[data-project-magic]') : null
-    card?.style.setProperty('--tilt-x', '0deg')
-    card?.style.setProperty('--tilt-y', '0deg')
     card
       ?.querySelector<HTMLElement>('[data-project-media]')
       ?.style.setProperty('--parallax-x', '0px')
@@ -416,12 +443,8 @@ const filterAttributes = filterable
       const cardRect = card.getBoundingClientRect()
       const localX = current.clientX - cardRect.left
       const localY = current.clientY - cardRect.top
-      const tiltX = (localX / cardRect.width - 0.5) * 1.6
-      const tiltY = (localY / cardRect.height - 0.5) * -1.2
       card.style.setProperty('--pointer-x', `${localX}px`)
       card.style.setProperty('--pointer-y', `${localY}px`)
-      card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`)
-      card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`)
 
       const media = card.querySelector<HTMLElement>('[data-project-media]')
       const body = card.querySelector<HTMLElement>('.project-body')
@@ -466,7 +489,9 @@ const filterAttributes = filterable
     background: hsl(var(--card));
     content-visibility: auto;
     contain-intrinsic-size: auto 38rem;
-    transition: transform 220ms ease;
+    transition:
+      transform 220ms ease,
+      translate 220ms ease;
   }
 
   .project-card[hidden] {
@@ -475,17 +500,23 @@ const filterAttributes = filterable
 
   :global(html[data-project-reveal]) .project-card[data-project-card] {
     opacity: 0;
-    transform: translateY(0.8rem);
+    translate: 0 0.8rem;
   }
 
   :global(html[data-project-reveal]) .project-card[data-project-card][data-card-revealed] {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
     transition:
       opacity 260ms cubic-bezier(0.23, 1, 0.32, 1) var(--reveal-delay, 0ms),
-      transform 260ms cubic-bezier(0.23, 1, 0.32, 1) var(--reveal-delay, 0ms),
+      translate 260ms cubic-bezier(0.23, 1, 0.32, 1) var(--reveal-delay, 0ms),
+      transform 220ms ease,
       border-color 220ms ease,
       box-shadow 220ms ease;
+  }
+
+  :global(html[data-project-reveal]) .project-card--magic[data-card-revealed]:hover,
+  :global(html[data-project-reveal]) .project-card--magic[data-card-revealed]:focus-within {
+    translate: 0 -4px;
   }
 
   .project-card--grid,
@@ -505,6 +536,11 @@ const filterAttributes = filterable
     grid-template-columns: minmax(0, 1.42fr) minmax(19rem, 0.78fr);
   }
 
+  .project-card--compact :global(.project-artifact) {
+    right: 0.65rem;
+    bottom: 0.65rem;
+    width: clamp(5rem, 32%, 8rem);
+  }
   .open-case-label {
     position: absolute;
     z-index: 5;
@@ -555,7 +591,7 @@ const filterAttributes = filterable
   @media (hover: hover) and (pointer: fine) {
     .project-card--magic:hover,
     .project-card--magic:focus-within {
-      transform: translateY(-4px);
+      translate: 0 -4px;
     }
   }
 

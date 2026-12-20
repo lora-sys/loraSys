@@ -13,6 +13,7 @@ const corePages = [
   ['Work', 'work', 'Featured projects and the full project archive.'],
   ['Writing', 'writing', 'Articles on AI agents, developer tools, and building in public.'],
   ['Now', 'now', 'Current focus and active experiments.'],
+  ['Map', 'map', 'Interactive Xi’an and Kagoshima travel map with 3D landmarks.'],
   [
     'Lab',
     'lab',
@@ -24,7 +25,11 @@ const corePages = [
   ['English about', 'en/about', 'English profile and background.'],
   ['English work', 'en/work', 'English project overview.'],
   ['English lab', 'en/lab', 'English engineering experiment index.'],
-  ['English writing', 'en/writing', 'English writing index.']
+  ['English writing', 'en/writing', 'English writing index.'],
+  ['English now', 'en/now', 'English current focus and focus timer.'],
+  ['English map', 'en/map', 'English interactive travel map.'],
+  ['English contact', 'en/contact', 'English contact routes.'],
+  ['English résumé', 'en/resume', 'English experience and education.']
 ] as const
 
 export const GET: APIRoute = async () => {
@@ -53,6 +58,7 @@ export const GET: APIRoute = async () => {
     '## Feeds',
     '',
     `- [RSS](${absolute('rss.xml')}): Full article feed.`,
+    `- [Full site brief](${absolute('llms-full.txt')}): Detailed identity, projects, writing, and contact facts.`,
     `- [Sitemap](${absolute('sitemap-index.xml')}): XML sitemap index.`,
     ''
   ]

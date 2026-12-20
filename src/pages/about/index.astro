@@ -11,6 +11,7 @@ import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
+import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
@@ -61,6 +62,8 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   description='关于 Lora：一名关注 AI Agent、开发者工具和全栈产品的学生开发者，以及他如何把想法推进成可检查的系统。'
   {headings}
   showMobileSidebarButton={false}
+  showSidebar={false}
+  wide
 >
   <Fragment slot='head'>
     <ProfilePageJsonLd locale='zh-CN' />
@@ -74,16 +77,18 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
         <a href={withBasePath('/now')}><span class='status-dot'></span> 正在做什么</a>
       </div>
     </div>
-    <Image
-      src={journeyFragment}
-      alt=''
-      aria-hidden='true'
-      class='journey-fragment'
-      widths={[360, 560, 720]}
-      sizes='(min-width: 700px) 22rem, 80vw'
-      loading='eager'
-      fetchpriority='high'
-    />
+    <div class='about-postcard' data-tilt='3'>
+      <Image
+        src={journeyFragment}
+        alt=''
+        aria-hidden='true'
+        class='journey-fragment'
+        widths={[360, 560, 720]}
+        sizes='(min-width: 700px) 22rem, 80vw'
+        loading='eager'
+        fetchpriority='high'
+      />
+    </div>
   </div>
 
   <div class='not-prose about-actions'>
@@ -108,6 +113,10 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     </nav>
   </details>
 
+  <div class='not-prose about-map'>
+    <TravelMap locale='zh-CN' compact />
+  </div>
+
   <h2 id='direction'>当前方向</h2>
   {profile.summary.map((paragraph) => <p>{paragraph}</p>)}
 
@@ -116,7 +125,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <div class='not-prose capability-list'>
     {
       capabilityGroups.map((group, index) => (
-        <article>
+        <article data-tilt='2'>
           <span>{String(index + 1).padStart(2, '0')}</span>
           <div>
             <h3>{group.label}</h3>
@@ -133,7 +142,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <div class='not-prose project-index'>
     {
       openSourceProjects.map((project) => (
-        <a class='tactile-action' href={withBasePath(`/work#${project.repository}`)}>
+        <a class='tactile-action' data-tilt='2' href={withBasePath(`/work#${project.repository}`)}>
           <span class:list={['project-status', { active: project.active }]} />
           <strong>{project.title}</strong>
           <small>{project.technologies.slice(0, 3).join(' · ')}</small>
@@ -167,7 +176,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     </div>
     {
       appearances.map((appearance, index) => (
-        <article>
+        <article data-tilt='2'>
           <div class='when'>
             <time>{appearance.date}</time>
             <span>{appearance.location}</span>
@@ -204,7 +213,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <div class='not-prose personal-now'>
     {
       personalNow.map((section) => (
-        <article>
+        <article data-tilt='2'>
           <span>{section.category}</span>
           <h3>{section.title}</h3>
           <ul>
@@ -220,10 +229,12 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <h2 id='elsewhere'>其他平台</h2>
   <p>不同平台承载不同密度的内容，也可以直接通过联系页开始一段对话。</p>
   <div class='not-prose social-wrap'><SocialGrid links={socialLinks} compact /></div>
-  <p>本站使用 Astro 和 Astro Theme Pure，通过 GitHub Pages 发布静态页面。</p>
 </PageLayout>
 
 <style>
+  .about-map {
+    margin-block: clamp(2rem, 5vw, 3.5rem);
+  }
   .about-mobile-toc {
     display: none;
     margin-block: -1.5rem 2rem;
@@ -256,7 +267,29 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     outline: 2px solid hsl(var(--field-amber-strong));
     outline-offset: 2px;
   }
+  .about-postcard {
+    position: relative;
+    padding: 0.65rem 0.65rem 2.1rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.35rem;
+    background: #fbf3e6;
+    box-shadow:
+      0 1px 0 #ffffff inset,
+      0 26px 50px -34px hsl(var(--field-ink) / 0.62);
+    --postcard-base-x: 3deg;
+    --postcard-base-y: -7deg;
+    transform: perspective(1100px) rotateX(calc(var(--tilt-x, 0deg) + var(--postcard-base-x)))
+      rotateY(calc(var(--tilt-y, 0deg) + var(--postcard-base-y))) translateZ(18px);
+    transform-style: preserve-3d;
+  }
+  .about-postcard .journey-fragment {
+    width: 100%;
+    height: auto;
+    border-radius: 0.2rem;
+  }
   .about-lead {
+    width: min(1100px, 100%);
+    margin-inline: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
     align-items: center;
@@ -281,7 +314,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     text-transform: uppercase;
   }
   .about-lead-copy > p {
-    max-width: 17ch;
+    max-width: 24ch;
     margin-top: 0.7rem;
     font-size: clamp(1.65rem, 4.4vw, 2.45rem);
     font-weight: 560;
@@ -591,6 +624,11 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .about-postcard {
+      transform: perspective(1100px) rotateX(var(--postcard-base-x)) rotateY(var(--postcard-base-y))
+        translateZ(18px) !important;
+      transition: none;
+    }
     .project-index a {
       transition: none;
     }

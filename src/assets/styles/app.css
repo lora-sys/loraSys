@@ -154,6 +154,27 @@ html {
   text-underline-offset: 0.18em;
 }
 
+:where([data-tilt]) {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style: preserve-3d;
+  transition: transform 180ms ease;
+}
+
+:where([data-tilt].is-tilting) {
+  transition-duration: 70ms;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  :where([data-tilt]) {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
 body {
   background-color: hsl(var(--background));
 }
@@ -241,6 +262,46 @@ a {
   &:hover {
     color: hsl(var(--primary) / var(--un-text-opacity, 1));
   }
+}
+
+html[lang='zh-CN'] {
+  --font-display: 'LXGW WenKai', 'Space Grotesk', cursive !important;
+}
+
+html[lang='en-US'] {
+  --font-display: 'Patrick Hand', 'LXGW WenKai', 'Segoe Print', cursive !important;
+}
+
+html[lang='zh-CN'] body :is(h1, h2, h3) {
+  font-family: 'LXGW WenKai', 'Space Grotesk', cursive !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+}
+
+html[lang='en-US'] body :is(h1, h2, h3) {
+  font-family: 'Patrick Hand', 'LXGW WenKai', 'Segoe Print', cursive !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+}
+
+svg[data-icon-set='lucide'] * {
+  stroke-width: 1.5;
+}
+
+:where(.prose, .about-page, .now-page, .map-page)
+  :where(p, li)
+  a:not(.button):not(.primary):not(.tactile-action) {
+  text-decoration-line: underline;
+  text-decoration-color: hsl(var(--primary) / 0.45);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.24em;
+  transition: text-decoration-color var(--motion-quick) ease;
+}
+
+:where(.prose, .about-page, .now-page, .map-page)
+  :where(p, li)
+  a:not(.button):not(.primary):not(.tactile-action):hover {
+  text-decoration-color: hsl(var(--primary));
 }
 
 :where(a, button, summary, [role='button'], input, select, textarea):focus-visible {

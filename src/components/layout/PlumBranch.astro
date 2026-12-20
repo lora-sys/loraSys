@@ -65,14 +65,16 @@ const { variant = 'background' } = Astro.props
     );
   }
 
-  /* A fixed, inline turbulence tile adds paper tooth without another image request. */
+  /* Dot grain adds paper tooth without another image request. */
   .plum-paper {
     position: absolute;
     inset: 0;
     background-image:
       radial-gradient(ellipse at center, hsl(var(--foreground) / 0.08) 0.65px, transparent 1px),
       radial-gradient(ellipse at center, hsl(var(--foreground) / 0.05) 0.5px, transparent 1px);
-    background-size: 5px 7px, 7px 9px;
+    background-size:
+      5px 7px,
+      7px 9px;
   }
 
   .plum-fallback,

@@ -1,14 +1,15 @@
 ---
-import CodeActions from '@/components/blog/CodeActions.astro'
-import ReadingProgress from '@/components/blog/ReadingProgress.astro'
+import { withBasePath } from '@/i18n/site'
+import { uiLocale } from '@/i18n/ui'
+
 import { BackToTop } from 'astro-pure/components/pages'
 import type { SiteMeta } from 'astro-pure/types'
 import { Button, Icon } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleBackToTop from '@/components/blog/ArticleBackToTop.astro'
-import { withBasePath } from '@/i18n/site'
-import { uiLocale } from '@/i18n/ui'
+import CodeActions from '@/components/blog/CodeActions.astro'
+import ReadingProgress from '@/components/blog/ReadingProgress.astro'
 import { integ } from '@/site-config'
 
 interface Props {
@@ -22,6 +23,7 @@ interface Props {
   showSidebar?: boolean
   showReadingProgress?: boolean
   showMobileSidebarButton?: boolean
+  wide?: boolean
 }
 
 const {
@@ -35,17 +37,25 @@ const {
   showSidebar = Astro.slots.has('sidebar'),
   showMobileSidebarButton = showSidebar,
   showReadingProgress = false,
+  wide = false,
   ...props
 } = Astro.props
 ---
 
-<PageLayout {meta} {articlePublishedAt} {articleModifiedAt} {highlightColor} {lang} {alternatePath} {...props}>
+<PageLayout
+  {meta}
+  {articlePublishedAt}
+  {articleModifiedAt}
+  {highlightColor}
+  {lang}
+  {alternatePath}
+  {...props}
+>
   <slot name='head' slot='head' />
   <CodeActions />
   {showReadingProgress && <ReadingProgress locale={lang === 'en-US' ? 'en-US' : 'zh-CN'} />}
   <Button title={lang === 'en-US' ? 'Back' : '返回'} href={withBasePath(back)} variant='back' />
   <main class='mt-6 items-start gap-x-10 md:flex'>
-    {/* Sidebar */}
     {
       showSidebar && (
         <Fragment>
@@ -55,7 +65,9 @@ const {
             id='sidebar'
             tabindex='-1'
           >
-            <button type='button' class='sidebar-close' data-sidebar-close>{lang === 'en-US' ? 'Close contents' : '关闭目录'} <span aria-hidden='true'>×</span></button>
+            <button type='button' class='sidebar-close' data-sidebar-close>
+              {lang === 'en-US' ? 'Close contents' : '关闭目录'} <span aria-hidden='true'>×</span>
+            </button>
             <slot name='sidebar' />
           </aside>
           <div
@@ -68,16 +80,15 @@ const {
     }
 
     <article class='min-w-0 grow'>
-      {/* Content header */}
       <div id='content-header' class='animate'>
         <slot name='header' />
       </div>
 
-      {/* Content */}
       <div
         id='content'
         class={cn(
-          'max-w-none animate mt-8 md:min-w-[45ch] overflow-x-hidden',
+          'max-w-none animate mt-8 overflow-x-hidden',
+          wide ? 'md:min-w-[90ch]' : 'md:min-w-[45ch]',
           integ.typography.class
         )}
       >
@@ -87,7 +98,6 @@ const {
   </main>
 
   <div class='bottom mt-6 items-start gap-x-10 md:flex'>
-    {/* Bottom */}
     <div class='flex-1 text-muted-foreground md:min-w-[50ch]'>
       <slot name='bottom' />
     </div>
@@ -99,29 +109,31 @@ const {
   {
     showReadingProgress ? (
       <ArticleBackToTop label={lang === 'en-US' ? 'Back to top' : '返回顶部'}>
-        {
-          showSidebar && showMobileSidebarButton && (
-            <button
-              slot='other-icons'
-              aria-label={lang === 'en-US' ? 'Toggle table of contents' : '展开或收起目录'}
-              class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
-              id='sidebar-btn'
-              aria-expanded='false'
-              aria-controls='sidebar'
-            >
-              <Icon name='list' />
-            </button>
-          )
-        }
+        {showSidebar && showMobileSidebarButton && (
+          <button
+            slot='other-icons'
+            aria-label={lang === 'en-US' ? 'Toggle table of contents' : '展开或收起目录'}
+            class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
+            id='sidebar-btn'
+            aria-expanded='false'
+            aria-controls='sidebar'
+          >
+            <Icon name='list' />
+          </button>
+        )}
       </ArticleBackToTop>
     ) : (
-      <BackToTop label={lang === 'en-US' ? 'Back to top' : '返回顶部'} header='content-header' content='content' needPercent />
+      <BackToTop
+        label={lang === 'en-US' ? 'Back to top' : '返回顶部'}
+        header='content-header'
+        content='content'
+        needPercent
+      />
     )
   }
 </PageLayout>
 
 <script>
-  // Toggle sidebar visibility on button click
   const sidebarButton = document.getElementById('sidebar-btn')
   const sidebar = document.getElementById('sidebar')
   const sidebarShade = document.getElementById('sidebar-shade') as HTMLElement
@@ -162,7 +174,10 @@ const {
   if (sidebar) {
     closeSidebar()
     mobile.addEventListener('change', closeSidebar)
-    sidebar.querySelector('[data-sidebar-close]')?.addEventListener('click', () => { closeSidebar(); sidebarButton?.focus() })
+    sidebar.querySelector('[data-sidebar-close]')?.addEventListener('click', () => {
+      closeSidebar()
+      sidebarButton?.focus()
+    })
     sidebar.addEventListener('click', (event) => {
       const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
       if (!mobile.matches || !link) return
@@ -175,23 +190,44 @@ const {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && sidebar?.classList.contains('show')) toggleSidebar()
     if (event.key === 'Tab' && mobile.matches && sidebar?.classList.contains('show')) {
-      const items = Array.from(sidebar.querySelectorAll<HTMLElement>('a[href],button,summary,[tabindex="0"]')).filter((item) => item.getClientRects().length)
+      const items = Array.from(
+        sidebar.querySelectorAll<HTMLElement>('a[href],button,summary,[tabindex="0"]')
+      ).filter((item) => item.getClientRects().length)
       const first = items[0]
       const last = items.at(-1)
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
     }
   })
 </script>
 <style>
-  .sidebar-close { display:none; }
+  .sidebar-close {
+    display: none;
+  }
   @media (min-width: 901px) {
     #sidebar-shade {
       display: none !important;
     }
   }
   @media (max-width: 900px) {
-    .sidebar-close { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:2.75rem; margin-bottom:1rem; padding:.5rem .75rem; border:1px solid hsl(var(--border)); border-radius:.4rem; background:hsl(var(--background)); color:hsl(var(--foreground)); }
+    .sidebar-close {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 2.75rem;
+      margin-bottom: 1rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid hsl(var(--border));
+      border-radius: 0.4rem;
+      background: hsl(var(--background));
+      color: hsl(var(--foreground));
+    }
     aside.show {
       display: block !important;
       opacity: 1;
@@ -258,6 +294,10 @@ const {
       min-width: 0;
     }
   }
-  @media(prefers-reduced-motion:reduce){aside,#sidebar-shade{animation:none!important}}
-
+  @media (prefers-reduced-motion: reduce) {
+    aside,
+    #sidebar-shade {
+      animation: none !important;
+    }
+  }
 </style>
