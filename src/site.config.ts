@@ -10,7 +10,7 @@ export const theme: ThemeUserConfig = {
   description:
     'AI Agent developer and full-stack engineer. A personal site for projects, writing, current work, and the stories, sounds, and ideas I keep close.',
   /** The default favicon for your site which should be a path to an image in the `public/` directory. */
-  favicon: '/favicon/lora-mark-32.png?v=20261213',
+  favicon: '/favicon/lora-mark-32.png?v=20261221',
   /** The default social card image for your site which should be a path to an image in the `public/` directory. */
   socialCard: '/loraSys/images/lora-social-card.webp',
   /** Specify the default language for this site. */
@@ -28,11 +28,11 @@ export const theme: ThemeUserConfig = {
   },
   /** Set a logo image to show in the homepage. */
   logo: {
-    src: '/loraSys/favicon/lora-mark-512.png?v=20261213',
+    src: '/loraSys/favicon/lora-mark-512.png?v=20261221',
     alt: 'Lora 的站点品牌标志'
   },
 
-  titleDelimiter: '•',
+  titleDelimiter: '·',
   prerender: true, // pagefind search is not supported with prerendering disabled
   npmCDN: 'https://cdn.jsdelivr.net/npm',
 
@@ -106,7 +106,7 @@ export const integ: IntegrationUserConfig = {
       { name: 'Link', val: 'https://lora-sys.github.io/loraSys/' },
       {
         name: 'Avatar',
-        val: 'https://lora-sys.github.io/loraSys/favicon/lora-mark-512.png?v=20261213'
+        val: 'https://lora-sys.github.io/loraSys/favicon/lora-mark-512.png?v=20261221'
       }
     ],
     // Cache avatars in `public/avatars/` to improve user experience.

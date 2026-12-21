@@ -29,13 +29,13 @@ const en = locale === 'en-US'
     <nav aria-label={locale === 'en-US' ? 'Project index' : '项目索引'}>
       <div class='index-head' aria-hidden='true'>
         <span>{locale === 'en-US' ? 'Index' : '目录'}</span>
-        <span>{String(projects.length).padStart(2, '0')}</span>
+        <span>{String(projects.length)}</span>
       </div>
       {
         projects.map((project, index) => (
           <a href={`#${project.repository}`}>
             <span class='index-num' aria-hidden='true'>
-              {String(index + 1).padStart(2, '0')}
+              {String(index + 1)}
             </span>
             <span class='index-name'>
               {project.repository === 'Glassbox-Agent-Harness'

@@ -17,7 +17,12 @@ import ArticleHero from '@/components/blog/ArticleHero.astro'
 import ArticleMediaViewer from '@/components/blog/ArticleMediaViewer.astro'
 import RelatedReading from '@/components/blog/RelatedReading.astro'
 import GiscusComments from '@/components/community/GiscusComments.astro'
-import { alternateArticle, articleLanguage, originalArticleId } from '@/utils/article-translations'
+import {
+  alternateArticle,
+  articleLanguage,
+  compareArticlesByPublication,
+  originalArticleId
+} from '@/utils/article-translations'
 import { writingLabel } from '@/utils/writing'
 import mediaWorkbenchMargin from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp'
 import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
@@ -108,11 +113,17 @@ const articleJsonLdText = JSON.stringify(articleJsonLd).replace(/</g, '\\u003c')
 const breadcrumbJsonLdText = JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c')
 const primaryColor = data.heroImage?.color ?? 'hsl(var(--primary) / var(--un-text-opacity))'
 const chronologicalPosts = posts
-  .filter((entry) => articleLanguage(entry) === locale)
-  .sort((left, right) => right.data.publishDate.valueOf() - left.data.publishDate.valueOf())
+  .filter((entry) => !entry.data.draft && articleLanguage(entry) === locale)
+  .sort(compareArticlesByPublication)
 const postIndex = chronologicalPosts.findIndex((entry) => entry.id === id)
-const previousPost = chronologicalPosts[postIndex - 1]
-const nextPost = chronologicalPosts[postIndex + 1]
+const currentPublishedAt = data.publishDate.valueOf()
+const previousPost = chronologicalPosts
+  .slice(0, postIndex)
+  .reverse()
+  .find((entry) => entry.data.publishDate.valueOf() > currentPublishedAt)
+const nextPost = chronologicalPosts
+  .slice(postIndex + 1)
+  .find((entry) => entry.data.publishDate.valueOf() < currentPublishedAt)
 const linkedRepositories = getProjectsForStory(`/blog/${originalArticleId(Astro.props.post)}`)
 const linkedProjects = projects.filter((project) => linkedRepositories.includes(project.repository))
 const denseToc = headings.length > 36

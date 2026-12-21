@@ -17,7 +17,7 @@ const en = locale === 'en-US'
 const about = en ? '/en/about' : '/about'
 const navigation = [
   ...primaryNavigation(locale).filter((item) => item.href !== about),
-  { href: en ? '/en/room' : '/room', title: en ? 'Room' : '房间' }
+  { href: en ? '/en/room' : '/room', title: 'Lora Lab' }
 ]
 const policyNames: Record<string, string> = {
   '/terms/privacy-policy': 'Privacy',

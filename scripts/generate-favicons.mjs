@@ -3,9 +3,10 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
-const ICON_VERSION = '20261213'
+const ICON_VERSION = '20261221'
+const SOURCE_IMAGE = process.argv[2]
 const OUTPUT_DIR = resolve(
-  process.argv[2] ?? fileURLToPath(new URL('../public/favicon/', import.meta.url))
+  process.argv[3] ?? fileURLToPath(new URL('../public/favicon/', import.meta.url))
 )
 const SIZES = [16, 32, 48, 180, 192, 512]
 
@@ -52,8 +53,9 @@ await mkdir(OUTPUT_DIR, { recursive: true })
 
 const pngs = new Map()
 for (const size of SIZES) {
-  const data = await sharp(Buffer.from(svg))
-    .resize(size, size)
+  const input = SOURCE_IMAGE ? SOURCE_IMAGE : Buffer.from(svg)
+  const data = await sharp(input)
+    .resize(size, size, { fit: 'contain', background: '#171511' })
     .png({ compressionLevel: 9 })
     .toBuffer()
   pngs.set(size, data)

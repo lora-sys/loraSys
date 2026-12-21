@@ -1,18 +1,10 @@
 ---
 import type { GetStaticPaths } from 'astro'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import LegacyWritingRedirect from '@/components/blog/LegacyWritingRedirect.astro'
+import { writingLanguagePaths } from '@/utils/writing-pagination'
 
-export const getStaticPaths = (async ({ paginate }) => {
-  const collections = sortMDByDate(await getBlogCollection())
-  return (['zh-CN', 'en-US'] as const).flatMap((language) =>
-    paginate(
-      collections.filter((post) => post.data.language === language),
-      { params: { language }, pageSize: 10 }
-    )
-  )
-}) satisfies GetStaticPaths
+export const getStaticPaths = writingLanguagePaths satisfies GetStaticPaths
 
 const target = `/writing/language/${Astro.params.language}${Astro.params.page ? `/${Astro.params.page}` : ''}`
 ---

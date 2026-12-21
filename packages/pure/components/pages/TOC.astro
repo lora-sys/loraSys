@@ -63,41 +63,45 @@ const toc = generateToc(headings)
 
     updatePositionAndStyle = () => {
       const windowHeight = window.innerHeight
-      const pageOffset =
-        window.scrollY - ((document.querySelector('#content') as HTMLElement)?.offsetTop || 0)
-      const postOffset =
-        ((document.querySelector('#content') as HTMLElement)?.offsetHeight || 0) + 127
+      const scrollY = window.scrollY
+      const content = document.querySelector<HTMLElement>('#content')
+      const contentBottom = content
+        ? content.getBoundingClientRect().bottom + scrollY
+        : document.documentElement.scrollHeight
+      const headingById = new Map(this.headings.map((el) => [el.id, el]))
+      const activeThreshold = Math.min(windowHeight * 0.35, 220)
+      let activeSlug = ''
+      for (const { slug } of this.tocLinks) {
+        const heading = headingById.get(slug)
+        if (!heading) continue
+        if (heading.getBoundingClientRect().top <= activeThreshold) activeSlug = slug
+        else break
+      }
+      if (!activeSlug) {
+        activeSlug = this.tocLinks.find(({ slug }) => headingById.has(slug))?.slug ?? ''
+      }
 
       this.headings.forEach((el, index) => {
-        const nextHeadingTop = this.headings[index + 1]?.offsetTop || postOffset
-        const range = [el.offsetTop - pageOffset, nextHeadingTop - pageOffset - el.offsetHeight]
-        const progress = (windowHeight - range[0]) / (range[1] - range[0])
+        const nextHeading = this.headings[index + 1]
+        const start = el.getBoundingClientRect().top + scrollY
+        const end = nextHeading ? nextHeading.getBoundingClientRect().top + scrollY : contentBottom
+        const progress = (scrollY + windowHeight - start) / Math.max(1, end - start)
 
         this.headingProgress[el.id] = {
-          inView: range[0] < windowHeight && range[1] > 0,
+          inView: el.id === activeSlug,
           progress: Math.max(0, Math.min(1, progress))
         }
       })
 
-      this.tocLinks.forEach(({ element: el, progressBar: bar, slug }, i) => {
+      this.tocLinks.forEach(({ element: el, progressBar: bar, slug }) => {
         const current = this.headingProgress[slug]
         if (!current) return
 
         const { inView, progress } = current
-        const previousSlug = this.tocLinks[i - 1]?.slug
-        const nextSlug = this.tocLinks[i + 1]?.slug
-        const previousInView = previousSlug
-          ? Boolean(this.headingProgress[previousSlug]?.inView)
-          : false
-        const nextInView = nextSlug ? Boolean(this.headingProgress[nextSlug]?.inView) : false
-
         el.classList.toggle('highlight', inView)
         el.classList.toggle('highlight-bg-translucent', inView)
-        el.classList.toggle('rounded-t-2xl', inView && (i === 0 || !previousInView))
-        el.classList.toggle(
-          'rounded-b-2xl',
-          inView && (i === this.tocLinks.length - 1 || !nextInView)
-        )
+        el.classList.toggle('rounded-t-2xl', inView)
+        el.classList.toggle('rounded-b-2xl', inView)
         if (bar) {
           bar.classList.toggle('is-read', !inView && progress === 1)
           bar.classList.toggle('highlight-bg', inView)

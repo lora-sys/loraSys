@@ -23,80 +23,70 @@ const article = {
   )
 }
 
-interface Note {
-  index: string
-  heading: string
-  body?: string[]
-  pyramid?: {
-    top: string
-    reasonLabel: string
-    reasons: string[]
-    factLabel: string
-    facts: string[]
-  }
+const pyramid = {
+  top: t(
+    '结论 · 审查证据要单独保存，不和生成上下文共用一份压缩摘要。',
+    'Conclusion · Review evidence is stored on its own, not shared with a compacted generation context.'
+  ),
+  reasons: [
+    t(
+      '生成要短，审查要能还原当时的原始证据。',
+      'Generation wants brevity; review must restore the original evidence.'
+    ),
+    t(
+      '压缩偏向“够用就好”，会丢掉当时看似次要的信息。',
+      'Compaction keeps what is “good enough” and drops what looked minor at the time.'
+    ),
+    t(
+      '决定的来源与过程，需要能被单独追溯。',
+      'The source and path of a decision must be traceable on their own.'
+    )
+  ],
+  facts: [
+    t(
+      'OpenAI Codex 用独立的 Guardian 历史，跨父级压缩继续保存。',
+      'OpenAI Codex keeps an independent Guardian history across parent compaction.'
+    ),
+    t(
+      'Anthropic 建议先保住召回，再把需要长期保留的信息放到上下文之外的持久记录里。',
+      'Anthropic suggests prioritising recall first, then moving long-lived information into durable records outside the context.'
+    )
+  ]
 }
 
-const notes: Note[] = [
+const recap = [
   {
-    index: '01',
-    heading: t('先给结论', 'Lead with the answer'),
-    body: [
-      t(
-        '我喜欢把复杂的事情做简单。写之前，我会先问自己一个问题。',
-        'I like making complex things simple. Before I write, I ask myself one question.'
-      ),
-      t(
-        '如果读者只记住一句话，我希望是哪一句？把这句话写在开头，再给出理由和事实。',
-        'What is the one sentence I want readers to remember? Put it at the beginning, then give the reasons and facts.'
-      )
-    ]
+    label: t('结论', 'Conclusion'),
+    text: t(
+      '审查证据要单独保存，不和生成上下文共用一份压缩摘要。',
+      'Review evidence is stored on its own, not shared with a compacted generation context.'
+    )
   },
   {
-    index: '02',
-    heading: t('结论、理由、事实', 'Conclusion, reasons, facts'),
-    body: [
-      t(
-        '同一个判断拆成三层，逐层展开，读的人才知道结论从哪里来。',
-        'Split one judgement into three layers and open them in order, so the reader can trace where the conclusion comes from.'
-      )
-    ],
-    pyramid: {
-      top: t(
-        '结论 · 审查证据要单独保存，不和生成上下文共用一份压缩摘要。',
-        'Conclusion · Review evidence is stored on its own, not shared with a compacted generation context.'
-      ),
-      reasonLabel: t('理由 · 展开三条支撑', 'Reasons · open three supports'),
-      reasons: [
-        t(
-          '生成要短，审查要能还原当时的原始证据。',
-          'Generation wants brevity; review must restore the original evidence.'
-        ),
-        t(
-          '压缩偏向“够用就好”，会丢掉当时看似次要的信息。',
-          'Compaction keeps what is “good enough” and drops what looked minor at the time.'
-        ),
-        t(
-          '决定的来源与过程，需要能被单独追溯。',
-          'The source and path of a decision must be traceable on their own.'
-        )
-      ],
-      factLabel: t('事实 · 展开证据来源', 'Facts · open the sources'),
-      facts: [
-        t(
-          'OpenAI Codex 用独立的 Guardian 历史，跨父级压缩继续保存。',
-          'OpenAI Codex keeps an independent Guardian history across parent compaction.'
-        ),
-        t(
-          'Anthropic 建议先保住召回，再把需要长期保留的信息放到上下文之外的持久记录里。',
-          'Anthropic suggests prioritising recall first, then moving long-lived information into durable records outside the context.'
-        )
-      ]
-    }
+    label: t('理由', 'Reasons'),
+    text: t(
+      '生成要短，审查要能还原当时的原始证据。',
+      'Generation wants brevity; review must restore the original evidence.'
+    )
   },
   {
-    index: '03',
-    heading: t('拿一篇工程文章对照', 'Check it against a real article')
+    label: t('事实', 'Facts'),
+    text: t(
+      'OpenAI Codex 用独立的 Guardian 历史，跨父级压缩继续保存。',
+      'OpenAI Codex keeps an independent Guardian history across parent compaction.'
+    )
   }
+]
+
+const closing = [
+  t(
+    '写之前先问一句：如果读者只记住一句话，我希望是哪一句？把这句话放在开头，再把判断拆成结论、理由和事实三层，逐层展开，让读的人看见结论从哪里来。',
+    'Before writing, ask: what is the one sentence I want readers to remember? Put it at the beginning, then split the judgement into conclusion, reasons, and facts, opening them layer by layer so the reader can see where the conclusion comes from.'
+  ),
+  t(
+    '落到具体写作，可以拿一篇工程文章对照：审查证据为什么要和压缩后的生成上下文分开保存。生成要短，审查却要能还原当时的原始证据；决定的来源与过程，也需要能被单独追溯。',
+    'In a real piece of writing, check it against an engineering article: why should review evidence be kept apart from the compacted generation context? Generation wants brevity, while review must restore the original evidence; the source and path of a decision must also remain traceable on their own.'
+  )
 ]
 ---
 
@@ -122,8 +112,13 @@ const notes: Note[] = [
       </button>
     </div>
 
-    <div class='fb-stage'>
+    <div class='fb-stage' data-fb-stage>
       <div class='fb-shadow' aria-hidden='true'></div>
+
+      <div class='fb-page fb-page--right' data-fb-page='right' aria-hidden='true' inert>
+        <div class='fb-slot' data-fb-slot='right'></div>
+      </div>
+
       <button
         class='fb-book'
         type='button'
@@ -155,9 +150,63 @@ const notes: Note[] = [
           data-fb-3d
           data-cover-url={coverArt.src}
           data-spine-url={spineArt.src}
+          data-endpaper-title={t(
+            '金字塔原理 · 读书笔记',
+            'The Minto Pyramid Principle · Reading notes'
+          )}
+          data-endpaper-line={t('把结论放在最前面。', 'Put the conclusion first.')}
+          data-endpaper-author={t('芭芭拉·明托', 'Barbara Minto')}
           hidden
           aria-hidden='true'></span>
       </button>
+
+      <div class='fb-page fb-page--left' data-fb-page='left' aria-hidden='true' inert hidden>
+        <div class='fb-slot' data-fb-slot='left'></div>
+      </div>
+
+      <div class='fb-leaf-layer' data-fb-leaf-layer aria-hidden='true'>
+        <div class='fb-leaf' data-fb-leaf hidden inert>
+          <div class='fb-leaf__face fb-leaf__face--front'>
+            <div class='fb-leaf__sheet' data-fb-leaf-face='front'></div>
+            <span class='fb-leaf__shade' data-fb-leaf-shade='front' aria-hidden='true'></span>
+          </div>
+          <div class='fb-leaf__face fb-leaf__face--back'>
+            <div class='fb-leaf__sheet' data-fb-leaf-face='back'></div>
+            <span class='fb-leaf__shade' data-fb-leaf-shade='back' aria-hidden='true'></span>
+          </div>
+        </div>
+      </div>
+
+      <div class='fb-controls' data-fb-controls hidden>
+        <button
+          class='fb-ctl fb-ctl--close'
+          type='button'
+          data-fb-close
+          aria-label={t('合上书本', 'Close the book')}
+          title={t('合上书本', 'Close the book')}
+        >
+          <span aria-hidden='true'>×</span>
+        </button>
+        <button
+          class='fb-ctl fb-ctl--prev'
+          type='button'
+          data-fb-prev
+          aria-label={t('上一页', 'Previous page')}
+          title={t('上一页', 'Previous page')}
+          disabled
+        >
+          <span aria-hidden='true'>←</span>
+        </button>
+        <button
+          class='fb-ctl fb-ctl--next'
+          type='button'
+          data-fb-next
+          aria-label={t('下一页', 'Next page')}
+          title={t('下一页', 'Next page')}
+        >
+          <span aria-hidden='true'>→</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -171,115 +220,274 @@ const notes: Note[] = [
     hidden
   >
     <div class='fb-reader__backdrop' data-fb-close aria-hidden='true'></div>
-    <button class='fb-reader__close' type='button' data-fb-close aria-label={t('合上', 'Close')}>
-      <span aria-hidden='true'>×</span>
-    </button>
-    <div class='fb-reader__panel'>
-      <p class='fb-reader__title' id='favorite-book-reader-title'>
-        {t('金字塔原理 · 读书笔记', 'The Minto Pyramid Principle · Notes')}
-      </p>
+    <h2 class='fb-sr-only' id='favorite-book-reader-title'>
+      {t('金字塔原理 · 读书笔记', 'The Minto Pyramid Principle · Reading notes')}
+    </h2>
+    <p class='fb-sr-only'>
+      {
+        t(
+          '扉页书票：Ex Libris · Lora · 把结论放在最前面。',
+          'Inside cover bookplate: Ex Libris · Lora · Put the conclusion first.'
+        )
+      }
+    </p>
+    <p class='fb-sr-only' aria-live='polite' data-fb-live></p>
+  </div>
 
-      <div class='fb-bookview' data-fb-bookview>
-        <div class='fb-bookview__page fb-bookview__page--left'>
-          <p class='fb-bookview__kicker'>{t('读书笔记', 'Reading notes')}</p>
-          <p class='fb-bookview__book'>{t('金字塔原理', 'The Minto Pyramid Principle')}</p>
-          <p class='fb-bookview__author'>{t('芭芭拉·明托', 'Barbara Minto')}</p>
-          <nav class='fb-bookview__toc' aria-label={t('笔记目录', 'Note contents')}>
-            {
-              notes.map((note, i) => (
-                <button
-                  class='fb-bookview__toc-item'
-                  type='button'
-                  data-fb-toc={i}
-                  aria-current={i === 0 ? 'page' : undefined}
-                >
-                  <span class='fb-bookview__toc-index' aria-hidden='true'>
-                    {note.index}
-                  </span>
-                  <span class='fb-bookview__toc-label'>{note.heading}</span>
-                </button>
-              ))
-            }
-          </nav>
-          <p class='fb-bookview__hint'>{t('按 Esc 合上这本书', 'Press Esc to close the book')}</p>
+  <div class='fb-sheet-store' data-fb-store>
+    <article
+      class='fb-sheet fb-inside'
+      data-fb-sheet='0'
+      aria-label={t('扉页书票', 'Inside cover bookplate')}
+    >
+      <div class='fb-exlibris'>
+        <svg
+          class='fb-exlibris__pyramid'
+          viewBox='0 0 48 34'
+          fill='none'
+          stroke='currentColor'
+          stroke-width='1.6'
+          aria-hidden='true'
+        >
+          <path d='M24 2 46 32H2L24 2Z'></path>
+          <path d='M16.7 12h14.6M9.4 22h29.2'></path>
+        </svg>
+        <p class='fb-exlibris__script'>Ex Libris</p>
+        <p class='fb-exlibris__name'>LORA</p>
+        <p class='fb-exlibris__book'>
+          {t('金字塔原理 · 读书笔记', 'The Minto Pyramid Principle · Reading notes')}
+        </p>
+        <p class='fb-exlibris__author'>{t('芭芭拉·明托', 'Barbara Minto')}</p>
+      </div>
+      <div class='fb-inscription'>
+        <p class='fb-inscription__line'>{t('把结论放在最前面。', 'Put the conclusion first.')}</p>
+        <p class='fb-inscription__sign'>Lora</p>
+      </div>
+    </article>
+
+    <article
+      class='fb-sheet fb-page-1'
+      data-fb-sheet='1'
+      aria-label={t('第 1 页：先给结论', 'Page 1: Lead with the answer')}
+    >
+      <header class='fb-sheet__head'>
+        <p class='fb-sheet__kicker'>{t('读书笔记', 'Reading notes')} · 01 — 03</p>
+        <h3 class='fb-sheet__book'>{t('金字塔原理', 'The Minto Pyramid Principle')}</h3>
+        <p class='fb-sheet__byline'>{t('芭芭拉·明托', 'Barbara Minto')}</p>
+      </header>
+      <nav class='fb-toc' aria-label={t('目录', 'Contents')}>
+        <p class='fb-toc__label'>{t('目录 · Contents', 'Contents')}</p>
+        <button class='fb-toc__item' type='button' data-fb-goto='0' aria-current='page'>
+          <span class='fb-toc__index'>01</span>
+          <span class='fb-toc__title'>{t('先给结论', 'Lead with the answer')}</span>
+          <span class='fb-toc__arrow' aria-hidden='true'>→</span>
+        </button>
+        <button class='fb-toc__item' type='button' data-fb-goto='1'>
+          <span class='fb-toc__index'>02</span>
+          <span class='fb-toc__title'>{t('结论、理由、事实', 'Conclusion, reasons, facts')}</span>
+          <span class='fb-toc__arrow' aria-hidden='true'>→</span>
+        </button>
+        <button class='fb-toc__item' type='button' data-fb-goto='2'>
+          <span class='fb-toc__index'>03</span>
+          <span class='fb-toc__title'
+            >{t('拿一篇工程文章对照', 'Check it against a real article')}</span
+          >
+          <span class='fb-toc__arrow' aria-hidden='true'>→</span>
+        </button>
+      </nav>
+      <section class='fb-chapter'>
+        <p class='fb-chapter__index' aria-hidden='true'>01</p>
+        <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
+          {t('先给结论', 'Lead with the answer')}
+        </h3>
+        <p class='fb-chapter__body'>
+          {
+            t(
+              '我喜欢把复杂的事情做简单。写之前，我会先问自己一个问题。',
+              'I like making complex things simple. Before I write, I ask myself one question.'
+            )
+          }
+        </p>
+        <p class='fb-chapter__body'>
+          {
+            t(
+              '如果读者只记住一句话，我希望是哪一句？把这句话写在开头，再给出理由和事实。',
+              'What is the one sentence I want readers to remember? Put it at the beginning, then give the reasons and facts.'
+            )
+          }
+        </p>
+      </section>
+      <aside class='fb-about'>
+        <p class='fb-about__label'>{t('关于这本笔记', 'About these notes')}</p>
+        <p class='fb-about__text'>
+          {
+            t(
+              '这不是书的摘录，而是把《金字塔原理》用在写作里的三则第一人称笔记。',
+              'These are not excerpts from the book, but three first-person notes on using The Minto Pyramid Principle in writing.'
+            )
+          }
+        </p>
+      </aside>
+      <span class='fb-folio fb-folio--odd' aria-hidden='true'>1</span>
+    </article>
+
+    <article
+      class='fb-sheet fb-page-2'
+      data-fb-sheet='2'
+      aria-label={t('第 2 页：先给结论（续）', 'Page 2: Lead with the answer, continued')}
+    >
+      <p class='fb-sheet__running'>{t('01 · 先给结论', '01 · Lead with the answer')}</p>
+      <blockquote class='fb-quote'>
+        <p>
+          {
+            t(
+              '如果读者只记住一句话，我希望是哪一句？',
+              'What is the one sentence I want readers to remember?'
+            )
+          }
+        </p>
+      </blockquote>
+      <p class='fb-margin-note'>
+        {t('写之前，我会先问自己一个问题。', 'Before I write, I ask myself one question.')}
+      </p>
+      <div class='fb-steps' role='group' aria-label={t('写作顺序', 'Writing order')}>
+        <span class='fb-steps__item'>{t('一句话', 'One sentence')}</span>
+        <span class='fb-steps__arrow' aria-hidden='true'>→</span>
+        <span class='fb-steps__item'>{t('写在开头', 'Open with it')}</span>
+        <span class='fb-steps__arrow' aria-hidden='true'>→</span>
+        <span class='fb-steps__item'>{t('给出理由和事实', 'Reasons and facts')}</span>
+      </div>
+      <div class='fb-ruled' aria-hidden='true'>
+        <span class='fb-ruled__label'>{t('我的笔记', 'My notes')}</span>
+        <span class='fb-ruled__lines'></span>
+      </div>
+      <div class='fb-bridge'>
+        <p class='fb-bridge__label'>{t('接着读', 'Next')}</p>
+        <p class='fb-bridge__text'>
+          {t('02 · 结论、理由、事实', '02 · Conclusion, reasons, facts')}
+        </p>
+      </div>
+      <span class='fb-folio fb-folio--even' aria-hidden='true'>2</span>
+    </article>
+
+    <article
+      class='fb-sheet fb-page-3'
+      data-fb-sheet='3'
+      aria-label={t('第 3 页：结论、理由、事实', 'Page 3: Conclusion, reasons, facts')}
+    >
+      <p class='fb-sheet__running'>
+        {t('02 · 结论、理由、事实', '02 · Conclusion, reasons, facts')}
+      </p>
+      <section class='fb-chapter'>
+        <p class='fb-chapter__index' aria-hidden='true'>02</p>
+        <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
+          {t('结论、理由、事实', 'Conclusion, reasons, facts')}
+        </h3>
+        <p class='fb-chapter__body'>
+          {
+            t(
+              '同一个判断拆成三层，逐层展开，读的人才知道结论从哪里来。',
+              'Split one judgement into three layers and open them in order, so the reader can trace where the conclusion comes from.'
+            )
+          }
+        </p>
+      </section>
+      <div class='fb-pyramid'>
+        <div class='fb-pyramid__tier fb-pyramid__top'>{pyramid.top}</div>
+        <div class='fb-pyramid__group'>
+          <p class='fb-pyramid__label'>{t('理由 · 三条支撑', 'Reasons · three supports')}</p>
+          <div class='fb-pyramid__tier fb-pyramid__reasons'>
+            <ul>
+              {pyramid.reasons.map((reason) => <li>{reason}</li>)}
+            </ul>
+          </div>
         </div>
-        <div class='fb-bookview__page fb-bookview__page--right'>
-          <div class='fb-notes' data-fb-notes>
-            {
-              notes.map((note, i) => (
-                <article class='fb-note' data-fb-note hidden={i !== 0}>
-                  <p class='fb-note__index' aria-hidden='true'>
-                    {note.index}
-                  </p>
-                  <h3 class='fb-note__heading' tabindex='-1' data-fb-type>
-                    {note.heading}
-                  </h3>
-                  {note.body?.length ? (
-                    <details class='fb-note__more'>
-                      <summary>{t('展开这段笔记', 'Read this note')}</summary>
-                      {note.body.map((para) => (
-                        <p class='fb-note__body' data-fb-type>
-                          {para}
-                        </p>
-                      ))}
-                    </details>
-                  ) : null}
-                  {note.pyramid && (
-                    <div class='fb-pyramid'>
-                      <div class='fb-pyramid__tier fb-pyramid__top' data-fb-type>
-                        {note.pyramid.top}
-                      </div>
-                      <details class='fb-pyramid__level'>
-                        <summary>{note.pyramid.reasonLabel}</summary>
-                        <div class='fb-pyramid__tier fb-pyramid__reasons'>
-                          <ul>
-                            {note.pyramid.reasons.map((r) => (
-                              <li>{r}</li>
-                            ))}
-                          </ul>
-                          <details class='fb-pyramid__level fb-pyramid__level--sub'>
-                            <summary>{note.pyramid.factLabel}</summary>
-                            <div class='fb-pyramid__tier fb-pyramid__facts'>
-                              <ul>
-                                {note.pyramid.facts.map((f) => (
-                                  <li>{f}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          </details>
-                        </div>
-                      </details>
-                    </div>
-                  )}
-                  {i === notes.length - 1 && (
-                    <a class='fb-note__link' href={article.href}>
-                      <span class='fb-note__link-label'>{t('延伸阅读', 'Read the write-up')}</span>
-                      <strong>{article.title}</strong>
-                      <span class='fb-note__link-go' aria-hidden='true'>
-                        ↗
-                      </span>
-                    </a>
-                  )}
-                </article>
-              ))
-            }
+        <div class='fb-pyramid__group'>
+          <p class='fb-pyramid__label'>{t('事实 · 证据来源', 'Facts · the sources')}</p>
+          <div class='fb-pyramid__tier fb-pyramid__facts'>
+            <ul>
+              {pyramid.facts.map((fact) => <li>{fact}</li>)}
+            </ul>
           </div>
         </div>
       </div>
+      <span class='fb-folio fb-folio--odd' aria-hidden='true'>3</span>
+    </article>
 
-      <div class='fb-reader__controls'>
-        <button type='button' class='fb-reader__nav' data-fb-prev disabled>
-          <span aria-hidden='true'>←</span>
-          {t('上一页', 'Previous')}
-        </button>
-        <span class='fb-reader__counter' data-fb-counter aria-live='polite'>1 / {notes.length}</span
-        >
-        <button type='button' class='fb-reader__nav' data-fb-next>
-          {t('下一页', 'Next')}
-          <span aria-hidden='true'>→</span>
-        </button>
+    <article
+      class='fb-sheet fb-page-4'
+      data-fb-sheet='4'
+      aria-label={t(
+        '第 4 页：结论、理由、事实（续）',
+        'Page 4: Conclusion, reasons, facts, continued'
+      )}
+    >
+      <p class='fb-sheet__running'>
+        {t('02 · 结论、理由、事实', '02 · Conclusion, reasons, facts')}
+      </p>
+      <blockquote class='fb-quote'>
+        <p>
+          {
+            t(
+              '同一个判断拆成三层，逐层展开，读的人才知道结论从哪里来。',
+              'Split one judgement into three layers and open them in order, so the reader can trace where the conclusion comes from.'
+            )
+          }
+        </p>
+      </blockquote>
+      <ul class='fb-recap'>
+        {
+          recap.map((item) => (
+            <li>
+              <span class='fb-recap__label'>{item.label}</span>
+              <span class='fb-recap__text'>{item.text}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <div class='fb-bridge'>
+        <p class='fb-bridge__label'>{t('接下来', 'Next')}</p>
+        <p class='fb-bridge__text'>
+          {
+            t(
+              '把这三层放回具体写作，再拿一篇工程文章对照。',
+              'Put the three layers back into a piece of writing, then check it against a real engineering article.'
+            )
+          }
+        </p>
       </div>
-    </div>
+      <span class='fb-folio fb-folio--even' aria-hidden='true'>4</span>
+    </article>
+
+    <article
+      class='fb-sheet fb-page-5'
+      data-fb-sheet='5'
+      aria-label={t('第 5 页：拿一篇工程文章对照', 'Page 5: Check it against a real article')}
+    >
+      <p class='fb-sheet__running'>
+        {t('03 · 拿一篇工程文章对照', '03 · Check it against a real article')}
+      </p>
+      <section class='fb-chapter'>
+        <p class='fb-chapter__index' aria-hidden='true'>03</p>
+        <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
+          {t('拿一篇工程文章对照', 'Check it against a real article')}
+        </h3>
+        {closing.map((paragraph) => <p class='fb-chapter__body'>{paragraph}</p>)}
+      </section>
+      <div class='fb-signoff' aria-hidden='true'>
+        <span class='fb-signoff__rule'></span>
+        <span class='fb-signoff__sign'>Lora</span>
+        <span class='fb-signoff__label'
+          >{t('读《金字塔原理》笔记', 'Reading notes · The Minto Pyramid Principle')}</span
+        >
+      </div>
+      <a class='fb-note-link' href={article.href}>
+        <span class='fb-note-link__label'>{t('延伸阅读', 'Read the write-up')}</span>
+        <strong>{article.title}</strong>
+        <span class='fb-note-link__arrow' aria-hidden='true'>↗</span>
+      </a>
+      <span class='fb-folio fb-folio--odd' aria-hidden='true'>5</span>
+    </article>
   </div>
 
   <noscript>
@@ -288,68 +496,43 @@ const notes: Note[] = [
       .favorite-book .fb-open {
         display: none !important;
       }
-      .favorite-book .fb-reader {
-        display: block !important;
-        position: static !important;
-        inset: auto !important;
-        padding: 0 !important;
+      .favorite-book .fb-sheet-store {
+        display: grid !important;
+        gap: 1.25rem;
+        margin-top: 2rem;
       }
-      .favorite-book .fb-reader__backdrop,
-      .favorite-book .fb-reader__close,
-      .favorite-book .fb-reader__controls,
-      .favorite-book .fb-bookview__page--left {
+      .favorite-book .fb-sheet {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        padding: 1.25rem !important;
+        border: 1px solid hsl(var(--border)) !important;
+        border-radius: 8px !important;
+      }
+      .favorite-book .fb-folio,
+      .favorite-book .fb-toc__arrow,
+      .favorite-book .fb-exlibris__pyramid {
         display: none !important;
       }
-      .favorite-book .fb-reader__panel {
-        width: auto !important;
-        max-width: none !important;
-        max-height: none !important;
-        overflow: visible !important;
-        margin-top: 2rem !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-        transform: none !important;
-        color: var(--fb-ink) !important;
-      }
-      .favorite-book .fb-reader__title {
-        color: var(--fb-ink) !important;
-      }
-      .favorite-book .fb-bookview {
-        display: block !important;
-        height: auto !important;
-        filter: none !important;
-        perspective: none !important;
-      }
-      .favorite-book .fb-bookview__page {
-        height: auto !important;
-        overflow: visible !important;
-        box-shadow: none !important;
-      }
-      .favorite-book .fb-note[hidden] {
-        display: block !important;
-      }
-      .favorite-book .fb-note {
-        border-top: 1px solid hsl(var(--border)) !important;
-        padding-top: 1.4rem !important;
-      }
-      .favorite-book .fb-note:first-child {
-        border-top: 0 !important;
-        padding-top: 0 !important;
+      .favorite-book .fb-inside {
+        display: none !important;
       }
     </style>
   </noscript>
 </section>
-
 <style>
   .favorite-book {
     --fb-w: clamp(280px, 32vw, 430px);
     --fb-t: clamp(20px, 2.2vw, 32px);
     --fb-band: hsl(var(--field-warm));
-    --fb-paper: hsl(40 40% 96%);
-    --fb-paper-edge: hsl(40 30% 90%);
-    --fb-ink: hsl(28 12% 18%);
-    --fb-quiet: hsl(28 10% 38%);
+    --fb-paper: #f5ecda;
+    --fb-paper-light: #faf4e6;
+    --fb-paper-edge: #e6d6b9;
+    --fb-ink: #2a2620;
+    --fb-quiet: #5f5444;
     --fb-accent: hsl(var(--field-amber-text));
+    --fb-page-w: 480px;
+    --fb-page-h: 758px;
 
     position: relative;
     background: var(--fb-band);
@@ -417,12 +600,12 @@ const notes: Note[] = [
 
   .fb-stage {
     position: relative;
-    display: grid;
-    place-items: center;
+    width: var(--fb-w);
+    height: calc(var(--fb-w) * 600 / 378);
+    justify-self: end;
     perspective: 1600px;
     perspective-origin: 62% 40%;
-    padding-block: 14px 22px;
-    justify-self: end;
+    touch-action: pan-y;
   }
   .fb-stage.is-presenting {
     position: fixed;
@@ -431,9 +614,9 @@ const notes: Note[] = [
     margin: 0;
     z-index: 3;
     justify-self: auto;
-    pointer-events: none;
-    transform-origin: center;
+    transform-origin: center center;
     will-change: transform;
+    perspective: none;
   }
   .fb-stage-placeholder {
     pointer-events: none;
@@ -449,18 +632,25 @@ const notes: Note[] = [
     background: radial-gradient(ellipse at center, hsl(var(--foreground) / 0.22), transparent 72%);
     filter: blur(9px);
     pointer-events: none;
+    z-index: 0;
+    transition: opacity var(--motion-base) ease;
+  }
+  .fb-stage.is-reader .fb-shadow {
+    opacity: 0;
   }
 
   .fb-book {
     --fb-ry: 20deg;
-    position: relative;
-    width: var(--fb-w);
-    height: calc(var(--fb-w) * 600 / 378);
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
     cursor: pointer;
+    z-index: 2;
     transform-style: preserve-3d;
     transform: rotateY(var(--fb-ry)) translateY(var(--fb-lift, 0px)) scale(var(--fb-scale, 1));
     transition: transform var(--motion-base) var(--motion-spring);
@@ -497,10 +687,35 @@ const notes: Note[] = [
       transform: rotateY(var(--fb-ry)) translateY(var(--fb-lift, 0px)) scale(var(--fb-scale, 1));
     }
   }
-  .fb-book:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 10px;
-    border-radius: 6px;
+  .favorite-book .fb-book:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .fb-book::before {
+    content: '';
+    position: absolute;
+    inset: 2% 3%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at center,
+      hsl(var(--ring) / 0.74),
+      hsl(var(--ring) / 0.4) 54%,
+      transparent 78%
+    );
+    filter: blur(9px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) ease;
+  }
+  .favorite-book .fb-book:focus-visible::before {
+    opacity: 1;
+  }
+  .favorite-book .fb-book:not(.is-3d):focus-visible .fb-cover {
+    box-shadow:
+      inset 3px 0 0 hsl(0 0% 100% / 0.16),
+      0 0 0 3px hsl(var(--ring) / 0.55),
+      0 20px 34px -20px hsl(28 40% 12% / 0.55);
   }
 
   .fb-face {
@@ -554,23 +769,17 @@ const notes: Note[] = [
     height: 100%;
     object-fit: cover;
   }
-
-  .fb-stage.is-open .fb-book:not(.is-3d) .fb-cover {
-    transform: translateZ(calc(var(--fb-t) / 2)) rotateY(-168deg);
-  }
-
   @media (hover: hover) and (pointer: fine) {
-    .fb-book:hover {
+    .fb-book:not(.is-3d):hover {
       --fb-lift: -12px;
       --fb-scale: 1.02;
     }
-    .fb-book:hover .fb-cover {
+    .fb-book:not(.is-3d):hover .fb-cover {
       box-shadow:
         inset 3px 0 0 hsl(0 0% 100% / 0.16),
         0 30px 46px -22px hsl(28 40% 12% / 0.6);
     }
   }
-
   .fb-book.is-3d {
     transform: none !important;
   }
@@ -580,191 +789,185 @@ const notes: Note[] = [
   .fb-3d {
     position: absolute;
     inset: 0;
+    display: block;
+    z-index: 1;
+  }
+  .fb-3d[hidden] {
     display: none;
   }
-  .fb-book.is-3d .fb-3d {
-    display: block;
+  .fb-stage.is-reader .fb-book,
+  .fb-stage.is-reader .fb-book .fb-3d,
+  .fb-stage.is-reader .fb-book .fb-3d * {
+    pointer-events: none;
   }
-  .fb-3d canvas {
+  .fb-stage.is-reader:not(.has-3d) .fb-book {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fb-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--fb-page-w);
+    height: var(--fb-page-h);
+    transform-origin: 0 0;
+    z-index: 1;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .fb-page[hidden] {
+    display: none;
+  }
+  .fb-page--right {
+    z-index: 1;
+  }
+  .fb-page--left {
+    z-index: 3;
+  }
+  .fb-stage:not(.has-3d):not(.is-reader) .fb-page--right {
+    visibility: hidden;
+  }
+  .fb-stage.is-reader .fb-page--right,
+  .fb-stage.is-reader .fb-page--left:not([hidden]) {
+    pointer-events: auto;
+  }
+  .fb-slot {
     width: 100%;
     height: 100%;
   }
-  .fb-reader {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-    display: grid;
-    place-items: center;
-    padding: clamp(1rem, 4vw, 2.25rem);
-  }
-  .fb-reader[hidden] {
+  .fb-slot:empty {
     display: none;
   }
-  .fb-reader__backdrop {
-    position: absolute;
-    inset: 0;
-    background: hsl(var(--foreground) / 0.44);
-    backdrop-filter: blur(3px);
-    opacity: 0;
-    transition: opacity var(--motion-story) ease;
-    cursor: zoom-out;
-  }
-  .fb-reader[data-open] .fb-reader__backdrop {
-    opacity: 1;
-  }
-  .fb-reader__close {
-    position: absolute;
-    top: clamp(0.75rem, 3vw, 1.5rem);
-    right: clamp(0.75rem, 3vw, 1.5rem);
-    z-index: 4;
-    width: 2.6rem;
-    height: 2.6rem;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 1px solid hsl(40 40% 96% / 0.4);
-    background: hsl(28 20% 12% / 0.5);
-    color: hsl(40 40% 97%);
-    font-size: 1.4rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-  .fb-reader__panel {
+
+  .fb-sheet {
     position: relative;
-    z-index: 2;
-    width: min(980px, 100%);
-    max-height: calc(100dvh - 2 * clamp(1rem, 4vw, 2.25rem));
+    box-sizing: border-box;
+    width: var(--fb-page-w);
+    height: var(--fb-page-h);
+    padding: 46px 42px 86px;
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    background-color: var(--fb-paper);
+    background-image:
+      radial-gradient(120% 90% at 28% 8%, hsl(44 70% 99% / 0.6), transparent 62%),
+      repeating-linear-gradient(0deg, hsl(38 32% 84% / 0.13) 0 1px, transparent 1px 4px);
+    color: var(--fb-ink);
+    font-family: Manrope, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    font-size: 15.5px;
+    line-height: 1.72;
     overflow: hidden;
-    visibility: hidden;
-    transform: translateY(10px) scale(0.985);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      transform var(--motion-story) var(--motion-spring),
-      opacity var(--motion-story) ease,
-      visibility 0s linear var(--motion-story);
+    border-radius: 2px 7px 7px 2px;
+    isolation: isolate;
   }
-  .fb-reader[data-spread] .fb-reader__panel {
-    visibility: visible;
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
-    transition:
-      transform var(--motion-story) var(--motion-spring),
-      opacity var(--motion-story) ease,
-      visibility 0s linear 0s;
+  .fb-sheet.is-verso {
+    border-radius: 7px 2px 2px 7px;
   }
-  .fb-reader__title {
-    flex: 0 0 auto;
-    margin: 0 3.2rem 0.9rem 0;
-    color: hsl(40 40% 97%);
-    font-family: var(--font-display);
-    font-size: var(--type-meta);
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    text-align: center;
-  }
-
-  .fb-bookview {
-    position: relative;
-    flex: 0 1 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    width: 100%;
-    height: min(64vh, 600px);
-    min-height: 300px;
-    perspective: 2200px;
-    border-radius: 5px 11px 11px 5px;
-    filter: drop-shadow(0 30px 46px hsl(28 30% 10% / 0.4));
-  }
-  .fb-bookview::after {
+  .fb-sheet::after {
     content: '';
     position: absolute;
-    inset-block: 0;
-    left: 50%;
-    width: clamp(26px, 4vw, 48px);
-    transform: translateX(-50%);
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .fb-sheet.is-recto::after {
     background: linear-gradient(
       90deg,
-      transparent,
-      hsl(30 24% 30% / 0.14) 42%,
-      hsl(30 24% 18% / 0.24) 50%,
-      hsl(30 24% 30% / 0.14) 58%,
-      transparent
+      hsl(30 30% 18% / 0.2),
+      hsl(30 30% 18% / 0.06) 5%,
+      transparent 14%
     );
-    pointer-events: none;
   }
-  .fb-bookview__page {
+  .fb-sheet.is-verso::after {
+    background: linear-gradient(
+      270deg,
+      hsl(30 30% 18% / 0.2),
+      hsl(30 30% 18% / 0.06) 5%,
+      transparent 14%
+    );
+  }
+  .fb-sheet > :not(.fb-folio) {
     position: relative;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: clamp(1.4rem, 3.2vw, 2.3rem) clamp(1.3rem, 3vw, 2.2rem);
-    background: var(--fb-paper);
-    color: var(--fb-ink);
-    scrollbar-width: thin;
-    scrollbar-color: hsl(30 20% 68%) transparent;
+    z-index: 1;
   }
-  .fb-bookview__page--left {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    border-radius: 5px 0 0 5px;
-    background:
-      linear-gradient(90deg, hsl(30 24% 82% / 0.7), transparent 12%),
-      linear-gradient(270deg, hsl(30 26% 62% / 0.28), transparent 10%), var(--fb-paper);
-    box-shadow: inset -20px 0 28px -30px hsl(28 30% 18% / 0.65);
+  .fb-stage.is-reader .fb-page--right .fb-sheet {
+    box-shadow:
+      2px 2px 0 hsl(40 32% 84%),
+      4px 4px 0 hsl(40 36% 89%),
+      0 24px 48px -24px hsl(28 30% 14% / 0.52);
   }
-  .fb-bookview__page--right {
-    border-radius: 0 11px 11px 0;
-    padding-left: clamp(1.6rem, 3.4vw, 2.5rem);
-    background: linear-gradient(90deg, hsl(30 24% 62% / 0.3), transparent 11%), var(--fb-paper);
-    box-shadow: inset 20px 0 28px -30px hsl(28 30% 18% / 0.65);
+  .fb-stage.is-reader .fb-page--left .fb-sheet {
+    box-shadow:
+      -2px 2px 0 hsl(40 32% 84%),
+      -4px 4px 0 hsl(40 36% 89%),
+      0 24px 48px -24px hsl(28 30% 14% / 0.45);
   }
-  .fb-bookview__kicker {
+
+  .fb-sheet__head {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 12px;
+  }
+  .fb-sheet__kicker {
     margin: 0;
     font-family: var(--mono);
-    font-size: var(--type-meta);
+    font-size: 10px;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--fb-accent);
   }
-  .fb-bookview__book {
-    margin: 0.4rem 0 0;
+  .fb-sheet__book {
+    margin: 2px 0 0;
     font-family: var(--font-display);
-    font-size: clamp(1.15rem, 2.3vw, 1.5rem);
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+    font-size: 27px;
+    line-height: 1.15;
     color: var(--fb-ink);
   }
-  .fb-bookview__author {
+  .fb-sheet__byline {
     margin: 0;
-    font-size: var(--type-meta);
+    font-size: 12px;
     color: var(--fb-quiet);
   }
-  .fb-bookview__toc {
-    display: grid;
-    gap: 0.3rem;
-    margin-top: clamp(1rem, 3vh, 1.8rem);
+  .fb-sheet__running {
+    margin: 0 0 16px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fb-accent);
   }
-  .fb-bookview__toc-item {
+
+  .fb-toc {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.55rem;
+    gap: 1px;
+    margin: 2px 0 18px;
+    padding: 10px 0 11px;
+    border-top: 1px solid hsl(32 24% 78% / 0.65);
+    border-bottom: 1px solid hsl(32 24% 78% / 0.65);
+  }
+  .fb-toc__label {
+    margin: 0 0 4px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fb-quiet);
+  }
+  .fb-toc__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
     align-items: baseline;
-    width: 100%;
-    padding: 0.45rem 0.45rem;
+    width: calc(100% + 12px);
+    margin-inline: -6px;
+    padding: 5px 6px;
     border: 0;
     border-radius: 4px;
     background: none;
     color: var(--fb-quiet);
     font: inherit;
-    font-size: var(--type-meta);
+    font-size: 13.5px;
     line-height: 1.45;
     text-align: left;
     cursor: pointer;
@@ -772,104 +975,256 @@ const notes: Note[] = [
       background var(--motion-quick) ease,
       color var(--motion-quick) ease;
   }
-  .fb-bookview__toc-item:hover {
-    background: hsl(30 30% 86% / 0.6);
+  .fb-toc__item:hover {
+    background: hsl(32 30% 84% / 0.5);
     color: var(--fb-ink);
   }
-  .fb-bookview__toc-item:focus-visible {
+  .fb-toc__item:focus-visible {
     outline: 2px solid var(--fb-accent);
     outline-offset: 1px;
   }
-  .fb-bookview__toc-item[aria-current='page'] {
+  .fb-toc__item[aria-current='page'] {
     color: var(--fb-ink);
   }
-  .fb-bookview__toc-item[aria-current='page'] .fb-bookview__toc-index {
+  .fb-toc__item[aria-current='page'] .fb-toc__index {
     color: var(--fb-accent);
   }
-  .fb-bookview__toc-index {
+  .fb-toc__index {
     font-family: var(--mono);
+    font-size: 10px;
     letter-spacing: 0.1em;
   }
-  .fb-bookview__toc-label {
-    font-weight: 600;
-  }
-  .fb-bookview__hint {
-    margin: auto 0 0;
-    padding-top: 1rem;
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    color: hsl(28 10% 52%);
+  .fb-toc__arrow {
+    font-size: 11px;
+    opacity: 0.5;
   }
 
-  .fb-notes {
-    min-height: 100%;
-  }
-  .fb-note[hidden] {
-    display: none;
-  }
-  .fb-note__index {
-    margin: 0 2rem 0.4rem 0;
+  .fb-chapter__index {
+    margin: 0;
     font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.16em;
+    font-size: 10px;
+    letter-spacing: 0.14em;
     color: var(--fb-accent);
-    text-align: right;
   }
-  .fb-note__heading {
-    margin: 0 0 0.7rem;
+  .fb-chapter__heading {
+    margin: 1px 0 8px;
     font-family: var(--font-display);
-    font-size: clamp(1.3rem, 3.6vw, 1.7rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 25px;
     line-height: 1.2;
     color: var(--fb-ink);
   }
-  [data-fb-type].is-typing::after {
-    content: '▌';
-    margin-left: 0.08em;
+  .fb-chapter__heading:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .fb-chapter__body {
+    margin: 0 0 10px;
+    color: var(--fb-ink);
+    text-wrap: pretty;
+  }
+  .fb-chapter__body:last-child {
+    margin-bottom: 0;
+  }
+
+  .fb-quote {
+    margin: 4px 0 20px;
+    padding: 0;
+  }
+  .fb-quote::before {
+    content: '“';
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--font-display);
+    font-size: 42px;
+    line-height: 0.55;
     color: var(--fb-accent);
-    font-weight: 400;
-    animation: fb-caret 820ms steps(2, jump-none) infinite;
   }
-  @keyframes fb-caret {
-    50% {
-      opacity: 0;
-    }
+  .fb-quote p {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 22px;
+    line-height: 1.55;
+    color: var(--fb-ink);
+    text-wrap: pretty;
   }
-  .fb-note__body {
-    margin: 0 0 0.85rem;
-    font-size: var(--type-body);
-    line-height: 1.72;
+
+  .fb-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 2px 0 20px;
+  }
+  .fb-steps__item {
+    padding: 5px 10px;
+    border: 1px solid hsl(32 28% 76%);
+    border-radius: 999px;
+    background: hsl(42 50% 97% / 0.7);
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--fb-ink);
+  }
+  .fb-steps__arrow {
+    font-size: 12px;
+    color: var(--fb-accent);
+  }
+
+  .fb-about {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid hsl(32 24% 78% / 0.65);
+  }
+  .fb-about__label {
+    margin: 0 0 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fb-accent);
+  }
+  .fb-about__text {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
     color: var(--fb-quiet);
     text-wrap: pretty;
   }
 
-  .fb-note__more {
-    margin-top: 0.9rem;
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 0.75rem;
-  }
-  .fb-note__more summary {
-    cursor: pointer;
+  .fb-margin-note {
+    margin: -6px 0 18px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    line-height: 1.5;
     color: var(--fb-accent);
-    font: 600 0.78rem/1.4 var(--mono);
+    transform: rotate(-1.6deg);
+    transform-origin: left center;
   }
-  .fb-note__more .fb-note__body {
-    margin-top: 0.65rem;
+
+  .fb-ruled {
+    display: grid;
+    gap: 4px;
+    margin: 2px 0 20px;
   }
+  .fb-ruled__label {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fb-quiet);
+  }
+  .fb-ruled__lines {
+    height: 132px;
+    background: repeating-linear-gradient(
+      180deg,
+      transparent 0 27px,
+      hsl(32 26% 70% / 0.45) 27px 28px
+    );
+    border-bottom: 1px solid hsl(32 26% 70% / 0.45);
+  }
+
+  .fb-recap {
+    margin: 4px 0 20px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 7px;
+  }
+  .fb-recap li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: hsl(38 48% 91% / 0.85);
+  }
+  .fb-recap__label {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--fb-accent);
+    white-space: nowrap;
+  }
+  .fb-recap__text {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--fb-ink);
+  }
+
+  .fb-signoff {
+    margin-top: auto;
+    display: grid;
+    justify-items: end;
+    gap: 2px;
+    padding-top: 18px;
+  }
+  .fb-signoff__rule {
+    width: 100%;
+    height: 1px;
+    margin-bottom: 10px;
+    background: hsl(32 24% 78% / 0.65);
+  }
+  .fb-signoff__sign {
+    font-family: 'Patrick Hand', 'Segoe Print', cursive;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--fb-accent);
+  }
+  .fb-signoff__label {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fb-quiet);
+  }
+
+  .fb-bridge {
+    margin-top: auto;
+    padding-top: 13px;
+    border-top: 1px solid hsl(32 24% 78% / 0.65);
+  }
+  .fb-bridge__label {
+    margin: 0 0 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fb-accent);
+  }
+  .fb-bridge__text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--fb-quiet);
+  }
+
   .fb-pyramid {
-    margin-top: 1.1rem;
+    display: grid;
+    gap: 9px;
+    justify-items: center;
+    margin-top: 14px;
+  }
+  .fb-pyramid__group {
+    width: 100%;
     display: grid;
     justify-items: center;
-    gap: 0.35rem;
+    gap: 2px;
+  }
+  .fb-pyramid__label {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fb-accent);
   }
   .fb-pyramid__tier {
     position: relative;
     isolation: isolate;
     width: 100%;
+    padding: 11px 14px;
     background: hsl(38 55% 90%);
-    padding: 1rem 1.2rem 0.8rem;
     text-align: center;
   }
   .fb-pyramid__tier::before {
@@ -877,200 +1232,492 @@ const notes: Note[] = [
     position: absolute;
     inset: 0;
     z-index: -1;
-    clip-path: polygon(50% 0, 100% 18%, 100% 100%, 0 100%, 0 18%);
     background: inherit;
+    clip-path: polygon(50% 0, 100% 18%, 100% 100%, 0 100%, 0 18%);
   }
   .fb-pyramid__top {
-    width: 62%;
-    padding: 1.15rem 1rem 0.75rem;
-    font-size: var(--type-body);
-    font-weight: 650;
+    width: 78%;
+    padding: 15px 14px 11px;
+    background: hsl(36 62% 88%);
+    font-size: 13.5px;
+    font-weight: 600;
     line-height: 1.55;
     color: var(--fb-ink);
   }
-  .fb-pyramid__level > summary {
-    display: block;
-    cursor: pointer;
-    font-size: var(--type-meta);
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    color: var(--fb-accent);
-    padding: 0.45rem 0;
-    text-align: center;
-  }
-  .fb-pyramid__level > summary::marker {
-    color: hsl(var(--field-amber));
-  }
   .fb-pyramid__reasons {
-    width: 84%;
-    padding-top: 0.85rem;
-  }
-  .fb-pyramid__reasons::before {
-    clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
-  }
-  .fb-pyramid__level ul {
-    margin: 0.4rem 0 0.2rem;
-    padding-left: 1.1rem;
-    display: grid;
-    gap: 0.4rem;
-    text-align: left;
-  }
-  .fb-pyramid__level li {
-    font-size: var(--type-meta);
-    line-height: 1.6;
-    color: var(--fb-quiet);
-  }
-  .fb-pyramid__level--sub {
-    margin-top: 0.6rem;
-    border-top: 1px dashed hsl(30 20% 74%);
-    padding-top: 0.4rem;
+    width: 90%;
+    background: hsl(38 50% 91%);
   }
   .fb-pyramid__facts {
-    width: 82%;
-    background: hsl(38 45% 93%);
-    padding-bottom: 1rem;
+    width: 94%;
+    background: hsl(40 42% 93%);
   }
-  .fb-pyramid__facts::before {
-    clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+  .fb-pyramid__tier ul {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 5px;
+    text-align: left;
   }
-  .fb-pyramid__level[open] > .fb-pyramid__reasons {
-    width: 100%;
-  }
-  .fb-pyramid__level--sub[open] > .fb-pyramid__facts {
-    width: 100%;
+  .fb-pyramid__tier li {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--fb-quiet);
   }
 
-  .fb-note__link {
+  .fb-note-link {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 12px;
     align-items: center;
-    gap: 0.2rem 0.6rem;
-    margin-top: 1.2rem;
-    padding: 0.9rem 1rem;
-    border: 1px solid hsl(30 24% 80%);
-    border-radius: var(--radius-md);
-    background: hsl(40 45% 99% / 0.7);
-    text-decoration: none;
+    margin-top: 16px;
+    padding: 11px 13px;
+    border: 1px solid hsl(32 26% 78%);
+    border-radius: 6px;
+    background: hsl(42 45% 97% / 0.65);
     color: var(--fb-ink);
+    text-decoration: none;
+    transition:
+      background var(--motion-quick) ease,
+      border-color var(--motion-quick) ease;
   }
-  .fb-note__link-label {
-    grid-column: 1 / -1;
+  .fb-note-link:hover {
+    background: hsl(40 55% 95%);
+    border-color: hsl(32 32% 70%);
+  }
+  .fb-note-link:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+  }
+  .fb-note-link__label {
+    grid-column: 1;
     font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.08em;
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     color: var(--fb-accent);
   }
-  .fb-note__link strong {
-    font-size: var(--type-body);
-    font-weight: 600;
+  .fb-note-link strong {
+    grid-column: 1;
+    font-size: 13px;
+    font-weight: 650;
     line-height: 1.45;
   }
-  .fb-note__link-go {
-    font-size: var(--type-large);
+  .fb-note-link__arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 16px;
     color: var(--fb-accent);
-    transition: transform var(--motion-quick) var(--motion-spring);
-  }
-  .fb-note__link:hover .fb-note__link-go {
-    transform: translate(2px, -2px);
   }
 
-  .fb-reader__controls {
-    flex: 0 0 auto;
-    display: flex;
+  .fb-folio {
+    position: absolute;
+    bottom: 16px;
+    z-index: 2;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--fb-quiet);
+  }
+  .fb-folio--odd {
+    right: 24px;
+  }
+  .fb-folio--even {
+    left: 24px;
+  }
+
+  .fb-inside {
+    padding: 46px 40px 54px;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    margin-top: 1rem;
+    gap: 40px;
+    background-color: #f2e7d3;
+    background-image:
+      radial-gradient(120% 90% at 40% 30%, hsl(44 70% 98% / 0.65), transparent 60%),
+      repeating-linear-gradient(0deg, hsl(38 32% 84% / 0.12) 0 1px, transparent 1px 4px);
   }
-  .fb-reader__nav {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius-pill);
-    border: 1px solid hsl(40 40% 96% / 0.4);
-    background: hsl(28 20% 12% / 0.5);
-    color: hsl(40 40% 97%);
-    font-size: var(--type-meta);
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .fb-reader__nav[disabled] {
-    opacity: 0.38;
-    cursor: default;
-  }
-  .fb-reader__counter {
-    min-width: 4ch;
+  .fb-exlibris {
+    position: relative;
+    width: 100%;
+    padding: 26px 22px 22px;
+    display: grid;
+    gap: 5px;
+    justify-items: center;
     text-align: center;
+    background: hsl(42 48% 96% / 0.72);
+    border: 2px solid hsl(28 60% 48% / 0.55);
+    box-shadow: 0 14px 28px -20px hsl(28 30% 18% / 0.4);
+  }
+  .fb-exlibris::before {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    border: 1px solid hsl(28 20% 25% / 0.22);
+    pointer-events: none;
+  }
+  .fb-exlibris__pyramid {
+    display: block;
+    width: 48px;
+    height: 34px;
+    margin-bottom: 4px;
+    color: hsl(28 60% 48% / 0.62);
+  }
+  .fb-exlibris__script {
+    margin: 0;
+    font-family: 'Patrick Hand', 'Segoe Print', cursive;
+    font-size: 40px;
+    line-height: 1;
+    color: var(--fb-ink);
+  }
+  .fb-exlibris__name {
+    margin: 5px 0 0;
     font-family: var(--mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.1em;
-    color: hsl(40 40% 97% / 0.85);
+    font-size: 13px;
+    letter-spacing: 0.34em;
+    text-indent: 0.34em;
+    color: var(--fb-accent);
+  }
+  .fb-exlibris__book {
+    margin: 5px 0 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--fb-ink);
+  }
+  .fb-exlibris__author {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--fb-quiet);
+  }
+  .fb-inscription {
+    text-align: center;
+    transform: rotate(-2.4deg);
+  }
+  .fb-inscription__line {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 23px;
+    line-height: 1.4;
+    color: hsl(28 22% 20% / 0.92);
+  }
+  .fb-inscription__sign {
+    margin: 6px 0 0;
+    text-align: right;
+    font-family: 'Patrick Hand', 'Segoe Print', cursive;
+    font-size: 24px;
+    color: var(--fb-accent);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .fb-bookview__page {
-      transform-style: preserve-3d;
-    }
-    .fb-bookview__page--left {
-      transform-origin: right center;
-    }
-    .fb-bookview__page--right {
-      transform-origin: left center;
-    }
-    .fb-reader[data-spread] .fb-bookview__page--left {
-      animation: fb-unfold-left 620ms var(--motion-spring) both;
-    }
-    .fb-reader[data-spread] .fb-bookview__page--right {
-      animation: fb-unfold-right 620ms var(--motion-spring) both;
-    }
-    .fb-note.is-enter {
-      animation: fb-page-in var(--motion-story) var(--motion-spring);
-    }
-    .fb-note.is-leave {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      animation: fb-page-out 360ms ease both;
-    }
+  .fb-leaf-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    perspective: 3200px;
+    perspective-origin: 50% 50%;
   }
-  @keyframes fb-unfold-left {
-    from {
-      opacity: 0;
-      transform: rotateY(-14deg);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .fb-stage.is-single .fb-leaf-layer {
+    overflow: hidden;
   }
-  @keyframes fb-unfold-right {
-    from {
-      opacity: 0;
-      transform: rotateY(14deg);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .fb-leaf {
+    position: absolute;
+    transform-style: preserve-3d;
+    transform-origin: left center;
+    will-change: transform;
   }
-  @keyframes fb-page-in {
-    from {
-      opacity: 0;
-      transform: translateX(-5%) rotateY(-10deg);
-      transform-origin: left center;
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .fb-leaf[hidden] {
+    display: none;
+  }
+  .fb-leaf__face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    border-radius: 2px 7px 7px 2px;
+    background-color: var(--fb-paper);
+    background-image:
+      radial-gradient(120% 90% at 28% 8%, hsl(44 70% 99% / 0.6), transparent 62%),
+      repeating-linear-gradient(0deg, hsl(38 32% 84% / 0.13) 0 1px, transparent 1px 4px);
+    box-shadow: 0 18px 34px -22px hsl(28 30% 14% / 0.5);
+  }
+  .fb-leaf__face--front {
+    transform: rotateY(0deg);
+  }
+  .fb-leaf__face--back {
+    transform: rotateY(180deg);
+    border-radius: 7px 2px 2px 7px;
+  }
+  .fb-leaf__sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--fb-leaf-scale, 1));
+  }
+  .fb-leaf__shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .fb-leaf__face--front .fb-leaf__shade {
+    background:
+      linear-gradient(90deg, hsl(28 30% 12% / 0.3), transparent 26%),
+      linear-gradient(270deg, hsl(28 30% 12% / 0.18), transparent 34%);
+  }
+  .fb-leaf__face--back .fb-leaf__shade {
+    background:
+      linear-gradient(270deg, hsl(28 30% 12% / 0.3), transparent 26%),
+      linear-gradient(90deg, hsl(28 30% 12% / 0.16), transparent 34%);
   }
 
-  @keyframes fb-page-out {
-    to {
-      opacity: 0;
-      transform: translateX(6%) rotateY(35deg);
-      transform-origin: left center;
+  .fb-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .fb-controls[hidden] {
+    display: none;
+  }
+  .fb-ctl {
+    position: absolute;
+    pointer-events: auto;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid hsl(32 24% 76% / 0.85);
+    background: hsl(42 48% 97% / 0.92);
+    color: var(--fb-ink);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow:
+      0 8px 16px -10px hsl(28 30% 14% / 0.55),
+      inset 0 1px 0 hsl(0 0% 100% / 0.6);
+    transition:
+      background var(--motion-quick) ease,
+      transform var(--motion-quick) ease,
+      opacity var(--motion-quick) ease;
+  }
+  .fb-ctl:hover {
+    background: hsl(40 55% 94%);
+  }
+  .fb-ctl:active {
+    transform: scale(0.93);
+  }
+  .fb-ctl:disabled {
+    opacity: 0.3;
+    cursor: default;
+    transform: none;
+  }
+  .fb-ctl:focus-visible {
+    outline: 2px solid var(--fb-accent);
+    outline-offset: 2px;
+  }
+  .fb-ctl--close {
+    top: 28px;
+    right: 32px;
+    font-size: 19px;
+  }
+  .fb-ctl--prev {
+    left: 30px;
+    bottom: 46px;
+  }
+  .fb-ctl--next {
+    right: 30px;
+    bottom: 46px;
+  }
+
+  .fb-reader {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    padding: clamp(0.75rem, 3vw, 1.75rem);
+  }
+  .fb-reader[hidden] {
+    display: none;
+  }
+  .fb-reader:focus {
+    outline: none;
+  }
+  .fb-reader__backdrop {
+    position: absolute;
+    inset: 0;
+    background: hsl(var(--foreground) / 0.42);
+  }
+  .fb-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .fb-sheet-store {
+    display: none;
+  }
+
+  @media (max-width: 960px), (max-height: 640px) {
+    .favorite-book {
+      --fb-page-w: 360px;
+      --fb-page-h: 569px;
+    }
+    .fb-sheet {
+      padding: 30px 26px 76px;
+      font-size: 15px;
+      line-height: 1.66;
+    }
+    .fb-sheet__head {
+      margin-bottom: 8px;
+    }
+    .fb-sheet__book {
+      font-size: 22px;
+    }
+    .fb-sheet__running {
+      margin-bottom: 10px;
+    }
+    .fb-toc {
+      margin-bottom: 12px;
+      padding-block: 7px 8px;
+    }
+    .fb-toc__item {
+      font-size: 12.5px;
+      padding-block: 4px;
+    }
+    .fb-chapter__heading {
+      font-size: 21px;
+      margin-bottom: 6px;
+    }
+    .fb-quote {
+      margin-bottom: 14px;
+    }
+    .fb-quote p {
+      font-size: 19px;
+    }
+    .fb-quote::before {
+      font-size: 34px;
+    }
+    .fb-steps {
+      margin-bottom: 14px;
+    }
+    .fb-steps__item {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    .fb-margin-note {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .fb-ruled {
+      margin-bottom: 12px;
+    }
+    .fb-ruled__lines {
+      height: 78px;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0 22px,
+        hsl(32 26% 70% / 0.45) 22px 23px
+      );
+    }
+    .fb-recap {
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .fb-recap li {
+      padding: 6px 8px;
+      gap: 8px;
+    }
+    .fb-recap__text {
+      font-size: 11.5px;
+    }
+    .fb-about__text {
+      font-size: 11.5px;
+    }
+    .fb-signoff {
+      padding-top: 10px;
+    }
+    .fb-signoff__sign {
+      font-size: 22px;
+    }
+    .fb-note-link {
+      margin-top: 10px;
+    }
+    .fb-bridge__text {
+      font-size: 12px;
+    }
+    .fb-pyramid {
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .fb-pyramid__top {
+      width: 84%;
+      padding: 10px 9px 7px;
+      font-size: 11.5px;
+    }
+    .fb-pyramid__tier {
+      padding: 7px 9px;
+    }
+    .fb-pyramid__tier li {
+      font-size: 10.8px;
+      line-height: 1.45;
+    }
+    .fb-note-link {
+      padding: 8px 10px;
+    }
+    .fb-note-link strong {
+      font-size: 12px;
+    }
+    .fb-inside {
+      padding: 34px 28px 44px;
+      gap: 28px;
+    }
+    .fb-exlibris {
+      padding: 20px 16px 16px;
+    }
+    .fb-exlibris__script {
+      font-size: 34px;
+    }
+    .fb-exlibris__book {
+      font-size: 14px;
+    }
+    .fb-inscription__line {
+      font-size: 20px;
+    }
+    .fb-inscription__sign {
+      font-size: 21px;
+    }
+    .fb-folio {
+      bottom: 13px;
+      font-size: 10px;
+    }
+    .fb-folio--odd {
+      right: 18px;
+    }
+    .fb-folio--even {
+      left: 18px;
+    }
+    .fb-ctl--close {
+      top: 12px;
+      right: 14px;
+    }
+    .fb-ctl--prev {
+      left: 14px;
+      bottom: 38px;
+    }
+    .fb-ctl--next {
+      right: 14px;
+      bottom: 38px;
     }
   }
 
@@ -1088,223 +1735,121 @@ const notes: Note[] = [
       --fb-w: clamp(230px, 62vw, 320px);
     }
     .fb-reader {
-      padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem
-        max(0.75rem, env(safe-area-inset-bottom));
-    }
-    .fb-reader__panel {
-      max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    }
-    .fb-bookview {
-      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.4fr);
-      height: min(62vh, 540px);
-    }
-    .fb-bookview__page {
-      padding: 1.1rem 0.9rem 1.1rem 1.1rem;
-    }
-    .fb-bookview__page--right {
-      padding-left: 1.2rem;
-    }
-    .fb-bookview__toc-item {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0.35rem;
-      padding-inline: 0.2rem;
-    }
-    .fb-reader__controls {
-      gap: 0.65rem;
-    }
-    .fb-reader__nav {
-      padding: 0.55rem 0.8rem;
-    }
-    .fb-pyramid__tier {
-      padding-inline: 0.65rem;
-    }
-    .fb-pyramid__top {
-      width: 100%;
-    }
-    .fb-pyramid__reasons,
-    .fb-pyramid__facts,
-    .fb-pyramid__level[open] > .fb-pyramid__reasons,
-    .fb-pyramid__level--sub[open] > .fb-pyramid__facts {
-      width: 100%;
+      padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem max(0.5rem, env(safe-area-inset-bottom));
     }
   }
 
-  @media (max-width: 520px) {
-    .fb-bookview {
-      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1.58fr);
-    }
-    .fb-bookview__page--left {
-      align-items: center;
-      justify-content: center;
-      padding-inline: 0.35rem;
-    }
-    .fb-bookview__toc {
-      width: 100%;
-      margin-top: 0;
-    }
-    .fb-bookview__toc-item {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      padding-block: 0.75rem;
-    }
-    .fb-bookview__toc-label,
-    .fb-bookview__kicker,
-    .fb-bookview__book,
-    .fb-bookview__author,
-    .fb-bookview__hint {
-      display: none;
-    }
-  }
-
-  @media (max-height: 500px) and (orientation: landscape) {
-    .fb-reader {
-      padding: 0.5rem;
-    }
-    .fb-reader__panel {
-      max-height: calc(100dvh - 1rem);
-    }
-    .fb-reader__title {
-      margin-bottom: 0.35rem;
-    }
-    .fb-bookview {
-      height: calc(100dvh - 7rem);
-      min-height: 0;
-    }
-    .fb-reader__nav {
-      padding-block: 0.5rem;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .fb-book,
-    .fb-book.is-settling,
-    .fb-reader__backdrop,
-    .fb-reader__panel,
     .fb-cover,
+    .fb-ctl,
+    .fb-toc__item,
+    .fb-note-link,
     .fb-open span,
-    .fb-note__link-go,
-    .fb-bookview__toc-item {
+    .fb-shadow {
       transition: none !important;
     }
-    .fb-note.is-enter,
-    .fb-reader[data-spread] .fb-bookview__page--left,
-    .fb-reader[data-spread] .fb-bookview__page--right {
+    .fb-book.is-settling {
       animation: none !important;
-    }
-    [data-fb-type].is-typing::after {
-      animation: none !important;
-      content: none !important;
     }
   }
 </style>
-
 <script>
-  import type { Book3DHandle } from '../../lib/book-3d'
+  import type { Book3DHandle, Book3DLayout, Book3DPlane } from '../../lib/book-3d'
+
+  type Mode = 'spread' | 'single'
 
   function setup(root: HTMLElement) {
-    const bookElement = root.querySelector<HTMLButtonElement>('[data-fb-book]')
-    const readerElement = root.querySelector<HTMLElement>('[data-fb-reader]')
-    const stageElement = root.querySelector<HTMLElement>('.fb-stage')
-    const innerElement = root.querySelector<HTMLElement>('.fb-inner')
-    if (!bookElement || !readerElement || !stageElement || !innerElement) return
-    const book = bookElement
-    const reader = readerElement
-    const bookStage = stageElement
-    const inner = innerElement
-    const panel = reader.querySelector<HTMLElement>('.fb-reader__panel')
-    const closeButton = reader.querySelector<HTMLButtonElement>('.fb-reader__close')
-    const pageScroller = root.querySelector<HTMLElement>('.fb-bookview__page--right')
-
+    const stage = root.querySelector<HTMLElement>('[data-fb-stage]')!
+    const book = root.querySelector<HTMLButtonElement>('[data-fb-book]')!
+    const book3dContainer = root.querySelector<HTMLElement>('[data-fb-3d]')!
+    const reader = root.querySelector<HTMLElement>('[data-fb-reader]')!
+    const rightPage = root.querySelector<HTMLElement>('[data-fb-page="right"]')!
+    const leftPage = root.querySelector<HTMLElement>('[data-fb-page="left"]')!
+    const rightSlot = root.querySelector<HTMLElement>('[data-fb-slot="right"]')!
+    const leftSlot = root.querySelector<HTMLElement>('[data-fb-slot="left"]')!
+    const leaf = root.querySelector<HTMLElement>('[data-fb-leaf]')!
+    const leafFront = root.querySelector<HTMLElement>('[data-fb-leaf-face="front"]')!
+    const leafBack = root.querySelector<HTMLElement>('[data-fb-leaf-face="back"]')!
+    const leafFrontShade = root.querySelector<HTMLElement>('[data-fb-leaf-shade="front"]')!
+    const leafBackShade = root.querySelector<HTMLElement>('[data-fb-leaf-shade="back"]')!
+    const controls = root.querySelector<HTMLElement>('[data-fb-controls]')!
+    const closeButton = root.querySelector<HTMLButtonElement>('[data-fb-close]')!
+    const prevButton = root.querySelector<HTMLButtonElement>('[data-fb-prev]')!
+    const nextButton = root.querySelector<HTMLButtonElement>('[data-fb-next]')!
+    const live = root.querySelector<HTMLElement>('[data-fb-live]')!
+    const inner = root.querySelector<HTMLElement>('.fb-inner')!
+    const backdrop = root.querySelector<HTMLElement>('.fb-reader__backdrop')
     const openers = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-open]'))
-    const closers = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-close]'))
-    const notes = Array.from(root.querySelectorAll<HTMLElement>('[data-fb-note]'))
-    const toc = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-fb-toc]'))
-    const notesHost = root.querySelector<HTMLElement>('[data-fb-notes]')
-    const prev = root.querySelector<HTMLButtonElement>('[data-fb-prev]')
-    const next = root.querySelector<HTMLButtonElement>('[data-fb-next]')
-    const counter = root.querySelector<HTMLElement>('[data-fb-counter]')
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
 
+    if (
+      !stage ||
+      !book ||
+      !book3dContainer ||
+      !reader ||
+      !rightPage ||
+      !leftPage ||
+      !rightSlot ||
+      !leftSlot ||
+      !leaf ||
+      !leafFront ||
+      !leafBack ||
+      !controls ||
+      !closeButton ||
+      !prevButton ||
+      !nextButton ||
+      !live ||
+      !inner
+    ) {
+      return
+    }
+
+    const en = root.lang === 'en-US'
+    const t = (zh: string, english: string) => (en ? english : zh)
+
+    const SPREADS: Array<{ left: number | null; right: number }> = [
+      { left: null, right: 1 },
+      { left: 2, right: 3 },
+      { left: 4, right: 5 }
+    ]
+    const SINGLE_PAGE_MAX = 5
+    const FLIP_MS = 360
+    const CLOSE_FLIP_MS = 300
     const FLIGHT_MS = 560
-    const COVER_MS = 900
-    const FADE_MS = 380
-    const RETURN_MS = 440
-    const TYPE_BUDGET_MS = 1500
+    const RETURN_MS = 520
 
-    let page = 0
-    let lastFocus: HTMLElement | null = null
-    let leaveTimer = 0
-    let openFrame = 0
-    let book3d: Book3DHandle | null = null
-    let book3dOpen = false
-    let bookDisposed = false
+    const singleQuery = window.matchMedia('(max-width: 960px), (max-height: 640px)')
+    const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    const sheets = new Map<number, HTMLElement>()
+    root.querySelectorAll<HTMLElement>('[data-fb-sheet]').forEach((sheet) => {
+      sheets.set(Number(sheet.dataset.fbSheet), sheet)
+    })
+
+    let mode: Mode = singleQuery.matches ? 'single' : 'spread'
+    let spread = 0
+    let page = 1
     let presenting = false
     let closing = false
-    let phaseTimers: number[] = []
-    let flightAnimation: Animation | null = null
-    let fadeAnimation: Animation | null = null
-    let returnAnimation: Animation | null = null
+    let flipping = false
+    let navigating = false
+    let navigationToken = 0
+    let book3d: Book3DHandle | null = null
+    let book3dReady = false
+    let book3dFailed = false
+    let lastFocus: HTMLElement | null = null
     let placeholder: HTMLElement | null = null
-    let savedStageStyle: string | null = null
-    let stageSize: { width: number; height: number } | null = null
+    let flightAnimation: Animation | null = null
+    let flipPromise: Promise<void> | null = null
     let scrollLocked = false
     let savedOverflow = ''
-    let typeRun = 0
-    let typeFrame = 0
-    let typeEntries: { el: HTMLElement; full: string }[] = []
-    let typingNote: HTMLElement | null = null
+    let readerSize = { width: 0, height: 0 }
+    let initialTransform = ''
+    let centeredTransform = ''
+    let moved = false
+    let disposed = false
 
-    const book3dContainer = root.querySelector<HTMLElement>('[data-fb-3d]')
-    book3dContainer?.addEventListener('bookcontextlost', () => {
-      book3d?.dispose()
-      book3d = null
-      book.classList.remove('is-3d')
-      if (book3dContainer) book3dContainer.hidden = true
-    })
-    const mountBook = async () => {
-      if (!book3dContainer || bookDisposed || book3d) return
-      try {
-        const { mountBook3D } = await import('../../lib/book-3d')
-        if (bookDisposed) return
-        book3d = mountBook3D(book3dContainer, {
-          coverUrl: book3dContainer.dataset.coverUrl ?? '',
-          spineUrl: book3dContainer.dataset.spineUrl ?? ''
-        })
-        if (bookDisposed) {
-          book3d.dispose()
-          book3d = null
-          return
-        }
-        book3dContainer.hidden = false
-        book.classList.add('is-3d')
-        book3d.setOpen(book3dOpen)
-      } catch (error) {
-        console.warn('[book] 3D view unavailable', error)
-      }
-    }
-    if (book3dContainer && 'IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return
-          observer.disconnect()
-          void mountBook()
-        },
-        { rootMargin: '160px' }
-      )
-      observer.observe(book)
-    }
-
-    function getFocusable(scope: HTMLElement): HTMLElement[] {
-      const sel =
-        'a[href], button:not([disabled]), summary, input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      return Array.from(scope.querySelectorAll<HTMLElement>(sel)).filter(
-        (el) => !el.closest('[hidden]') && !el.closest('[inert]') && el.getClientRects().length > 0
-      )
-    }
-
-    function clearPhaseTimers() {
-      phaseTimers.forEach((timer) => window.clearTimeout(timer))
-      phaseTimers = []
-    }
+    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
     function lockScroll() {
       if (scrollLocked) return
@@ -1319,384 +1864,703 @@ const notes: Note[] = [
       scrollLocked = false
     }
 
-    function finishTypingEntries() {
-      for (const { el, full } of typeEntries) {
-        el.textContent = full
-        el.classList.remove('is-typing')
+    function getDesignSize() {
+      const style = getComputedStyle(root)
+      const w = parseFloat(style.getPropertyValue('--fb-page-w')) || 480
+      const h = parseFloat(style.getPropertyValue('--fb-page-h')) || 758
+      return { w, h }
+    }
+
+    function setPlane(el: HTMLElement, plane: Book3DPlane, design: { w: number; h: number }) {
+      const a = plane.u[0] / design.w
+      const b = plane.u[1] / design.w
+      const c = plane.v[0] / design.h
+      const d = plane.v[1] / design.h
+      el.style.transform = `matrix(${a.toFixed(6)}, ${b.toFixed(6)}, ${c.toFixed(6)}, ${d.toFixed(6)}, ${plane.origin[0].toFixed(2)}, ${plane.origin[1].toFixed(2)})`
+    }
+
+    function applyPlanes(layout: Book3DLayout) {
+      const design = getDesignSize()
+      setPlane(rightPage, layout.right, design)
+      setPlane(leftPage, layout.left, design)
+    }
+
+    function applyFallbackLayout() {
+      if (!presenting) return
+      const w = stage.clientWidth
+      const h = stage.clientHeight
+      if (!w || !h) return
+      if (mode === 'single') {
+        const plane: Book3DPlane = {
+          origin: [w * 0.015, h * 0.015],
+          u: [w * 0.97, 0],
+          v: [0, h * 0.97]
+        }
+        applyPlanes({ right: plane, left: plane, open: 1 })
+      } else {
+        const left: Book3DPlane = {
+          origin: [w * 0.01, h * 0.02],
+          u: [w * 0.49, 0],
+          v: [0, h * 0.96]
+        }
+        const right: Book3DPlane = {
+          origin: [w * 0.5, h * 0.02],
+          u: [w * 0.49, 0],
+          v: [0, h * 0.96]
+        }
+        applyPlanes({ right, left, open: 1 })
       }
-      typeEntries = []
-      typingNote?.removeAttribute('aria-busy')
-      typingNote = null
     }
 
-    function stopTyping() {
-      typeRun += 1
-      if (typeFrame) window.cancelAnimationFrame(typeFrame)
-      typeFrame = 0
-      finishTypingEntries()
+    function computeReaderSize(nextMode: Mode) {
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      if (nextMode === 'single') {
+        const aspect = 0.99 / 1.564
+        const maxW = Math.min(vw - 32, 430)
+        const maxH = vh - 96
+        let width = maxW
+        let height = width / aspect
+        if (height > maxH) {
+          height = maxH
+          width = height * aspect
+        }
+        return {
+          width: Math.max(200, Math.round(width)),
+          height: Math.max(300, Math.round(height))
+        }
+      }
+      const aspect = 2 / 1.588
+      const maxW = Math.min(vw - 48, 980)
+      const maxH = vh - 56
+      let width = maxW
+      let height = width / aspect
+      if (height > maxH) {
+        height = maxH
+        width = height * aspect
+      }
+      return { width: Math.max(320, Math.round(width)), height: Math.max(260, Math.round(height)) }
     }
 
-    function runTypewriter(targets: HTMLElement[], noteEl: HTMLElement) {
-      stopTyping()
-      const entries = targets
-        .map((el) => {
-          const full = (el.dataset.fbFull ?? el.textContent ?? '').trim()
-          el.dataset.fbFull = full
-          return { el, full }
+    function centeredFor(size: { width: number; height: number }) {
+      const x = (window.innerWidth - size.width) / 2
+      const y = (window.innerHeight - size.height) / 2
+      return `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+    }
+
+    function syncFit() {
+      readerSize = computeReaderSize(mode)
+      book3d?.setFocus(mode === 'single' ? 'right' : 'spread')
+      book3d?.setFitSize(readerSize.width, readerSize.height)
+    }
+
+    function placeSheet(slot: HTMLElement, index: number, side: 'recto' | 'verso') {
+      const sheet = sheets.get(index)
+      if (!sheet) return
+      sheet.classList.remove('is-recto', 'is-verso')
+      sheet.classList.add(side === 'recto' ? 'is-recto' : 'is-verso')
+      slot.replaceChildren(sheet)
+    }
+
+    function cloneSheet(index: number, side: 'recto' | 'verso') {
+      const source = sheets.get(index)
+      if (!source) return document.createElement('div')
+      const clone = source.cloneNode(true) as HTMLElement
+      clone.classList.remove('is-recto', 'is-verso')
+      clone.classList.add(side === 'recto' ? 'is-recto' : 'is-verso')
+      clone.removeAttribute('data-fb-sheet')
+      clone.removeAttribute('aria-label')
+      clone.querySelectorAll('[data-fb-goto]').forEach((el) => el.removeAttribute('aria-current'))
+      clone.querySelectorAll('[data-fb-heading]').forEach((el) => el.removeAttribute('tabindex'))
+      return clone
+    }
+
+    function blankSheet(side: 'recto' | 'verso') {
+      const el = document.createElement('div')
+      el.className = `fb-sheet is-${side}`
+      el.setAttribute('aria-hidden', 'true')
+      return el
+    }
+
+    function currentChapter() {
+      if (mode === 'spread') return spread
+      if (page === 0) return -1
+      return Math.min(SPREADS.length - 1, Math.floor((page - 1) / 2))
+    }
+
+    function updateChrome() {
+      const single = mode === 'single'
+      const atStart = single ? page === 0 : spread === 0
+      const atEnd = single ? page === SINGLE_PAGE_MAX : spread === SPREADS.length - 1
+      prevButton.disabled = atStart
+      nextButton.disabled = atEnd
+      const chapter = currentChapter()
+      sheets
+        .get(1)
+        ?.querySelectorAll<HTMLElement>('[data-fb-goto]')
+        .forEach((item) => {
+          if (Number(item.dataset.fbGoto) === chapter) item.setAttribute('aria-current', 'page')
+          else item.removeAttribute('aria-current')
         })
-        .filter((entry) => entry.full.length > 0)
-      if (!entries.length) return
-      if (reduce.matches) {
-        for (const { el, full } of entries) el.textContent = full
+      if (!presenting) return
+      if (single) {
+        live.textContent =
+          page === 0
+            ? t('扉页书票', 'Inside cover bookplate')
+            : t(`第 ${page} 页，共 5 页`, `Page ${page} of 5`)
+      } else {
+        const leftIndex = SPREADS[spread].left
+        const rightIndex = SPREADS[spread].right
+        live.textContent =
+          leftIndex === null
+            ? t('第 1 页，共 5 页', 'Page 1 of 5')
+            : t(
+                `第 ${leftIndex}–${rightIndex} 页，共 5 页`,
+                `Pages ${leftIndex}–${rightIndex} of 5`
+              )
+      }
+    }
+
+    function syncA11y() {
+      const open = presenting && !closing
+      rightPage.toggleAttribute('inert', !open)
+      rightPage.setAttribute('aria-hidden', String(!open))
+      const leftActive = open && !leftPage.hidden
+      leftPage.toggleAttribute('inert', !leftActive)
+      leftPage.setAttribute('aria-hidden', String(!leftActive))
+    }
+
+    function renderPages() {
+      if (mode === 'single') {
+        placeSheet(rightSlot, clamp(page, 0, SINGLE_PAGE_MAX), 'recto')
+        leftSlot.replaceChildren()
+        leftPage.hidden = true
+        rightPage.hidden = false
+      } else {
+        const s = clamp(spread, 0, SPREADS.length - 1)
+        placeSheet(rightSlot, SPREADS[s].right, 'recto')
+        const leftIndex = SPREADS[s].left
+        const showDomLeft = leftIndex !== null || (!book3dReady && presenting)
+        if (showDomLeft) {
+          placeSheet(leftSlot, leftIndex ?? 0, 'verso')
+          leftPage.hidden = false
+        } else {
+          leftSlot.replaceChildren()
+          leftPage.hidden = true
+        }
+        rightPage.hidden = false
+      }
+      updateChrome()
+      syncA11y()
+    }
+
+    function focusIfNeeded() {
+      if (closing) return
+      const active = document.activeElement as HTMLElement | null
+      const usableControl =
+        active instanceof HTMLButtonElement && controls.contains(active) && !active.disabled
+      if (usableControl || active === closeButton) return
+      if (
+        active &&
+        active !== document.body &&
+        (rightPage.contains(active) || (!leftPage.hidden && leftPage.contains(active)))
+      ) {
         return
       }
-      const token = typeRun
-      typeEntries = entries
-      typingNote = noteEl
-      noteEl.setAttribute('aria-busy', 'true')
-      const total = entries.reduce((sum, entry) => sum + entry.full.length, 0)
-      let index = 0
+      const sheetIndex = mode === 'single' ? page : SPREADS[spread].right
+      const heading = sheets.get(sheetIndex)?.querySelector<HTMLElement>('[data-fb-heading]')
+      if (heading) heading.focus({ preventScroll: true })
+      else closeButton.focus({ preventScroll: true })
+    }
 
-      const typeNext = () => {
-        if (token !== typeRun) return
-        if (index >= entries.length) {
-          typingNote?.removeAttribute('aria-busy')
-          typingNote = null
-          typeEntries = []
-          return
-        }
-        const { el, full } = entries[index]
-        index += 1
-        el.classList.add('is-typing')
-        el.textContent = ''
-        const duration = Math.max(160, (TYPE_BUDGET_MS * full.length) / total)
-        const start = performance.now()
-        const frame = (now: number) => {
-          if (token !== typeRun) return
-          const progress = Math.min(1, (now - start) / duration)
-          el.textContent = full.slice(0, Math.floor(full.length * progress))
-          if (progress >= 1) {
-            el.textContent = full
-            el.classList.remove('is-typing')
-            typeNext()
-            return
-          }
-          typeFrame = window.requestAnimationFrame(frame)
-        }
-        typeFrame = window.requestAnimationFrame(frame)
+    function getLeafRect() {
+      const stageRect = stage.getBoundingClientRect()
+      const pageRect = rightPage.getBoundingClientRect()
+      const scaleX = stage.offsetWidth ? stageRect.width / stage.offsetWidth : 1
+      const scaleY = stage.offsetHeight ? stageRect.height / stage.offsetHeight : 1
+      return {
+        left: (pageRect.left - stageRect.left) / scaleX,
+        top: (pageRect.top - stageRect.top) / scaleY,
+        width: pageRect.width / scaleX,
+        height: pageRect.height / scaleY
       }
-      typeNext()
     }
 
-    function visibleTypeables(scope: HTMLElement): HTMLElement[] {
-      return Array.from(scope.querySelectorAll<HTMLElement>('[data-fb-type]')).filter(
-        (el) => el.getClientRects().length > 0
-      )
+    function prepareLeaf(rect: { left: number; top: number; width: number; height: number }) {
+      const design = getDesignSize()
+      leaf.style.left = `${rect.left.toFixed(2)}px`
+      leaf.style.top = `${rect.top.toFixed(2)}px`
+      leaf.style.width = `${rect.width.toFixed(2)}px`
+      leaf.style.height = `${rect.height.toFixed(2)}px`
+      leaf.style.setProperty('--fb-leaf-scale', (rect.width / design.w).toFixed(5))
     }
 
-    function typeNote(noteEl: HTMLElement | undefined) {
-      if (!noteEl) return
-      runTypewriter(visibleTypeables(noteEl), noteEl)
-    }
-
-    function render(dir?: number) {
-      if (pageScroller) pageScroller.scrollTop = 0
-      const outgoing = dir === undefined ? undefined : notes[page - Math.sign(dir)]
-      notes.forEach((note, i) => {
-        const on = i === page
-        note.classList.remove('is-enter', 'is-leave')
-        note.hidden = !on
-        if (on && dir !== undefined && !reduce.matches) {
-          void note.offsetWidth
-          note.classList.add('is-enter')
-        }
-      })
-      if (outgoing && dir !== undefined && !reduce.matches) {
-        outgoing.hidden = false
-        outgoing.classList.add('is-leave')
-        window.clearTimeout(leaveTimer)
-        leaveTimer = window.setTimeout(() => {
-          outgoing.classList.remove('is-leave')
-          outgoing.hidden = page !== notes.indexOf(outgoing)
-        }, 360)
-      }
-      toc.forEach((item, i) => {
-        if (i === page) item.setAttribute('aria-current', 'page')
-        else item.removeAttribute('aria-current')
-      })
-      const active = document.activeElement
-      if (prev) prev.disabled = page <= 0
-      if (next) next.disabled = page >= notes.length - 1
-      if (active instanceof HTMLButtonElement && active.disabled) {
-        const fallback = active === prev ? next : prev
-        fallback?.focus()
-      } else if (dir !== undefined) {
-        notes[page]?.querySelector<HTMLElement>('.fb-note__heading')?.focus({ preventScroll: true })
-      }
-      if (pageScroller) pageScroller.scrollTop = 0
-      if (counter) counter.textContent = `${page + 1} / ${notes.length}`
-    }
-
-    function goTo(index: number) {
-      if (index === page || index < 0 || index >= notes.length) return
-      const dir = index > page ? 1 : -1
-      page = index
-      render(dir)
-      if (reader.hasAttribute('data-spread')) typeNote(notes[page])
-    }
-
-    function centerTransform() {
-      if (!stageSize) return ''
-      const { width, height } = stageSize
-      const fit = Math.min(
-        1,
-        (window.innerHeight * 0.78) / height,
-        (window.innerWidth * 0.94) / width
-      )
-      const x = (window.innerWidth - width) / 2
-      const y = (window.innerHeight - height) / 2
-      return `translate(${x}px, ${y}px) scale(${fit.toFixed(3)})`
-    }
-
-    function openCover() {
-      bookStage.classList.add('is-open')
-      book3dOpen = true
-      book3d?.setOpen(true)
-    }
-
-    function revealSpread() {
-      if (!presenting) return
-      reader.setAttribute('data-spread', '')
-      if (panel) panel.inert = false
-      typeNote(notes[page])
-      if (!bookStage.classList.contains('is-presenting')) return
-      fadeAnimation?.cancel()
-      fadeAnimation = bookStage.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: FADE_MS,
-        easing: 'ease',
+    async function animateLeaf(from: string, to: string, duration: number) {
+      leaf.style.transform = from
+      const easing = 'cubic-bezier(0.36, 0.04, 0.2, 1)'
+      const main = leaf.animate([{ transform: from }, { transform: to }], {
+        duration,
+        easing,
         fill: 'forwards'
       })
-      fadeAnimation.finished
-        .then(() => {
-          if (presenting) bookStage.style.visibility = 'hidden'
-        })
-        .catch(() => {})
+      const frontAnim = leafFrontShade?.animate(
+        [{ opacity: 0.04 }, { opacity: 0.34, offset: 0.55 }, { opacity: 0.12 }],
+        { duration, easing: 'ease-in-out' }
+      )
+      const backAnim = leafBackShade?.animate(
+        [{ opacity: 0.3 }, { opacity: 0.26, offset: 0.5 }, { opacity: 0.04 }],
+        { duration, easing: 'ease-in-out' }
+      )
+      await main.finished.catch(() => {})
+      frontAnim?.cancel()
+      backAnim?.cancel()
     }
 
-    function beginPresentation() {
-      const rect = bookStage.getBoundingClientRect()
-      stageSize = { width: rect.width, height: rect.height }
-      savedStageStyle = bookStage.getAttribute('style')
+    function canNavigate() {
+      return presenting && !closing && !flipping && !navigating
+    }
+
+    async function flipForward(duration = FLIP_MS) {
+      if (flipping || mode !== 'spread' || spread >= SPREADS.length - 1) return false
+      flipping = true
+      const next = spread + 1
+      const currentRight = SPREADS[spread].right
+      const nextLeft = SPREADS[next].left
+      const nextRight = SPREADS[next].right
+      const rect = getLeafRect()
+      prepareLeaf(rect)
+      leafFront.replaceChildren(cloneSheet(currentRight, 'recto'))
+      leafBack.replaceChildren(cloneSheet(nextLeft ?? 0, 'verso'))
+      leaf.hidden = false
+      placeSheet(rightSlot, nextRight, 'recto')
+      syncA11y()
+      const work = (async () => {
+        if (!reduceQuery.matches) await animateLeaf('rotateY(0deg)', 'rotateY(-180deg)', duration)
+        leaf.hidden = true
+        leaf.style.transform = ''
+        leafFront.replaceChildren()
+        leafBack.replaceChildren()
+        spread = next
+        renderPages()
+        focusIfNeeded()
+      })()
+      flipPromise = work
+      try {
+        await work
+        return true
+      } finally {
+        flipPromise = null
+        flipping = false
+      }
+    }
+
+    async function flipBackward(duration = FLIP_MS) {
+      if (flipping || mode !== 'spread' || spread <= 0) return false
+      flipping = true
+      const prev = spread - 1
+      const prevLeft = SPREADS[prev].left
+      const prevRight = SPREADS[prev].right
+      const currentLeft = SPREADS[spread].left ?? 0
+      const rect = getLeafRect()
+      prepareLeaf(rect)
+      leafFront.replaceChildren(cloneSheet(prevRight, 'recto'))
+      leafBack.replaceChildren(cloneSheet(currentLeft, 'verso'))
+      leaf.hidden = false
+      leaf.style.transform = 'rotateY(-180deg)'
+      if (prevLeft === null && book3dReady) {
+        leftSlot.replaceChildren()
+        leftPage.hidden = true
+      } else {
+        placeSheet(leftSlot, prevLeft ?? 0, 'verso')
+        leftPage.hidden = false
+      }
+      syncA11y()
+      const work = (async () => {
+        if (!reduceQuery.matches) await animateLeaf('rotateY(-180deg)', 'rotateY(0deg)', duration)
+        leaf.hidden = true
+        leaf.style.transform = ''
+        leafFront.replaceChildren()
+        leafBack.replaceChildren()
+        spread = prev
+        renderPages()
+        focusIfNeeded()
+      })()
+      flipPromise = work
+      try {
+        await work
+        return true
+      } finally {
+        flipPromise = null
+        flipping = false
+      }
+    }
+
+    async function flipSingleForward(duration = FLIP_MS) {
+      if (flipping || mode !== 'single' || page >= SINGLE_PAGE_MAX) return false
+      flipping = true
+      const next = page + 1
+      const rect = getLeafRect()
+      prepareLeaf(rect)
+      leafFront.replaceChildren(cloneSheet(page, 'recto'))
+      leafBack.replaceChildren(blankSheet('verso'))
+      leaf.hidden = false
+      placeSheet(rightSlot, next, 'recto')
+      syncA11y()
+      const work = (async () => {
+        if (!reduceQuery.matches) await animateLeaf('rotateY(0deg)', 'rotateY(-180deg)', duration)
+        leaf.hidden = true
+        leaf.style.transform = ''
+        leafFront.replaceChildren()
+        leafBack.replaceChildren()
+        page = next
+        renderPages()
+        focusIfNeeded()
+      })()
+      flipPromise = work
+      try {
+        await work
+        return true
+      } finally {
+        flipPromise = null
+        flipping = false
+      }
+    }
+
+    async function flipSingleBackward(duration = FLIP_MS) {
+      if (flipping || mode !== 'single' || page <= 0) return false
+      flipping = true
+      const prev = page - 1
+      const rect = getLeafRect()
+      prepareLeaf(rect)
+      leafFront.replaceChildren(cloneSheet(prev, 'recto'))
+      leafBack.replaceChildren(cloneSheet(page, 'verso'))
+      leaf.hidden = false
+      leaf.style.transform = 'rotateY(-180deg)'
+      syncA11y()
+      const work = (async () => {
+        if (!reduceQuery.matches) await animateLeaf('rotateY(-180deg)', 'rotateY(0deg)', duration)
+        leaf.hidden = true
+        leaf.style.transform = ''
+        leafFront.replaceChildren()
+        leafBack.replaceChildren()
+        page = prev
+        renderPages()
+        focusIfNeeded()
+      })()
+      flipPromise = work
+      try {
+        await work
+        return true
+      } finally {
+        flipPromise = null
+        flipping = false
+      }
+    }
+
+    async function goToChapter(chapter: number) {
+      if (!canNavigate()) return
+      const token = ++navigationToken
+      navigating = true
+      try {
+        if (mode === 'single') {
+          const target = clamp(chapter * 2 + 1, 1, SINGLE_PAGE_MAX)
+          while (page < target && token === navigationToken && !closing) {
+            if (!(await flipSingleForward())) break
+          }
+          while (page > target && token === navigationToken && !closing) {
+            if (!(await flipSingleBackward())) break
+          }
+          return
+        }
+        const target = clamp(chapter, 0, SPREADS.length - 1)
+        while (spread < target && token === navigationToken && !closing) {
+          if (!(await flipForward())) break
+        }
+        while (spread > target && token === navigationToken && !closing) {
+          if (!(await flipBackward())) break
+        }
+      } finally {
+        if (token === navigationToken) navigating = false
+      }
+    }
+
+    function finishOpen() {
+      controls.hidden = false
+      updateChrome()
+      if (!book3dReady) applyFallbackLayout()
+      const active = document.activeElement as HTMLElement | null
+      const focusOnDialog =
+        !active ||
+        active === document.body ||
+        active === reader ||
+        active === book ||
+        !!active.closest('.fb-book')
+      if (focusOnDialog) closeButton.focus({ preventScroll: true })
+    }
+
+    function open(event?: Event) {
+      if (presenting || closing) return
+      presenting = true
+      closing = false
+      navigationToken += 1
+      navigating = false
+      lastFocus = event?.currentTarget instanceof HTMLElement ? event.currentTarget : book
+      mode = singleQuery.matches ? 'single' : 'spread'
+      const size = computeReaderSize(mode)
+      readerSize = size
+      const rect = stage.getBoundingClientRect()
+      const origCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      const scale0 = rect.height / size.height
+      initialTransform = `translate(${(origCenter.x - size.width / 2).toFixed(1)}px, ${(origCenter.y - size.height / 2).toFixed(1)}px) scale(${scale0.toFixed(5)})`
+      centeredTransform = centeredFor(size)
 
       placeholder = document.createElement('div')
       placeholder.className = 'fb-stage-placeholder'
       placeholder.setAttribute('aria-hidden', 'true')
       placeholder.style.width = `${rect.width}px`
       placeholder.style.height = `${rect.height}px`
-      placeholder.style.justifySelf = getComputedStyle(bookStage).justifySelf
-      inner.insertBefore(placeholder, bookStage)
+      placeholder.style.justifySelf = getComputedStyle(stage).justifySelf
+      inner.insertBefore(placeholder, stage)
 
-      bookStage.classList.add('is-presenting')
-      bookStage.inert = true
-      bookStage.setAttribute('aria-hidden', 'true')
-      bookStage.style.width = `${rect.width}px`
-      bookStage.style.height = `${rect.height}px`
-      bookStage.style.boxSizing = 'border-box'
-      bookStage.style.transform = `translate(${rect.left}px, ${rect.top}px) scale(1)`
-      reader.appendChild(bookStage)
+      reader.appendChild(stage)
+      stage.classList.add('is-presenting', 'is-reader')
+      stage.classList.toggle('is-single', mode === 'single')
+      stage.style.width = `${size.width}px`
+      stage.style.height = `${size.height}px`
+      stage.style.transform = reduceQuery.matches ? centeredTransform : initialTransform
 
       reader.hidden = false
-      reader.removeAttribute('inert')
       root.setAttribute('data-reader-open', '')
-      if (panel) panel.inert = true
-      lockScroll()
-      openFrame = window.requestAnimationFrame(() => reader.setAttribute('data-open', ''))
-      closeButton?.focus({ preventScroll: true })
-
-      flightAnimation = bookStage.animate(
-        [
-          { transform: `translate(${rect.left}px, ${rect.top}px) scale(1)` },
-          { transform: centerTransform() }
-        ],
-        { duration: FLIGHT_MS, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)', fill: 'forwards' }
-      )
-      flightAnimation.finished
-        .then(() => {
-          const finishedFlight = flightAnimation
-          flightAnimation = null
-          if (!presenting) return
-          bookStage.style.transform = centerTransform()
-          finishedFlight?.cancel()
-          openCover()
-          phaseTimers.push(window.setTimeout(revealSpread, COVER_MS))
-        })
-        .catch(() => {})
-    }
-
-    function open(event?: MouseEvent) {
-      if (presenting || closing) return
-      presenting = true
-      lastFocus = event?.currentTarget instanceof HTMLElement ? event.currentTarget : book
-      window.cancelAnimationFrame(openFrame)
-      page = 0
-      render()
+      book.inert = true
       book.setAttribute('aria-expanded', 'true')
+      controls.hidden = true
+      lockScroll()
 
-      if (reduce.matches) {
-        reader.hidden = false
-        reader.removeAttribute('inert')
-        reader.setAttribute('data-open', '')
-        reader.setAttribute('data-spread', '')
-        root.setAttribute('data-reader-open', '')
-        if (panel) panel.inert = false
-        lockScroll()
-        typeNote(notes[page])
-        closeButton?.focus({ preventScroll: true })
+      spread = 0
+      page = 1
+      syncFit()
+      renderPages()
+      reader.focus({ preventScroll: true })
+
+      if (reduceQuery.matches) {
+        book3d?.setPreview(false)
+        book3d?.setOpen(true)
+        if (!book3dReady) applyFallbackLayout()
+        finishOpen()
         return
       }
 
-      beginPresentation()
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!presenting || closing) return
+          book3d?.setPreview(false)
+          book3d?.setOpen(true)
+          if (!book3dReady) applyFallbackLayout()
+          flightAnimation = stage.animate(
+            [{ transform: initialTransform }, { transform: centeredTransform }],
+            { duration: FLIGHT_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }
+          )
+          flightAnimation.finished
+            .then(() => {
+              if (!presenting || closing) return
+              stage.style.transform = centeredTransform
+              flightAnimation?.cancel()
+              flightAnimation = null
+              finishOpen()
+            })
+            .catch(() => {})
+        })
+      })
     }
 
-    function restoreStage() {
-      bookStage.classList.remove('is-presenting', 'is-open')
-      bookStage.inert = false
-      bookStage.removeAttribute('aria-hidden')
-      bookStage.style.visibility = ''
-      if (savedStageStyle === null) bookStage.removeAttribute('style')
-      else bookStage.setAttribute('style', savedStageStyle)
-      savedStageStyle = null
-      if (placeholder?.parentNode) placeholder.parentNode.replaceChild(bookStage, placeholder)
-      placeholder = null
-      stageSize = null
+    async function settleFlip() {
+      const pending = flipPromise
+      if (!pending) return
+      try {
+        await pending
+      } catch {
+        // Flip finished with an error; state is still consistent.
+      }
     }
 
-    function finishClose() {
-      if (!closing) return
-      closing = false
-      clearPhaseTimers()
-      flightAnimation?.cancel()
-      flightAnimation = null
-      fadeAnimation?.cancel()
-      fadeAnimation = null
-      returnAnimation?.cancel()
-      returnAnimation = null
-      if (bookStage.classList.contains('is-presenting')) restoreStage()
-      reader.hidden = true
-      lastFocus?.focus({ preventScroll: true })
+    async function riffleBack() {
+      if (mode === 'spread') {
+        for (let step = 0; step < SPREADS.length && spread > 0; step += 1) {
+          if (flipping) {
+            await settleFlip()
+            if (flipping) break
+            continue
+          }
+          if (!(await flipBackward(CLOSE_FLIP_MS))) break
+        }
+        return
+      }
+      for (let step = 0; step < SINGLE_PAGE_MAX + 1 && page > 1; step += 1) {
+        if (flipping) {
+          await settleFlip()
+          if (flipping) break
+          continue
+        }
+        if (!(await flipSingleBackward(CLOSE_FLIP_MS))) break
+      }
+      if (page === 0 && !flipping) await flipSingleForward(CLOSE_FLIP_MS)
     }
 
-    function close() {
-      if (!presenting) return
-      presenting = false
+    async function close() {
+      if (!presenting || closing) return
       closing = true
-      clearPhaseTimers()
-      stopTyping()
-      window.cancelAnimationFrame(openFrame)
-      reader.setAttribute('inert', '')
-      reader.removeAttribute('data-open')
-      reader.removeAttribute('data-spread')
-      book.setAttribute('aria-expanded', 'false')
-      book3dOpen = false
+      navigationToken += 1
+      navigating = false
+      syncA11y()
+      controls.hidden = true
+      if (flightAnimation) {
+        const running = flightAnimation
+        flightAnimation = null
+        try {
+          running.cancel()
+        } catch {
+          // Animation already finished.
+        }
+      }
+      await settleFlip()
+      if (!presenting) return
+      if (reduceQuery.matches) {
+        spread = 0
+        page = 1
+        renderPages()
+      } else {
+        await riffleBack()
+      }
+      if (!presenting) return
+      const computed = getComputedStyle(stage).transform
+      const from = computed && computed !== 'none' ? computed : centeredTransform
+      book3d?.setPreview(false)
       book3d?.setOpen(false)
-      root.removeAttribute('data-reader-open')
-      unlockScroll()
-
-      const flying = bookStage.classList.contains('is-presenting')
-      if (!flying || reduce.matches || !placeholder || !stageSize) {
+      if (reduceQuery.matches) {
         finishClose()
         return
       }
-
-      flightAnimation?.cancel()
-      flightAnimation = null
-      fadeAnimation?.cancel()
-      fadeAnimation = null
-      bookStage.style.visibility = ''
-      bookStage.style.opacity = ''
-      bookStage.classList.remove('is-open')
-
-      const target = placeholder.getBoundingClientRect()
-      const computed = getComputedStyle(bookStage).transform
-      const from = computed && computed !== 'none' ? computed : bookStage.style.transform
-      returnAnimation = bookStage.animate(
-        [
-          { transform: from, opacity: 1 },
-          { transform: `translate(${target.left}px, ${target.top}px) scale(1)`, opacity: 1 }
-        ],
+      const returnAnimation = stage.animate(
+        [{ transform: from }, { transform: initialTransform }],
         { duration: RETURN_MS, easing: 'cubic-bezier(0.3, 0.75, 0.3, 1)', fill: 'forwards' }
       )
-      returnAnimation.finished.then(finishClose).catch(() => {})
-      phaseTimers.push(window.setTimeout(finishClose, RETURN_MS + 140))
-    }
-
-    window.addEventListener('pageshow', (event) => {
-      if (!event.persisted) return
-      bookDisposed = false
-      if (book3dContainer && !book3dContainer.querySelector('canvas')) void mountBook()
-    })
-    window.addEventListener('pagehide', () => {
-      bookDisposed = true
-      stopTyping()
-      clearPhaseTimers()
-      book3d?.dispose()
-      book3d = null
-      book.classList.remove('is-3d')
-      if (book3dContainer) book3dContainer.hidden = true
-    })
-
-    const onResize = () => {
-      if (!presenting || flightAnimation || !bookStage.classList.contains('is-presenting')) return
-      if (bookStage.style.visibility === 'hidden') return
-      bookStage.style.transform = centerTransform()
-    }
-    window.addEventListener('resize', onResize)
-
-    const isOpen = () => presenting || closing
-    const previewBook = (open: boolean) => {
-      if (!isOpen()) {
-        book3dOpen = open
-        book3d?.setOpen(open)
+      flightAnimation = returnAnimation
+      try {
+        await returnAnimation.finished
+      } catch {
+        // Animation cancelled.
       }
+      flightAnimation = null
+      returnAnimation.cancel()
+      finishClose()
     }
+
+    function finishClose() {
+      stage.classList.remove('is-presenting', 'is-reader', 'is-single')
+      stage.style.removeProperty('width')
+      stage.style.removeProperty('height')
+      stage.style.removeProperty('transform')
+      if (placeholder) {
+        placeholder.replaceWith(stage)
+        placeholder = null
+      } else {
+        inner.appendChild(stage)
+      }
+      reader.hidden = true
+      root.removeAttribute('data-reader-open')
+      unlockScroll()
+      presenting = false
+      closing = false
+      book.inert = false
+      book.setAttribute('aria-expanded', 'false')
+      controls.hidden = true
+      spread = 0
+      page = 1
+      syncFit()
+      renderPages()
+      book3d?.setOpen(false)
+      book3d?.setPreview(false)
+      const target = lastFocus && lastFocus.isConnected ? lastFocus : book
+      target.focus({ preventScroll: true })
+      lastFocus = null
+    }
+
+    function getFocusable() {
+      const nodes = Array.from(
+        stage.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      )
+      return nodes.filter((el) => {
+        if (el.closest('[inert]') || el.closest('[hidden]')) return false
+        if (el.closest('.fb-book') || el.closest('[data-fb-leaf]')) return false
+        if (
+          !controls.contains(el) &&
+          !rightPage.contains(el) &&
+          !(!leftPage.hidden && leftPage.contains(el))
+        ) {
+          return false
+        }
+        return el.getClientRects().length > 0
+      })
+    }
+
+    function previewBook(next: boolean) {
+      if (presenting || closing) return
+      if (next && reduceQuery.matches) return
+      book3d?.setPreview(next)
+    }
+
     book.addEventListener('pointerenter', () => previewBook(true))
     book.addEventListener('pointerleave', () => previewBook(false))
-    book.addEventListener('focus', () => previewBook(true))
-    book.addEventListener('blur', () => previewBook(false))
 
     openers.forEach((el) => el.addEventListener('click', open))
-    closers.forEach((el) => el.addEventListener('click', close))
-    toc.forEach((item) => item.addEventListener('click', () => goTo(Number(item.dataset.fbToc))))
+    backdrop?.addEventListener('click', () => void close())
+    closeButton.addEventListener('click', () => void close())
+    prevButton.addEventListener('click', () => {
+      if (!canNavigate()) return
+      if (mode === 'spread') void flipBackward()
+      else void flipSingleBackward()
+    })
+    nextButton.addEventListener('click', () => {
+      if (!canNavigate()) return
+      if (mode === 'spread') void flipForward()
+      else void flipSingleForward()
+    })
 
-    notesHost?.addEventListener(
-      'toggle',
-      (event) => {
-        const details = event.target
-        if (!(details instanceof HTMLDetailsElement) || !details.open) return
-        const note = details.closest<HTMLElement>('[data-fb-note]')
-        if (!note || note.hidden || !presenting) return
-        const targets = visibleTypeables(details)
-        if (targets.length) runTypewriter(targets, note)
-      },
-      true
-    )
-
-    prev?.addEventListener('click', () => goTo(page - 1))
-    next?.addEventListener('click', () => goTo(page + 1))
+    stage.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return
+      const target = event.target.closest<HTMLElement>('[data-fb-goto]')
+      if (!target || target.closest('[data-fb-leaf]')) return
+      if (!canNavigate()) return
+      const chapter = Number(target.dataset.fbGoto)
+      if (!Number.isFinite(chapter)) return
+      void goToChapter(chapter)
+    })
 
     document.addEventListener('keydown', (event) => {
       if (!presenting) return
       if (event.key === 'Escape') {
         event.preventDefault()
-        close()
+        void close()
         return
       }
-      if (event.key === 'ArrowRight' && page < notes.length - 1) {
-        goTo(page + 1)
-      } else if (event.key === 'ArrowLeft' && page > 0) {
-        goTo(page - 1)
-      } else if (event.key === 'Tab') {
-        const focusable = getFocusable(reader)
+      if (event.key === 'ArrowRight') {
+        if (!canNavigate()) return
+        event.preventDefault()
+        if (mode === 'spread') void flipForward()
+        else void flipSingleForward()
+        return
+      }
+      if (event.key === 'ArrowLeft') {
+        if (!canNavigate()) return
+        event.preventDefault()
+        if (mode === 'spread') void flipBackward()
+        else void flipSingleBackward()
+        return
+      }
+      if (event.key === 'Tab') {
+        const focusable = getFocusable()
         if (!focusable.length) return
         const first = focusable[0]
         const last = focusable[focusable.length - 1]
@@ -1711,6 +2575,127 @@ const notes: Note[] = [
       }
     })
 
+    const mountBook = async () => {
+      if (disposed || book3d || book3dFailed) return
+      try {
+        const { mountBook3D } = await import('../../lib/book-3d')
+        if (disposed) return
+        book3dContainer.hidden = false
+        const handle = mountBook3D(book3dContainer, {
+          coverUrl: book3dContainer.dataset.coverUrl ?? '',
+          spineUrl: book3dContainer.dataset.spineUrl ?? '',
+          endpaperTitle: book3dContainer.dataset.endpaperTitle,
+          endpaperLine: book3dContainer.dataset.endpaperLine,
+          endpaperAuthor: book3dContainer.dataset.endpaperAuthor,
+          onLayout: applyPlanes
+        })
+        if (disposed) {
+          handle.dispose()
+          book3dContainer.hidden = true
+          return
+        }
+        if (book3dContainer.dataset.book3d === 'unavailable') {
+          book3dFailed = true
+          book3dContainer.hidden = true
+          return
+        }
+        book3d = handle
+        book3dReady = true
+        book.classList.add('is-3d')
+        stage.classList.add('has-3d')
+        syncFit()
+        if (presenting) renderPages()
+      } catch {
+        book3dFailed = true
+        book3dContainer.hidden = true
+      }
+    }
+
+    book3dContainer.addEventListener('bookcontextlost', () => {
+      book3d?.dispose()
+      book3d = null
+      book3dReady = false
+      book3dFailed = true
+      book.classList.remove('is-3d')
+      stage.classList.remove('has-3d')
+      book3dContainer.hidden = true
+      if (presenting) {
+        renderPages()
+        applyFallbackLayout()
+      }
+    })
+
+    let observer: IntersectionObserver | null = null
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer?.disconnect()
+          observer = null
+          void mountBook()
+        },
+        { rootMargin: '200px' }
+      )
+      observer.observe(root)
+    } else {
+      void mountBook()
+    }
+
+    function onViewportResize() {
+      if (!presenting) {
+        const nextMode = singleQuery.matches ? 'single' : 'spread'
+        if (nextMode !== mode) {
+          mode = nextMode
+          spread = 0
+          page = 1
+          renderPages()
+        }
+        syncFit()
+        return
+      }
+      if (closing || flightAnimation || flipping) return
+      const nextMode = singleQuery.matches ? 'single' : 'spread'
+      if (nextMode !== mode) {
+        mode = nextMode
+        spread = 0
+        page = 1
+        stage.classList.toggle('is-single', mode === 'single')
+      }
+      const size = computeReaderSize(mode)
+      readerSize = size
+      stage.style.width = `${size.width}px`
+      stage.style.height = `${size.height}px`
+      centeredTransform = centeredFor(size)
+      stage.style.transform = centeredTransform
+      syncFit()
+      renderPages()
+      if (!book3dReady) applyFallbackLayout()
+    }
+    window.addEventListener('resize', onViewportResize)
+    singleQuery.addEventListener('change', onViewportResize)
+
+    const onReduceChange = () => {
+      if (reduceQuery.matches) previewBook(false)
+    }
+    reduceQuery.addEventListener('change', onReduceChange)
+
+    window.addEventListener('pagehide', () => {
+      disposed = true
+      book3d?.dispose()
+      book3d = null
+      book3dReady = false
+      book.classList.remove('is-3d')
+      stage.classList.remove('has-3d')
+      book3dContainer.hidden = true
+    })
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      disposed = false
+      book3dFailed = false
+      void mountBook()
+    })
+
+    // Fallback drag-to-tilt for the CSS book when WebGL is unavailable.
     const BASE = 20
     const MIN = -24
     const MAX = BASE + 22
@@ -1719,14 +2704,12 @@ const notes: Note[] = [
     let startY = 0
     let startRy = BASE
     let dragging = false
-    let moved = false
     let axis: '' | 'x' | 'y' = ''
     let lastX = 0
     let lastT = 0
     let velocity = 0
 
-    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-    const setRy = (v: number) => book.style.setProperty('--fb-ry', `${v.toFixed(2)}deg`)
+    const setRy = (value: number) => book.style.setProperty('--fb-ry', `${value.toFixed(2)}deg`)
     const cancelSettle = () => {
       book.classList.remove('is-settling')
       book.style.removeProperty('--fb-from-ry')
@@ -1737,11 +2720,7 @@ const notes: Note[] = [
       book.style.removeProperty('--fb-ry')
     }
 
-    book.addEventListener('dragstart', (event) => {
-      event.preventDefault()
-      resetRy()
-    })
-
+    book.addEventListener('dragstart', (event) => event.preventDefault())
     book.addEventListener(
       'click',
       (event) => {
@@ -1816,7 +2795,7 @@ const notes: Note[] = [
       axis = ''
       book.removeAttribute('data-dragging')
       if (!wasDragging) return
-      if (reduce.matches) {
+      if (reduceQuery.matches) {
         resetRy()
         return
       }
@@ -1836,12 +2815,8 @@ const notes: Note[] = [
 
     book.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (book.classList.contains('is-3d')) return
       event.preventDefault()
-      if (book.classList.contains('is-3d')) {
-        book3dOpen = !book3dOpen
-        book3d?.setOpen(book3dOpen)
-        return
-      }
       cancelSettle()
       book.removeAttribute('data-dragging')
       book.setAttribute('data-keyboard', '')
@@ -1861,6 +2836,9 @@ const notes: Note[] = [
       endDrag()
     })
     book.addEventListener('lostpointercapture', endDrag)
+
+    renderPages()
+    syncFit()
   }
 
   document.querySelectorAll<HTMLElement>('[data-favorite-book]').forEach(setup)

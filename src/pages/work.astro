@@ -8,6 +8,7 @@ import { socialLinks } from '@/data/social'
 import syncReport from '@/data/sync-report.json'
 import { getThemeRoadmap } from '@/data/theme-roadmap'
 import { withBasePath } from '@/i18n/site'
+import { dateLabel } from '@/i18n/ui'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
@@ -61,10 +62,7 @@ const contributionWarningCount =
   (syncReport.warnings?.length ?? 0) + (contributionSnapshot.warnings?.length ?? 0)
 
 const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repository]
-const formatDirectoryDate = (date: Date) =>
-  new Intl.DateTimeFormat('zh-CN', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    date
-  )
+const formatDirectoryDate = (date: Date) => dateLabel(date, 'zh-CN')
 const directoryItems: DirectoryItem[] = [
   ...allPosts.map((post) => ({
     kind: 'Writing' as const,
@@ -116,12 +114,8 @@ const directoryItems: DirectoryItem[] = [
   <main class='work-page' id='content'>
     <ProjectIndex projects={selectedWork} locale='zh-CN' />
 
-    <section class='selected-work' aria-labelledby='selected-work-title'>
+    <section class='selected-work' aria-label='精选作品'>
       <header class='section-heading'>
-        <div>
-          <p class='eyebrow'>{selectedWork.length} 个项目</p>
-          <h2 id='selected-work-title'>精选作品</h2>
-        </div>
         <div class='heading-side'>
           <HapticsToggle />
         </div>
@@ -251,6 +245,7 @@ const directoryItems: DirectoryItem[] = [
     display: flex;
     align-items: center;
     gap: 1rem;
+    margin-left: auto;
     font-size: var(--type-meta);
     color: hsl(var(--muted-foreground));
   }
@@ -422,6 +417,7 @@ const directoryItems: DirectoryItem[] = [
     .heading-side {
       flex-wrap: wrap;
       gap: 0.5rem;
+      margin-left: 0;
     }
     .work-archive summary em {
       margin-left: 0;

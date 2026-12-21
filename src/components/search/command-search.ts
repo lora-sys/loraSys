@@ -134,6 +134,13 @@ export function createCommandActions(
       href: path('/now')
     },
     {
+      id: 'map',
+      ...common('地图', 'Map', '西安与鹿儿岛', 'Xi’an and Kagoshima'),
+      glyph: 'MP',
+      keywords: ['map', 'travel', 'places', 'xian', 'kagoshima', '地图', '旅行', '西安', '鹿儿岛'],
+      href: path('/map')
+    },
+    {
       id: 'about',
       ...common('关于', 'About', '经历与联系方式', 'Background and contact details'),
       glyph: 'L',
@@ -143,8 +150,8 @@ export function createCommandActions(
     {
       id: 'lora-lab',
       ...common(
-        '我的房间',
-        'My room',
+        'Lora Lab',
+        'Lora Lab',
         '来坐坐，看看我最近在读什么',
         'Come sit in my room and see what I am reading'
       ),

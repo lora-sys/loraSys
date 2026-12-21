@@ -1,12 +1,39 @@
 import * as THREE from 'three'
 
+export interface Book3DPlane {
+  origin: [number, number]
+  u: [number, number]
+  v: [number, number]
+}
+
+export interface Book3DLayout {
+  right: Book3DPlane
+  left: Book3DPlane
+  open: number
+}
+
+export type Book3DFocus = 'spread' | 'right'
+
 export interface Book3DOptions {
   coverUrl: string
   spineUrl: string
+  endpaperTitle?: string
+  endpaperLine?: string
+  endpaperAuthor?: string
+  onLayout?: (layout: Book3DLayout) => void
+}
+
+interface EndpaperLabels {
+  title: string
+  line: string
+  author: string
 }
 
 export interface Book3DHandle {
   setOpen: (open: boolean) => void
+  setPreview: (preview: boolean) => void
+  setFocus: (focus: Book3DFocus) => void
+  setFitSize: (width: number, height: number) => void
   dispose: () => void
 }
 
@@ -18,12 +45,17 @@ const COVER_HEIGHT = 1.588
 const BOOK_THICKNESS = 0.141
 const BOARD_THICKNESS = 0.014
 const PAGE_INSET = 0.012
-const OPEN_ANGLE = THREE.MathUtils.degToRad(172)
+const OPEN_ANGLE = Math.PI
+const PEEK_OPEN = 0.33
 const VIEW_HEIGHT = COVER_HEIGHT * 1.44
-const SPREAD_WIDTH = 2.12
-const OPEN_SPREAD_PAN = -COVER_WIDTH * 0.48
+const FIT_MARGIN = 1.04
 const CAMERA_HOME = new THREE.Vector3(-2.1, 1.75, 5.9)
 const CAMERA_TARGET_Y = 0.02
+const PEEK_CAMERA = { x: -1.92, y: 1.42, z: 5.9, targetX: -0.25, targetY: 0.01, zoom: 0.9 }
+
+const PAGE_PLANE_WIDTH = 0.99
+const PAGE_PLANE_HEIGHT = COVER_HEIGHT - PAGE_INSET * 2
+const RIGHT_PAGE_X = -COVER_WIDTH / 2
 
 const OPEN_EASE = 7.2
 const CLOSE_EASE = 9.5
@@ -40,6 +72,30 @@ const PALETTE = {
   coverPlaceholder: '#28496e'
 } as const
 
+const HAND_FONT = '"Patrick Hand", "Segoe Print", cursive'
+const DISPLAY_CN_FONT = '"LXGW WenKai", "Space Grotesk", cursive'
+const MONO_FONT = '"Plex Mono", ui-monospace, monospace'
+const BODY_FONT = 'Manrope, "PingFang SC", "Microsoft YaHei", sans-serif'
+
+const hasCjk = (text: string) => /[\u3400-\u9fff]/.test(text)
+
+function fitFont(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  weight: number,
+  size: number,
+  family: string
+): string {
+  let current = size
+  context.font = `${weight} ${Math.round(current)}px ${family}`
+  while (current > 12 && context.measureText(text).width > maxWidth) {
+    current -= 2
+    context.font = `${weight} ${Math.round(current)}px ${family}`
+  }
+  return context.font
+}
+
 interface RendererProfile {
   software: boolean
   lowPower: boolean
@@ -52,6 +108,7 @@ function detectRendererProfile(): RendererProfile {
   if (!context) return { software: false, lowPower: true, available: false }
   const debug = context.getExtension('WEBGL_debug_renderer_info')
   const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
+
   const software = SOFTWARE_RENDERER.test(name)
   const device = navigator as Navigator & { deviceMemory?: number }
   const lowPower =
@@ -71,85 +128,32 @@ function makeRandom(seed: number): () => number {
   }
 }
 
-const keepPlaceholderTone = () => undefined
-
-function makePageTexture(detail: number, anisotropy: number): THREE.CanvasTexture | null {
-  const width = detail
-  const height = Math.round(detail * (1080 / 680))
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')
-  if (!context) return null
-
-  context.fillStyle = PALETTE.paper
-  context.fillRect(0, 0, width, height)
-
-  const gutter = context.createLinearGradient(0, 0, width * 0.24, 0)
-  gutter.addColorStop(0, 'rgba(92, 70, 42, 0.22)')
-  gutter.addColorStop(0.4, 'rgba(92, 70, 42, 0.06)')
-  gutter.addColorStop(1, 'rgba(92, 70, 42, 0)')
-  context.fillStyle = gutter
-  context.fillRect(0, 0, width * 0.24, height)
-
-  const head = context.createLinearGradient(0, 0, 0, height * 0.1)
-  head.addColorStop(0, 'rgba(92, 70, 42, 0.1)')
-  head.addColorStop(1, 'rgba(92, 70, 42, 0)')
-  context.fillStyle = head
-  context.fillRect(0, 0, width, height * 0.1)
-
-  const random = makeRandom(0x9e3779b9)
-  const marginLeft = width * 0.165
-  const marginRight = width * 0.885
-  const lineHeight = Math.max(3, Math.round(height * 0.0185))
-  const hairline = Math.max(1, Math.round(width / 900))
-  const ruleWidth = Math.max(2, Math.round(width * 0.004))
-
-  const drawLine = (y: number, from: number, to: number) => {
-    context.beginPath()
-    context.moveTo(from, y)
-    context.lineTo(to, y)
-    context.stroke()
-  }
-
-  let y = height * 0.18
-  let block = 0
-  while (y < height * 0.87) {
-    if (block % 3 === 0) {
-      context.strokeStyle = 'rgba(200, 109, 50, 0.6)'
-      context.lineWidth = ruleWidth
-      drawLine(y, marginLeft, marginLeft + width * 0.13)
-      y += lineHeight * 1.6
-    }
-    const rows = 2 + Math.floor(random() * 7)
-    context.strokeStyle = 'rgba(74, 61, 45, 0.48)'
-    context.lineWidth = hairline
-    for (let row = 0; row < rows; row += 1) {
-      const fill = row === rows - 1 ? 0.4 + random() * 0.45 : 0.9 + random() * 0.09
-      drawLine(y, marginLeft, marginLeft + (marginRight - marginLeft) * fill)
-      y += lineHeight
-    }
-    y += lineHeight * 1.05
-    block += 1
-  }
-
-  context.fillStyle = 'rgba(74, 61, 45, 0.32)'
-  context.fillRect(width * 0.5 - width * 0.011, height * 0.934, width * 0.022, hairline)
-
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = anisotropy
-  return texture
+function drawSpacedText(
+  context: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  y: number,
+  spacing: number
+): void {
+  const widths = Array.from(text).map((char) => context.measureText(char).width)
+  const total = widths.reduce((sum, width) => sum + width, 0) + spacing * (text.length - 1)
+  let cursor = centerX - total / 2
+  context.textAlign = 'left'
+  Array.from(text).forEach((char, index) => {
+    context.fillText(char, cursor, y)
+    cursor += widths[index] + spacing
+  })
+  context.textAlign = 'center'
 }
 
-function makeEndpaperTexture(anisotropy: number): THREE.CanvasTexture | null {
-  const width = 512
-  const height = Math.round(width * (1080 / 680))
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')
-  if (!context) return null
+function drawEndpaper(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  labels: EndpaperLabels
+): void {
+  context.save()
+  context.clearRect(0, 0, width, height)
 
   context.fillStyle = PALETTE.endpaper
   context.fillRect(0, 0, width, height)
@@ -180,17 +184,145 @@ function makeEndpaperTexture(anisotropy: number): THREE.CanvasTexture | null {
     context.stroke()
   }
 
-  context.strokeStyle = 'rgba(200, 109, 50, 0.45)'
-  context.lineWidth = 2
-  context.strokeRect(width * 0.28, height * 0.3, width * 0.44, height * 0.32)
-  context.strokeStyle = 'rgba(74, 61, 45, 0.14)'
-  context.lineWidth = 1
-  context.strokeRect(width * 0.31, height * 0.33, width * 0.38, height * 0.26)
+  // Ex-libris ticket printed on the inside cover.
+  const card = { x: width * 0.16, y: height * 0.165, w: width * 0.68, h: height * 0.41 }
+  context.save()
+  context.shadowColor = 'rgba(92, 70, 42, 0.16)'
+  context.shadowBlur = width * 0.02
+  context.shadowOffsetY = width * 0.008
+  context.fillStyle = 'rgba(250, 244, 230, 0.78)'
+  context.fillRect(card.x, card.y, card.w, card.h)
+  context.restore()
+
+  context.strokeStyle = 'rgba(200, 109, 50, 0.58)'
+  context.lineWidth = Math.max(2, width * 0.0035)
+  context.strokeRect(card.x, card.y, card.w, card.h)
+  context.strokeStyle = 'rgba(74, 61, 45, 0.24)'
+  context.lineWidth = Math.max(1, width * 0.0014)
+  const inset = width * 0.022
+  context.strokeRect(card.x + inset, card.y + inset, card.w - inset * 2, card.h - inset * 2)
+
+  // A small tiered pyramid ornament, drawn as original geometry.
+  const pyramidCx = width * 0.5
+  const pyramidTop = card.y + card.h * 0.1
+  const pyramidBase = card.y + card.h * 0.26
+  const pyramidHalf = width * 0.075
+  context.strokeStyle = 'rgba(200, 109, 50, 0.72)'
+  context.lineWidth = Math.max(2, width * 0.0028)
+  context.beginPath()
+  context.moveTo(pyramidCx, pyramidTop)
+  context.lineTo(pyramidCx + pyramidHalf, pyramidBase)
+  context.lineTo(pyramidCx - pyramidHalf, pyramidBase)
+  context.closePath()
+  context.stroke()
+  context.lineWidth = Math.max(1, width * 0.0016)
+  for (const ratio of [0.36, 0.68]) {
+    const y = pyramidTop + (pyramidBase - pyramidTop) * ratio
+    const half = pyramidHalf * ratio
+    context.beginPath()
+    context.moveTo(pyramidCx - half, y)
+    context.lineTo(pyramidCx + half, y)
+    context.stroke()
+  }
+
+  context.textBaseline = 'middle'
+  context.textAlign = 'center'
+  context.fillStyle = 'rgba(42, 38, 32, 0.92)'
+  context.font = `400 ${Math.round(width * 0.102)}px ${HAND_FONT}`
+  context.fillText('Ex Libris', width * 0.5, card.y + card.h * 0.42)
+
+  context.strokeStyle = 'rgba(74, 61, 45, 0.32)'
+  context.lineWidth = Math.max(1, width * 0.0014)
+  context.beginPath()
+  context.moveTo(card.x + card.w * 0.2, card.y + card.h * 0.535)
+  context.lineTo(card.x + card.w * 0.46, card.y + card.h * 0.535)
+  context.moveTo(card.x + card.w * 0.54, card.y + card.h * 0.535)
+  context.lineTo(card.x + card.w * 0.8, card.y + card.h * 0.535)
+  context.stroke()
+  context.fillStyle = 'rgba(200, 109, 50, 0.8)'
+  context.beginPath()
+  context.arc(width * 0.5, card.y + card.h * 0.535, width * 0.006, 0, Math.PI * 2)
+  context.fill()
+
+  context.fillStyle = 'rgba(138, 90, 32, 0.95)'
+  context.font = `500 ${Math.round(width * 0.031)}px ${MONO_FONT}`
+  drawSpacedText(context, 'LORA', width * 0.5, card.y + card.h * 0.63, width * 0.016)
+
+  context.fillStyle = 'rgba(42, 38, 32, 0.92)'
+  fitFont(
+    context,
+    labels.title,
+    card.w - width * 0.1,
+    400,
+    width * 0.048,
+    hasCjk(labels.title) ? DISPLAY_CN_FONT : HAND_FONT
+  )
+  context.fillText(labels.title, width * 0.5, card.y + card.h * 0.745)
+
+  context.fillStyle = 'rgba(74, 61, 45, 0.72)'
+  fitFont(context, labels.author, card.w - width * 0.1, 500, width * 0.028, BODY_FONT)
+  context.fillText(labels.author, width * 0.5, card.y + card.h * 0.855)
+
+  // Handwritten inscription under the ticket.
+  context.save()
+  context.translate(width * 0.5, height * 0.715)
+  context.rotate(-0.045)
+  context.fillStyle = 'rgba(56, 42, 28, 0.9)'
+  fitFont(
+    context,
+    labels.line,
+    width * 0.66,
+    400,
+    width * 0.066,
+    hasCjk(labels.line) ? DISPLAY_CN_FONT : HAND_FONT
+  )
+  context.fillText(labels.line, 0, 0)
+  context.strokeStyle = 'rgba(138, 90, 32, 0.55)'
+  context.lineWidth = Math.max(2, width * 0.003)
+  context.beginPath()
+  context.moveTo(-width * 0.28, width * 0.062)
+  context.quadraticCurveTo(0, width * 0.085, width * 0.29, width * 0.052)
+  context.stroke()
+  context.restore()
+
+  context.save()
+  context.translate(width * 0.7, height * 0.83)
+  context.rotate(-0.05)
+  context.fillStyle = 'rgba(138, 90, 32, 0.92)'
+  context.font = `400 ${Math.round(width * 0.07)}px ${HAND_FONT}`
+  context.fillText('Lora', 0, 0)
+  context.restore()
+
+  context.fillStyle = 'rgba(74, 61, 45, 0.42)'
+  context.font = `500 ${Math.round(width * 0.02)}px ${MONO_FONT}`
+  drawSpacedText(context, 'READING NOTES · 01 — 03', width * 0.5, height * 0.925, width * 0.005)
+  context.restore()
+}
+
+function makeEndpaperTexture(
+  anisotropy: number,
+  labels: EndpaperLabels
+): { texture: THREE.CanvasTexture; redraw: () => void } | null {
+  const width = 1024
+  const height = Math.round(width * (1080 / 680))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) return null
+
+  drawEndpaper(context, width, height, labels)
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = anisotropy
-  return texture
+  return {
+    texture,
+    redraw() {
+      drawEndpaper(context, width, height, labels)
+      texture.needsUpdate = true
+    }
+  }
 }
 
 function makeEdgeTexture(horizontal: boolean, anisotropy: number): THREE.CanvasTexture | null {
@@ -247,13 +379,14 @@ function makeContactTexture(anisotropy: number): THREE.CanvasTexture | null {
   const gradient = context.createRadialGradient(
     size / 2,
     size / 2,
-    size * 0.04,
+    size * 0.03,
     size / 2,
     size / 2,
     size * 0.5
   )
-  gradient.addColorStop(0, 'rgba(58, 42, 28, 0.34)')
-  gradient.addColorStop(0.55, 'rgba(58, 42, 28, 0.14)')
+  gradient.addColorStop(0, 'rgba(58, 42, 28, 0.36)')
+  gradient.addColorStop(0.5, 'rgba(58, 42, 28, 0.15)')
+  gradient.addColorStop(0.82, 'rgba(58, 42, 28, 0.04)')
   gradient.addColorStop(1, 'rgba(58, 42, 28, 0)')
   context.fillStyle = gradient
   context.fillRect(0, 0, size, size)
@@ -267,18 +400,19 @@ function makeContactTexture(anisotropy: number): THREE.CanvasTexture | null {
 function disposeScene(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
-  root.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return
-    geometries.add(child.geometry)
-    const entries = Array.isArray(child.material) ? child.material : [child.material]
-    for (const material of entries) materials.add(material)
-  })
   const textures = new Set<THREE.Texture>()
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) textures.add(value)
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh
+    if (mesh.geometry) geometries.add(mesh.geometry)
+    const material = mesh.material
+    if (!material) return
+    for (const value of Array.isArray(material) ? material : [material]) {
+      materials.add(value)
+      for (const candidate of Object.values(value)) {
+        if (candidate instanceof THREE.Texture) textures.add(candidate)
+      }
     }
-  }
+  })
   geometries.forEach((geometry) => geometry.dispose())
   materials.forEach((material) => material.dispose())
   textures.forEach((texture) => texture.dispose())
@@ -288,6 +422,9 @@ function mountFallback(container: HTMLElement): Book3DHandle {
   container.dataset.book3d = 'unavailable'
   return {
     setOpen() {},
+    setPreview() {},
+    setFocus() {},
+    setFitSize() {},
     dispose() {
       delete container.dataset.book3d
     }
@@ -319,7 +456,6 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
   const pixelRatioCap = software || lowPower ? 1 : coarsePointer ? 1.5 : 2
   const anisotropy = software ? 1 : lowPower ? 2 : 4
-  const pageDetail = software ? 512 : lowPower ? 640 : 1024
 
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -350,7 +486,6 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 40)
   const lookTarget = new THREE.Vector3(0, CAMERA_TARGET_Y, 0)
-  let fitZoom = 1
 
   const hemisphere = new THREE.HemisphereLight(0xfff3de, 0x8a6c4f, 0.85)
   const keyLight = new THREE.DirectionalLight(0xffe0b8, 2.5)
@@ -372,8 +507,12 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
   rimLight.position.set(2.8, 3.4, -5.4)
   scene.add(hemisphere, keyLight, fillLight, rimLight)
 
-  const pageTexture = makePageTexture(pageDetail, anisotropy)
-  const endpaperTexture = makeEndpaperTexture(anisotropy)
+  const endpaperLabels: EndpaperLabels = {
+    title: options.endpaperTitle || '金字塔原理 · 读书笔记',
+    line: options.endpaperLine || '把结论放在最前面。',
+    author: options.endpaperAuthor || '芭芭拉·明托'
+  }
+  const endpaper = makeEndpaperTexture(anisotropy, endpaperLabels)
   const edgeTexture = makeEdgeTexture(false, anisotropy)
   const topEdgeTexture = makeEdgeTexture(true, anisotropy)
   const contactTexture = makeContactTexture(anisotropy)
@@ -395,15 +534,12 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
     roughness: 0.9,
     metalness: 0
   })
-  const printedPageMaterial = new THREE.MeshStandardMaterial({
-    map: pageTexture ?? null,
-    color: pageTexture ? '#ffffff' : PALETTE.paper,
-    roughness: 0.88,
-    metalness: 0
-  })
+  // The printed right page is a DOM layer behind the canvas, so the WebGL
+  // page block stays open on the front and back cover faces.
+  const hiddenFaceMaterial = new THREE.MeshBasicMaterial({ visible: false })
   const endpaperMaterial = new THREE.MeshStandardMaterial({
-    map: endpaperTexture ?? null,
-    color: endpaperTexture ? '#ffffff' : PALETTE.endpaper,
+    map: endpaper?.texture ?? null,
+    color: endpaper ? '#ffffff' : PALETTE.endpaper,
     roughness: 0.94,
     metalness: 0
   })
@@ -438,25 +574,17 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
     pageSliverMaterial,
     topEdgeMaterial,
     topEdgeMaterial,
-    pageSliverMaterial,
-    pageSliverMaterial
+    hiddenFaceMaterial,
+    hiddenFaceMaterial
   ])
   pageBlock.position.set(-COVER_WIDTH / 2 + pageWidth / 2 + 0.002, 0, 0)
   pageBlock.castShadow = false
   pageBlock.receiveShadow = !lowPower
   book.add(pageBlock)
 
-  const printedPage = new THREE.Mesh(
-    new THREE.PlaneGeometry(pageWidth - 0.014, pageHeight - 0.016),
-    printedPageMaterial
-  )
-  printedPage.position.set(pageBlock.position.x, 0, blockDepth / 2 + 0.0012)
-  printedPage.receiveShadow = !lowPower
-  book.add(printedPage)
-
   const backCover = new THREE.Mesh(
     new THREE.BoxGeometry(COVER_WIDTH, COVER_HEIGHT, BOARD_THICKNESS),
-    [boardMaterial, boardMaterial, boardMaterial, boardMaterial, pageSliverMaterial, boardMaterial]
+    [boardMaterial, boardMaterial, boardMaterial, boardMaterial, hiddenFaceMaterial, boardMaterial]
   )
   backCover.position.set(0, 0, -BOOK_THICKNESS / 2 + BOARD_THICKNESS / 2)
   backCover.receiveShadow = false
@@ -489,19 +617,19 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
   hingeGroove.position.set(-COVER_WIDTH / 2 + 0.028, 0, BOARD_THICKNESS / 2 + 0.0006)
   frontCover.add(hingeGroove)
 
+  let contactMesh: THREE.Mesh | null = null
+  let contactMaterial: THREE.MeshBasicMaterial | null = null
   if (contactTexture) {
-    const contact = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.95, 0.72),
-      new THREE.MeshBasicMaterial({
-        map: contactTexture,
-        transparent: true,
-        depthWrite: false,
-        opacity: 0.9
-      })
-    )
-    contact.rotation.x = -Math.PI / 2
-    contact.position.set(0, -COVER_HEIGHT / 2 - 0.014, 0.04)
-    scene.add(contact)
+    contactMaterial = new THREE.MeshBasicMaterial({
+      map: contactTexture,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.9
+    })
+    contactMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), contactMaterial)
+    contactMesh.rotation.x = -Math.PI / 2
+    contactMesh.position.set(0, -COVER_HEIGHT / 2 - 0.014, 0.04)
+    scene.add(contactMesh)
   }
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -512,6 +640,8 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
   let disposed = false
   let frame = 0
   let lastTime = 0
+  let readerOpen = false
+  let previewing = false
   let openTarget = 0
   let openCurrent = 0
   let tiltX = 0
@@ -519,15 +649,97 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
   let tiltTargetX = 0
   let tiltTargetY = 0
   let pointerBound = false
+  let viewWidth = 0
+  let viewHeight = 0
+  let fitZoom = 1
+  let focusMode: Book3DFocus = 'spread'
+
+  const getFocus = (): { centerX: number; width: number; height: number } =>
+    focusMode === 'right'
+      ? {
+          centerX: RIGHT_PAGE_X + PAGE_PLANE_WIDTH / 2,
+          width: PAGE_PLANE_WIDTH,
+          height: PAGE_PLANE_HEIGHT
+        }
+      : { centerX: -COVER_WIDTH / 2, width: 2, height: COVER_HEIGHT }
 
   const applyCamera = (progress: number) => {
-    const zoom = 1 + (fitZoom - 1) * progress
-    const pan = OPEN_SPREAD_PAN * progress
-    camera.zoom = zoom
-    camera.position.set(CAMERA_HOME.x + pan, CAMERA_HOME.y, CAMERA_HOME.z)
-    lookTarget.set(pan, CAMERA_TARGET_Y, 0)
+    const focus = getFocus()
+    if (progress <= PEEK_OPEN) {
+      const t = PEEK_OPEN > 0 ? progress / PEEK_OPEN : 0
+      camera.zoom = 1 + (PEEK_CAMERA.zoom - 1) * t
+      camera.position.set(
+        CAMERA_HOME.x + (PEEK_CAMERA.x - CAMERA_HOME.x) * t,
+        CAMERA_HOME.y + (PEEK_CAMERA.y - CAMERA_HOME.y) * t,
+        CAMERA_HOME.z
+      )
+      lookTarget.set(
+        PEEK_CAMERA.targetX * t,
+        CAMERA_TARGET_Y + (PEEK_CAMERA.targetY - CAMERA_TARGET_Y) * t,
+        0
+      )
+    } else {
+      const t = (progress - PEEK_OPEN) / (1 - PEEK_OPEN)
+      camera.zoom = PEEK_CAMERA.zoom + (fitZoom - PEEK_CAMERA.zoom) * t
+      camera.position.set(
+        PEEK_CAMERA.x + (focus.centerX - PEEK_CAMERA.x) * t,
+        PEEK_CAMERA.y * (1 - t),
+        CAMERA_HOME.z
+      )
+      lookTarget.set(
+        PEEK_CAMERA.targetX + (focus.centerX - PEEK_CAMERA.targetX) * t,
+        PEEK_CAMERA.targetY * (1 - t),
+        0
+      )
+    }
     camera.lookAt(lookTarget)
     camera.updateProjectionMatrix()
+  }
+
+  const projectPoint = (vector: THREE.Vector3): [number, number] => {
+    vector.project(camera)
+    return [(vector.x * 0.5 + 0.5) * viewWidth, (1 - (vector.y * 0.5 + 0.5)) * viewHeight]
+  }
+
+  const planeFromPoints = (
+    origin: [number, number],
+    right: [number, number],
+    bottom: [number, number]
+  ): Book3DPlane => ({
+    origin,
+    u: [right[0] - origin[0], right[1] - origin[1]],
+    v: [bottom[0] - origin[0], bottom[1] - origin[1]]
+  })
+
+  const emitLayout = () => {
+    if (!options.onLayout || !sized || !viewWidth || !viewHeight) return
+    book.updateMatrixWorld(true)
+    const halfH = PAGE_PLANE_HEIGHT / 2
+    const rightZ = blockDepth / 2 + 0.0012
+    const rightOrigin = projectPoint(
+      book.localToWorld(new THREE.Vector3(RIGHT_PAGE_X, halfH, rightZ))
+    )
+    const rightEdge = projectPoint(
+      book.localToWorld(new THREE.Vector3(RIGHT_PAGE_X + PAGE_PLANE_WIDTH, halfH, rightZ))
+    )
+    const rightBottom = projectPoint(
+      book.localToWorld(new THREE.Vector3(RIGHT_PAGE_X, -halfH, rightZ))
+    )
+
+    const leftZ = -BOARD_THICKNESS / 2 - 0.001
+    const leftOrigin = projectPoint(
+      frontHinge.localToWorld(new THREE.Vector3(PAGE_PLANE_WIDTH, halfH, leftZ))
+    )
+    const leftEdge = projectPoint(frontHinge.localToWorld(new THREE.Vector3(0, halfH, leftZ)))
+    const leftBottom = projectPoint(
+      frontHinge.localToWorld(new THREE.Vector3(PAGE_PLANE_WIDTH, -halfH, leftZ))
+    )
+
+    options.onLayout({
+      right: planeFromPoints(rightOrigin, rightEdge, rightBottom),
+      left: planeFromPoints(leftOrigin, leftEdge, leftBottom),
+      open: openCurrent
+    })
   }
 
   const invalidate = () => {
@@ -568,11 +780,20 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
       active = true
     }
 
+    const tiltScale = Math.max(0, 1 - openCurrent)
     frontHinge.rotation.y = -OPEN_ANGLE * openCurrent
-    book.rotation.set(tiltX, tiltY, 0)
+    book.rotation.set(tiltX * tiltScale, tiltY * tiltScale, 0)
     applyCamera(openCurrent)
+
+    if (contactMesh && contactMaterial) {
+      contactMesh.position.x = (-COVER_WIDTH / 2) * openCurrent
+      contactMesh.scale.x = 0.85 + 0.4 * openCurrent
+      contactMaterial.opacity = 0.9 * Math.max(0, 1 - openCurrent * 1.5)
+    }
+
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    emitLayout()
 
     if (active) {
       frame = requestAnimationFrame(render)
@@ -599,11 +820,33 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
         invalidate()
       },
       undefined,
-      keepPlaceholderTone
+      () => {
+        // Keep the placeholder tone when the artwork cannot be fetched.
+      }
     )
   }
   loadArt(options.coverUrl, coverArtMaterial)
   loadArt(options.spineUrl, spineArtMaterial)
+
+  if (endpaper) {
+    const redrawEndpaper = () => {
+      if (disposed) return
+      endpaper.redraw()
+      invalidate()
+    }
+    void document.fonts.ready.then(redrawEndpaper).catch(() => {})
+    for (const [font, sample] of [
+      [`400 64px ${HAND_FONT}`, 'Ex Libris Lora'],
+      [`400 64px ${DISPLAY_CN_FONT}`, '把结论放在最前面。金字塔原理读书笔记'],
+      [`500 32px ${MONO_FONT}`, 'LORA'],
+      [`500 28px ${BODY_FONT}`, `${endpaperLabels.author} 芭芭拉·明托`]
+    ] as const) {
+      void document.fonts
+        .load(font, sample)
+        .then(redrawEndpaper)
+        .catch(() => {})
+    }
+  }
 
   const onPointerMove = (event: PointerEvent) => {
     if (!hoverQuery.matches || reducedMotion.matches) return
@@ -638,8 +881,17 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
     }
   }
 
+  const syncTarget = () => {
+    const next = readerOpen ? 1 : previewing && !reducedMotion.matches ? PEEK_OPEN : 0
+    if (next === openTarget) return
+    openTarget = next
+    if (reducedMotion.matches) openCurrent = next
+    invalidate()
+  }
+
   const onMotionChange = () => {
     if (reducedMotion.matches) {
+      previewing = false
       openCurrent = openTarget
       tiltX = 0
       tiltY = 0
@@ -647,6 +899,7 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
       tiltTargetY = 0
     }
     syncPointerBinding()
+    syncTarget()
     invalidate()
   }
 
@@ -676,19 +929,21 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
     const height = container.clientHeight
     if (!width || !height) return
     sized = true
+    viewWidth = width
+    viewHeight = height
     const aspect = width / height
     const halfHeight = VIEW_HEIGHT / 2
     camera.left = -halfHeight * aspect
     camera.right = halfHeight * aspect
     camera.top = halfHeight
     camera.bottom = -halfHeight
-    fitZoom = Math.min(1, (VIEW_HEIGHT * aspect) / SPREAD_WIDTH)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap))
     renderer.setSize(width, height, false)
     applyCamera(openCurrent)
     if (!visible) return
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    emitLayout()
   }
 
   const resizeObserver = new ResizeObserver(resize)
@@ -707,10 +962,30 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
     setOpen(nextOpen: boolean): void {
       if (disposed) return
       container.dataset.bookOpen = String(nextOpen)
-      const target = nextOpen ? 1 : 0
-      if (target === openTarget) return
-      openTarget = target
-      if (reducedMotion.matches) openCurrent = target
+      readerOpen = nextOpen
+      if (nextOpen) previewing = false
+      syncTarget()
+    },
+    setPreview(nextPreview: boolean): void {
+      if (disposed || readerOpen) return
+      const next = nextPreview && !reducedMotion.matches
+      if (next === previewing) return
+      previewing = next
+      syncTarget()
+    },
+    setFocus(nextFocus: Book3DFocus): void {
+      if (disposed || nextFocus === focusMode) return
+      focusMode = nextFocus
+      invalidate()
+    },
+    setFitSize(width: number, height: number): void {
+      if (disposed || !width || !height) return
+      const focus = getFocus()
+      const aspect = width / height
+      fitZoom = Math.min(
+        (VIEW_HEIGHT * aspect) / (focus.width * FIT_MARGIN),
+        VIEW_HEIGHT / (focus.height * FIT_MARGIN)
+      )
       invalidate()
     },
     dispose(): void {

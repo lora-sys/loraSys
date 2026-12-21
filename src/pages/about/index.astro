@@ -175,10 +175,12 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       <span>时间与地点</span><span>活动</span><span>公开记录</span>
     </div>
     {
-      appearances.map((appearance, index) => (
+      [...appearances]
+        .sort((left, right) => (right.sortDate ?? '').localeCompare(left.sortDate ?? ''))
+        .map((appearance, index) => (
         <article data-tilt='2'>
           <div class='when'>
-            <time>{appearance.date}</time>
+            <time datetime={appearance.sortDate}>{appearance.date}</time>
             <span>{appearance.location}</span>
           </div>
           <div class='event'>
@@ -198,7 +200,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
             <small>{String(index + 1).padStart(2, '0')}</small>
           </div>
         </article>
-      ))
+        ))
     }
   </div>
 

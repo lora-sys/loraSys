@@ -123,13 +123,13 @@ const giscus = {
   const resolveTheme = () =>
     document.documentElement.classList.contains('dark') ? 'dark' : 'light'
 
-  const pending = new WeakMap<HTMLElement, { observer: MutationObserver; timer: number }>()
+  const pending = new WeakMap<HTMLElement, { timer: number; listener: (event: MessageEvent) => void }>()
 
   const clearPending = (frame: HTMLElement) => {
     const entry = pending.get(frame)
     if (!entry) return
     clearTimeout(entry.timer)
-    entry.observer.disconnect()
+    window.removeEventListener('message', entry.listener)
     pending.delete(frame)
   }
 
@@ -161,8 +161,11 @@ const giscus = {
   }
 
   const retryGiscus = (frame: HTMLElement) => {
+    clearPending(frame)
     delete frame.dataset.giscusFailed
     delete frame.dataset.giscusMounted
+    delete frame.dataset.giscusReady
+    frame.querySelectorAll('iframe.giscus-frame, script[src="' + GISCUS_SRC + '"]').forEach((node) => node.remove())
     const loading = frame.querySelector('.giscus-loading')
     if (loading) {
       const label = loading.querySelector('p')
@@ -173,6 +176,8 @@ const giscus = {
   }
 
   const markReady = (frame: HTMLElement) => {
+    if (frame.dataset.giscusReady === 'true') return
+    frame.dataset.giscusReady = 'true'
     delete frame.dataset.giscusFailed
     delete frame.dataset.loadingLabel
     clearPending(frame)
@@ -204,20 +209,21 @@ const giscus = {
 
   const activate = (frame: HTMLElement) => {
     if (frame.dataset.giscusFailed === 'true') return
+    clearPending(frame)
     mountGiscus(frame)
 
-    const observer = new MutationObserver(() => {
+    const listener = (event: MessageEvent) => {
+      if (event.origin !== GISCUS_ORIGIN || !event.data?.giscus) return
       if (!frame.querySelector('iframe.giscus-frame')) return
-      // A timed-out giscus that still arrives recovers the failure state.
       markReady(frame)
-    })
-    observer.observe(frame, { childList: true, subtree: true })
+    }
+    window.addEventListener('message', listener)
 
     const timer = window.setTimeout(() => {
-      if (!frame.querySelector('iframe.giscus-frame')) markFailed(frame, true)
+      if (frame.dataset.giscusReady !== 'true') markFailed(frame, true)
     }, LOAD_TIMEOUT_MS)
 
-    pending.set(frame, { observer, timer })
+    pending.set(frame, { timer, listener })
   }
 
   const syncTheme = () => {

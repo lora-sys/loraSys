@@ -44,7 +44,7 @@ const menu = [
   ...primaryNavigation(locale),
   {
     href: locale === 'en-US' ? '/en/room' : '/room',
-    title: locale === 'en-US' ? 'Room' : '房间',
+    title: 'Lora Lab',
     icon: 'armchair' as const
   }
 ]
@@ -152,11 +152,10 @@ const pageMood = isProjectPage
     <button
       id='toggleDarkMode'
       type='button'
-      aria-label={locale === 'en-US'
-        ? 'Theme: system. Activate to change theme.'
-        : '主题：跟随系统。点击切换主题。'}
+      data-theme='light'
+      aria-label={locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'}
+      title={locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'}
     >
-      <Icon class='system' name='computer' size={18} />
       <Icon class='light hidden' name='sun' size={18} />
       <Icon class='dark hidden' name='moon' size={18} />
     </button>
@@ -206,18 +205,19 @@ const pageMood = isProjectPage
 <script is:inline>
   const themeButton = document.getElementById('toggleDarkMode')
   if (themeButton) {
-    const savedTheme = localStorage.getItem('theme') || 'system'
     const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
-    const themeNames = isEnglish
-      ? { system: 'system', light: 'light', dark: 'dark' }
-      : { system: '跟随系统', light: '浅色', dark: '深色' }
-    themeButton.dataset.theme = savedTheme
-    themeButton.setAttribute(
-      'aria-label',
-      isEnglish
-        ? `Theme: ${themeNames[savedTheme] || savedTheme}. Activate to change theme.`
-        : `主题：${themeNames[savedTheme] || savedTheme}。点击切换主题。`
-    )
+    const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    const label =
+      currentTheme === 'dark'
+        ? isEnglish
+          ? 'Switch to light theme'
+          : '切换到浅色主题'
+        : isEnglish
+          ? 'Switch to dark theme'
+          : '切换到深色主题'
+    themeButton.dataset.theme = currentTheme
+    themeButton.setAttribute('aria-label', label)
+    themeButton.setAttribute('title', label)
   }
 </script>
 <script>
@@ -232,15 +232,18 @@ const pageMood = isProjectPage
   const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
   let menuReturnFocus: HTMLElement | null = null
 
-  const updateThemeLabel = (theme: string) => {
+  const updateThemeLabel = (theme: 'light' | 'dark') => {
     if (!themeButton) return
-    const name = isEnglish
-      ? ({ system: 'system', light: 'light', dark: 'dark' }[theme] ?? theme)
-      : ({ system: '跟随系统', light: '浅色', dark: '深色' }[theme] ?? theme)
-    themeButton.setAttribute(
-      'aria-label',
-      isEnglish ? `Theme: ${name}. Activate to change theme.` : `主题：${name}。点击切换主题。`
-    )
+    const label =
+      theme === 'dark'
+        ? isEnglish
+          ? 'Switch to light theme'
+          : '切换到浅色主题'
+        : isEnglish
+          ? 'Switch to dark theme'
+          : '切换到深色主题'
+    themeButton.setAttribute('aria-label', label)
+    themeButton.setAttribute('title', label)
   }
 
   const updateScrollState = () => {
@@ -344,7 +347,9 @@ const pageMood = isProjectPage
     root.style.setProperty('--theme-origin-y', `${rect.top + rect.height / 2}px`)
 
     const applyTheme = () => {
-      const nextTheme = setTheme(undefined, true) ?? 'system'
+      const current = root.classList.contains('dark') ? 'dark' : 'light'
+      const nextTheme = current === 'dark' ? 'light' : 'dark'
+      setTheme(nextTheme, true)
       themeButton.dataset.theme = nextTheme
       updateThemeLabel(nextTheme)
     }
@@ -577,7 +582,9 @@ const pageMood = isProjectPage
     display: none;
   }
   #toggleDarkMode[data-theme='dark'] .system,
-  #toggleDarkMode[data-theme='light'] .system {
+  #toggleDarkMode[data-theme='light'] .system,
+  #toggleDarkMode[data-theme='dark'] .light,
+  #toggleDarkMode[data-theme='light'] .dark {
     display: none;
   }
   #toggleDarkMode[data-theme='dark'] .dark,
