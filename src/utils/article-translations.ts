@@ -20,3 +20,16 @@ export function alternateArticle(post: Article, posts: Article[]): Article | und
 export function recentEnglishArticles<T extends { data: { language?: string } }>(posts: T[], limit = 3): T[] {
   return posts.filter((post) => post.data.language === 'en-US').slice(0, limit)
 }
+
+/** Newest published first; same-day bilingual pairs stay together with the Chinese original first. */
+export const compareArticlesByPublication = (left: Article, right: Article) => {
+  const byDate = right.data.publishDate.valueOf() - left.data.publishDate.valueOf()
+  if (byDate !== 0) return byDate
+  const leftOriginal = originalArticleId(left)
+  const rightOriginal = originalArticleId(right)
+  if (leftOriginal !== rightOriginal) return leftOriginal.localeCompare(rightOriginal)
+  const leftEnglish = articleLanguage(left) === 'en-US' ? 1 : 0
+  const rightEnglish = articleLanguage(right) === 'en-US' ? 1 : 0
+  if (leftEnglish !== rightEnglish) return leftEnglish - rightEnglish
+  return left.id.localeCompare(right.id)
+}

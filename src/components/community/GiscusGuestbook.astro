@@ -11,6 +11,8 @@ const copy = lang === 'en-US'
       description: 'Messages are public and managed through GitHub Discussions. Sign in with GitHub to post, reply, or react.',
       fallback: 'Preparing the public guestbook…',
       loadingHelp: 'Sign in with GitHub when the discussion box is ready, or open the repository discussions directly.',
+      error: 'The guestbook did not load. Try again or open GitHub Discussions directly.',
+      retry: 'Try again',
       fallbackLink: 'Open GitHub Discussions ↗',
       privacy: 'Your message will be published in the lora-sys/loraSys repository discussions.'
     }
@@ -20,6 +22,8 @@ const copy = lang === 'en-US'
       description: '留言公开保存在 GitHub Discussions。使用 GitHub 登录后，可以留言、回复或添加反应。',
       fallback: '正在准备公开留言板…',
       loadingHelp: '讨论框准备完成后可使用 GitHub 登录参与，也可以直接打开仓库 Discussions。',
+      error: '留言板暂时没有加载出来。可以重试，或直接打开 GitHub Discussions。',
+      retry: '重新加载',
       fallbackLink: '打开 GitHub Discussions ↗',
       privacy: '留言会发布到 lora-sys/loraSys 仓库的公开 Discussions。'
     }
@@ -32,47 +36,125 @@ const copy = lang === 'en-US'
     <p class='guestbook-description'>{copy.description}</p>
   </header>
 
-  <div class='giscus-frame' aria-live='polite'>
-    <div class='giscus-loading'>
+  <div
+    class='giscus-frame'
+    aria-live='polite'
+    data-giscus-frame
+    data-repo='lora-sys/loraSys'
+    data-repo-id='R_kgDORZoeSQ'
+    data-category='General'
+    data-category-id='DIC_kwDORZoeSc4C9UW7'
+    data-mapping='specific'
+    data-term='loraSys public guestbook'
+    data-strict='1'
+    data-reactions-enabled='1'
+    data-emit-metadata='0'
+    data-input-position='top'
+    data-theme='preferred_color_scheme'
+    data-lang={lang === 'en-US' ? 'en' : 'zh-CN'}
+    data-timeout='10000'
+    data-error={copy.error}
+    data-retry={copy.retry}
+  >
+    <div class='giscus-loading' data-giscus-loading>
       <span class='giscus-skeleton' aria-hidden='true'><i></i><i></i><i></i></span>
       <div>
-        <p>{copy.fallback}</p>
-        <small>{copy.loadingHelp}</small>
-        <a href='https://github.com/lora-sys/loraSys/discussions' target='_blank' rel='noopener noreferrer'>{copy.fallbackLink}</a>
+        <p data-giscus-status>{copy.fallback}</p>
+        <small data-giscus-help>{copy.loadingHelp}</small>
+        <div class='giscus-actions' data-giscus-actions>
+          <a href='https://github.com/lora-sys/loraSys/discussions' target='_blank' rel='noopener noreferrer'>{copy.fallbackLink}</a>
+        </div>
       </div>
     </div>
-    <script
-      is:inline
-      src='https://giscus.app/client.js'
-      data-repo='lora-sys/loraSys'
-      data-repo-id='R_kgDORZoeSQ'
-      data-category='General'
-      data-category-id='DIC_kwDORZoeSc4C9UW7'
-      data-mapping='specific'
-      data-term='loraSys public guestbook'
-      data-strict='1'
-      data-reactions-enabled='1'
-      data-emit-metadata='0'
-      data-input-position='top'
-      data-theme='preferred_color_scheme'
-      data-lang={lang === 'en-US' ? 'en' : 'zh-CN'}
-      crossorigin='anonymous'
-      async
-    ></script>
   </div>
 
   <p class='guestbook-privacy'>{copy.privacy}</p>
 </section>
 
 <script>
-  document.querySelectorAll<HTMLElement>('.giscus-frame').forEach((frame) => {
-    const observer = new MutationObserver(() => {
-      if (frame.querySelector('iframe.giscus-frame')) {
-        frame.querySelector('.giscus-loading')?.remove()
-        observer.disconnect()
+  const GISCUS_SRC = 'https://giscus.app/client.js'
+  document.querySelectorAll<HTMLElement>('[data-giscus-frame]').forEach((frame) => {
+    const loading = frame.querySelector<HTMLElement>('[data-giscus-loading]')
+    const initialLoading = loading?.innerHTML ?? ''
+    const errorText = frame.dataset.error ?? 'The guestbook did not load. Try again.'
+    const retryLabel = frame.dataset.retry ?? 'Try again'
+    const timeoutMs = Number(frame.dataset.timeout) || 10000
+    const GISCUS_ORIGIN = 'https://giscus.app'
+    let timer = 0
+    let settled = false
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== GISCUS_ORIGIN || !event.data?.giscus) return
+      if (!frame.querySelector('iframe.giscus-frame')) return
+      hideLoading()
+    }
+
+    const clearTimer = () => {
+      if (timer) window.clearTimeout(timer)
+      timer = 0
+    }
+
+    const showLoading = () => {
+      if (!loading) return
+      loading.hidden = false
+      loading.classList.remove('giscus-loading--error')
+      loading.innerHTML = initialLoading
+    }
+
+    const showError = () => {
+      if (settled) return
+      settled = true
+      clearTimer()
+      if (!loading) return
+      loading.hidden = false
+      loading.classList.add('giscus-loading--error')
+      const status = loading.querySelector<HTMLElement>('[data-giscus-status]')
+      if (status) status.textContent = errorText
+      loading.querySelector('[data-giscus-help]')?.remove()
+      const actions = loading.querySelector<HTMLElement>('[data-giscus-actions]')
+      if (actions && !actions.querySelector('.giscus-retry')) {
+        const retry = document.createElement('button')
+        retry.type = 'button'
+        retry.className = 'giscus-retry'
+        retry.textContent = retryLabel
+        retry.addEventListener('click', () => {
+          frame.querySelectorAll('iframe.giscus-frame, script[data-giscus-loader]').forEach((node) => node.remove())
+          settled = false
+          showLoading()
+          mount()
+        })
+        actions.append(retry)
       }
-    })
-    observer.observe(frame, { childList: true, subtree: true })
+    }
+
+    const hideLoading = () => {
+      settled = true
+      clearTimer()
+      window.removeEventListener('message', onMessage)
+      loading?.remove()
+    }
+
+    const mount = () => {
+      window.addEventListener('message', onMessage)
+      if (frame.querySelector('iframe.giscus-frame')) {
+        timer = window.setTimeout(showError, timeoutMs)
+        return
+      }
+      const script = document.createElement('script')
+      script.src = GISCUS_SRC
+      script.async = true
+      script.crossOrigin = 'anonymous'
+      script.dataset.giscusLoader = ''
+      for (const [key, value] of Object.entries(frame.dataset)) {
+        if (['giscusFrame', 'error', 'retry', 'timeout'].includes(key) || !value) continue
+        script.dataset[key] = value
+      }
+      script.addEventListener('error', showError)
+      frame.append(script)
+      timer = window.setTimeout(showError, timeoutMs)
+    }
+
+    mount()
   })
 </script>
 
@@ -179,16 +261,46 @@ const copy = lang === 'en-US'
 
   .giscus-loading a {
     display: inline-block;
-    margin-top: 0.65rem;
     color: hsl(var(--foreground));
     font-size: var(--type-meta);
     text-decoration: none;
+  }
+
+  .giscus-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 0.9rem;
+    margin-top: 0.65rem;
   }
 
   .giscus-loading a:hover,
   .giscus-loading a:focus-visible {
     text-decoration: underline;
     text-underline-offset: 0.2em;
+  }
+
+  .giscus-loading--error {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .giscus-loading--error .giscus-skeleton {
+    display: none;
+  }
+
+  .giscus-retry {
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.55rem;
+    padding: 0.42rem 0.7rem;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: 600 var(--type-meta)/1.2 var(--font-sans);
+    cursor: pointer;
+  }
+
+  .giscus-retry:hover,
+  .giscus-retry:focus-visible {
+    border-color: hsl(var(--foreground) / 0.45);
   }
 
   .giscus-frame :global(.giscus) {

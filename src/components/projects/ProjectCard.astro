@@ -4,7 +4,7 @@ import { getProjectStories } from '@/data/project-stories'
 import type { Project } from '@/data/projects'
 import { localizeProject } from '@/i18n/project-copy'
 import { withBasePath } from '@/i18n/site'
-import { displayLabel, text, uiLocale } from '@/i18n/ui'
+import { dateLabel, displayLabel, text, uiLocale } from '@/i18n/ui'
 
 import CopyAction from '@/components/layout/CopyAction.astro'
 import Icon from '@/components/ui/Icon.astro'
@@ -110,11 +110,7 @@ const artifactKind = /agent|arena|harness/i.test(project.repository)
             : 'browser'
 const showArtifact = variant === 'lead' || variant === 'featured'
 const technologyOverflow = Math.max(0, project.technologies.length - visibleTechnologies.length)
-const pushedAt = new Intl.DateTimeFormat(compactLocale, {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC'
-}).format(new Date(project.pushedAt))
+const pushedAt = dateLabel(project.pushedAt, compactLocale)
 const filterAttributes = filterable
   ? {
       'data-project-item': '',
@@ -211,11 +207,7 @@ const filterAttributes = filterable
             data-interaction='project_website'
             data-destination={project.repository}
           >
-            {leadStory
-              ? t('项目说明', 'Project notes')
-              : compactLocale === 'zh-CN'
-                ? '项目页'
-                : 'Project'}{' '}
+            {t('项目说明', 'Project notes')}{' '}
             <Icon name='arrow-up-right' size={14} data-link-arrow />
           </a>
           {source && (
@@ -318,7 +310,7 @@ const filterAttributes = filterable
             />
             {caseHref && (
               <a class='primary tactile-action' href={caseHref} data-case-link>
-                {t('查看项目说明', 'Read project notes')}
+                {t('项目说明', 'Project notes')}
               </a>
             )}
             {website && (
@@ -717,14 +709,22 @@ const filterAttributes = filterable
     background: hsl(var(--muted-foreground));
   }
 
+  .status--building {
+    color: hsl(var(--field-amber-strong));
+  }
+
   .status--building i {
     background: hsl(var(--field-amber-strong));
     box-shadow: 0 0 0 3px hsl(var(--field-amber-strong) / 0.12);
   }
 
+  .status--active {
+    color: hsl(var(--field-teal));
+  }
+
   .status--active i {
-    background: hsl(var(--primary));
-    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.12);
+    background: hsl(var(--field-teal));
+    box-shadow: 0 0 0 3px hsl(var(--field-teal) / 0.14);
   }
 
   .project-heading {

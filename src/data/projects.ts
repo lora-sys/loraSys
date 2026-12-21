@@ -91,6 +91,7 @@ const formatDates = (createdAt: string, status: ProjectStatus) => {
   const created = new Date(createdAt)
   const start = new Intl.DateTimeFormat('en', {
     month: 'short',
+    day: 'numeric',
     year: 'numeric',
     timeZone: 'UTC'
   }).format(created)

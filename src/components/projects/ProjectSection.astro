@@ -1,7 +1,7 @@
 ---
 import type { Project } from '@/data/projects'
 import { localizeProject } from '@/i18n/project-copy'
-import { displayLabel } from '@/i18n/ui'
+import { dateLabel, displayLabel } from '@/i18n/ui'
 
 import Icon from '@/components/ui/Icon.astro'
 
@@ -36,12 +36,7 @@ const categories = [
     )
   )
 ].sort((left, right) => left.localeCompare(right))
-const formatUpdated = (date: string) =>
-  new Intl.DateTimeFormat('zh-CN', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(date))
+const formatUpdated = (date: string) => dateLabel(date, 'zh-CN')
 const searchValue = (project: Project) =>
   [
     project.title,
@@ -675,11 +670,17 @@ const statusLabel = (status: Project['status']) =>
     border-radius: 50%;
     background: hsl(var(--muted-foreground));
   }
+  .archive-status--building {
+    color: hsl(var(--field-amber-strong));
+  }
   .archive-status--building i {
     background: hsl(var(--field-amber-strong));
   }
+  .archive-status--active {
+    color: hsl(var(--field-teal));
+  }
   .archive-status--active i {
-    background: hsl(var(--primary));
+    background: hsl(var(--field-teal));
   }
   .archive-meta,
   .archive-actions {

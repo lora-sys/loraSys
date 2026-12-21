@@ -4,7 +4,7 @@ export const linkApplication = [
   { label: '网址', value: 'https://lora-sys.github.io/loraSys/' },
   {
     label: '头像',
-    value: 'https://lora-sys.github.io/loraSys/favicon/lora-v4-mark-512.png'
+    value: 'https://lora-sys.github.io/loraSys/favicon/lora-mark-512.png?v=20261221'
   }
 ] as const
 

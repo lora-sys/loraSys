@@ -8,6 +8,7 @@ import {
   type NowTimelineEntry
 } from '@/data/now-timeline'
 import { withBasePath } from '@/i18n/site'
+import { dateLabel } from '@/i18n/ui'
 
 import thinking from '@/assets/lora-visual/v3/lora-icon-thinking-v1.webp'
 
@@ -61,13 +62,7 @@ const formatDay = (date: string) =>
     new Date(`${date}T00:00:00Z`)
   )
 
-const formatUpdated = (date: string) =>
-  new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(`${date}T00:00:00Z`))
+const formatUpdated = (date: string) => dateLabel(`${date}T00:00:00Z`, locale)
 
 const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   const localized = href[locale]

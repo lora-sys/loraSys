@@ -337,6 +337,10 @@ html.dark .eyebrow {
   line-height: 1.02;
 }
 
+.start-here-item[hidden] {
+  display: none !important;
+}
+
 .tactile-action:active {
   transform: scale(var(--tactile-press));
 }

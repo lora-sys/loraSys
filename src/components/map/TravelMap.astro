@@ -307,7 +307,6 @@ const places = [
       mapHost.__mapDispose = null
       if (root.dataset.mapReady === 'true') return
       const L = (await import('leaflet')).default
-      const restoreMap = root.dataset.restoreMap === 'true'
       const mapElement = root.querySelector<HTMLElement>('[data-map]')!
       const title = root.querySelector<HTMLElement>('[data-map-title]')!
       const label = root.querySelector<HTMLElement>('[data-map-label]')!
@@ -334,15 +333,17 @@ const places = [
       let active =
         places.find((place) => place.id === (savedPlace ?? root.dataset.activePlace)) ?? places[0]
       let landmark3d: MapLandmarkHandle | null = null
+      let mountedLandmarkId: string | null = null
       let landmarkRequest = 0
       let disposed = false
       const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
       const mountLandmark = async (place: (typeof places)[number]) => {
-        if (landmark3d && active.id === place.id && landmark.dataset.ready === 'true') return
+        if (landmark3d && mountedLandmarkId === place.id && landmark.dataset.ready === 'true') return
         const request = ++landmarkRequest
         landmark3d?.dispose()
         landmark3d = null
+        mountedLandmarkId = null
         landmark.dataset.ready = 'loading'
         try {
           const { mountMapLandmark } = await import('../../lib/map-landmark-3d')
@@ -354,8 +355,10 @@ const places = [
             landmark.dataset.ready = 'false'
             return
           }
+          mountedLandmarkId = place.id
           landmark.dataset.ready = 'true'
         } catch {
+          mountedLandmarkId = null
           landmark.dataset.ready = 'false'
         }
       }
@@ -400,11 +403,18 @@ const places = [
           dashArray: '5 9',
           opacity: 0.75
         }
-      ).addTo(map)
+      )
+      let routeVisible = false
+      const showRoute = () => {
+        if (routeVisible) return
+        route.addTo(map)
+        routeVisible = true
+      }
       const routeBounds = L.latLngBounds(places.map((place) => place.coordinates))
       root
         .querySelector<HTMLButtonElement>('[data-map-overview]')
         ?.addEventListener('click', () => {
+          showRoute()
           map.fitBounds(routeBounds, { padding: [42, 42], maxZoom: 5, animate: !reduced.matches })
         })
 
@@ -425,6 +435,7 @@ const places = [
           button.setAttribute('aria-pressed', String(button.dataset.place === place.id))
         )
         if (fly) {
+          showRoute()
           if (reduced.matches) map.setView(place.coordinates, place.zoom, { animate: false })
           else map.flyTo(place.coordinates, place.zoom, { duration: 1.2 })
         }
@@ -432,9 +443,6 @@ const places = [
       }
       selectPlace(active, false)
       root.dataset.restoreMap = 'false'
-      if (!restoreMap) {
-        map.fitBounds(routeBounds, { padding: [42, 42], maxZoom: 5, animate: !reduced.matches })
-      }
 
       buttons.forEach((button) => {
         button.addEventListener('click', () => {
@@ -444,6 +452,7 @@ const places = [
       })
       landmark.addEventListener('maplandmarkcontextlost', () => {
         landmark.dataset.ready = 'false'
+        mountedLandmarkId = null
         landmark3d?.dispose()
         landmark3d = null
       })
@@ -462,7 +471,8 @@ const places = [
         observer.disconnect()
         landmark3d?.dispose()
         landmark3d = null
-        route.remove()
+        mountedLandmarkId = null
+        if (map.hasLayer(route)) route.remove()
         markers.forEach((marker) => marker.remove())
         map.remove()
         mapElement.classList.remove('leaflet-container')

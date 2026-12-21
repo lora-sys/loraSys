@@ -238,7 +238,7 @@ const details = [
           <span class='room-eyebrow__lamp' aria-hidden='true'></span>
           {t('Lora Lab · 微缩场景', 'Lora Lab · Miniature scene')}
         </p>
-        <h1 class='room-title' id='room-title'>{t('我的房间', 'My room')}</h1>
+        <h1 class='room-title' id='room-title'>Lora Lab</h1>
         <p class='room-lead'>
           {
             t(
@@ -300,9 +300,6 @@ const details = [
               </span>
               <div class='room-invite__text'>
                 <p class='room-invite__title'>{t('推门进去看看', 'Step inside')}</p>
-                <p class='room-invite__hint'>
-                  {t('拖拽旋转 · 缩放细看 · 点选物件', 'Drag to turn · Zoom in · Pick objects')}
-                </p>
               </div>
               <button class='room-enter tactile-action' type='button' data-room-enter>
                 <span data-room-enter-label>{t('走进房间', 'Enter the room')}</span>
@@ -793,13 +790,6 @@ const details = [
     font-size: 0.95rem;
     font-weight: 700;
     letter-spacing: -0.015em;
-  }
-
-  .room-invite__hint {
-    margin: 0.15rem 0 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.76rem;
-    line-height: 1.4;
   }
 
   .room-enter,

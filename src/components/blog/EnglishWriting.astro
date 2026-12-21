@@ -5,6 +5,7 @@ import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import { getBlogCollection } from 'astro-pure/server'
+import { compareArticlesByPublication } from '@/utils/article-translations'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleClassification from '@/components/blog/ArticleClassification.astro'
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'
@@ -37,7 +38,7 @@ const posts = allPosts
             ? post.data.topics.some((topic) => topic === activeValue)
             : post.data.series === activeValue))
   )
-  .sort((left, right) => right.data.publishDate.valueOf() - left.data.publishDate.valueOf())
+  .sort(compareArticlesByPublication)
 const englishCount = posts.filter((post) => languageOf(post) === 'en-US').length
 const chineseCount = posts.filter((post) => languageOf(post) === 'zh-CN').length
 const featuredPost = !activeKind
@@ -75,17 +76,22 @@ const browsePath =
     : activeLanguage
       ? `/en/writing/language/${activeLanguage}`
       : '/en/writing'
-const showStartHere = !activeKind && activeLanguage !== 'zh-CN'
+const showStartHere = !activeKind
+const startHereLanguages: SiteLocale[] = activeLanguage
+  ? [activeLanguage]
+  : ['en-US', 'zh-CN']
 const startHereForView = showStartHere
   ? startHereEntries
       .filter((entry) => !featuredPostIds.includes(entry.id))
-      .flatMap((entry) => {
-        const post = allPosts.find(
-          (candidate) =>
-            originalArticleId(candidate) === entry.id && languageOf(candidate) === 'en-US'
-        )
-        return post ? [{ post, whyRead: entry.whyRead['en-US'] }] : []
-      })
+      .flatMap((entry) =>
+        startHereLanguages.flatMap((language) => {
+          const post = allPosts.find(
+            (candidate) =>
+              originalArticleId(candidate) === entry.id && languageOf(candidate) === language
+          )
+          return post ? [{ post, whyRead: entry.whyRead[language] }] : []
+        })
+      )
   : []
 const startHereIds = new Set(startHereForView.map(({ post }) => post.id))
 const publicationRows = posts.filter(

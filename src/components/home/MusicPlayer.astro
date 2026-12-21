@@ -36,10 +36,6 @@ const copy = en
   ? {
       title: 'On repeat',
       tracks: 'Choose a track',
-      load: 'Play music',
-      pause: 'Pause music',
-      volume: 'Volume',
-      close: 'Stop player',
       open: 'Open in Spotify',
       explicit: 'Explicit',
       view3d: '3D',
@@ -49,10 +45,6 @@ const copy = en
   : {
       title: '今晚听什么',
       tracks: '选择曲目',
-      load: '播放音乐',
-      pause: '暂停音乐',
-      volume: '音量',
-      close: '停止播放',
       open: '在 Spotify 收听',
       explicit: 'Explicit',
       view3d: '3D',
@@ -64,9 +56,6 @@ const copy = en
 <section
   class='tile music'
   data-music-player
-  data-label-load={copy.load}
-  data-label-pause={copy.pause}
-  data-label-volume={copy.volume}
   data-label-explicit={copy.explicit}
   data-label-3d={copy.view3d}
   data-label-3d-name={copy.toggle3d}
@@ -99,9 +88,6 @@ const copy = en
         ))
       }
     </div>
-    <button type='button' data-close-player hidden aria-label={copy.close}>
-      <Icon name='x' size={17} />
-    </button>
   </div>
 
   <div class='record' data-record>
@@ -144,24 +130,18 @@ const copy = en
         <Icon name='box' size={15} />
         <span data-3d-label>{copy.view3d}</span>
       </button>
-      <button type='button' data-player aria-label={`${copy.load}: ${first.name}`}>
-        <Icon class='player-play-icon' name='play' size={18} />
-        <Icon class='player-pause-icon' name='pause' size={18} />
-      </button>
     </div>
   </div>
 
-  <div class='music-progress'>
-    <span data-current-time>0:00</span>
-    <input type='range' min='0' max='1000' value='0' data-seek aria-label={copy.load} />
-    <span data-duration-time>0:00</span>
+  <div class='player-host' data-player-host>
+    <iframe
+      title={`Spotify · ${first.name}`}
+      src={first.embedHref}
+      loading='lazy'
+      allow='autoplay; encrypted-media; picture-in-picture'
+      referrerpolicy='no-referrer'
+    ></iframe>
   </div>
-  <div class='music-volume'>
-    <Icon name='volume-2' size={14} />
-    <input type='range' min='0' max='100' value='70' data-volume aria-label={copy.volume} />
-  </div>
-
-  <div class='player-host' data-player-host></div>
   <a
     class='external-song'
     data-track-link
@@ -177,8 +157,6 @@ const copy = en
 <style>
   @media (scripting: none) {
     .song-actions,
-    .music-progress,
-    .music-volume,
     .track-switcher {
       display: none !important;
     }

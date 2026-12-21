@@ -4,7 +4,7 @@ import { homepageFeatured } from '@/data/project-curation'
 import { projects } from '@/data/projects'
 import sync from '@/data/sync-report.json'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
-import { monthDayLabel } from '@/i18n/ui'
+import { dateLabel } from '@/i18n/ui'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
@@ -236,8 +236,14 @@ const lead = t(
           </div>
           <div class='section-meta' id='project-update'>
             <EvidenceBadge kind='verified' {locale} /><time datetime={sync.syncedAt.slice(0, 10)}
-              >{monthDayLabel(sync.syncedAt, locale)}</time
+              >{dateLabel(sync.syncedAt, locale)}</time
             >
+            <span class='section-meta__note'>
+              {t(
+                'GitHub 项目与贡献快照已通过校验',
+                'GitHub project and contribution snapshots verified'
+              )}
+            </span>
           </div>
           <div class='project-nav' hidden>
             {
@@ -274,7 +280,7 @@ const lead = t(
                     <a href={withBasePath(`/blog/${id}`)}>{data.title}</a>
                   </h3>
                   <time datetime={data.publishDate.toISOString()}>
-                    {monthDayLabel(data.publishDate, locale)}
+                    {dateLabel(data.publishDate, locale)}
                   </time>
                   {en && (
                     <span class='article-language'>

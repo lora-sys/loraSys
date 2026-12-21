@@ -3,7 +3,7 @@ import { render, type CollectionEntry } from 'astro:content'
 import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath } from '@/i18n/site'
-import { displayLabel } from '@/i18n/ui'
+import { dateLabel, displayLabel } from '@/i18n/ui'
 
 import LanguageBadge from './LanguageBadge.astro'
 
@@ -17,11 +17,7 @@ const { post, theme, whyRead } = Astro.props
 const { data, id } = post
 const { remarkPluginFrontmatter } = await render(post)
 const minutes = String(remarkPluginFrontmatter.minutesRead).match(/\d+/)?.[0] ?? '1'
-const dateLabel = new Intl.DateTimeFormat(data.language === 'en-US' ? 'en-US' : 'zh-CN', {
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC'
-}).format(data.publishDate)
+const publishedLabel = dateLabel(data.publishDate, 'zh-CN')
 const relatedProjects = getProjectsForStory(`/blog/${id}`).flatMap((repository) => {
   const project = projects.find((item) => item.repository === repository)
   return project ? [project] : []
@@ -44,7 +40,7 @@ const relatedProjects = getProjectsForStory(`/blog/${id}`).flatMap((repository) 
   <p class='why-read' lang={data.language}>{whyRead}</p>
   <span class='post-meta'>
     <span class='theme'>{displayLabel(theme, 'zh-CN')}</span>
-    <time datetime={data.publishDate.toISOString()}>{dateLabel}</time>
+    <time datetime={data.publishDate.toISOString()}>{publishedLabel}</time>
     <span aria-hidden='true'>·</span>
     <span>约 {minutes} 分钟</span>
     <LanguageBadge language={data.language} compact />
