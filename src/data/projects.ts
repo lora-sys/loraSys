@@ -1,5 +1,5 @@
 import githubSnapshot from './github-projects.json'
-import { featuredRankFor } from './project-curation'
+import { featuredRankFor, isOfflineHomepage } from './project-curation'
 
 export interface Link {
   type: 'source' | 'website' | 'contribution'
@@ -119,6 +119,8 @@ const records = Object.values(githubSnapshot.projects) as GitHubProjectRecord[]
 
 const toProject = (project: GitHubProjectRecord): Project => {
   const featuredRank = featuredRankFor(project.name, project.featuredRank)
+  const homepage =
+    project.homepage && !isOfflineHomepage(project.homepage) ? project.homepage : undefined
   return {
     title: project.title,
     dates: formatDates(project.createdAt, project.status),
@@ -135,7 +137,7 @@ const toProject = (project: GitHubProjectRecord): Project => {
     objectPosition: project.poster.objectPosition,
     repository: project.name,
     source: project.source ?? project.owner ?? 'lora-sys',
-    homepage: project.homepage ?? undefined,
+    homepage,
     pushedAt: project.pushedAt,
     language: Object.keys(project.languages)[0],
     stars: project.stars,
@@ -144,8 +146,8 @@ const toProject = (project: GitHubProjectRecord): Project => {
       ...(project.contributionUrl
         ? [{ type: 'contribution' as const, href: project.contributionUrl }]
         : []),
-      ...(project.homepage && project.homepage !== project.url
-        ? [{ type: 'website' as const, href: project.homepage }]
+      ...(homepage && homepage !== project.url
+        ? [{ type: 'website' as const, href: homepage }]
         : [])
     ]
   }

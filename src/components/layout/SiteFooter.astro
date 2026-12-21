@@ -134,6 +134,7 @@ const navIcons = {
     </nav>
   </div>
   <div class='colophon'>
+    <span class='copyright'>© {new Date().getFullYear()} Lora</span>
     <span class='chapter-mark' title={en ? 'A small branch, still growing' : '一枝梅，仍在生长'}>
       <PlumBranch variant='mark' />
     </span>
@@ -243,9 +244,13 @@ const navIcons = {
     font-size: 0.8rem;
     gap: 0 0.85rem;
   }
+  .copyright {
+    margin-right: auto;
+    color: hsl(var(--muted-foreground));
+  }
   .chapter-mark {
     display: inline-flex;
-    margin-left: auto;
+    margin-left: 0;
     line-height: 0;
   }
   .chapter-mark + .top {

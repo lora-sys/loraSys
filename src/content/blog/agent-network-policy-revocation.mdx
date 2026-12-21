@@ -10,7 +10,7 @@ draft: false
 ---
 
 今天研究一个很具体的问题。Coding Agent 被允许访问一个 API。请求已经发出，甚至 WebSocket 已经连上。为什么运行时还要继续检查网络权限？
-主材料是 OpenAI 在 2026 年 9 月 25 日发布的 [Codex CLI 0.157.0](https://github.com/openai/codex/releases/tag/rust-v0.157.0)。这个版本把网络限制覆盖到 HTTP 重定向、持续读取中的响应体和已经建立的 WebSocket。策略更新以后，如果新的规则撤销访问，正在进行的请求也会被取消。对应实现主要来自 9 月 22 日合入的 [PR 47389](https://github.com/openai/codex/pull/47389) 和 9 月 23 日合入的 [PR 47407](https://github.com/openai/codex/pull/47407)。
+主材料是 OpenAI 在 2026年9月25日发布的 [Codex CLI 0.157.0](https://github.com/openai/codex/releases/tag/rust-v0.157.0)。这个版本把网络限制覆盖到 HTTP 重定向、持续读取中的响应体和已经建立的 WebSocket。策略更新以后，如果新的规则撤销访问，正在进行的请求也会被取消。对应实现主要来自 2026年9月22日合入的 [PR 47389](https://github.com/openai/codex/pull/47389) 和 2026年9月23日合入的 [PR 47407](https://github.com/openai/codex/pull/47407)。
 这篇不讨论怎样绕过网络策略。重点是理解一个运行时设计问题：授权不是请求开始前的一次布尔判断，而是要跟随真实目的地和连接生命周期。
 ## 先看一个会出错的开发场景
 假设 Lora PI Kit 里的 Coding Agent 有一个工具，用来读取某个外部服务的构建状态。管理员只允许它访问 [api.example.com](http://api.example.com)。
@@ -18,7 +18,7 @@ draft: false
 另一种情况更隐蔽。Agent 在上午建立了一个 WebSocket。下午管理员发现这个目标不应该再访问，于是更新策略。如果旧连接仍然继续收发消息，那么配置文件虽然变了，真实权限却没有变。
 这两种错误的共同点是，系统把“请求开始时允许”误当成“整个请求生命周期一直允许”。
 ![HTTP 重定向后重新检查真实网络目的地](../../assets/blog/agent-network-policy-revocation/2026-09-26-network-policy-redirect.svg)
-图 1 是本文绘制的机制图。左边只检查最初的 [a.com](http://a.com)。右边在重定向以后把 [b.com](http://b.com) 当成新的授权对象。读图时只看一件事：真正需要判断的是实际要访问的目的地，不是用户最初输入的那串 URL。
+图 1 是本文绘制的机制图。左边只检查最初的 `a.com`。右边在重定向以后把 `b.com` 当成新的授权对象。读图时只看一件事：真正需要判断的是实际要访问的目的地，不是用户最初输入的那串 URL。
 ## Codex 0.157.0 实际改了什么
 Codex 0.157.0 的 Release Notes 明确写了一个修复：网络限制现在覆盖重定向、持续 HTTP 流量和 WebSocket 流量。当策略变化撤销访问时，正在进行的请求会被取消。[Release 说明](https://github.com/openai/codex/releases/tag/rust-v0.157.0)
 PR 47389 把这个行为拆得更清楚。HTTP 客户端在每一次重定向时，都要先检查新的目的地，再做路由解析。读取响应体期间，运行时继续持有一个可撤销的 network permit。WebSocket 的连接建立、读取和写入也都受可撤销许可控制。对于已经拆开的 reader 和 writer，策略撤销时要分别唤醒并停止。[PR 47389](https://github.com/openai/codex/pull/47389)

@@ -235,11 +235,11 @@ export const anime: ShowcaseItem[] = [
 ]
 
 export const favorites: ShowcaseItem[] = [
-  // Spotify verified track: Living Inside Your Love — Yutaka Yokokura
+  // Spotify verified track: Living Inside Of Your Love — Yutaka Yokokura
   // https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp
   // Artwork source: https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025673b6305b503f473b26e2fb
   {
-    name: 'Living Inside Your Love',
+    name: 'Living Inside Of Your Love',
     year: 1988,
     medium: '音乐',
     mediumEn: 'Music',
@@ -396,10 +396,10 @@ const copy: Record<string, [string, string, string, string]> = {
     "The Shawshank Redemption",
     "Hope and persistence through hardship."
   ],
-  "Living Inside Your Love": [
-    "Living Inside Your Love",
+  "Living Inside Of Your Love": [
+    "Living Inside Of Your Love",
     "横仓裕的爵士融合与城市流行音乐。",
-    "Living Inside Your Love",
+    "Living Inside Of Your Love",
     "Jazz fusion and city pop by Yutaka Yokokura."
   ],
   "Bitcoin": [

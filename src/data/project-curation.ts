@@ -14,6 +14,18 @@ const featuredRankOverrides = new Map<string, number>([['skills', 2.5]])
 export const featuredRankFor = (repository: string, snapshotRank: number | null) =>
   featuredRankOverrides.get(repository.toLowerCase()) ?? snapshotRank
 
+/**
+ * Owner-confirmed offline deployments. The GitHub snapshot keeps the metadata
+ * GitHub reports, while the site stops rendering the dead website link.
+ */
+const offlineHomepages = new Set([
+  'https://daily-rss.vercel.app',
+  'https://demo-monad-hackthon.vercel.app'
+])
+
+export const isOfflineHomepage = (href: string) =>
+  offlineHomepages.has(href.replace(/\/$/, ''))
+
 export const homepageFeatured = <T extends { repository: string }>(projects: T[]) => {
   const byRepository = new Map(projects.map((project) => [project.repository, project]))
   return homepageFeaturedRepositories

@@ -15,7 +15,7 @@ draft: false
 
 A coding agent tries to fix a failing test. It reads files, asks the model, edits code, and runs tests. The task ultimately fails. You can see dozens of log entries, yet three questions remain hard to answer. Which entries belong to the same task? Which tool call caused the later failure? Why was this task slower than usual?
 
-The main source is [OpenTelemetry in the GitHub Copilot app](https://github.blog/changelog/2026-09-22-opentelemetry-in-the-github-copilot-app/), published by GitHub on September 22, 2026. GitHub exports agent sessions, model calls, and tool calls as OpenTelemetry data so enterprises can analyze agents using their existing monitoring backends. Its Copilot CLI documentation also specifies span and metrics fields, allowing us to discuss the mechanism at the implementation level.
+The main source is [OpenTelemetry in the GitHub Copilot app](https://github.blog/changelog/2026-09-22-opentelemetry-in-the-github-copilot-app/), published by GitHub on Sep 22, 2026. GitHub exports agent sessions, model calls, and tool calls as OpenTelemetry data so enterprises can analyze agents using their existing monitoring backends. Its Copilot CLI documentation also specifies span and metrics fields, allowing us to discuss the mechanism at the implementation level.
 
 ## Start with a failed task
 
@@ -59,7 +59,7 @@ Many teams collect only metrics. They can see a sudden rise in tool failures but
 
 ## What GitHub's update provides
 
-In its September 22 update, GitHub announced OpenTelemetry export from the Copilot app through enterprise-managed settings. Administrators can configure telemetry in `managed-settings.json` to send Copilot agent activity to an OTLP-compatible backend. GitHub explicitly lists three uses: analyzing agent sessions, investigating unexpected behavior, and managing monitoring configuration centrally.
+In its Sep 22, 2026 update, GitHub announced OpenTelemetry export from the Copilot app through enterprise-managed settings. Administrators can configure telemetry in `managed-settings.json` to send Copilot agent activity to an OTLP-compatible backend. GitHub explicitly lists three uses: analyzing agent sessions, investigating unexpected behavior, and managing monitoring configuration centrally.
 
 The Copilot CLI documentation is more specific. An `invoke_agent` span can include total input tokens, total output tokens, model, session ID, and error type. Each `chat` has its own input and output tokens, model, and finish reason. Each `execute_tool` can include tool name, tool-call ID, and error type.
 

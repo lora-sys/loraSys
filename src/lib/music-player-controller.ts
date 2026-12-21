@@ -71,8 +71,6 @@ export function initMusicPlayer(root: HTMLElement): void {
   const switcher = root.querySelector<HTMLElement>('.track-switcher')!
   const image = root.querySelector<HTMLImageElement>('[data-track-image]')!
   const sleeve = root.querySelector<HTMLElement>('[data-track-sleeve]')!
-  const sleeveTitle = root.querySelector<HTMLElement>('[data-sleeve-title]')!
-  const sleeveArtist = sleeve.querySelector<HTMLElement>('small')!
   const title = root.querySelector<HTMLElement>('[data-track-title]')!
   const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
   const release = root.querySelector<HTMLElement>('[data-track-release]')!
@@ -136,8 +134,6 @@ export function initMusicPlayer(root: HTMLElement): void {
     artist.textContent = track.artist
     release.textContent = track.release
     link.href = track.sourceHref
-    sleeveTitle.textContent = track.name
-    sleeveArtist.textContent = track.artist
     image.hidden = !track.image
     sleeve.hidden = Boolean(track.image)
     if (track.image) image.src = track.image

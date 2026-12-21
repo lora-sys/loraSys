@@ -35,6 +35,7 @@ const excludedFromSitemap = (link: string) => {
   const pathname = sitemapPathname(link)
   return (
     pathname === `${base}/projects` ||
+    pathname === `${base}/en/404` ||
     pathname === `${base}/blog` ||
     legacyBlogList.test(pathname) ||
     new RegExp(`^${base}/en/writing/[^/]+$`).test(pathname) ||

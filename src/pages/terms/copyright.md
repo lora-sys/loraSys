@@ -1,7 +1,7 @@
 ---
 layout: '@/layouts/IndividualPage.astro'
 title: '版权与许可'
-description: '更新于 2026 年 9 月 9 日'
+description: '更新于 2026年9月9日'
 language: 'zh-CN'
 back: '/terms'
 ---

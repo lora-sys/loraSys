@@ -4,6 +4,13 @@ import type { SiteLocale } from '@/i18n/site'
 
 import config from '@/site-config'
 
+export interface OgImageMeta {
+  type: string
+  width?: number
+  height?: number
+  alt?: string
+}
+
 const siteOrigin = import.meta.env.SITE.replace(/\/$/, '')
 const baseUrl = import.meta.env.BASE_URL.replace(/\/?$/, '/')
 const basePath = baseUrl.replace(/\/$/, '')

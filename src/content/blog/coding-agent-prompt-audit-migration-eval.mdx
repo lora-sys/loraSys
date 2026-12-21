@@ -12,7 +12,7 @@ draft: false
 今天研究一个很具体的开发问题。
 你把 Coding Agent 从旧模型升级到新模型。代码、工具和仓库都没变，原来的 [CLAUDE.md](http://CLAUDE.md) 也原封不动。结果 Agent 变得更爱搜索，更爱重复检查，还会多调用几次工具。任务最后仍能完成，但 token、耗时和无效动作一起增加。
 这不一定说明新模型变差了。另一种可能是，旧提示里有一些当年为了补足模型能力而加的强化规则。模型行为已经变化，这些规则却一直保留。
-2026 年 9 月 25 日，Anthropic 在 Claude Code v2.1.283 中加入了 `/doctor prompt-audit`。官方发布说明写得很具体。它会检查 [CLAUDE.md](http://CLAUDE.md)、Skills、Agents 和 Commands，寻找为旧模型写下的提示模式。[Claude Code v2.1.283](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)
+2026年9月25日，Anthropic 在 Claude Code v2.1.283 中加入了 `/doctor prompt-audit`。官方发布说明写得很具体。它会检查 [CLAUDE.md](http://CLAUDE.md)、Skills、Agents 和 Commands，寻找为旧模型写下的提示模式。[Claude Code v2.1.283](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)
 这个更新本身不是效果评测。它更像一个信号。长期维护 Agent 时，提示文件也有兼容性问题，不能只升级模型字符串。
 ## 先看最容易踩中的情况
 Anthropic 当前的 Prompting best practices 专门提醒了两类迁移问题。
@@ -79,7 +79,7 @@ Prompt audit 负责发现可疑模式。Eval 负责证明修改是否有效。
 一个部署流程只有发布时才用，却长期放在 [CLAUDE.md](http://CLAUDE.md)。更合适的去处是什么？
 通常是 Skill。这样完整流程只在需要时进入上下文。
 ## 主要来源
-[Anthropic，Claude Code v2.1.283，2026-09-25](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)。支持 prompt audit 的发布时间、检查对象和功能边界。
+[Anthropic，Claude Code v2.1.283，2026年9月25日](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)。支持 prompt audit 的发布时间、检查对象和功能边界。
 [Anthropic，Prompting best practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/prompt-templates-and-variables)。支持模型迁移时的过度工具触发、过度验证和提示调整建议。
 [Anthropic，Extend Claude Code](https://code.claude.com/docs/en/features-overview)。支持 [CLAUDE.md](http://CLAUDE.md)、Rules、Skills、Subagents 和 Hooks 的加载范围与职责。
 [Lora PI Kit 主仓库](https://github.com/lora-sys/lora-pi-kit)。支持本文迁移部分对 prompts、skills、profiles 和 doctor 当前结构的描述。

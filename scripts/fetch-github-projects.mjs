@@ -226,7 +226,8 @@ async function fetchPublicRepositories(source) {
     const batch = await fetchJson(
       `https://api.github.com/${endpoint}/${source.owner}/repos?${query}&sort=pushed&direction=desc&per_page=100&page=${page}`
     )
-    repositories.push(...batch)
+    // An authenticated request can include private repositories; the public site must only link public ones.
+    repositories.push(...batch.filter((repository) => !repository.private))
     if (batch.length < 100) break
   }
   return repositories

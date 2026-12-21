@@ -14,7 +14,7 @@ draft: false
 
 今天只研究一个问题。Agent 线上犯过一次错以后，怎样让这个真实错误变成以后每次改模型、提示词或代码时都会自动重跑的测试。
 
-主材料是 Kitaru 的 Replay、Evaluator 和 Regression Suite。仓库由 `zenml-io` 维护，默认开发分支为 `develop`，许可证为 Apache 2.0。2026 年 9 月 16 日仓库仍有功能和依赖更新。本文还用 Anthropic 的 Agent Eval 方法，以及 OpenAI 对评测数据质量和生产反馈闭环的公开文章交叉检查。本文没有复现 Kitaru 的完整实验环境，也不把项目方的产品描述当成独立验证。[Kitaru 官方仓库](https://github.com/zenml-io/kitaru)
+主材料是 Kitaru 的 Replay、Evaluator 和 Regression Suite。仓库由 `zenml-io` 维护，默认开发分支为 `develop`，许可证为 Apache 2.0。2026年9月16日仓库仍有功能和依赖更新。本文还用 Anthropic 的 Agent Eval 方法，以及 OpenAI 对评测数据质量和生产反馈闭环的公开文章交叉检查。本文没有复现 Kitaru 的完整实验环境，也不把项目方的产品描述当成独立验证。[Kitaru 官方仓库](https://github.com/zenml-io/kitaru)
 
 ## 先从一个线上退款错误开始
 
@@ -24,7 +24,7 @@ draft: false
 
 这里缺的是一条回归链路。第一次事故发生后，要把当时的任务输入、工具调用、工具结果和最终状态保存下来。以后每次改 Agent，都让新版本回到尽量相同的测试现场重新做一次。
 
-Anthropic 在 2026 年 1 月发布的 Agent Eval 文章里区分了能力评测和回归评测。能力评测问“Agent 现在还能解决哪些更难的问题”。回归评测问“以前已经会做的事情，现在是不是还会做”。回归集的目的就是阻止旧问题回来。[Anthropic 官方文章](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+Anthropic 在 2026年1月发布的 Agent Eval 文章里区分了能力评测和回归评测。能力评测问“Agent 现在还能解决哪些更难的问题”。回归评测问“以前已经会做的事情，现在是不是还会做”。回归集的目的就是阻止旧问题回来。[Anthropic 官方文章](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
 
 ![把线上失败变成回归测试的链路](../../assets/blog/kitaru-agent-regression-testing/2026-09-16-regression-loop.svg)
 
@@ -104,7 +104,7 @@ Kitaru 用 Cohort Version 固定测试人群。版本创建后保持不变。要
 
 这里要再加一层防线。Agent 失败，不一定是 Agent 真错了。
 
-OpenAI 在 2026 年 7 月审计 SWE-Bench Pro 时，自动数据质量流程标记了 200 个破损任务，占 27.4%。人工标注发现 249 个，占 34.1%。OpenAI 因此估计大约 30% 的任务存在问题。主要问题包括测试过度严格、题目要求不足、测试覆盖太低，以及提示与真正验收条件冲突。[OpenAI 官方研究](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
+OpenAI 在 2026年7月审计 SWE-Bench Pro 时，自动数据质量流程标记了 200 个破损任务，占 27.4%。人工标注发现 249 个，占 34.1%。OpenAI 因此估计大约 30% 的任务存在问题。主要问题包括测试过度严格、题目要求不足、测试覆盖太低，以及提示与真正验收条件冲突。[OpenAI 官方研究](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
 
 这组数字只描述 OpenAI 对该 Benchmark 的审计，不能外推成“所有 Agent Eval 都有 30% 错误”。它能说明一个工程问题。回归测试失败后，要打开失败样本和轨迹检查，不能只相信总分。
 
@@ -112,7 +112,7 @@ OpenAI 在 2026 年 7 月审计 SWE-Bench Pro 时，自动数据质量流程标�
 
 ## 生产反馈怎样形成长期改进
 
-OpenAI 在 2026 年 5 月公开 Tax AI 的工程过程时，用了另一套实现，但反馈闭环和这里相通。真实业务中的人工修正被保存成结构化信号，生产 trace 帮团队定位失败，再用针对性的 eval 验证修复，最后跑更广的 regression。[OpenAI Tax AI 工程文章](https://openai.com/index/building-self-improving-tax-agents-with-codex/)
+OpenAI 在 2026年5月公开 Tax AI 的工程过程时，用了另一套实现，但反馈闭环和这里相通。真实业务中的人工修正被保存成结构化信号，生产 trace 帮团队定位失败，再用针对性的 eval 验证修复，最后跑更广的 regression。[OpenAI Tax AI 工程文章](https://openai.com/index/building-self-improving-tax-agents-with-codex/)
 
 这说明生产 trace 的价值不只是排障。只要任务定义、验收标准和数据权限处理得当，真实失败可以逐步变成下一版的测试材料。
 

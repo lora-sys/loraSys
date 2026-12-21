@@ -7,10 +7,19 @@ export const uiLocale = (pathname: string): SiteLocale => {
   return /^\/en(?:\/|$)/.test(local) ? 'en-US' : 'zh-CN'
 }
 export const text = (locale: SiteLocale, zh: string, en: string) => locale === 'en-US' ? en : zh
-export const dateLabel = (value: Date | string, locale: SiteLocale) =>
-  new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(value))
-export const monthDayLabel = (value: Date | string, locale: SiteLocale) =>
-  new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(value))
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const dateParts = (value: Date | string) => {
+  const date = new Date(value)
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }
+}
+export const dateLabel = (value: Date | string, locale: SiteLocale) => {
+  const { year, month, day } = dateParts(value)
+  return locale === 'en-US' ? `${EN_MONTHS[month - 1]} ${day}, ${year}` : `${year}年${month}月${day}日`
+}
+export const monthDayLabel = (value: Date | string, locale: SiteLocale) => {
+  const { month, day } = dateParts(value)
+  return locale === 'en-US' ? `${EN_MONTHS[month - 1]} ${day}` : `${month}月${day}日`
+}
 export const HIGHLIGHT_AMBER = 'hsl(var(--field-amber))'
 const labels: Record<string, string> = {
   building: '构建中', active: '持续维护', archived: '已归档', High: '优先', Medium: '后续', 'Build note': '构建笔记', 'Project update': '项目进展', 'Lab note': '实验笔记',

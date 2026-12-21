@@ -13,7 +13,7 @@ draft: false
 Today I am looking at a specific development problem.
 You upgrade a coding agent from an old model to a new one. The code, tools, and repository stay the same, and the original [CLAUDE.md](http://CLAUDE.md) is untouched. Yet the agent starts searching more, repeating checks, and making extra tool calls. It still completes the task, but tokens, elapsed time, and wasted actions all increase.
 This does not necessarily mean the new model is worse. Another possibility is that the old prompt contains reinforcing rules added to compensate for the model's capabilities at the time. The model's behavior has changed, but those rules remain.
-On September 25, 2026, Anthropic added `/doctor prompt-audit` in Claude Code v2.1.283. The release notes are specific. It checks [CLAUDE.md](http://CLAUDE.md), Skills, Agents, and Commands for prompting patterns written for older models. [Claude Code v2.1.283](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)
+On Sep 25, 2026, Anthropic added `/doctor prompt-audit` in Claude Code v2.1.283. The release notes are specific. It checks [CLAUDE.md](http://CLAUDE.md), Skills, Agents, and Commands for prompting patterns written for older models. [Claude Code v2.1.283](https://github.com/anthropics/claude-code/releases/tag/v2.1.283)
 The update is not itself an effectiveness evaluation. It is a signal that prompt files have compatibility issues in long-lived agents too. Upgrading the model string is not enough.
 ## Start with the easiest mistakes to make
 Anthropic's current Prompting best practices calls out two kinds of migration issue.
@@ -80,7 +80,7 @@ No. Real tests are external acceptance requirements, different from repeated mod
 A deployment procedure is needed only at release time but permanently lives in [CLAUDE.md](http://CLAUDE.md). Where would it fit better?
 Usually in a Skill, so the full procedure enters context only when needed.
 ## Main sources
-[Anthropic, Claude Code v2.1.283, 2026-09-25](https://github.com/anthropics/claude-code/releases/tag/v2.1.283). Supports the prompt-audit release date, inspected instruction types, and feature limits.
+[Anthropic, Claude Code v2.1.283, Sep 25, 2026](https://github.com/anthropics/claude-code/releases/tag/v2.1.283). Supports the prompt-audit release date, inspected instruction types, and feature limits.
 [Anthropic, Prompting best practices](https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/prompt-templates-and-variables). Supports the guidance on excessive tool triggering, over-verification, and prompt changes during model migration.
 [Anthropic, Extend Claude Code](https://code.claude.com/docs/en/features-overview). Supports the loading scopes and responsibilities of [CLAUDE.md](http://CLAUDE.md), Rules, Skills, Subagents, and Hooks.
 [Lora PI Kit main repository](https://github.com/lora-sys/lora-pi-kit). Supports the migration section's description of the current prompts, skills, profiles, and doctor structure.

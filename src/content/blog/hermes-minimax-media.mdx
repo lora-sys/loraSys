@@ -24,8 +24,8 @@ Hermes Agent 内置的 `image_generate` 工具原本只支持少数几个海外�
 
 | 区域               | 域名               | 用户中心                   |
 | ------------------ | ------------------ | -------------------------- |
-| **国内（CN）**     | `api.minimaxi.com` | [api.minimaxi.com](https://api.minimaxi.com) |
-| **国际（global）** | `api.minimax.io`   | [minimax.io](https://www.minimax.io)   |
+| **国内（CN）**     | `api.minimaxi.com` | [platform.minimaxi.com](https://platform.minimaxi.com/user-center/basic-information/interface-key) |
+| **国际（global）** | `api.minimax.io`   | [platform.minimax.io](https://platform.minimax.io/user-center/basic-information/interface-key)   |
 
 插件会自动选：CN 优先（你用的是国内账户就走国内），global 作为兜底。
 
@@ -135,9 +135,7 @@ kind: backend
 
 > `a calico cat napping in a sunbeam, soft cinematic lighting, gentle breathing motion`
 
-> 视频演示 GIF 已从上游仓库移除；保留下方 MP4 原片链接作为可验证演示。
-
-[MP4 原片 (608KB)](https://github.com/lora-sys/hermes-minimax-media/blob/main/docs/assets/screenshot-cat-napping.mp4)
+> 视频演示 GIF 与 MP4 原片目前都不在上游仓库中；这里保留生成参数与耗时记录。
 
 86 秒返回，输出 1366×768 h264 mp4，每帧都有微小变化（呼吸感）。
 
@@ -204,7 +202,7 @@ hermes gateway restart
 - `src/hermes_minimax_media/plugins/video_gen/minimax/` — Hailuo 视频后端
 - `tests/` — 20 个 pytest 用例（不需要 API key）
 - `.github/workflows/ci.yml` — py3.11/3.12 测试 + ruff lint + tag 时自动发 PyPI
-- `docs/assets/` — README 用的 3 张示例图 + 1 个 demo.gif
+- `docs/assets/` — README 用的 3 张示例图 + 2 个音频示例
 
 ## 端到端验证记录
 

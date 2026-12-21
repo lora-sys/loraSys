@@ -79,7 +79,6 @@ const giscus = {
     data-lang={giscus.lang}
   >
     <div class='giscus-loading'>
-      <span class='giscus-skeleton' aria-hidden='true'><i></i><i></i><i></i></span>
       <div>
         <p>{copy.loading}</p>
         <small>{copy.loadingHelp}</small>
@@ -261,7 +260,7 @@ const giscus = {
             activate(entry.target as HTMLElement)
           })
         },
-        { rootMargin: '480px 0px', threshold: 0 }
+        { rootMargin: '1200px 0px', threshold: 0 }
       )
       frames.forEach((frame) => observer.observe(frame))
     }
@@ -297,36 +296,11 @@ const giscus = {
   }
 
   .giscus-loading {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    align-items: start;
-    gap: 0.8rem;
     min-height: 10rem;
     border: 1px dashed hsl(var(--border));
     border-radius: 0.75rem;
     background: hsl(var(--background) / 0.46);
     padding: 1rem;
-  }
-
-  .giscus-skeleton {
-    display: grid;
-    gap: 0.32rem;
-    padding-top: 0.08rem;
-  }
-
-  .giscus-skeleton i {
-    display: block;
-    height: 0.28rem;
-    border-radius: 999px;
-    background: hsl(var(--muted));
-  }
-
-  .giscus-skeleton i:nth-child(2) {
-    width: 74%;
-  }
-
-  .giscus-skeleton i:nth-child(3) {
-    width: 48%;
   }
 
   .giscus-loading p,
@@ -415,9 +389,4 @@ const giscus = {
     line-height: 1.55;
   }
 
-  @media (max-width: 480px) {
-    .giscus-loading {
-      grid-template-columns: 1.8rem minmax(0, 1fr);
-    }
-  }
 </style>

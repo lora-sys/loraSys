@@ -33,3 +33,24 @@ export const compareArticlesByPublication = (left: Article, right: Article) => {
   if (leftEnglish !== rightEnglish) return leftEnglish - rightEnglish
   return left.id.localeCompare(right.id)
 }
+
+/**
+ * Neighbours are chosen from publication dates in the same language, not from
+ * positions in the input array. Same-day articles are never newer or older.
+ */
+export function adjacentPublishedArticles(post: Article, posts: Article[]) {
+  const language = articleLanguage(post)
+  const current = post.data.publishDate.valueOf()
+  const candidates = posts.filter(
+    (entry) =>
+      entry.id !== post.id && !entry.data.draft && articleLanguage(entry) === language
+  )
+  const newer = candidates
+    .filter((entry) => entry.data.publishDate.valueOf() > current)
+    .sort(compareArticlesByPublication)
+    .at(-1)
+  const older = candidates
+    .filter((entry) => entry.data.publishDate.valueOf() < current)
+    .sort(compareArticlesByPublication)[0]
+  return { newer, older }
+}

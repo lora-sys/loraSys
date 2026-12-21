@@ -11,16 +11,22 @@ interface Props {
 
 const { locale } = Astro.props
 const en = locale === 'en-US'
+// The Spotify embed follows the browser language unless the page locale is explicit.
+const localizedEmbed = (href: string) => {
+  const url = new URL(href)
+  url.searchParams.set('locale', en ? 'en' : 'zh-CN')
+  return url.toString()
+}
 const shelfTrack = favorites.find((item) => item.spotify)
 const tracks: MusicTrack[] = [
-  lateNightTrack,
+  { ...lateNightTrack, embedHref: localizedEmbed(lateNightTrack.embedHref) },
   ...(shelfTrack
     ? [
         {
           name: shelfTrack.name,
           artist: shelfTrack.artist ?? '',
           release: String(shelfTrack.year),
-          embedHref: shelfTrack.href,
+          embedHref: localizedEmbed(shelfTrack.href),
           sourceHref: shelfTrack.href.replace('/embed/', '/').split('?')[0],
           description: shelfTrack.description
             ? [shelfTrack.description, shelfTrack.description]
@@ -102,29 +108,25 @@ const copy = en
     />
     <div class='record-sleeve' data-track-sleeve hidden={Boolean(first.image)} aria-hidden='true'>
       <Icon name='disc-3' size={28} />
-      <span data-sleeve-title>{first.name}</span>
-      <small>{first.artist}</small>
     </div>
     <div class='music-3d' data-music-3d hidden></div>
   </div>
 
-  <div class='song' data-song aria-live='polite'>
-    <div>
-      <strong data-track-title>{first.name}</strong>
-      <p>
-        <span data-track-artist>{first.artist}</span>
-        <span class='track-meta' data-track-release>{first.release}</span>
-      </p>
-      <p class='track-note' data-track-note hidden={!first.explicit}>
-        {
-          first.explicit && (
-            <>
-              <span>{copy.explicit}</span> · {first.description[en ? 1 : 0]}
-            </>
-          )
-        }
-      </p>
-    </div>
+  <div class='song' data-song>
+    <p class='track-note' data-track-note hidden={!first.explicit}>
+      {
+        first.explicit && (
+          <>
+            <span>{copy.explicit}</span> · {first.description[en ? 1 : 0]}
+          </>
+        )
+      }
+    </p>
+    <span class='sr-only' aria-live='polite'>
+      <span data-track-title>{first.name}</span>
+      <span data-track-artist>{first.artist}</span>
+      <span data-track-release>{first.release}</span>
+    </span>
     <div class='song-actions'>
       <button type='button' data-3d-toggle hidden aria-pressed='false' aria-label={copy.toggle3d}>
         <Icon name='box' size={15} />

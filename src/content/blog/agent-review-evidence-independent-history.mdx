@@ -11,7 +11,7 @@ draft: false
 
 今天研究一个具体问题。Coding Agent 已经运行很多轮，主会话接近上下文上限，于是系统把历史压缩成摘要。后面独立审查器还要判断一次操作是否满足用户约束。它应该直接把主会话的压缩结果当成完整依据吗？
 结论是不能默认这样做。用于继续生成的上下文和用于审查的证据，目标不同。主 Agent 需要一份短而有用的工作状态。审查器需要能够解释决定的原始证据和来源。如果两者只共用一份压缩后的历史，主 Agent 可能还能继续工作，但审查器已经缺少判断依据。
-本次主要材料是 OpenAI Codex 在 2026 年 9 月 27 日合并的 [PR 48779](https://github.com/openai/codex/pull/48779)。PR 标题是 "Preserve independent Guardian history across parent compaction"。它已经合入 openai/codex 主分支，但不在当天更早发布的 0.158.0 Release Changelog 中，所以本文把它当作主分支工程改动，不写成已经随 0.158.0 发布的功能。[Codex 0.158.0](https://github.com/openai/codex/releases/tag/rust-v0.158.0)
+本次主要材料是 OpenAI Codex 在 2026年9月27日合并的 [PR 48779](https://github.com/openai/codex/pull/48779)。PR 标题是 "Preserve independent Guardian history across parent compaction"。它已经合入 openai/codex 主分支，但不在当天更早发布的 0.158.0 Release Changelog 中，所以本文把它当作主分支工程改动，不写成已经随 0.158.0 发布的功能。[Codex 0.158.0](https://github.com/openai/codex/releases/tag/rust-v0.158.0)
 ## 先看一个会出问题的开发场景
 假设 Agent 接到一个发布范围限制。它先调用工具检查仓库状态，得到一条明确的原始结果。随后继续读文件、修改配置、跑测试。几十轮后，主会话触发上下文压缩。新的上下文只留下 "已经检查仓库配置" 这样的摘要。
 这份摘要对继续写代码可能够用。问题出现在审查阶段。审查器需要知道先前检查究竟得到什么结果。摘要如果省掉原始工具输出，审查器就只能依赖不完整的描述。

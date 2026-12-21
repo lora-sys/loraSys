@@ -25,8 +25,8 @@ MiniMax also has two endpoints:
 
 | Region | Domain | User center |
 | --- | --- | --- |
-| **China, CN** | `api.minimaxi.com` | [api.minimaxi.com](https://api.minimaxi.com) |
-| **International, global** | `api.minimax.io` | [minimax.io](https://www.minimax.io) |
+| **China, CN** | `api.minimaxi.com` | [platform.minimaxi.com](https://platform.minimaxi.com/user-center/basic-information/interface-key) |
+| **International, global** | `api.minimax.io` | [platform.minimax.io](https://platform.minimax.io/user-center/basic-information/interface-key) |
 
 The plugin selects automatically: CN first for a Chinese account, with global as the fallback.
 
@@ -138,9 +138,7 @@ The original generated city image is retained. Its neon signs contain Chinese-lo
 
 > `a calico cat napping in a sunbeam, soft cinematic lighting, gentle breathing motion`
 
-> The video demo GIF was removed from the upstream repository. The original MP4 link below remains as a verifiable demo.
-
-[Original MP4, 608KB](https://github.com/lora-sys/hermes-minimax-media/blob/main/docs/assets/screenshot-cat-napping.mp4)
+> The upstream repository currently includes neither the video demo GIF nor the original MP4; only the prompt and timing record remain here.
 
 It returned in 86 seconds, producing a 1366×768 h264 mp4 with small changes in every frame that suggest breathing.
 
@@ -207,7 +205,7 @@ The whole project is open source at [github.com/lora-sys/hermes-minimax-media](h
 - `src/hermes_minimax_media/plugins/video_gen/minimax/`: Hailuo video backend
 - `tests/`: 20 pytest cases that do not require an API key
 - `.github/workflows/ci.yml`: py3.11/3.12 tests, ruff lint, and automatic PyPI publishing on tags
-- `docs/assets/`: 3 sample images and 1 demo.gif for the README
+- `docs/assets/`: 3 sample images and 2 audio demos for the README
 
 ## End-to-end verification record
 

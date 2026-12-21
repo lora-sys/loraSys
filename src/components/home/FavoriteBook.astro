@@ -57,24 +57,15 @@ const pyramid = {
 const recap = [
   {
     label: t('结论', 'Conclusion'),
-    text: t(
-      '审查证据要单独保存，不和生成上下文共用一份压缩摘要。',
-      'Review evidence is stored on its own, not shared with a compacted generation context.'
-    )
+    lines: [pyramid.top.replace(/^(?:结论 · |Conclusion · )/, '')]
   },
   {
     label: t('理由', 'Reasons'),
-    text: t(
-      '生成要短，审查要能还原当时的原始证据。',
-      'Generation wants brevity; review must restore the original evidence.'
-    )
+    lines: pyramid.reasons
   },
   {
     label: t('事实', 'Facts'),
-    text: t(
-      'OpenAI Codex 用独立的 Guardian 历史，跨父级压缩继续保存。',
-      'OpenAI Codex keeps an independent Guardian history across parent compaction.'
-    )
+    lines: pyramid.facts
   }
 ]
 
@@ -104,7 +95,7 @@ const closing = [
       </h2>
       <p class='fb-author'>{t('芭芭拉·明托', 'Barbara Minto')}</p>
       <p class='fb-desc'>
-        {t('一本把结论放在最前面的书。', 'A book about putting the conclusion first.')}
+        {t('主张结论先行的书。', 'A book about putting the conclusion first.')}
       </p>
       <button class='fb-open tactile-action' type='button' data-fb-open>
         {t('翻开看看', 'Open the book')}
@@ -113,7 +104,6 @@ const closing = [
     </div>
 
     <div class='fb-stage' data-fb-stage>
-      <div class='fb-shadow' aria-hidden='true'></div>
 
       <div class='fb-page fb-page--right' data-fb-page='right' aria-hidden='true' inert>
         <div class='fb-slot' data-fb-slot='right'></div>
@@ -350,12 +340,28 @@ const closing = [
       <p class='fb-margin-note'>
         {t('写之前，我会先问自己一个问题。', 'Before I write, I ask myself one question.')}
       </p>
-      <div class='fb-steps' role='group' aria-label={t('写作顺序', 'Writing order')}>
-        <span class='fb-steps__item'>{t('一句话', 'One sentence')}</span>
-        <span class='fb-steps__arrow' aria-hidden='true'>→</span>
-        <span class='fb-steps__item'>{t('写在开头', 'Open with it')}</span>
-        <span class='fb-steps__arrow' aria-hidden='true'>→</span>
-        <span class='fb-steps__item'>{t('给出理由和事实', 'Reasons and facts')}</span>
+      <div class='fb-steps' role='list' aria-label={t('写作顺序', 'Writing order')}>
+        <div class='fb-step' role='listitem'>
+          <span class='fb-steps__item'>{t('一句话', 'One sentence')}</span>
+          <span class='fb-step__text'
+            >{t(
+              '如果读者只记住一句话，我希望是哪一句？',
+              'What is the one sentence I want readers to remember?'
+            )}</span
+          >
+        </div>
+        <div class='fb-step' role='listitem'>
+          <span class='fb-steps__item'>{t('写在开头', 'Open with it')}</span>
+          <span class='fb-step__text'
+            >{t('把这句话写在开头。', 'Put that sentence at the beginning.')}</span
+          >
+        </div>
+        <div class='fb-step' role='listitem'>
+          <span class='fb-steps__item'>{t('给出理由和事实', 'Reasons and facts')}</span>
+          <span class='fb-step__text'
+            >{t('再给出理由和事实，逐层展开。', 'Then give the reasons and facts, layer by layer.')}</span
+          >
+        </div>
       </div>
       <div class='fb-ruled' aria-hidden='true'>
         <span class='fb-ruled__label'>{t('我的笔记', 'My notes')}</span>
@@ -379,7 +385,6 @@ const closing = [
         {t('02 · 结论、理由、事实', '02 · Conclusion, reasons, facts')}
       </p>
       <section class='fb-chapter'>
-        <p class='fb-chapter__index' aria-hidden='true'>02</p>
         <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
           {t('结论、理由、事实', 'Conclusion, reasons, facts')}
         </h3>
@@ -440,7 +445,11 @@ const closing = [
           recap.map((item) => (
             <li>
               <span class='fb-recap__label'>{item.label}</span>
-              <span class='fb-recap__text'>{item.text}</span>
+              <span class='fb-recap__text'>
+                {item.lines.map((line) => (
+                  <span>{line}</span>
+                ))}
+              </span>
             </li>
           ))
         }
@@ -468,7 +477,6 @@ const closing = [
         {t('03 · 拿一篇工程文章对照', '03 · Check it against a real article')}
       </p>
       <section class='fb-chapter'>
-        <p class='fb-chapter__index' aria-hidden='true'>03</p>
         <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
           {t('拿一篇工程文章对照', 'Check it against a real article')}
         </h3>
@@ -620,23 +628,6 @@ const closing = [
   }
   .fb-stage-placeholder {
     pointer-events: none;
-  }
-  .fb-shadow {
-    position: absolute;
-    left: 50%;
-    bottom: 6px;
-    width: calc(var(--fb-w) * 0.86);
-    height: 26px;
-    transform: translateX(-46%);
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, hsl(var(--foreground) / 0.22), transparent 72%);
-    filter: blur(9px);
-    pointer-events: none;
-    z-index: 0;
-    transition: opacity var(--motion-base) ease;
-  }
-  .fb-stage.is-reader .fb-shadow {
-    opacity: 0;
   }
 
   .fb-book {
@@ -1050,20 +1041,35 @@ const closing = [
   }
 
   .fb-steps {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 8px;
+    display: grid;
+    gap: 6px;
     margin: 2px 0 20px;
   }
-  .fb-steps__item {
-    padding: 5px 10px;
+  .fb-step {
+    display: grid;
+    grid-template-columns: 6.8rem minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
     border: 1px solid hsl(32 28% 76%);
-    border-radius: 999px;
+    border-radius: 6px;
     background: hsl(42 50% 97% / 0.7);
+  }
+  .fb-steps__item {
+    justify-self: start;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: hsl(36 62% 88%);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    color: var(--fb-accent);
+  }
+  .fb-step__text {
     font-size: 12px;
-    line-height: 1.3;
-    color: var(--fb-ink);
+    line-height: 1.5;
+    color: var(--fb-quiet);
   }
   .fb-steps__arrow {
     font-size: 12px;
@@ -1114,7 +1120,7 @@ const closing = [
     color: var(--fb-quiet);
   }
   .fb-ruled__lines {
-    height: 132px;
+    height: 58px;
     background: repeating-linear-gradient(
       180deg,
       transparent 0 27px,
@@ -1147,9 +1153,57 @@ const closing = [
     white-space: nowrap;
   }
   .fb-recap__text {
-    font-size: 12.5px;
-    line-height: 1.55;
+    display: grid;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.5;
     color: var(--fb-ink);
+  }
+  @media (min-width: 961px) and (min-height: 641px) {
+    .fb-step {
+      padding: 9px 11px;
+    }
+    .fb-step__text {
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .fb-page-2 .fb-steps {
+      gap: 8px;
+      margin: 4px 0 24px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-step__text {
+      font-size: 13px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-recap li {
+      gap: 14px;
+      padding: 13px 12px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-recap__text {
+      gap: 4px;
+      font-size: 13.5px;
+      line-height: 1.75;
+    }
+    .favorite-book[lang='zh-CN'] .fb-pyramid {
+      gap: 12px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-pyramid__tier {
+      padding-block: 14px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-pyramid__top {
+      padding-block: 18px 14px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-pyramid__tier ul {
+      gap: 8px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-pyramid__tier li {
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .favorite-book[lang='zh-CN'] .fb-page-5 .fb-chapter__body {
+      margin-bottom: 16px;
+      font-size: 17px;
+      line-height: 1.95;
+    }
   }
 
   .fb-signoff {
@@ -1719,6 +1773,84 @@ const closing = [
       right: 14px;
       bottom: 38px;
     }
+    .fb-step {
+      grid-template-columns: 5.4rem minmax(0, 1fr);
+      gap: 8px;
+      padding: 4px 8px;
+    }
+    .fb-step__text {
+      font-size: 10.8px;
+      line-height: 1.4;
+    }
+    .fb-steps__item {
+      padding: 3px 7px;
+      font-size: 9.5px;
+    }
+    .fb-steps {
+      gap: 4px;
+      margin: 2px 0 12px;
+    }
+    .fb-ruled__lines {
+      height: 56px;
+    }
+    .fb-quote {
+      margin-bottom: 10px;
+    }
+    .fb-recap {
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .fb-recap li {
+      padding: 4px 7px;
+      gap: 6px;
+    }
+    .fb-recap__text {
+      gap: 1px;
+      font-size: 10.5px;
+      line-height: 1.4;
+    }
+    .favorite-book[lang='zh-CN'] .fb-recap li {
+      gap: 8px;
+      padding: 6px 8px;
+    }
+    .favorite-book[lang='zh-CN'] .fb-recap__text {
+      gap: 2px;
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .fb-sheet__head {
+      margin-bottom: 4px;
+    }
+    .fb-toc {
+      margin-bottom: 8px;
+    }
+    .fb-toc__item {
+      padding-block: 3px;
+    }
+    .fb-about__text {
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .fb-pyramid {
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .fb-page-5 .fb-chapter__heading {
+      margin-bottom: 5px;
+      font-size: 20px;
+    }
+    .fb-page-5 .fb-chapter__body {
+      margin-bottom: 6px;
+      font-size: 13.2px;
+      line-height: 1.5;
+    }
+    .fb-signoff {
+      padding-top: 8px;
+    }
+    .fb-note-link {
+      margin-top: 6px;
+      padding: 6px 9px;
+    }
   }
 
   @media (max-width: 720px) {
@@ -1745,8 +1877,7 @@ const closing = [
     .fb-ctl,
     .fb-toc__item,
     .fb-note-link,
-    .fb-open span,
-    .fb-shadow {
+    .fb-open span {
       transition: none !important;
     }
     .fb-book.is-settling {

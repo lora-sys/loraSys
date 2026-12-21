@@ -50,12 +50,12 @@ export const labEntries: LabEntry[] = [
     question: '怎样让 Agent 在请求用户签名前，先检查链上操作？',
     questionEn: 'How can an agent inspect on-chain actions before asking the user to sign?',
     result:
-      'MOSS 将操作发现、模拟和检查与签名分开。这里保留已归档仓库作为历史实现，当前能力和使用限制以仓库说明为准。',
+      'MOSS 将操作发现、模拟和检查与签名分开。实现与当前使用限制以上游仓库说明为准。',
     resultEn:
-      'MOSS separates discovery, simulation, and inspection from signing. The archived repository remains available as a historical implementation; its README defines current limits.',
+      'MOSS separates discovery, simulation, and inspection from signing. The upstream repository README defines the implementation and current limits.',
     technologies: ['TypeScript', 'Monad', 'MCP', 'Web3'],
     project: 'MOSS',
-    source: 'https://github.com/lora-sys/moss'
+    source: 'https://github.com/nishuzumi/moss'
   },
   {
     slug: 'ai-company-os-feedback-loops',
@@ -87,12 +87,11 @@ export const labEntries: LabEntry[] = [
     question: '卡牌交互怎样在保留趣味的同时，让用户看清交易操作？',
     questionEn: 'How can card interaction stay playful while keeping transaction actions clear?',
     result:
-      '原型将空间卡牌交互接入测试网应用。源码与部署入口保留在下方，测试网资产没有真实货币价值。',
+      '原型将空间卡牌交互接入测试网应用。源码保留在下方，原部署地址已下线，测试网资产没有真实货币价值。',
     resultEn:
-      'The prototype connects spatial card interaction to a testnet application. Source and deployment links are below; testnet assets have no monetary value.',
+      'The prototype connects spatial card interaction to a testnet application. Source is linked below; the original deployment is offline and testnet assets have no monetary value.',
     technologies: ['Solidity', 'React', 'Three.js', 'Hardhat'],
     project: 'Tarot Prediction DApp',
-    source: 'https://github.com/lora-sys/demo_monad_hackthon',
-    website: 'https://demo-monad-hackthon.vercel.app'
+    source: 'https://github.com/lora-sys/demo_monad_hackthon'
   }
 ]

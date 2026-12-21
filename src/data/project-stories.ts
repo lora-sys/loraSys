@@ -94,30 +94,6 @@ export const projectStories: Record<string, ProjectStoryLink[]> = {
       external: true
     }
   ],
-  'packify-skill': [
-    {
-      kind: 'Project',
-      label: 'Packify 展示',
-      href: 'https://github.com/lora-sys/packify-skill/blob/main/README.md',
-      external: true
-    }
-  ],
-  'shape-up-project-shaping': [
-    {
-      kind: 'Project',
-      label: 'Shape Up Skill',
-      href: 'https://github.com/lora-sys/shape-up-project-shaping/blob/main/README.md',
-      external: true
-    }
-  ],
-  sysclean: [
-    {
-      kind: 'Project',
-      label: 'Linux 工具说明',
-      href: 'https://github.com/lora-sys/sysclean/blob/main/README.md',
-      external: true
-    }
-  ],
   'ai-engineering-harness': [{ kind: 'Writing', label: 'AI Engineering Harness: 从 Vibe Coding 到工程化', href: '/blog/ai-engineering-harness' }],
   'free-vision-skill': [
     {
@@ -167,9 +143,6 @@ const storyLabels: Record<string, [string, string]> = {
   '可信证据链': ['可信证据链', 'Trust evidence chain'],
   '链上验证证据': ['链上验证证据', 'On-chain verification evidence'],
   '多智能体经济模拟': ['多智能体经济模拟', 'Multi-agent economy simulation'],
-  'Packify 展示': ['Packify 展示', 'Packify showcase'],
-  'Shape Up Skill': ['Shape Up Skill', 'Shape Up skill'],
-  'Linux 工具说明': ['Linux 工具说明', 'Linux tool overview'],
   '来源选择与学习线': ['来源选择与学习线', 'Source selection and learning threads'],
   'Bilibili channel': ['哔哩哔哩主页', 'Bilibili profile'],
   '小红书 channel': ['小红书主页', 'Xiaohongshu profile'],

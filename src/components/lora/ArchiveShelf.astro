@@ -847,6 +847,10 @@ const payload = items.map((item) => ({
         'pointerenter',
         (event) => {
           if (!cursorOn || event.pointerType !== 'mouse') return
+          if (document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-shelf-timeline]')) {
+            pointerInside = false
+            return
+          }
           cursorX = pointerX = event.clientX
           cursorY = pointerY = event.clientY
           pointerInside = true
@@ -861,6 +865,13 @@ const payload = items.map((item) => ({
         'pointermove',
         (event) => {
           if (!cursorOn || event.pointerType !== 'mouse') return
+          const target = event.target as Element | null
+          if (target?.closest('[data-shelf-timeline]')) {
+            pointerInside = false
+            cursor.classList.remove('is-on')
+            this.classList.remove('is-cursor-active')
+            return
+          }
           const wasOn = cursor.classList.contains('is-on')
           pointerX = event.clientX
           pointerY = event.clientY
@@ -872,7 +883,7 @@ const payload = items.map((item) => ({
           }
           cursor.classList.add('is-on')
           this.classList.add('is-cursor-active')
-          setCursorState(event.target as Element)
+          setCursorState(target)
           kick()
         },
         { signal }
@@ -1302,7 +1313,9 @@ const payload = items.map((item) => ({
 
   .shelf-timeline {
     padding: 0 2.25rem;
+    cursor: pointer;
     touch-action: pan-y;
+    user-select: none;
   }
   /* The ruler is a div with role="slider", so it needs its own visible keyboard focus. */
   .shelf-timeline:focus-visible {
@@ -1312,43 +1325,46 @@ const payload = items.map((item) => ({
   }
   .timeline-track {
     position: relative;
-    height: 40px;
+    height: 46px;
   }
   .timeline-line {
     position: absolute;
     left: 0;
     right: 0;
-    top: 12px;
-    height: 1px;
-    background: hsl(var(--field-teal) / 0.75);
+    top: 14px;
+    height: 1.5px;
+    background: hsl(var(--field-teal) / 0.8);
   }
   .timeline-tick {
     position: absolute;
-    top: 12px;
-    width: 1px;
-    height: 7px;
-    background: hsl(var(--field-teal) / 0.4);
+    top: 14px;
+    width: 2px;
+    height: 9px;
+    background: hsl(var(--field-teal) / 0.55);
   }
   .timeline-tick.is-major {
-    height: 13px;
-    background: hsl(var(--field-teal) / 0.75);
+    height: 16px;
+    background: hsl(var(--field-teal) / 0.95);
   }
   .timeline-label {
     position: absolute;
-    top: 27px;
+    top: 33px;
     transform: translateX(-50%);
-    color: hsl(var(--muted-foreground));
-    font-size: 0.6rem;
-    font-weight: 500;
+    color: hsl(var(--foreground) / 0.82);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
+    pointer-events: none;
   }
   .timeline-dot {
     position: absolute;
     left: 0;
-    top: 12px;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px 0 0 -4.5px;
+    top: 14px;
+    z-index: 2;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
     border-radius: 50%;
     background: hsl(var(--field-teal));
     transition: transform 420ms var(--motion-spring);
@@ -1540,7 +1556,7 @@ const payload = items.map((item) => ({
       padding: 0 1rem;
     }
     .timeline-label {
-      font-size: 0.55rem;
+      font-size: 0.68rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

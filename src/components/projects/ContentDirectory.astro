@@ -1,7 +1,7 @@
 ---
 import type { ContentOpportunity } from '@/data/content-intelligence'
 import { withBasePath } from '@/i18n/site'
-import { displayLabel } from '@/i18n/ui'
+import { dateLabel, displayLabel } from '@/i18n/ui'
 
 import Icon from '@/components/ui/Icon.astro'
 
@@ -29,12 +29,7 @@ interface Props {
 }
 
 const { items, opportunities, audit } = Astro.props
-const syncDate = new Intl.DateTimeFormat('zh-CN', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC'
-}).format(new Date(audit.syncedAt))
+const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
 ---
 
 <section id='content-directory' class='content-directory' aria-labelledby='content-directory-title'>

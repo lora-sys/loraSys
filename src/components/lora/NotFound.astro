@@ -1,0 +1,72 @@
+---
+import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { Button } from 'astro-pure/user'
+import PageLayout from '@/layouts/BaseLayout.astro'
+import LoraVisual from '@/components/lora/LoraVisual.astro'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { articleLanguage } from '@/utils/article-translations'
+
+interface Props {
+  locale: SiteLocale
+  alternatePath: string
+}
+const { locale, alternatePath } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+const meta = {
+  description: t('页面不存在', 'Page not found'),
+  title: '404'
+}
+const articlePaths = sortMDByDate(await getBlogCollection())
+  .filter((post) => articleLanguage(post) === locale)
+  .slice(0, 12)
+  .map((post) => withBasePath(`/blog/${post.id}`))
+---
+
+<PageLayout {meta} noindex notFound lang={locale} {alternatePath}>
+  <main class='notfound'>
+    <LoraVisual asset='wayfinding404' class='notfound-scene' />
+    <div class='notfound-copy'>
+      <p class='eyebrow'>{t('页面不存在', 'Page not found')}</p>
+      <h1 class='notfound-index' aria-label={t('404，页面不存在', '404, page not found')}>404</h1>
+      <h2>{t('这里没有东西。', 'Nothing here.')}</h2>
+      <p class='notfound-lede'>
+        {
+          t(
+            '这个页面不存在，或者链接已经失效。Mochi 检查过了，路的尽头没有东西。',
+            'This page does not exist, or the link has expired. Mochi checked — there is nothing at the end of the road.'
+          )
+        }
+      </p>
+      <div class='notfound-actions'>
+        <Button
+          title={t('返回首页', 'Back home')}
+          href={withBasePath(en ? '/en' : '/')}
+          variant='ahead'
+        />
+        <a class='notfound-alt' href={withBasePath(en ? '/en/work' : '/work')}
+          >{t('先看作品', 'Browse projects')} <span aria-hidden='true'>→</span></a
+        >
+        {
+          articlePaths.length > 0 && (
+            <a
+              class='notfound-alt'
+              href={articlePaths[0]}
+              data-random-article={JSON.stringify(articlePaths)}
+            >
+              {t('随便读一篇文章', 'Read a random article')} <span aria-hidden='true'>→</span>
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </main>
+</PageLayout>
+
+<script>
+  const articleLink = document.querySelector<HTMLAnchorElement>('[data-random-article]')
+  articleLink?.addEventListener('click', () => {
+    const paths = JSON.parse(articleLink.dataset.randomArticle ?? '[]') as string[]
+    if (paths.length > 0) articleLink.href = paths[Math.floor(Math.random() * paths.length)]
+  })
+</script>

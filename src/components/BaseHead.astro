@@ -9,16 +9,19 @@ import config from 'virtual:config'
 
 import type { SiteMeta } from 'astro-pure/types'
 import { personId, personNode, siteRoot, websiteId, websiteNode } from '@/utils/seo'
+import type { OgImageMeta } from '@/utils/seo'
 import lxgwWenkai from '@/assets/fonts/lxgw-wenkai-subset.woff2?url'
 
 type Props = SiteMeta & {
   noindex?: boolean
+  giscus?: boolean
   locale?: SiteLocale
   alternatePath?: string
   canonicalPath?: string
   canonicalId?: string
   articlePublishedAt?: string
   articleModifiedAt?: string
+  ogImageMeta?: OgImageMeta
 }
 
 const {
@@ -27,7 +30,9 @@ const {
   articleModifiedAt,
   description,
   noindex = false,
+  giscus = false,
   ogImage,
+  ogImageMeta,
   title,
   locale = 'zh-CN',
   alternatePath,
@@ -47,7 +52,28 @@ const alternateWithBase = alternatePath
 const hasBrandInTitle = title.toLocaleLowerCase().includes(config.title.toLocaleLowerCase())
 const siteTitle = hasBrandInTitle ? title : `${title} ${config.titleDelimiter} ${config.title}`
 const canonicalURL = new URL(canonicalPath ?? Astro.url.pathname, Astro.site)
-const socialImageURL = new URL(ogImage ? ogImage : config.socialCard, Astro.url).href
+const imageSource = ogImage ?? config.socialCard
+const socialImageURL = new URL(imageSource, Astro.url).href
+const usesSiteCard =
+  imageSource === config.socialCard || imageSource.endsWith('/images/lora-social-card.webp')
+const inferredImageType = (url: string) => {
+  const extension = url.split(/[?#]/)[0].split('.').pop()?.toLowerCase()
+  if (extension === 'png') return 'image/png'
+  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg'
+  if (extension === 'svg') return 'image/svg+xml'
+  return 'image/webp'
+}
+const socialImageType =
+  ogImageMeta?.type ?? (usesSiteCard ? 'image/webp' : inferredImageType(imageSource))
+const socialImageWidth = ogImageMeta?.width ?? (usesSiteCard ? 1200 : undefined)
+const socialImageHeight = ogImageMeta?.height ?? (usesSiteCard ? 630 : undefined)
+const socialImageAlt =
+  ogImageMeta?.alt ??
+  (usesSiteCard
+    ? locale === 'en-US'
+      ? 'Lora share card — Edition 2026: I build systems that learn.'
+      : 'Lora 分享卡片 — Edition 2026：I build systems that learn。'
+    : `${config.title} — ${description}`)
 const alternateURL = alternateWithBase ? new URL(alternateWithBase, Astro.site) : undefined
 const twitterCreator = socialLinks.find((link) => link.name === 'X')?.handle
 const contentSecurityPolicy = [
@@ -104,6 +130,15 @@ const profileJsonLd = {
 <link rel='icon' type='image/x-icon' href={`${baseUrl}favicon/lora-mark.ico?v=20261221`} />
 <link rel='apple-touch-icon' sizes='180x180' href={`${baseUrl}favicon/lora-mark-180.png?v=20261221`} />
 <link rel='manifest' href={`${baseUrl}favicon/site.webmanifest`} />
+{
+  giscus && (
+    <>
+      <link rel='preconnect' href='https://giscus.app' crossorigin='anonymous' />
+      <link rel='dns-prefetch' href='https://giscus.app' />
+      <link rel='preload' href='https://giscus.app/client.js' as='script' crossorigin='anonymous' />
+    </>
+  )
+}
 
 {
   locale !== 'en-US' && (
@@ -149,11 +184,12 @@ const profileJsonLd = {
 <meta content={canonicalURL} property='og:url' />
 <meta content={config.title} property='og:site_name' />
 <meta content={localeInfo.ogLocale} property='og:locale' />
-<meta content='image/webp' property='og:image:type' />
+{!noindex && alternateURL && <meta content={locale === 'zh-CN' ? 'en_US' : 'zh_CN'} property='og:locale:alternate' />}
+<meta content={socialImageType} property='og:image:type' />
 <meta content={socialImageURL} property='og:image' />
-<meta content={`${config.title} — ${description}`} property='og:image:alt' />
-<meta content='1200' property='og:image:width' />
-<meta content='630' property='og:image:height' />
+<meta content={socialImageAlt} property='og:image:alt' />
+{socialImageWidth && <meta content={String(socialImageWidth)} property='og:image:width' />}
+{socialImageHeight && <meta content={String(socialImageHeight)} property='og:image:height' />}
 {
   articleDate && (
     <>
@@ -164,16 +200,17 @@ const profileJsonLd = {
   )
 }
 
-<meta content='summary_large_image' property='twitter:card' />
-<meta content={canonicalURL} property='twitter:url' />
-<meta content={title} property='twitter:title' />
-<meta content={description} property='twitter:description' />
-<meta content={socialImageURL} property='twitter:image' />
+<meta content='summary_large_image' name='twitter:card' />
+<meta content={canonicalURL} name='twitter:url' />
+<meta content={title} name='twitter:title' />
+<meta content={description} name='twitter:description' />
+<meta content={socialImageURL} name='twitter:image' />
+<meta content={socialImageAlt} name='twitter:image:alt' />
 {
   twitterCreator && (
     <>
-      <meta content={twitterCreator} property='twitter:creator' />
-      <meta content={twitterCreator} property='twitter:site' />
+      <meta content={twitterCreator} name='twitter:creator' />
+      <meta content={twitterCreator} name='twitter:site' />
     </>
   )
 }

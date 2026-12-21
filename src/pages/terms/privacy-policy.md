@@ -1,7 +1,7 @@
 ---
 layout: '@/layouts/IndividualPage.astro'
 title: '隐私说明'
-description: '更新于 2026 年 9 月 14 日'
+description: '更新于 2026年9月14日'
 language: 'zh-CN'
 back: '/terms'
 ---

@@ -1,13 +1,15 @@
 import * as THREE from 'three'
 
+export type FocusClockState = 'idle' | 'running' | 'paused' | 'finished'
+
 export interface FocusClockHandle {
-  setFocus: (active: boolean) => void
   setDate: (date: Date) => void
   start: () => void
   pause: () => void
   reset: () => void
   setDuration: (seconds: number) => void
   getRemaining: () => number
+  getState: () => FocusClockState
   isRunning: () => boolean
   dispose: () => void
 }
@@ -20,7 +22,7 @@ export interface FocusClockOptions {
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 const TAU = Math.PI * 2
-const VIEW_HEIGHT = 3.6
+const VIEW_HEIGHT = 3.0
 const VIEW_WIDTH = 2.8
 const BASE_YAW = 0.12
 const BASE_PITCH = 0.04
@@ -90,10 +92,8 @@ function disposeScene(root: THREE.Object3D): void {
 }
 
 interface FaceState {
-  focus: boolean
+  state: FocusClockState
   remainingSeconds: number
-  running: boolean
-  finished: boolean
 }
 
 function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState): void {
@@ -151,7 +151,7 @@ function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState
   ctx.font = `600 ${Math.round(size * 0.04)}px "IBM Plex Mono", ui-monospace, monospace`
   ctx.fillText(lang === 'zh' ? '专 注 时 钟' : 'FOCUS CLOCK', cx, cy - radius * 0.36)
 
-  if (state.focus) {
+  if (state.state !== 'idle') {
     const minutes = Math.floor(state.remainingSeconds / 60)
     const seconds = state.remainingSeconds % 60
     const label = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
@@ -160,23 +160,24 @@ function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState
     ctx.fillText(label, cx, cy + radius * 0.04)
   }
 
-  ctx.fillStyle = state.focus ? PALETTE.orangeDeep : PALETTE.inkSoft
+  ctx.fillStyle = state.state === 'idle' ? PALETTE.inkSoft : PALETTE.orangeDeep
   ctx.font = `600 ${Math.round(size * 0.048)}px "Space Grotesk", "PingFang SC", system-ui, sans-serif`
-  const status = state.finished
-    ? lang === 'zh'
-      ? '完成'
-      : 'DONE'
-    : state.focus
-      ? state.running
+  const status =
+    state.state === 'finished'
+      ? lang === 'zh'
+        ? '完成'
+        : 'DONE'
+      : state.state === 'running'
         ? lang === 'zh'
           ? '专注中'
           : 'FOCUS'
-        : lang === 'zh'
-          ? '已暂停'
-          : 'PAUSED'
-      : lang === 'zh'
-        ? '待专注'
-        : 'READY'
+        : state.state === 'paused'
+          ? lang === 'zh'
+            ? '已暂停'
+            : 'PAUSED'
+          : lang === 'zh'
+            ? '待专注'
+            : 'READY'
   ctx.fillText(status, cx, cy + radius * 0.4)
 }
 
@@ -323,10 +324,8 @@ export function mountFocusClock(
   faceCanvas.width = faceSize
   faceCanvas.height = faceSize
   drawFace(faceCanvas, lang, {
-    focus: false,
-    remainingSeconds: DEFAULT_DURATION_SECONDS,
-    running: false,
-    finished: false
+    state: 'idle',
+    remainingSeconds: DEFAULT_DURATION_SECONDS
   })
   const faceTexture = new THREE.CanvasTexture(faceCanvas)
   faceTexture.colorSpace = THREE.SRGBColorSpace
@@ -441,43 +440,44 @@ export function mountFocusClock(
   let pointerBound = false
   let listenersAttached = true
   let dateOverride: Date | null = null
-  let focusActive = false
+  let phase: FocusClockState = 'idle'
   let focusProgress = 0
   let durationMs = DEFAULT_DURATION_SECONDS * 1000
   let remainingMs = durationMs
-  let running = false
-  let finished = false
   let endAt: number | null = null
   let tiltX = 0
   let tiltY = 0
   let tiltTargetX = 0
   let tiltTargetY = 0
 
+  const isFocused = () => phase === 'running' || phase === 'paused'
+  const currentlyRunning = () => phase === 'running'
+
   const currentDate = (): Date => dateOverride ?? nowSource()
 
   const liveRemainingMs = () =>
-    running && endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
+    currentlyRunning() && endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
 
   const remainingSeconds = () => Math.ceil(Math.max(0, liveRemainingMs()) / 1000)
 
   const updateDataset = () => {
     container.dataset.remaining = String(remainingSeconds())
-    container.dataset.running = String(running)
-    container.dataset.finished = String(finished)
+    container.dataset.running = String(currentlyRunning())
+    container.dataset.finished = String(phase === 'finished')
+    container.dataset.focus = String(isFocused())
+    container.dataset.state = phase
   }
 
   const redrawFace = () => {
     drawFace(faceCanvas, lang, {
-      focus: focusActive,
-      remainingSeconds: remainingSeconds(),
-      running,
-      finished
+      state: phase,
+      remainingSeconds: remainingSeconds()
     })
     faceTexture.needsUpdate = true
   }
 
   const updateHands = () => {
-    if (focusActive) {
+    if (phase !== 'idle') {
       const rawSeconds = liveRemainingMs() / 1000
       const seconds = reducedMotion.matches ? Math.ceil(rawSeconds) : rawSeconds
       hourPivot.rotation.z = -(((seconds / 3600) % 12) / 12) * TAU
@@ -527,7 +527,7 @@ export function mountFocusClock(
       tiltY = 0
       tiltTargetX = 0
       tiltTargetY = 0
-      focusProgress = focusActive ? 1 : 0
+      focusProgress = isFocused() ? 1 : 0
     } else {
       if (Math.abs(tiltTargetX - tiltX) > 0.0005 || Math.abs(tiltTargetY - tiltY) > 0.0005) {
         const k = 1 - Math.exp(-delta * TILT_EASE_RATE)
@@ -537,7 +537,7 @@ export function mountFocusClock(
         if (Math.abs(tiltTargetY - tiltY) < 0.0005) tiltY = tiltTargetY
         active = true
       }
-      const focusTarget = focusActive ? 1 : 0
+      const focusTarget = isFocused() ? 1 : 0
       if (Math.abs(focusTarget - focusProgress) > 0.0008) {
         focusProgress += (focusTarget - focusProgress) * (1 - Math.exp(-delta * FOCUS_EASE_RATE))
         if (Math.abs(focusTarget - focusProgress) < 0.0008) focusProgress = focusTarget
@@ -562,21 +562,20 @@ export function mountFocusClock(
   }
 
   const finish = () => {
-    if (disposed || lost || finished) return
+    if (disposed || lost || phase === 'finished') return
     remainingMs = 0
-    running = false
-    finished = true
+    phase = 'finished'
     endAt = null
     clearTick()
     updateDataset()
     redrawFace()
     invalidate()
     scheduleTick()
-    container.dispatchEvent(new CustomEvent('focusclockcomplete', { bubbles: true }))
+    container.dispatchEvent(new CustomEvent('focusclockcomplete', { bubbles: true, detail: { state: phase } }))
   }
 
   const syncRemainingFromClock = (): boolean => {
-    if (!running || endAt === null) return false
+    if (!currentlyRunning() || endAt === null) return false
     remainingMs = Math.max(0, endAt - Date.now())
     if (remainingMs <= 0) {
       finish()
@@ -588,10 +587,10 @@ export function mountFocusClock(
   const onTick = () => {
     tickTimer = 0
     if (disposed || lost || !visible || !inView) return
-    if (running) {
+    if (currentlyRunning()) {
       if (syncRemainingFromClock()) return
       updateDataset()
-      if (focusActive) redrawFace()
+      redrawFace()
       invalidate()
       scheduleTick()
       return
@@ -603,7 +602,7 @@ export function mountFocusClock(
   const scheduleTick = () => {
     clearTick()
     if (disposed || lost || !visible || !inView) return
-    if (running) {
+    if (currentlyRunning()) {
       const left = endAt !== null ? endAt - Date.now() : remainingMs
       if (left <= 0) {
         remainingMs = 0
@@ -614,7 +613,7 @@ export function mountFocusClock(
       tickTimer = window.setTimeout(onTick, delay)
       return
     }
-    if (dateOverride || focusActive) return
+    if (dateOverride || phase !== 'idle') return
     const delay = 1000 - (Date.now() % 1000) + 16
     tickTimer = window.setTimeout(onTick, delay)
   }
@@ -622,35 +621,66 @@ export function mountFocusClock(
   const resumeClock = () => {
     if (syncRemainingFromClock()) return
     updateDataset()
-    if (focusActive) redrawFace()
+    if (phase !== 'idle') redrawFace()
     invalidate()
     scheduleTick()
   }
 
-  const setFocusState = (next: boolean) => {
-    focusActive = Boolean(next)
-    container.dataset.focus = String(focusActive)
-    if (reducedMotion.matches) focusProgress = focusActive ? 1 : 0
+  const startSession = () => {
+    if (disposed || lost || phase === 'running') return
+    if (phase === 'finished' || remainingMs <= 0) remainingMs = durationMs
+    phase = 'running'
+    endAt = Date.now() + remainingMs
+    if (reducedMotion.matches) focusProgress = 1
+    updateDataset()
     redrawFace()
     invalidate()
     scheduleTick()
   }
 
-  const toggleFocus = () => {
+  const pauseSession = () => {
+    if (disposed || lost || phase !== 'running') return
+    remainingMs = endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
+    endAt = null
+    if (remainingMs <= 0) {
+      remainingMs = 0
+      finish()
+      return
+    }
+    phase = 'paused'
+    updateDataset()
+    redrawFace()
+    invalidate()
+    scheduleTick()
+  }
+
+  const resetSession = () => {
     if (disposed || lost) return
-    setFocusState(!focusActive)
+    phase = 'idle'
+    endAt = null
+    remainingMs = durationMs
+    updateDataset()
+    redrawFace()
+    invalidate()
+    scheduleTick()
+  }
+
+  const toggleSession = () => {
+    if (disposed || lost) return
+    if (phase === 'running') pauseSession()
+    else startSession()
   }
 
   const onClick = (event: MouseEvent) => {
     event.stopPropagation()
-    toggleFocus()
+    toggleSession()
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target !== container) return
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
       event.preventDefault()
-      toggleFocus()
+      toggleSession()
     }
   }
 
@@ -693,7 +723,7 @@ export function mountFocusClock(
       tiltY = 0
       tiltTargetX = 0
       tiltTargetY = 0
-      focusProgress = focusActive ? 1 : 0
+      focusProgress = isFocused() ? 1 : 0
       applyVisuals()
     }
     syncPointerBinding()
@@ -757,6 +787,7 @@ export function mountFocusClock(
     delete container.dataset.remaining
     delete container.dataset.running
     delete container.dataset.finished
+    delete container.dataset.state
   }
 
   const detachListeners = () => {
@@ -782,8 +813,7 @@ export function mountFocusClock(
     if (disposed || lost) return
     lost = true
     const remaining = remainingSeconds()
-    const wasRunning = running
-    running = false
+    const lostState = phase
     endAt = null
     if (frame) cancelAnimationFrame(frame)
     frame = 0
@@ -794,7 +824,7 @@ export function mountFocusClock(
     container.dispatchEvent(
       new CustomEvent('focusclockcontextlost', {
         bubbles: true,
-        detail: { remaining, running: wasRunning }
+        detail: { remaining, state: lostState }
       })
     )
     restoreHost()
@@ -827,10 +857,6 @@ export function mountFocusClock(
   }
 
   return {
-    setFocus(nextActive: boolean): void {
-      if (disposed || lost) return
-      setFocusState(nextActive)
-    },
     setDate(nextDate: Date): void {
       if (disposed || lost) return
       if (!(nextDate instanceof Date) || Number.isNaN(nextDate.getTime())) return
@@ -839,43 +865,13 @@ export function mountFocusClock(
       scheduleTick()
     },
     start(): void {
-      if (disposed || lost || running) return
-      if (finished || remainingMs <= 0) {
-        remainingMs = durationMs
-        finished = false
-      }
-      running = true
-      endAt = Date.now() + remainingMs
-      updateDataset()
-      redrawFace()
-      invalidate()
-      scheduleTick()
+      startSession()
     },
     pause(): void {
-      if (disposed || lost || !running) return
-      remainingMs = endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
-      running = false
-      endAt = null
-      if (remainingMs <= 0) {
-        remainingMs = 0
-        finish()
-        return
-      }
-      updateDataset()
-      redrawFace()
-      invalidate()
-      scheduleTick()
+      pauseSession()
     },
     reset(): void {
-      if (disposed || lost) return
-      running = false
-      finished = false
-      endAt = null
-      remainingMs = durationMs
-      updateDataset()
-      redrawFace()
-      invalidate()
-      scheduleTick()
+      resetSession()
     },
     setDuration(seconds: number): void {
       if (disposed || lost) return
@@ -883,29 +879,27 @@ export function mountFocusClock(
       const nextDurationMs = Math.round(seconds * 1000)
       if (nextDurationMs <= 0) return
       durationMs = nextDurationMs
-      running = false
-      finished = false
-      endAt = null
-      remainingMs = durationMs
-      updateDataset()
-      redrawFace()
-      invalidate()
-      scheduleTick()
+      resetSession()
     },
     getRemaining(): number {
       if (disposed) return 0
       if (!lost) syncRemainingFromClock()
       return remainingSeconds()
     },
+    getState(): FocusClockState {
+      if (disposed) return 'idle'
+      if (!lost) syncRemainingFromClock()
+      return phase
+    },
     isRunning(): boolean {
       if (disposed || lost) return false
       syncRemainingFromClock()
-      return running
+      return currentlyRunning()
     },
     dispose(): void {
       if (disposed) return
       disposed = true
-      running = false
+      phase = 'idle'
       endAt = null
       if (frame) cancelAnimationFrame(frame)
       frame = 0

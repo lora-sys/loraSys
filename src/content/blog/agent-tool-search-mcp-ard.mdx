@@ -13,9 +13,9 @@ draft: false
 
 今天只研究一个问题：Agent 接入 GitHub、Slack、Sentry、数据库、部署平台和一堆 MCP Server 以后，为什么工具更多了，实际任务反而可能更容易选错工具。
 
-这个问题最近又值得看，是因为 OpenAI 在 2026 年 9 月 10 日发布 Agents API 时，把 Tool Search 放进了正式的 Agent Harness 能力里。OpenAI 的说明很直接。Agent 不需要一开始就看到全部工具定义，可以按任务加载相关工具。这样可以减少 token 和成本，并尽量保住 Prompt Cache。[OpenAI Agents API](https://openai.com/index/introducing-the-agents-api/)
+这个问题最近又值得看，是因为 OpenAI 在 2026年9月10日发布 Agents API 时，把 Tool Search 放进了正式的 Agent Harness 能力里。OpenAI 的说明很直接。Agent 不需要一开始就看到全部工具定义，可以按任务加载相关工具。这样可以减少 token 和成本，并尽量保住 Prompt Cache。[OpenAI Agents API](https://openai.com/index/introducing-the-agents-api/)
 
-本文主要用 Anthropic 的 Tool Search 文档拆开机制，再用 MCP 和 2026 年 8 月 26 日发布的 ARD v0.91 规范补齐“工具已经接入”和“工具还没有被发现”这两个不同阶段。[Anthropic Tool Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) [ARD v0.91](https://agenticresourcediscovery.org/spec/)
+本文主要用 Anthropic 的 Tool Search 文档拆开机制，再用 MCP 和 2026年8月26日发布的 ARD v0.91 规范补齐“工具已经接入”和“工具还没有被发现”这两个不同阶段。[Anthropic Tool Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) [ARD v0.91](https://agenticresourcediscovery.org/spec/)
 
 本文没有运行 OpenAI 或 Anthropic 的线上 API，也没有复现实验数据。文中的官方数字只表示对应厂商文档中的测试或典型配置，不当作所有模型和项目都成立的规律。
 
@@ -96,7 +96,7 @@ Tool Search 引入以后，工具描述的重要性反而更高。
 
 以前，一个差一点的描述可能导致模型在十几个工具里犹豫。现在，一个差描述还会让搜索阶段直接找不到它。
 
-Anthropic 的搜索会使用工具名、描述、参数名和参数描述。所以 `query`、`run`、`get_data` 这种模糊名字很危险。`github_search_issues`、`sentry_search_errors` 这种名字更容易形成边界。Anthropic 在 2025 年的工具设计文章里也建议做 namespacing，并强调不要为了“API 完整”把每个底层接口都包成 Agent 工具。[Anthropic 工具设计](https://www.anthropic.com/engineering/writing-tools-for-agents)
+Anthropic 的搜索会使用工具名、描述、参数名和参数描述。所以 `query`、`run`、`get_data` 这种模糊名字很危险。`github_search_issues`、`sentry_search_errors` 这种名字更容易形成边界。Anthropic 在 2025年的工具设计文章里也建议做 namespacing，并强调不要为了“API 完整”把每个底层接口都包成 Agent 工具。[Anthropic 工具设计](https://www.anthropic.com/engineering/writing-tools-for-agents)
 
 例如日志系统如果暴露 `list_logs`，Agent 可能先拿回大量原始日志，再自己读。更适合 Agent 的接口通常是 `search_logs`，让工具先根据时间、服务和关键词过滤，只把高信号片段带回上下文。
 
@@ -106,11 +106,11 @@ Anthropic 的搜索会使用工具名、描述、参数名和参数描述。所�
 
 这三个词经常一起出现，但它们处在不同阶段。
 
-MCP 解决连接和执行。一个 MCP Server 已经被客户端认识以后，客户端可以发现它暴露的工具并调用。2026 年 7 月 28 日的 MCP 规范还把协议核心改成了无状态请求，并让工具列表更适合缓存，但 MCP 本身不是“从整个互联网替你找一个新服务”的搜索层。[MCP 2026-07-28](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
+MCP 解决连接和执行。一个 MCP Server 已经被客户端认识以后，客户端可以发现它暴露的工具并调用。2026年7月28日的 MCP 规范还把协议核心改成了无状态请求，并让工具列表更适合缓存，但 MCP 本身不是“从整个互联网替你找一个新服务”的搜索层。[MCP 2026年7月28日](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
 
 Tool Search 解决当前已知工具目录中的上下文选择。工具已经在请求或已连接服务器的目录里，只是模型不需要一次看到全部定义。
 
-ARD 更靠前。ARD v0.91 是 2026 年 8 月 26 日发布的 Proposal。它定义的是跨 Registry 的资源发现。客户端可以搜索 MCP Server、Skill、A2A Agent 和其他可调用资源。规范明确说 ARD 不负责执行，找到资源以后，仍然通过资源自己的协议调用。[ARD v0.91](https://agenticresourcediscovery.org/spec/)
+ARD 更靠前。ARD v0.91 是 2026年8月26日发布的 Proposal。它定义的是跨 Registry 的资源发现。客户端可以搜索 MCP Server、Skill、A2A Agent 和其他可调用资源。规范明确说 ARD 不负责执行，找到资源以后，仍然通过资源自己的协议调用。[ARD v0.91](https://agenticresourcediscovery.org/spec/)
 
 Hugging Face 的 Discover Tool 是一个参考实现。它可以搜索 Hugging Face 上的 Skills、应用和 MCP Server，也可以查询其他 ARD Registry。[Hugging Face ARD](https://huggingface.co/blog/agentic-resource-discovery-launch)
 
@@ -187,12 +187,12 @@ ARD 可以在外部 Registry 中发现尚未预先接入的资源。Tool Search 
 
 ## 主要一手来源
 
-[OpenAI，Introducing the Agents API，2026-09-10](https://openai.com/index/introducing-the-agents-api/)：核对 Agents API 的 Tool Search、按需加载、token 与缓存目标，以及 Programmatic Tool Calling。
+[OpenAI，Introducing the Agents API，2026年9月10日](https://openai.com/index/introducing-the-agents-api/)：核对 Agents API 的 Tool Search、按需加载、token 与缓存目标，以及 Programmatic Tool Calling。
 
 [Anthropic，Tool Search Tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)：核对 `defer_loading`、Regex 与 BM25、`tool_reference`、Prompt Cache、适用条件与公开示例数据。
 
-[Anthropic，Writing effective tools for AI agents，2025-09-11](https://www.anthropic.com/engineering/writing-tools-for-agents)：核对工具数量、namespacing、返回高信号上下文和工具描述设计。
+[Anthropic，Writing effective tools for AI agents，2025年9月11日](https://www.anthropic.com/engineering/writing-tools-for-agents)：核对工具数量、namespacing、返回高信号上下文和工具描述设计。
 
-[Agentic Resource Discovery Specification v0.91，2026-08-26](https://agenticresourcediscovery.org/spec/)：核对 Search First Discovery、Registry、`POST /search` 和 ARD 不负责执行的边界。
+[Agentic Resource Discovery Specification v0.91，2026年8月26日](https://agenticresourcediscovery.org/spec/)：核对 Search First Discovery、Registry、`POST /search` 和 ARD 不负责执行的边界。
 
-[Hugging Face，Agentic Resource Discovery，2026-06-17](https://huggingface.co/blog/agentic-resource-discovery-launch)：核对 Hugging Face Discover 的参考实现和对 MCP Server、Skill 等资源的发现方式。
+[Hugging Face，Agentic Resource Discovery，2026年6月17日](https://huggingface.co/blog/agentic-resource-discovery-launch)：核对 Hugging Face Discover 的参考实现和对 MCP Server、Skill 等资源的发现方式。

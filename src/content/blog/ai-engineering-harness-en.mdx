@@ -566,10 +566,7 @@ You have just built a project with AI. It runs, but:
 
 ### Step 1: Install
 
-```bash
-# One-line installation
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
-```
+> The original skill repository is no longer public; the install command has been removed. The list of skills installed at the time is kept below.
 
 **What gets installed**:
 
@@ -684,25 +681,9 @@ gh pr view 1 --json state,statusCheckRollup
 
 ## Installation and configuration
 
-### One-line installation
+### Installation methods
 
-```bash
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
-```
-
-- `-g`: Install globally into the user-level skill directory
-- `--all`: Install for every supported CLI agent
-- `--full-depth`: Discover and install every skill
-
-### Targeted installation
-
-```bash
-# Install only this skill
-npx -y skills add lora-sys/ai-engineering-harness -g -s ai-engineering-harness
-
-# Install only for specified agents
-npx -y skills add lora-sys/ai-engineering-harness -g -a claude-code codex grok
-```
+> The original skill repository is no longer public and the install commands have been removed. The original setup offered global install (`-g`), full install (`--all`), full discovery (`--full-depth`), and targeted install by skill or agent.
 
 ### CLI agent compatibility layer
 
@@ -819,7 +800,7 @@ The table includes repository records and cases explicitly marked as illustrativ
 - Real production work needs spawned `bug-hunter` and `behavior-reviewer` agents
 - GitHub Issue #15 was not actually opened
 
-Full self-review: [docs/evidence/15/self-review.md](https://github.com/lora-sys/ai-engineering-harness/blob/main/docs/evidence/15/self-review.md)
+Full self-review: `docs/evidence/15/self-review.md` (the original repository is no longer public; the link was removed)
 
 ---
 
@@ -849,14 +830,15 @@ When taking over a repository, start with Quick Scan, then choose one real issue
 
 ### Minimal usage path
 
+> The original skill repository is no longer public and the install command has been removed. The local issue-creation step is kept below.
+
 ```bash
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
 bash skills/dashboard/scripts/scan-to-issues.sh --create
 # Choose a real issue and complete implementation, CI, review, and evidence checks
 ```
 
 ## Project information
 
-- GitHub: https://github.com/lora-sys/ai-engineering-harness
+- GitHub: original repository is no longer public
 - Version recorded in this article: 0.2.2
 - License: MIT

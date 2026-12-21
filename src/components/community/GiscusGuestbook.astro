@@ -50,14 +50,12 @@ const copy = lang === 'en-US'
     data-reactions-enabled='1'
     data-emit-metadata='0'
     data-input-position='top'
-    data-theme='preferred_color_scheme'
     data-lang={lang === 'en-US' ? 'en' : 'zh-CN'}
     data-timeout='10000'
     data-error={copy.error}
     data-retry={copy.retry}
   >
     <div class='giscus-loading' data-giscus-loading>
-      <span class='giscus-skeleton' aria-hidden='true'><i></i><i></i><i></i></span>
       <div>
         <p data-giscus-status>{copy.fallback}</p>
         <small data-giscus-help>{copy.loadingHelp}</small>
@@ -73,13 +71,30 @@ const copy = lang === 'en-US'
 
 <script>
   const GISCUS_SRC = 'https://giscus.app/client.js'
+  const GISCUS_ORIGIN = 'https://giscus.app'
+  const resolveTheme = () =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  const syncGiscusTheme = () => {
+    const theme = resolveTheme()
+    document.querySelectorAll<HTMLElement>('[data-giscus-frame]').forEach((frame) => {
+      const script = frame.querySelector<HTMLScriptElement>('script[data-giscus-loader]')
+      if (script) script.dataset.theme = theme
+      frame
+        .querySelector<HTMLIFrameElement>('iframe.giscus-frame')
+        ?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, GISCUS_ORIGIN)
+    })
+  }
+  new MutationObserver(syncGiscusTheme).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  })
+
   document.querySelectorAll<HTMLElement>('[data-giscus-frame]').forEach((frame) => {
     const loading = frame.querySelector<HTMLElement>('[data-giscus-loading]')
     const initialLoading = loading?.innerHTML ?? ''
     const errorText = frame.dataset.error ?? 'The guestbook did not load. Try again.'
     const retryLabel = frame.dataset.retry ?? 'Try again'
     const timeoutMs = Number(frame.dataset.timeout) || 10000
-    const GISCUS_ORIGIN = 'https://giscus.app'
     let timer = 0
     let settled = false
 
@@ -105,6 +120,7 @@ const copy = lang === 'en-US'
       if (settled) return
       settled = true
       clearTimer()
+      window.removeEventListener('message', onMessage)
       if (!loading) return
       loading.hidden = false
       loading.classList.add('giscus-loading--error')
@@ -145,8 +161,9 @@ const copy = lang === 'en-US'
       script.async = true
       script.crossOrigin = 'anonymous'
       script.dataset.giscusLoader = ''
+      script.dataset.theme = resolveTheme()
       for (const [key, value] of Object.entries(frame.dataset)) {
-        if (['giscusFrame', 'error', 'retry', 'timeout'].includes(key) || !value) continue
+        if (['giscusFrame', 'error', 'retry', 'timeout', 'theme'].includes(key) || !value) continue
         script.dataset[key] = value
       }
       script.addEventListener('error', showError)
@@ -154,7 +171,19 @@ const copy = lang === 'en-US'
       timer = window.setTimeout(showError, timeoutMs)
     }
 
-    mount()
+    if (!('IntersectionObserver' in window)) {
+      mount()
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return
+          observer.disconnect()
+          mount()
+        },
+        { rootMargin: '700px 0px', threshold: 0 }
+      )
+      observer.observe(frame)
+    }
   })
 </script>
 
@@ -214,32 +243,12 @@ const copy = lang === 'en-US'
   }
 
   .giscus-loading {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    align-items: start;
-    gap: 0.8rem;
     min-height: 10rem;
     padding: 1rem;
     border: 1px dashed hsl(var(--border));
     border-radius: 0.75rem;
     background: hsl(var(--background) / 0.46);
   }
-
-  .giscus-skeleton {
-    display: grid;
-    gap: 0.32rem;
-    padding-top: 0.08rem;
-  }
-
-  .giscus-skeleton i {
-    display: block;
-    height: 0.28rem;
-    border-radius: 999px;
-    background: hsl(var(--muted));
-  }
-
-  .giscus-skeleton i:nth-child(2) { width: 74%; }
-  .giscus-skeleton i:nth-child(3) { width: 48%; }
 
   .giscus-loading p,
   .giscus-loading small { display: block; }
@@ -280,14 +289,6 @@ const copy = lang === 'en-US'
     text-underline-offset: 0.2em;
   }
 
-  .giscus-loading--error {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .giscus-loading--error .giscus-skeleton {
-    display: none;
-  }
-
   .giscus-retry {
     border: 1px solid hsl(var(--border));
     border-radius: 0.55rem;
@@ -312,10 +313,6 @@ const copy = lang === 'en-US'
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
     line-height: 1.55;
-  }
-
-  @media (max-width: 480px) {
-    .giscus-loading { grid-template-columns: 1.8rem minmax(0, 1fr); }
   }
 
   @media (prefers-reduced-motion: reduce) {

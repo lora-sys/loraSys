@@ -14,7 +14,7 @@ draft: false
 
 Coding Agent 修一个测试失败。它先读文件，再问模型，再改代码，再跑测试。最后任务失败了。日志里能看到几十条记录，但你很难回答三个问题。哪几条记录属于同一次任务。哪个工具调用导致后续失败。为什么这次任务比平时更慢。
 
-主材料是 GitHub 在 2026 年 9 月 22 日发布的 [OpenTelemetry in the GitHub Copilot app](https://github.blog/changelog/2026-09-22-opentelemetry-in-the-github-copilot-app/)。GitHub 把 Agent 会话、模型调用和工具调用导出成 OpenTelemetry 数据，让企业继续使用现有监控后端分析 Agent。GitHub 的 Copilot CLI 文档同时给出了具体的 Span 和 Metrics 字段，所以可以把机制讲到工程实现层。
+主材料是 GitHub 在 2026年9月22日发布的 [OpenTelemetry in the GitHub Copilot app](https://github.blog/changelog/2026-09-22-opentelemetry-in-the-github-copilot-app/)。GitHub 把 Agent 会话、模型调用和工具调用导出成 OpenTelemetry 数据，让企业继续使用现有监控后端分析 Agent。GitHub 的 Copilot CLI 文档同时给出了具体的 Span 和 Metrics 字段，所以可以把机制讲到工程实现层。
 
 ## 先看一个失败任务
 
@@ -58,7 +58,7 @@ Events 记录某个时刻发生的离散动作。例如用户是否接受一次�
 
 ## GitHub 这次更新具体带来了什么
 
-GitHub 在 9 月 22 日的更新里宣布，Copilot app 可以通过企业管理设置导出 OpenTelemetry。管理员可以在 `managed-settings.json` 里配置 telemetry，让 Copilot Agent 的活动进入兼容 OTLP 的后端。GitHub 明确列出三个用途。分析 Agent 会话，调查异常行为，统一管理监控配置。
+GitHub 在 2026年9月22日的更新里宣布，Copilot app 可以通过企业管理设置导出 OpenTelemetry。管理员可以在 `managed-settings.json` 里配置 telemetry，让 Copilot Agent 的活动进入兼容 OTLP 的后端。GitHub 明确列出三个用途。分析 Agent 会话，调查异常行为，统一管理监控配置。
 
 Copilot CLI 的文档更具体。`invoke_agent` Span 可以带总输入 token、总输出 token、模型、会话 id 和错误类型。每次 `chat` 有自己的输入输出 token、模型和完成原因。每个 `execute_tool` 可以带工具名、工具调用 id 和错误类型。
 
