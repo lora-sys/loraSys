@@ -1,44 +1,10 @@
 ---
 import type { GetStaticPaths } from 'astro'
-import { featuredPostIds } from '@/data/featured-posts'
 
-import { getBlogCollection } from 'astro-pure/server'
 import BlogListing from '@/components/blog/BlogListing.astro'
-import { writingGroups, type WritingKind } from '@/utils/writing'
-import { compareArticlesByPublication } from '@/utils/article-translations'
+import { writingKindPaths } from '@/utils/writing-pagination'
 
-export const getStaticPaths = (async ({ paginate }) => {
-  const all = (await getBlogCollection()).sort(compareArticlesByPublication)
-  return (Object.keys(writingGroups) as WritingKind[]).flatMap((kind) =>
-    Object.keys(writingGroups[kind]).flatMap((value) => {
-      const posts = all.filter((post) => {
-        const data = post.data
-        return kind === 'type'
-          ? data.contentType === value
-          : kind === 'topic'
-            ? data.topics.some((topic) => topic === value)
-            : data.series === value
-      })
-      const featuredPosts = featuredPostIds
-        .map((id) => posts.find((post) => post.id === id))
-        .filter((post): post is NonNullable<typeof post> => Boolean(post))
-      const featuredIds = new Set(featuredPosts.map((post) => post.id))
-      return paginate(
-        posts.filter((post) => !featuredIds.has(post.id)),
-        {
-          params: { kind, value },
-          props: {
-            collectionsCount: posts.length,
-            featuredPosts,
-            activeKind: kind,
-            activeValue: value
-          },
-          pageSize: 10
-        }
-      )
-    })
-  )
-}) satisfies GetStaticPaths
+export const getStaticPaths = writingKindPaths satisfies GetStaticPaths
 ---
 
 <BlogListing {...Astro.props} />
