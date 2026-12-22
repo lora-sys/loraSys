@@ -77,3 +77,16 @@ test('shelf totals are unpadded and item indices stay padded', () => {
   assert.match(showcase, /\/ \$\{activeItems\.length\}/)
   assert.match(showcase, /padStart\(2, '0'\)/)
 })
+
+const home = await read('src/components/home/Home.astro')
+const homeCss = await read('src/assets/styles/home.css')
+
+test('library section has a native collection alias with a valid scroll target', () => {
+  assert.match(home, /<section id='library'/)
+  assert.match(home, /<span id='collection'[^>]*><\/span>/)
+  const collectionIndex = home.indexOf("id='collection'")
+  const libraryIndex = home.indexOf("id='library'")
+  assert.ok(collectionIndex > libraryIndex, 'collection alias must be inside the library section')
+  assert.match(homeCss, /#collection \{[\s\S]*?scroll-margin-top: 5\.5rem/)
+  assert.match(homeCss, /#library \{[\s\S]*?scroll-margin-top: 5\.5rem/)
+})
