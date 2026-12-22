@@ -235,7 +235,7 @@ export const anime: ShowcaseItem[] = [
 ]
 
 export const favorites: ShowcaseItem[] = [
-  // Spotify verified track: Living Inside Of Your Love — Yutaka Yokokura
+  // Spotify verified track: Living Inside Of Your Love — YUTAKA
   // https://open.spotify.com/track/2RGoMak3qjAjMfR0duV2Dp
   // Artwork source: https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e025673b6305b503f473b26e2fb
   {
@@ -243,8 +243,8 @@ export const favorites: ShowcaseItem[] = [
     year: 1988,
     medium: '音乐',
     mediumEn: 'Music',
-    artist: 'Yutaka Yokokura',
-    description: 'Yutaka Yokokura — a luminous jazz-fusion and city-pop favorite.',
+    artist: 'YUTAKA',
+    description: 'YUTAKA — a luminous jazz-fusion and city-pop favorite.',
     image: '/images/favorites/living-inside-of-your-love.jpg',
     href: 'https://open.spotify.com/embed/track/2RGoMak3qjAjMfR0duV2Dp?utm_source=generator&theme=0',
     posterSource:

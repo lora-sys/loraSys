@@ -19,7 +19,7 @@ export interface VinylPlayer3DOptions {
   trackCount: number
   label: (zh: string, en: string) => string
   onSeek?: (progress: number) => void
-  onPlayToggle?: () => void
+  onPlayToggle?: (playing: boolean) => void
   onTrackSelect?: (index: number) => void
 }
 
@@ -150,9 +150,6 @@ export function mountVinylPlayer3D(
     if (playing) {
       if (!reducedMotion.matches && !dragging) {
         recordSpin.rotation.y -= (delta / SECONDS_PER_REVOLUTION) * Math.PI * 2
-        progress = Math.min(1, progress + delta / 214)
-        seek.value = String(Math.round(progress * 1000))
-        options.onSeek?.(progress)
       }
       updateTonearm()
       updateTimeUi()
@@ -228,33 +225,27 @@ export function mountVinylPlayer3D(
   playButton.addEventListener('click', () => {
     playing = !playing
     updatePlayUi()
-    options.onPlayToggle?.()
+    options.onPlayToggle?.(playing)
     updateView()
     schedule()
-  })
-  seek.addEventListener('input', () => {
-    progress = Number(seek.value) / 1000
-    updateTonearm()
-    updateTimeUi()
-    options.onSeek?.(progress)
-    stage.renderer.render(stage.scene, camera)
   })
   const onPointerUp = () => { dragging = false }
   seek.addEventListener('pointerdown', () => { dragging = true })
   window.addEventListener('pointerup', onPointerUp)
+  seek.addEventListener('input', () => {
+    progress = Number(seek.value) / 1000
+    updateTonearm()
+    updateTimeUi()
+    if (!dragging) options.onSeek?.(progress)
+    stage.renderer.render(stage.scene, camera)
+  })
+  seek.addEventListener('change', () => {
+    dragging = false
+    options.onSeek?.(Number(seek.value) / 1000)
+  })
   trackButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
-      trackIndex = index
-      const color = new THREE.Color(TRACK_COLORS[index % TRACK_COLORS.length])
-      labelMaterial.color.copy(color)
-      sleeveMaterial.color.copy(color)
-      progress = 0
-      seek.value = '0'
-      trackButtons.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)))
       options.onTrackSelect?.(index)
-      updateTimeUi()
-      updateView()
-      schedule()
     })
   })
 
