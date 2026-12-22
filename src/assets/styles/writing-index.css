@@ -5,7 +5,7 @@ body:has(.writing-index) {
   --wi-text: hsl(220 13% 25%); /* 10.9:1 */
   --wi-text-soft: hsl(0 0% 33.3%); /* 7.5:1 */
   --wi-muted: hsl(0 0% 40%); /* 5.7:1 */
-  --wi-accent: hsl(18 77% 33%); /* Text-bearing orange on warm paper. */
+  --wi-accent: hsl(8 68% 40%); /* Text-bearing orange on warm paper. */
 }
 
 html.dark body:has(.writing-index) {
@@ -13,7 +13,7 @@ html.dark body:has(.writing-index) {
   --wi-text: hsl(220 14% 91%); /* 16.5:1 */
   --wi-text-soft: hsl(0 0% 73.3%); /* 10.6:1 */
   --wi-muted: hsl(0 0% 60%); /* 7.2:1 */
-  --wi-accent: hsl(18 85% 72%); /* 10.6:1 */
+  --wi-accent: hsl(8 85% 72%); /* 10.6:1 */
 }
 
 .writing-index {

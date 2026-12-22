@@ -917,19 +917,21 @@ html.dark .studio .project-art {
   line-height: 1.55;
   margin-top: 4px;
 }
-.studio .song .track-meta::before {
-  margin-inline: 0.35rem;
-  content: '·';
-}
 .studio .song .track-note {
-  max-width: 24ch;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0;
+  max-width: 28ch;
   font-size: 11px;
   line-height: 1.45;
 }
-.studio .song .track-note span {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+.studio .song .track-note span + span::before {
+  margin-inline: 0.35rem;
+  content: '·';
+}
+.studio .song .track-note [data-track-title] {
+  color: #fffcf4;
+  font-weight: 600;
 }
 .studio .other {
   gap: 10px;
@@ -1070,7 +1072,7 @@ html.dark .studio .project-art {
   max-width: 1280px;
   margin-inline: auto;
   margin-block: 0 0;
-  scroll-margin-top: 1rem;
+  scroll-margin-top: 5.5rem;
   background: hsl(40 43% 97%);
   box-shadow: 0 0 0 100vmax hsl(40 43% 97%);
   clip-path: inset(-35px -100vmax);

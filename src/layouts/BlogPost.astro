@@ -12,6 +12,7 @@ import config from 'virtual:config'
 import { TOC } from 'astro-pure/components/pages'
 import PageLayout from '@/layouts/ContentLayout.astro'
 import ArticleAttribution from '@/components/blog/ArticleAttribution.astro'
+import Icon from '@/components/ui/Icon.astro'
 import ArticleFieldNote from '@/components/blog/ArticleFieldNote.astro'
 import ArticleHero from '@/components/blog/ArticleHero.astro'
 import ArticleMediaViewer from '@/components/blog/ArticleMediaViewer.astro'
@@ -238,7 +239,7 @@ const articleFieldNote = {
     {/* Copyright */}
     <p class='article-return'>
       <a href={withBasePath(writingIndex)} data-article-return>
-        <span aria-hidden='true'>←</span>
+        <Icon name='arrow-left' size={14} />
         {t('返回写作列表，继续浏览', 'Back to writing, keep browsing')}
       </a>
     </p>
@@ -277,7 +278,7 @@ const articleFieldNote = {
           >
             <span>{t('较新文章', 'Newer article')}</span>
             <strong>{previousPost.data.title}</strong>
-            <i aria-hidden='true'>←</i>
+            <Icon name='arrow-left' size={14} />
           </a>
         ) : (
           <span class='article-adjacent-empty' />
@@ -292,7 +293,7 @@ const articleFieldNote = {
           >
             <span>{t('较早文章', 'Older article')}</span>
             <strong>{nextPost.data.title}</strong>
-            <i aria-hidden='true'>→</i>
+            <Icon name='arrow-right' size={14} />
           </a>
         )
       }
@@ -1138,7 +1139,7 @@ const articleFieldNote = {
     margin-bottom: 0.35rem;
   }
   #content .mdx-callout[data-tone='tip'] {
-    border-left-color: hsl(var(--field-amber-strong));
+    border-left-color: hsl(8 68% 40%);
   }
   #content .mdx-callout[data-tone='warning'] {
     border-left-color: hsl(var(--primary));
@@ -1247,6 +1248,17 @@ const articleFieldNote = {
 
   #sidebar {
     scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.32) transparent;
+  }
+  #sidebar::-webkit-scrollbar {
+    width: 4px;
+  }
+  #sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #sidebar::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.32);
+    border-radius: 999px;
   }
 
   #sidebar a {

@@ -544,6 +544,19 @@ const details = [
     gap: 0.4rem;
   }
 
+  :global(html.dark) .room-shell {
+    background-color: hsl(var(--field-paper));
+    background-image:
+      radial-gradient(hsl(var(--field-ink) / 0.06) 1px, transparent 1.4px),
+      linear-gradient(160deg, hsl(var(--field-paper)), hsl(var(--field-warm) / 0.55));
+    box-shadow:
+      0 1px 0 hsl(var(--field-ink) / 0.08) inset,
+      0 24px 60px -44px hsl(0 0% 0% / 0.7);
+  }
+  :global(html.dark) .room-mat {
+    background: linear-gradient(150deg, hsl(var(--field-warm) / 0.6), hsl(var(--field-paper)));
+    box-shadow: inset 0 1px 0 hsl(var(--field-ink) / 0.06);
+  }
   .room-shell {
     position: relative;
     display: grid;
@@ -654,6 +667,21 @@ const details = [
       0 12px 26px -22px hsl(var(--field-ink) / 0.6);
   }
 
+  :global(html.dark) .room-stage {
+    background:
+      radial-gradient(circle at 50% 42%, hsl(38 28% 18% / 0.9), transparent 62%),
+      linear-gradient(145deg, hsl(30 16% 14%), hsl(28 14% 10%));
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--field-ink) / 0.12),
+      inset 0 22px 42px -34px hsl(0 0% 0% / 0.7),
+      0 12px 26px -22px hsl(0 0% 0% / 0.8);
+  }
+  :global(html.dark) .room-stage :global(.room-poster) {
+    filter: brightness(0.78) saturate(0.92);
+  }
+  :global(html.dark) .room-stage :global(canvas) {
+    filter: brightness(0.78) saturate(0.92);
+  }
   .room-page[data-light='night'] .room-stage {
     background: radial-gradient(ellipse at 50% 92%, #544054, #21273b 62%, #111525);
   }

@@ -24,7 +24,7 @@
 | ---- | ---------------------------------------------------------------------------------------------------- |
 | 全站 | 首页、作品、案例、写作、文章、近况、关于、联系、简历、实验室、笔记、归档、政策、搜索、404 与移动导航 |
 | 文章 | 保持阅读版、目录、进度、引用、代码和上一篇下一篇，不改成卡片墙                                       |
-| 锁定 | 动漫与收藏的文件、功能、样式和尺寸，见下文                                                           |
+| 锁定 | 动漫与收藏的内容、数据、图片、功能和尺寸，见下文                                                     |
 
 页面令牌以 `src/assets/styles/app.css` 为入口。`home.css` 只描述首页构图，`studio.css` 描述共同页头页脚和入场，`inner-pages.css` 描述内页阅读层级，`writing-index.css` 只被写作列表引入。
 
@@ -50,9 +50,15 @@
 
 ## 图标与音乐
 
-非锁定区统一使用 `@iconify-json/lucide` 与 `@iconify-json/simple-icons` 的构建期 SVG，经 `src/components/ui/Icon.astro` 渲染；不请求 Iconify CDN，也不继续手写通用界面图标。图标默认 14 到 20px，与文字同排，只作辅助；状态与目的地仍由文字表达，锁定区不强行套用。
+全站图标统一由 `src/components/ui/Icon.astro` 从共享 lora-icons `sprite.svg` 渲染；品牌标用 `brand-github` 等 `brand-*` 墨黑细线字形，按 16/20/24px 三档使用。装饰箭头只用 `arrow-ne`（↗）与 `arrow-right`（→）；`arrow-left`、`arrow-up`、`arrow-down` 仅用于有方向语义的功能控件（返回、上一页、返回顶部等），且全部通过 `Icon.astro` 渲染。深色表面与文章目录滚动条使用主题令牌，不保留厚重的默认滚动条。
 
-首页音乐卡按需创建 Spotify iframe，默认列出 `Alone Again` 与原书架曲目，可切换、关闭并由键盘操作；不自动播放，不预加载第三方 iframe，显式曲目标注 `Explicit`。
+首页音乐卡按需创建 Spotify iframe，默认列出 `Alone Again` 与原书架曲目，可切换、关闭并由键盘操作；不自动播放，不预加载第三方 iframe，显式曲目标注 `Explicit`。曲目名称、艺人和发行信息由 `data-tracks` 单一数据源驱动，可见 `.track-note` 与 3D 唱片机共用同一份数据，不重复渲染两份可见标题。
+
+地图坐标以 `src/data/travel-places.ts` 为唯一来源（西安 `34.3416, 108.9398`，鹿儿岛 `31.5966, 130.5571`），首页紧凑地图与 `/map` 页面共享同一份地点数据、标记和坐标显示；`TravelMap.astro` 不内置另一套坐标。地标灯光与材质沿用 `phase2-common.ts` 的共享舞台曝光和 `landmarkStone`/`landmarkVermilion` 材质，浅色下西安塔保留细节与奶油/朱红分离，深色下同样可读。
+
+页头、页脚、写作列表、近况与关于页的头像和插画统一使用原创 Mochi 标识 `public/favicon/lora-mark-180.png`，不再混用蓝橙人像或旧角色参考图。搜索快捷键徽标以两个独立按键元素显示 `⌘ K` / `Ctrl K`，保持真实间距；收藏数量不补零（如 `/ 5`），列表项序号保持两位补零（如 `01`）。
+
+直接打开 `#library` 或 `#collection` 一类章节锚点时，`html` 的 `scroll-padding-top: 6.5rem` 与 `#library` 的 `scroll-margin-top: 5.5rem` 让标题停在固定页头下方，冷加载与点击导航结果一致。作品页大面板与房间场景在深色模式下使用深色表面与弱化画布，不改变房间 3D 几何；写作页、书脊与档案色带用奶油、朱红和墨黑令牌，不保留芥末黄。
 
 ## 构图
 

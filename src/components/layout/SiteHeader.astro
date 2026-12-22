@@ -98,7 +98,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     >
       <Icon name='search' size={16} />
       <span class='search-link-label'>{copy.searchLabel}</span>
-      <kbd class='search-shortcut' data-search-shortcut aria-hidden='true'>⌘ K</kbd>
+      <kbd class='search-shortcut' data-search-shortcut aria-hidden='true'><span>⌘</span><span>K</span></kbd>
     </a>
     {
       alternate && (
@@ -245,7 +245,11 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       navigator.userAgent
     const shortcut = /mac|iphone|ipad|ipod/i.test(platform) ? '⌘ K' : 'Ctrl K'
     const label = searchTrigger.dataset.searchLabel ?? ''
-    searchShortcut.textContent = shortcut
+    searchShortcut.replaceChildren(...shortcut.split(' ').map((part) => {
+      const key = document.createElement('span')
+      key.textContent = part
+      return key
+    }))
     searchTrigger.title = `${label} (${shortcut})`
     searchTrigger.setAttribute('aria-label', `${label} (${shortcut})`)
   }
@@ -529,14 +533,22 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     font-size: var(--type-meta);
   }
   .search-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
     border: 1px solid hsl(var(--border));
     border-radius: 0.3rem;
-    padding: 0.05rem 0.25rem;
+    padding: 0.12rem 0.34rem;
     color: hsl(var(--muted-foreground));
     font-family: var(--font-mono);
     font-size: 0.65rem;
     font-weight: 400;
     line-height: 1.4;
+    white-space: nowrap;
+  }
+  .search-shortcut span {
+    display: inline-block;
+    padding-inline: 0.12rem;
   }
   .mobile-nav[hidden] {
     display: none;

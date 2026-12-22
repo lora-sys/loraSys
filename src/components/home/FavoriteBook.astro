@@ -1,4 +1,5 @@
 ---
+import Icon from '@/components/ui/Icon.astro'
 import { Image } from 'astro:assets'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
@@ -185,7 +186,7 @@ const closing = [
           title={t('上一页', 'Previous page')}
           disabled
         >
-          <span aria-hidden='true'>←</span>
+          <Icon name='arrow-left' size={16} />
         </button>
         <button
           class='fb-ctl fb-ctl--next'
@@ -194,7 +195,7 @@ const closing = [
           aria-label={t('下一页', 'Next page')}
           title={t('下一页', 'Next page')}
         >
-          <span aria-hidden='true'>→</span>
+          <Icon name='arrow-right' size={16} />
         </button>
       </div>
     </div>
@@ -1361,18 +1362,18 @@ const closing = [
 
   .fb-folio {
     position: absolute;
-    bottom: 16px;
-    z-index: 2;
+    bottom: 88px;
+    z-index: 6;
     font-family: var(--mono);
     font-size: 10.5px;
     letter-spacing: 0.14em;
     color: var(--fb-quiet);
   }
   .fb-folio--odd {
-    right: 24px;
+    right: 74px;
   }
   .fb-folio--even {
-    left: 24px;
+    left: 74px;
   }
 
   .fb-inside {
@@ -1747,14 +1748,14 @@ const closing = [
       font-size: 21px;
     }
     .fb-folio {
-      bottom: 13px;
+      bottom: 78px;
       font-size: 10px;
     }
     .fb-folio--odd {
-      right: 18px;
+      right: 58px;
     }
     .fb-folio--even {
-      left: 18px;
+      left: 58px;
     }
     .fb-ctl--close {
       top: 12px;
