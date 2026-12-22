@@ -30,6 +30,7 @@ const activePlace = places[0]
   data-active-place='xian'
   data-places={JSON.stringify(places)}
   aria-labelledby='travel-map-title'
+  data-pagefind-ignore={compact ? 'all' : undefined}
 >
   <div
     class='travel-map__map'
