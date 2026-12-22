@@ -5,54 +5,59 @@ import type { VinylPlayer3DHandle } from './vinyl-player-3d'
 type PlaybackUpdate = {
   position: number
   duration: number
-  playing: boolean
+  isPaused?: boolean
+  playing?: boolean
 }
 
-type SpotifyController = {
-  destroy: () => void
-  addListener: (event: string, callback: (event: { data: PlaybackUpdate }) => void) => void
+export type SpotifyEmbedBridge = {
+  command: (name: 'play' | 'resume' | 'pause' | 'seek', payload?: Record<string, unknown>) => void
   loadUri: (uri: string) => void
-  resume: () => void
+  destroy: () => void
+}
+
+type AuthorityController = {
+  loadUri: (uri: string) => void
+  play: () => void
   pause: () => void
-  seekTo: (position: number) => void
+  resume: () => void
+  seek: (seconds: number) => void
+  addListener: (event: string, callback: (event: { data: PlaybackUpdate }) => void) => void
+  destroy: () => void
 }
 
 declare global {
   interface Window {
-    Spotify?: {
-      IframeController: (
-        iframe: HTMLIFrameElement,
-        options?: { width?: string; height?: string; uri?: string }
-      ) => Promise<SpotifyController>
+    SpotifyIframeApi?: {
+      createController: (
+        target: HTMLElement,
+        options: { width?: string; height?: string },
+        callback: (controller: AuthorityController) => void
+      ) => void
     }
-    onSpotifyIframeApiReady?: () => void
+    onSpotifyIframeApiReady?: (api: unknown) => void
   }
 }
 
 let spotifyApiPromise: Promise<void> | null = null
-let spotifyApiFailed = false
 
 const loadSpotifyApi = (): Promise<void> => {
-  if (window.Spotify?.IframeController) return Promise.resolve()
-  if (spotifyApiFailed) return Promise.reject(new Error('Spotify API unavailable'))
+  if (window.SpotifyIframeApi) return Promise.resolve()
   if (spotifyApiPromise) return spotifyApiPromise
   spotifyApiPromise = new Promise<void>((resolve, reject) => {
     const timeout = window.setTimeout(() => {
-      spotifyApiFailed = true
       spotifyApiPromise = null
       reject(new Error('Spotify API timeout'))
     }, 8000)
-    const ready = () => {
+    window.onSpotifyIframeApiReady = (api: unknown) => {
       window.clearTimeout(timeout)
+      window.SpotifyIframeApi = api as typeof window.SpotifyIframeApi
       resolve()
     }
-    window.onSpotifyIframeApiReady = ready
     const script = document.createElement('script')
-    script.src = 'https://sdk.scdn.co/iframe-api/spotify-iframe-api.js'
+    script.src = 'https://open.spotify.com/embed/iframe-api/v1'
     script.async = true
     script.onerror = () => {
       window.clearTimeout(timeout)
-      spotifyApiFailed = true
       spotifyApiPromise = null
       reject(new Error('Spotify API failed'))
     }
@@ -61,28 +66,41 @@ const loadSpotifyApi = (): Promise<void> => {
   return spotifyApiPromise
 }
 
-export function initMusicPlayer(root: HTMLElement): void {
+const trackUri = (href: string): string => {
+  const match = href.match(/open\.spotify\.com\/embed\/track\/([^/?#]+)/)
+  return match ? `spotify:track:${match[1]}` : ''
+}
+
+/** One live embed controller is the single audio authority for both views. */
+export async function createSpotifyEmbedAuthority(
+  frame: HTMLIFrameElement,
+  options: { onPlaybackUpdate: (event: { data: PlaybackUpdate }) => void }
+): Promise<SpotifyEmbedBridge> {
+  await loadSpotifyApi()
+  const controller = await new Promise<AuthorityController>((resolve) => {
+    window.SpotifyIframeApi!.createController(frame, {}, resolve)
+  })
+  controller.addListener('playback_update', options.onPlaybackUpdate)
+  return {
+    command: (name, payload = {}) => {
+      if (name === 'play') controller.play()
+      else if (name === 'resume') controller.resume()
+      else if (name === 'pause') controller.pause()
+      else if (name === 'seek' && typeof payload.timestamp === 'number') {
+        controller.seek(payload.timestamp / 1000)
+      }
+    },
+    loadUri: (uri) => controller.loadUri(uri),
+    destroy: () => controller.destroy()
+  }
+}
+
+export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotifyEmbedAuthority): void {
   const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
   if (!tracks.length) return
-  const explicitLabel = root.dataset.labelExplicit ?? 'Explicit'
   const toggleLabel = root.dataset.label3d ?? '3D'
-  const toggle3dName = root.dataset.label3dName ?? 'Toggle 3D record player'
   const unavailable3dLabel = root.dataset.label3dUnavailable ?? '3D record player unavailable'
-  const playLabel = root.dataset.labelPlay ?? 'Play'
-  const pauseLabel = root.dataset.labelPause ?? 'Pause'
-  const positionLabel = root.dataset.labelPosition ?? 'Playback position'
-  const chooseRecordLabel = root.dataset.labelChooseRecord ?? 'Choose a record'
-  const recordLabel = root.dataset.labelRecord ?? 'Record'
-  const seekLabel = root.dataset.labelSeek ?? 'Seek'
-  const label = (zh: string, en: string): string => {
-    if (zh === '播放') return playLabel
-    if (zh === '暂停') return pauseLabel
-    if (zh === '播放进度') return positionLabel
-    if (zh === '选择唱片') return chooseRecordLabel
-    if (zh === '唱片') return recordLabel
-    if (zh === '拖动进度') return seekLabel
-    return en
-  }
+  const songNote = root.dataset.labelSongNote ?? ''
 
   const host = root.querySelector<HTMLElement>('[data-player-host]')
   const frame = host?.querySelector<HTMLIFrameElement>('iframe') ?? null
@@ -95,64 +113,84 @@ export function initMusicPlayer(root: HTMLElement): void {
   const release = root.querySelector<HTMLElement>('[data-track-release]')!
   const note = root.querySelector<HTMLElement>('[data-track-note]')!
   const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
-  const selectors = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-track-select]'))
-  const view3d = root.querySelector<HTMLElement>('[data-music-3d]')!
   const toggle3d = root.querySelector<HTMLButtonElement>('[data-3d-toggle]')!
   const toggle3dLabel = root.querySelector<HTMLElement>('[data-3d-label]')!
+  const view3d = root.querySelector<HTMLElement>('[data-music-3d]')!
+  const switchButtons = Array.from(switcher.querySelectorAll<HTMLButtonElement>('button'))
 
+  let active = 0
+  let playing = false
+  let duration = 0
+  let position = 0
+  let seeking = false
+  let seektimeout = 0
   let player3d: VinylPlayer3DHandle | null = null
   let loading3d = false
   let musicDisposed = false
-  let unavailable3d = false
-  let active = 0
-  let controller: SpotifyController | null = null
-  let controllerFrame: HTMLIFrameElement | null = null
-  let seeking3d = false
+  let authority: SpotifyEmbedBridge | null = null
+  let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
 
-  switcher.hidden = tracks.length <= 1
   toggle3d.hidden = false
-  root.classList.add('enabled')
 
-  const setPlaying = (playing: boolean) => {
-    root.classList.toggle('playing', playing)
-    player3d?.setPlaying(playing)
-  }
+  const label = (zh: string, en: string) =>
+    root.getAttribute('data-locale') === 'en-US' ? en : zh
 
-  const dropController = () => {
-    controller?.destroy()
-    controller = null
-    controllerFrame = null
-    setPlaying(false)
-  }
-
-  const attachController = async () => {
-    if (!root.classList.contains('three-d') || !frame.isConnected) return
-    if (controller && controllerFrame === frame) return
-    dropController()
-    try {
-      await loadSpotifyApi()
-      if (musicDisposed || !root.classList.contains('three-d') || !window.Spotify) return
-      const next = await window.Spotify.IframeController(frame, { width: '100%', height: '152' })
-      if (musicDisposed || !root.classList.contains('three-d')) {
-        next.destroy()
-        return
-      }
-      controller = next
-      controllerFrame = frame
-      next.addListener('playback_update', (event) => {
-        if (controller !== next) return
-        setPlaying(Boolean(event.data.playing))
-        const duration = event.data.duration || 0
-        if (duration > 0 && !seeking3d) {
-          player3d?.setProgress(Math.min(1, Math.max(0, event.data.position / duration)))
-        }
-      })
-    } catch (error) {
-      console.warn('[music] Spotify playback sync unavailable for 3D view', error)
+  const sync3d = () => {
+    if (!player3d) return
+    player3d.setPlaying(playing)
+    if (duration > 0 && !seeking) {
+      player3d.setProgress(Math.min(1, Math.max(0, position / duration)))
     }
   }
 
-  const renderTrack = (index: number) => {
+  const applyPlayback = (next: { playing: boolean; position?: number; duration?: number }) => {
+    playing = Boolean(next.playing)
+    if (typeof next.duration === 'number') duration = next.duration
+    if (typeof next.position === 'number' && !seeking) position = next.position
+    root.dataset.playing = String(playing)
+    sync3d()
+  }
+
+  const onPlayback = (event: { data: PlaybackUpdate }) => {
+    if (musicDisposed) return
+    root.dataset.audioAuthority = 'ready'
+    applyPlayback({
+      playing: event.data.isPaused === false || event.data.playing === true,
+      position: event.data.position,
+      duration: event.data.duration
+    })
+  }
+
+  const ensureAuthority = (): Promise<SpotifyEmbedBridge> => {
+    if (authority) return Promise.resolve(authority)
+    if (!authorityPromise) {
+      authorityPromise = bridgeFactory(frame, { onPlaybackUpdate: onPlayback })
+        .then((bridge) => {
+          authorityPromise = null
+          if (musicDisposed) {
+            bridge.destroy()
+            throw new Error('Player disposed')
+          }
+          authority = bridge
+          root.dataset.audioAuthority = 'ready'
+          return bridge
+        })
+        .catch((error) => {
+          authorityPromise = null
+          delete root.dataset.audioAuthority
+          throw error
+        })
+    }
+    return authorityPromise
+  }
+
+  const command = (name: 'play' | 'resume' | 'pause' | 'seek', payload?: Record<string, unknown>) => {
+    void ensureAuthority()
+      .then((bridge) => bridge.command(name, payload))
+      .catch(() => {})
+  }
+
+  const loadTrack = (index: number) => {
     active = index
     const track = tracks[index]
     title.textContent = track.name
@@ -162,51 +200,60 @@ export function initMusicPlayer(root: HTMLElement): void {
     image.hidden = !track.image
     sleeve.hidden = Boolean(track.image)
     if (track.image) image.src = track.image
-    note.hidden = !track.explicit
-    if (track.explicit) {
-      note.replaceChildren(
-        Object.assign(document.createElement('span'), { textContent: explicitLabel }),
-        document.createTextNode(` · ${track.description}`)
-      )
-    }
-    selectors.forEach((selector, selectorIndex) => {
-      selector.setAttribute('aria-pressed', String(selectorIndex === index))
-    })
+    note.textContent = songNote
     frame.title = `Spotify · ${track.name}`
-    if (frame.getAttribute('src') !== track.embedHref) {
-      dropController()
-      frame.src = track.embedHref
-    }
+    switchButtons.forEach((button, buttonIndex) => {
+      button.setAttribute('aria-pressed', String(buttonIndex === index))
+    })
+    position = 0
+    duration = 0
+    applyPlayback({ playing: false, position: 0, duration: 0 })
     player3d?.setTrack(index, track.name, track.artist)
-    if (root.classList.contains('three-d')) void attachController()
+    const uri = trackUri(track.embedHref)
+    if (uri) {
+      void ensureAuthority()
+        .then((bridge) => bridge.loadUri(uri))
+        .catch(() => {})
+    }
   }
 
-  selectors.forEach((selector, index) => {
-    selector.addEventListener('click', () => {
-      spotifyApiFailed = false
-      spotifyApiPromise = null
-      renderTrack(index)
-    })
-  })
+  const togglePlay = (nextPlaying?: boolean) => {
+    const target = typeof nextPlaying === 'boolean' ? nextPlaying : !playing
+    applyPlayback({ playing: target })
+    if (target) command('play')
+    else command('pause')
+  }
+
+  const seekTo = (progress: number) => {
+    if (!duration) return
+    const clamped = Math.min(1, Math.max(0, progress))
+    position = clamped * duration
+    seeking = true
+    window.clearTimeout(seektimeout)
+    seektimeout = window.setTimeout(() => { seeking = false }, 900)
+    player3d?.setProgress(clamped)
+    command('seek', { timestamp: Math.round(position * 1000) })
+  }
 
   const reset3d = () => {
-    dropController()
-    player3d?.dispose()
+    if (!player3d) return
+    player3d.dispose()
     player3d = null
     view3d.hidden = true
     view3d.replaceChildren()
     root.classList.remove('three-d')
     toggle3d.setAttribute('aria-pressed', 'false')
-    toggle3d.setAttribute('aria-label', toggle3dName)
     toggle3dLabel.textContent = toggleLabel
+    if (!musicDisposed) frame.focus({ preventScroll: true })
   }
-  view3d.addEventListener('vinylplayercontextlost', () => {
-    reset3d()
-    unavailable3d = true
-    toggle3d.disabled = true
-    toggle3d.setAttribute('aria-label', unavailable3dLabel)
-    frame.focus({ preventScroll: true })
+
+  switchButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      if (index === active) return
+      loadTrack(index)
+    })
   })
+
   toggle3d.addEventListener('click', async () => {
     if (loading3d) return
     if (player3d) {
@@ -226,56 +273,43 @@ export function initMusicPlayer(root: HTMLElement): void {
         artist: track.artist,
         trackCount: tracks.length,
         label,
-        onSeek: (progress) => {
-          if (controller) {
-            seeking3d = true
-            controller.seekTo(Math.round(progress * (frame.dataset.duration ? Number(frame.dataset.duration) : 214000)))
-            window.setTimeout(() => { seeking3d = false }, 250)
-          }
-        },
-        onPlayToggle: () => {
-          if (!controller) return
-          if (root.classList.contains('playing')) controller.pause()
-          else controller.resume()
-        },
-        onTrackSelect: (index) => {
-          spotifyApiFailed = false
-          spotifyApiPromise = null
-          renderTrack(index)
-        }
+        onSeek: (progress) => seekTo(progress),
+        onPlayToggle: (nextPlaying) => togglePlay(nextPlaying),
+        onTrackSelect: (index) => loadTrack(index)
       })
-      if (!player3d) throw new Error('Vinyl 3D unavailable')
-      if (musicDisposed) {
-        player3d.dispose()
-        player3d = null
+      if (!player3d) {
+        reset3d()
+        toggle3d.disabled = false
+        toggle3dLabel.textContent = unavailable3dLabel
         return
       }
-      view3d.hidden = false
-      root.classList.add('three-d')
+      player3d.setTrack(active, track.name, track.artist)
+      sync3d()
       toggle3d.setAttribute('aria-pressed', 'true')
       toggle3dLabel.textContent = toggleLabel
-      void attachController()
-    } catch (error) {
-      console.warn('[music] 3D view unavailable', error)
-      unavailable3d = true
-      toggle3d.disabled = true
-      toggle3d.setAttribute('aria-label', unavailable3dLabel)
-      frame.focus({ preventScroll: true })
+      view3d.addEventListener('vinylplayercontextlost', reset3d, { once: true })
+      // The iframe controller stays mounted and playing; only the view changes.
+      void ensureAuthority().catch(() => {})
+    } catch {
+      reset3d()
+      toggle3dLabel.textContent = unavailable3dLabel
     } finally {
       loading3d = false
-      toggle3d.disabled = unavailable3d
+      toggle3d.disabled = false
     }
   })
 
-  // The 3D console uses its own localized labels through the shared label helper.
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return
     musicDisposed = false
   })
   window.addEventListener('pagehide', () => {
     musicDisposed = true
+    authority?.destroy()
+    authority = null
     reset3d()
   })
 
-  renderTrack(0)
+  loadTrack(0)
+  void ensureAuthority().catch(() => {})
 }

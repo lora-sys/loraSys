@@ -14,7 +14,7 @@
     "article:import": "bun scripts/import-article-html.mjs",
     "preview": "astro preview",
     "sync": "astro sync",
-    "check": "bun run content:validate && bun run test:writing && bun run test:translations && bun run test:search && bun run test:shelf && bun run test:icons && bun run showcase:validate && bun run docs:test && bun run docs:check && astro check",
+    "check": "bun run content:validate && bun run test:writing && bun run test:translations && bun run test:search && bun run test:shelf && bun run test:icons && bun run test:music-header && bun run showcase:validate && bun run docs:test && bun run docs:check && astro check",
     "docs:check": "node scripts/validate-agent-context.mjs",
     "docs:test": "node --test test/agent-context-validator.test.mjs",
     "astro": "astro",
@@ -28,6 +28,7 @@
     "test:search": "node --test test/search-routing.test.mjs",
     "test:shelf": "node --test test/shelf-geometry.test.mjs",
     "test:icons": "node --test test/icon-controls.test.mjs",
+    "test:music-header": "node --test test/music-header-regressions.test.mjs",
     "test:writing": "bun test test/writing-classification.test.mjs",
     "test:translations": "node --test scripts/tests/article-translations.test.mjs",
     "seo:check": "node scripts/audit-seo.mjs"
