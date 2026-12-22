@@ -1077,6 +1077,14 @@ html.dark .studio .project-art {
   box-shadow: 0 0 0 100vmax hsl(40 43% 97%);
   clip-path: inset(-35px -100vmax);
 }
+#collection {
+  display: block;
+  position: absolute;
+  width: 0;
+  height: 0;
+  scroll-margin-top: 5.5rem;
+  pointer-events: none;
+}
 .dark #library {
   background: hsl(28 12% 7%);
   box-shadow: 0 0 0 100vmax hsl(28 12% 7%);
