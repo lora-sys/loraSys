@@ -165,10 +165,9 @@ const accessible = label
     flex: none;
     vertical-align: middle;
     stroke: currentColor;
-    color: hsl(var(--field-ink));
-  }
-  :global(html.dark) .lora-icon {
-    color: hsl(var(--field-ink));
+    /* Inherit the surface text color so icons stay legible on dark/primary
+       surfaces; callers can still override with a `color` class. */
+    color: inherit;
   }
   /* The pack's intentional vermilion accents stay as authored. */
   .lora-icon :global([fill='#c73e2e']) {

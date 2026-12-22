@@ -92,13 +92,13 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       data-command-trigger
       data-command-alternate={alternate}
       data-search-label={copy.searchLabel}
-      title={`${copy.searchLabel} (⌘K)`}
-      aria-label={`${copy.searchLabel} (⌘K)`}
+      title={`${copy.searchLabel} (⌘ K)`}
+      aria-label={`${copy.searchLabel} (⌘ K)`}
       aria-keyshortcuts='Meta+K Control+K'
     >
       <Icon name='search' size={16} />
       <span class='search-link-label'>{copy.searchLabel}</span>
-      <kbd class='search-shortcut' data-search-shortcut aria-hidden='true'>⌘K</kbd>
+      <kbd class='search-shortcut' data-search-shortcut aria-hidden='true'>⌘ K</kbd>
     </a>
     {
       alternate && (
@@ -243,7 +243,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     const platform =
       (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
       navigator.userAgent
-    const shortcut = /mac|iphone|ipad|ipod/i.test(platform) ? '⌘K' : 'Ctrl K'
+    const shortcut = /mac|iphone|ipad|ipod/i.test(platform) ? '⌘ K' : 'Ctrl K'
     const label = searchTrigger.dataset.searchLabel ?? ''
     searchShortcut.textContent = shortcut
     searchTrigger.title = `${label} (${shortcut})`

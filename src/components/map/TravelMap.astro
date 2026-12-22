@@ -49,6 +49,8 @@ const places = [
   <div
     class='travel-map__map'
     data-map
+    data-zoom-in={en ? 'Zoom in' : '放大'}
+    data-zoom-out={en ? 'Zoom out' : '缩小'}
     role='region'
     aria-label={en ? 'Interactive travel map' : '交互式旅行地图'}
   >
@@ -128,6 +130,8 @@ const places = [
   }
   .travel-map__map :global(.leaflet-control-zoom) {
     border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    overflow: hidden;
     box-shadow: 0 0.4rem 1rem -0.6rem rgb(43 28 19 / 0.5);
   }
   .travel-map__map :global(.leaflet-bar a),
@@ -135,9 +139,41 @@ const places = [
     background: hsl(var(--field-paper));
     color: hsl(var(--field-ink));
     border-bottom-color: hsl(var(--border));
+    border-radius: 0;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    width: 2rem;
+    height: 2rem;
+    line-height: 2rem;
+  }
+  .travel-map__map :global(.leaflet-bar a:last-child) {
+    border-bottom: 0;
   }
   .travel-map__map :global(.leaflet-bar a:hover) {
     background: hsl(var(--field-warm));
+    color: hsl(var(--primary));
+  }
+  .travel-map__map :global(.leaflet-control-zoom-in),
+  .travel-map__map :global(.leaflet-control-zoom-out) {
+    font-size: 0;
+  }
+  .travel-map__map :global(.leaflet-control-zoom-in)::before,
+  .travel-map__map :global(.leaflet-control-zoom-out)::before {
+    content: '';
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin: 0.25rem auto;
+    background: currentColor;
+    -webkit-mask: center / 16px 16px no-repeat var(--zoom-glyph);
+    mask: center / 16px 16px no-repeat var(--zoom-glyph);
+  }
+  .travel-map__map :global(.leaflet-control-zoom-in) {
+    --zoom-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E");
+  }
+  .travel-map__map :global(.leaflet-control-zoom-out) {
+    --zoom-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M4 12h16'/%3E%3C/svg%3E");
   }
   .travel-map__map :global(.leaflet-control-attribution) {
     background: hsl(var(--card) / 0.82);
@@ -448,9 +484,13 @@ const places = [
         minZoom: 3,
         maxZoom: 18,
         scrollWheelZoom: false,
-        zoomControl: true,
+        zoomControl: false,
         attributionControl: true
       })
+      L.control.zoom({
+        zoomInTitle: root.dataset.zoomIn ?? 'Zoom in',
+        zoomOutTitle: root.dataset.zoomOut ?? 'Zoom out'
+      }).addTo(map)
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'

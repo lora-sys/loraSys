@@ -67,7 +67,7 @@ export function mountBookshelf3D(
   toggle.className = 'bookshelf-3d__pull'
   toggle.setAttribute('aria-label', options.label('抽出一本书', 'Pull a book'))
   toggle.innerHTML = `
-    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#book'/></svg>
+    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#li-book'/></svg>
     <span>${options.label('抽书', 'Pull book')}</span>
   `
   container.appendChild(toggle)
@@ -77,7 +77,7 @@ export function mountBookshelf3D(
   wakeButton.className = 'bookshelf-3d__wake'
   wakeButton.setAttribute('aria-label', options.label('叫醒 Mochi', 'Wake Mochi'))
   wakeButton.innerHTML = `
-    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#sparkle'/></svg>
+    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#li-sparkle'/></svg>
     <span>${options.label('叫醒 Mochi', 'Wake Mochi')}</span>
   `
   container.appendChild(wakeButton)

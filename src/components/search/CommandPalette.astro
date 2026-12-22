@@ -239,7 +239,8 @@ const zh = locale === 'zh-CN'
         option.type === 'action'
           ? option.value.icon
           : { project: 'folder', article: 'doc', lab: 'flask', page: 'doc' }[option.value.kind]
-      glyphUse.setAttribute('href', `#${glyphId}`)
+      // Sprite symbols are injected with a `li-` prefix by IconSprite; match it.
+      glyphUse.setAttribute('href', `#li-${glyphId}`)
       glyph.append(glyphUse)
       glyphBox.append(glyph)
 
@@ -272,7 +273,7 @@ const zh = locale === 'zh-CN'
         trailingSvg.setAttribute('viewBox', '0 0 24 24')
         trailingSvg.setAttribute('fill', 'none')
         const trailingUse = document.createElementNS('http://www.w3.org/2000/svg', 'use')
-        trailingUse.setAttribute('href', '#mail')
+        trailingUse.setAttribute('href', '#li-mail')
         trailingSvg.append(trailingUse)
         trailing.append(trailingSvg)
       } else {
@@ -581,13 +582,10 @@ const zh = locale === 'zh-CN'
     flex: 0 0 1.2rem;
     width: 1.2rem;
     height: 1.2rem;
-    color: hsl(var(--field-amber-text));
-    stroke: hsl(var(--field-amber-text));
+    color: hsl(var(--field-ink));
+    stroke: hsl(var(--field-ink));
     stroke-width: 1.8;
     stroke-linecap: round;
-  }
-  .search-icon :global(*) {
-    stroke-width: 1.8;
   }
 
   .search-row input {
@@ -723,7 +721,7 @@ const zh = locale === 'zh-CN'
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius-sm);
     background: hsl(var(--card) / 0.7);
-    color: hsl(var(--field-amber-text));
+    color: hsl(var(--field-ink));
   }
 
   :global(.option-glyph svg) {

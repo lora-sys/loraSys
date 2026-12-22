@@ -68,7 +68,7 @@ export function mountVinylPlayer3D(
   controls.innerHTML = `
     <div class='vinyl-3d-controls__row'>
       <button type='button' class='vinyl-3d-controls__play' data-vinyl-play aria-pressed='false'>
-        <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#play'/></svg>
+        <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#li-play'/></svg>
         <span data-vinyl-play-label>${options.label('播放', 'Play')}</span>
       </button>
       <label class='vinyl-3d-controls__seek'>
@@ -109,7 +109,7 @@ export function mountVinylPlayer3D(
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const updatePlayUi = () => {
     playButton.setAttribute('aria-pressed', String(playing))
-    playIcon.setAttribute('href', playing ? '#pause' : '#play')
+    playIcon.setAttribute('href', playing ? '#li-pause' : '#li-play')
     playLabel.textContent = options.label(playing ? '暂停' : '播放', playing ? 'Pause' : 'Play')
   }
 

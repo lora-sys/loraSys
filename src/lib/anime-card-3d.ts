@@ -102,7 +102,7 @@ export function mountAnimeCard3D(
   toggle.className = 'anime-card-3d__flip'
   toggle.setAttribute('aria-label', options.label('翻转卡片', 'Flip card'))
   toggle.innerHTML = `
-    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#reset'/></svg>
+    <svg class='lora-icon' width='16' height='16' viewBox='0 0 24 24' aria-hidden='true'><use href='#li-reset'/></svg>
     <span>${options.label('翻转', 'Flip')}</span>
   `
   container.appendChild(toggle)

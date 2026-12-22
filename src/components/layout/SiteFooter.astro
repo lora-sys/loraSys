@@ -1,13 +1,12 @@
 ---
-import { Image } from 'astro:assets'
 import { socialLinks } from '@/data/social'
 import { primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
 import config from 'virtual:config'
 
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import Icon from '@/components/ui/Icon.astro'
-import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 import { terms } from '@/site-config'
+const mochiMark = withBasePath('/favicon/lora-mark-180.png')
 
 interface Props {
   locale: SiteLocale
@@ -48,14 +47,12 @@ const navIcons = {
 <footer id='contact'>
   <div class='panels'>
     <div class='letter'>
-      <Image
-        src={correspondence}
+      <img
+        src={mochiMark}
         loading='lazy'
         alt=''
-        widths={[320, 480, 640, 960]}
-        sizes='(min-width: 700px) 24rem, 80vw'
-        format='avif'
-        quality={90}
+        width='180'
+        height='180'
       />
       <div>
         <p>{en ? 'Thanks for reading.' : '谢谢你读到这里。'}</p>
@@ -179,6 +176,9 @@ const navIcons = {
   .letter :global(img) {
     grid-area: 1 / 2;
     width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: 1rem;
     background: radial-gradient(circle closest-side, var(--accent) 98%, transparent 99%);
   }
   p {

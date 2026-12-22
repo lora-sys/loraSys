@@ -774,8 +774,8 @@ const copy = isEnglish
 
 <style>
   .personal-showcase {
-    --collection-accent: #28655e;
-    --collection-on-accent: #ffffff;
+    --collection-accent: #c73e2e;
+    --collection-on-accent: #fffcf4;
     position: relative;
     isolation: isolate;
     display: grid;
@@ -784,8 +784,8 @@ const copy = isEnglish
     scroll-margin-top: 5.5rem;
   }
   :global(.dark) .personal-showcase {
-    --collection-accent: #8bd4c7;
-    --collection-on-accent: #162823;
+    --collection-accent: #ed602a;
+    --collection-on-accent: #fffcf4;
   }
   .favorites-ticket {
     position: absolute;
@@ -916,10 +916,10 @@ const copy = isEnglish
     height: 100%;
     display: block;
   }
-  .anime-card-3d__flip {
+  :global(.anime-card-3d__flip) {
     position: absolute;
-    right: 8px;
-    bottom: 8px;
+    right: 12px;
+    bottom: 2.75rem;
     z-index: 3;
     display: inline-flex;
     align-items: center;
@@ -933,8 +933,8 @@ const copy = isEnglish
     font: 500 11px/1 var(--mono);
     cursor: pointer;
   }
-  .anime-card-3d__flip:hover,
-  .anime-card-3d__flip:focus-visible {
+  :global(.anime-card-3d__flip:hover),
+  :global(.anime-card-3d__flip:focus-visible) {
     border-color: #c73e2e;
     color: #c73e2e;
   }
@@ -965,10 +965,12 @@ const copy = isEnglish
     max-width: 100%;
     min-width: 0;
   }
-  .viewer-artwork-meta a {
+  /* JS injects these links at runtime without the Astro scope class, so the
+     anchor must be global while the parent stays scoped. */
+  .viewer-artwork-meta :global(a) {
     max-width: 100%;
     overflow-wrap: anywhere;
-    color: hsl(var(--muted-foreground));
+    color: var(--collection-accent);
     font-size: 0.7rem;
     text-underline-offset: 0.2em;
   }
@@ -1148,7 +1150,7 @@ const copy = isEnglish
     border: 0;
     padding: 0;
     background: transparent;
-    color: hsl(var(--muted-foreground));
+    color: var(--collection-accent);
     font-family: inherit;
     font-size: 0.68rem;
     text-decoration: underline;
