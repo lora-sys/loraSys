@@ -4,12 +4,18 @@ import { withBasePath } from '@/i18n/site'
 import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
-import { terms } from '@/site-config'
 
 const meta = {
   title: '站点政策',
-  description: '站点政策说明'
+  description: '内容使用、第三方服务、隐私边界与免责声明'
 }
+
+const sections = [
+  { id: 'privacy', title: '隐私说明', updated: '更新于 2026年9月14日' },
+  { id: 'terms', title: '使用条款', updated: '更新于 2026年9月9日' },
+  { id: 'copyright', title: '版权与许可', updated: '更新于 2026年9月9日' },
+  { id: 'disclaimer', title: '免责声明', updated: '更新于 2026年9月9日' }
+]
 ---
 
 <PageLayout {meta}>
@@ -21,23 +27,71 @@ const meta = {
         alt=''
       />
     </div>
-    <nav aria-label='站点政策列表'>
+    <nav aria-label='站点政策目录'>
       <ol>
         {
-          terms.list.map((item, index) => (
+          sections.map((section, index) => (
             <li>
-              <a href={item.link}>
-                <>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  <strong>{item.title}</strong>
-                  <span aria-hidden='true'>↗</span>
-                </>
+              <a href={`#${section.id}`}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <strong>{section.title}</strong>
+                <span aria-hidden='true'>↓</span>
               </a>
             </li>
           ))
         }
       </ol>
     </nav>
+
+    <section id='privacy' aria-labelledby='privacy-title'>
+      <h2 id='privacy-title'>隐私说明 <small>{sections[0].updated}</small></h2>
+
+      <h3>浏览与外部服务</h3>
+      <p>
+        本站是托管在 GitHub Pages 的静态个人网站，浏览公开内容不需要注册本站账号。托管服务会按其政策处理网络请求。
+      </p>
+      <p>
+        本站当前不接入独立的第三方访问统计脚本。留言板使用 Giscus，并关联 GitHub Discussions。选择发表留言时需要按服务要求使用 GitHub
+        账号，发布的留言会进入公开讨论。不要在留言中填写私人联系方式、密钥或其他敏感信息。
+      </p>
+      <p>
+        音乐播放器仅在选择播放后加载 Spotify 嵌入页面。外部链接和嵌入服务的数据处理规则以对应提供方的政策为准。
+      </p>
+
+      <h3>浏览器本地设置</h3>
+      <p>
+        本站在浏览器本地保存主题、触感反馈等偏好。站内搜索使用已构建的 Pagefind 索引，不需要向模型服务发送问题。复制按钮只会在点击后请求写入剪贴板。
+      </p>
+      <p>隐私问题可通过<a href={withBasePath('/contact')}>联系页</a>中的方式反馈。</p>
+    </section>
+
+    <section id='terms' aria-labelledby='terms-title'>
+      <h2 id='terms-title'>使用条款 <small>{sections[1].updated}</small></h2>
+      <p>本站分享个人文章、项目和学习记录，可供个人与学习用途浏览。</p>
+      <p>
+        内容按现状提供，可能被修正、重新组织或移除。请勿利用本站侵犯他人权利、干扰服务，或把他人内容误称为自己的作品。
+      </p>
+      <p>第三方链接仅为查阅提供便利，相关服务及其条款由各提供方负责。</p>
+    </section>
+
+    <section id='copyright' aria-labelledby='copyright-title'>
+      <h2 id='copyright-title'>版权与许可 <small>{sections[2].updated}</small></h2>
+      <p>
+        除非页面另有说明，本站原创文章和文字内容使用 <a href='https://creativecommons.org/licenses/by-nc-sa/4.0/'>CC BY-NC-SA 4.0</a>
+        许可。使用时需要署名，只能用于非商业目的，演绎内容需采用相同许可。
+      </p>
+      <p>
+        源码以各仓库中的许可证为准。产品名称、标志、截图、嵌入媒体与第三方素材的权利归各自权利人所有。文章许可不代表这些第三方素材可以自由再分发。
+      </p>
+    </section>
+
+    <section id='disclaimer' aria-labelledby='disclaimer-title'>
+      <h2 id='disclaimer-title'>免责声明 <small>{sections[3].updated}</small></h2>
+      <p>本站文章和项目笔记记录个人经验与判断，不构成法律、财务、医疗或其他专业建议。</p>
+      <p>
+        软件、接口和外部服务会变化。使用重要技术结论前，请核对当前的一手文档。第三方网站的可用性、安全性和内容不受本站控制。
+      </p>
+    </section>
   </main>
 </PageLayout>
 <style>
@@ -66,7 +120,7 @@ const meta = {
     height: auto;
   }
   ol {
-    margin: 0;
+    margin: 0 0 2.5rem;
     padding: 0;
     border-top: 1px solid hsl(var(--border));
     list-style: none;
@@ -92,12 +146,46 @@ const meta = {
     text-decoration: underline;
     text-underline-offset: 0.2rem;
   }
+  .terms-page section {
+    scroll-margin-top: 6rem;
+    padding-block: 1.5rem 0.5rem;
+    border-top: 1px solid hsl(var(--border));
+  }
+  .terms-page section + section {
+    margin-top: 1.5rem;
+  }
+  .terms-page h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.3rem, 3vw, 1.7rem);
+  }
+  .terms-page h2 small {
+    display: block;
+    margin-top: 0.25rem;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--type-meta);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .terms-page h3 {
+    margin: 1.4rem 0 0.5rem;
+    font-size: 1rem;
+  }
+  .terms-page p {
+    line-height: 1.75;
+  }
+  .terms-page a {
+    text-underline-offset: 0.2rem;
+  }
   @media (max-width: 520px) {
     .terms-intro {
       grid-template-columns: 1fr 6rem;
     }
     .terms-intro :global(img) {
       width: 6rem;
+    }
+    li a {
+      grid-template-columns: 2.25rem 1fr auto;
+      gap: 0.6rem;
     }
   }
 </style>

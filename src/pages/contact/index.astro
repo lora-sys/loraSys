@@ -38,6 +38,24 @@ const headings = [
     </a>
   </div>
 
+  <nav class='not-prose contact-entry' aria-label='选择联系方式'>
+    <a href={`mailto:${email}`}>
+      <Icon name='mail' size={20} />
+      <span><strong>邮件</strong><small>项目、合作与新话题</small></span>
+      <Icon name='arrow-up-right' size={14} />
+    </a>
+    <a href={primarySocialLinks.find((link) => link.icon === 'github')!.href} target='_blank' rel='me noopener noreferrer'>
+      <Icon name='github' size={20} />
+      <span><strong>GitHub</strong><small>源码、Issue 与技术讨论</small></span>
+      <Icon name='arrow-up-right' size={14} />
+    </a>
+    <a href={primarySocialLinks.find((link) => link.icon === 'linkedin')!.href} target='_blank' rel='me noopener noreferrer'>
+      <Icon name='linkedin' size={20} />
+      <span><strong>LinkedIn</strong><small>职业背景与长期交流</small></span>
+      <Icon name='arrow-up-right' size={14} />
+    </a>
+  </nav>
+
   <h2 id='start-here'>联系方式</h2>
   <p>
     新话题最适合发邮件。已有仓库或 Issue 的技术讨论可以直接在 GitHub 继续，职业交流也可以通过
@@ -180,6 +198,53 @@ const headings = [
   }
   .contact-intro > p {
     align-self: end;
+  }
+  .contact-entry {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 1.5rem 0 2.25rem;
+  }
+  .contact-entry a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.4rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    text-decoration: none;
+  }
+  .contact-entry a > :first-child {
+    color: var(--folio-dot);
+  }
+  .contact-entry a > :last-child {
+    color: hsl(var(--muted-foreground));
+  }
+  .contact-entry strong,
+  .contact-entry small {
+    display: block;
+  }
+  .contact-entry small {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.8rem;
+  }
+  .contact-entry a:hover,
+  .contact-entry a:focus-visible {
+    border-color: var(--folio-dot);
+  }
+  .contact-entry a:hover strong,
+  .contact-entry a:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
+  @media (max-width: 640px) {
+    .contact-entry {
+      grid-template-columns: 1fr;
+    }
   }
   .primary-channels,
   .secondary-channels {

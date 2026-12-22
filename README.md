@@ -32,8 +32,9 @@ The current representative work is **Glassbox**, **AgentArena**, **Lora Skills**
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [Projects](https://lora-sys.github.io/loraSys/work)   | Curated public work, source links, status, technologies, evidence, and the full project archive.         |
 | [Writing](https://lora-sys.github.io/loraSys/writing) | Longer technical notes on agent infrastructure, developer tooling, model integrations, and release work. |
-| [Now](https://lora-sys.github.io/loraSys/now)         | One current-focus snapshot shared with the homepage instead of duplicated hand-written status.           |
+| [Now](https://lora-sys.github.io/loraSys/now)         | One current-focus snapshot shared with the homepage; its timeline is dated from verifiable repo releases. |
 | [Lab](https://lora-sys.github.io/loraSys/lab)         | Project-native explainers and experiments that show how a system behaves.                                |
+| [Site policy](https://lora-sys.github.io/loraSys/terms) | One page with anchored privacy, terms, copyright, and disclaimer sections.                            |
 
 ## Representative work
 
@@ -114,6 +115,9 @@ Certificate images live in `src/assets/certificates/`. Their titles, issuers, an
 - The site is a personal space first, not a generic portfolio template.
 - Projects are curated by evidence and relevance, while the full archive remains available.
 - Current work has one source of truth shared by the homepage and Now pages.
+- The homepage adds keyboard-reachable section anchors and a "latest updates" strip sourced from real release facts; no article dates are invented.
+- The five-page favorite book keeps its double-page spread; later pages reuse existing chapter text instead of repeating earlier pages, and its accent token stays readable on the light paper in both themes.
+- Site policy lives on a single anchored `/terms` page; footer links point to its sections.
 - Chinese and English routes share structure and facts where possible, while copy remains localized.
 - Static assets and build-time data render the site without a runtime backend.
 - Reduced motion, keyboard behavior, mobile touch targets, language metadata, and release-time HTML checks are treated as part of the product rather than optional polish.

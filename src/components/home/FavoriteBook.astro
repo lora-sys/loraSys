@@ -430,16 +430,9 @@ const closing = [
       <p class='fb-sheet__running'>
         {t('02 · 结论、理由、事实', '02 · Conclusion, reasons, facts')}
       </p>
-      <blockquote class='fb-quote'>
-        <p>
-          {
-            t(
-              '同一个判断拆成三层，逐层展开，读的人才知道结论从哪里来。',
-              'Split one judgement into three layers and open them in order, so the reader can trace where the conclusion comes from.'
-            )
-          }
-        </p>
-      </blockquote>
+      <section class='fb-chapter fb-chapter--continuation'>
+        <p class='fb-chapter__body'>{closing[0]}</p>
+      </section>
       <ul class='fb-recap'>
         {
           recap.map((item) => (
@@ -480,7 +473,7 @@ const closing = [
         <h3 class='fb-chapter__heading' data-fb-heading tabindex='-1'>
           {t('拿一篇工程文章对照', 'Check it against a real article')}
         </h3>
-        {closing.map((paragraph) => <p class='fb-chapter__body'>{paragraph}</p>)}
+        <p class='fb-chapter__body'>{closing[1]}</p>
       </section>
       <div class='fb-signoff' aria-hidden='true'>
         <span class='fb-signoff__rule'></span>
@@ -538,7 +531,9 @@ const closing = [
     --fb-paper-edge: #e6d6b9;
     --fb-ink: #2a2620;
     --fb-quiet: #5f5444;
-    --fb-accent: hsl(var(--field-amber-text));
+    /* The book paper stays light in both themes, so the accent must stay dark
+       too; inheriting --field-amber-text turns light and loses contrast in dark mode. */
+    --fb-accent: hsl(31 62% 33%);
     --fb-page-w: 480px;
     --fb-page-h: 758px;
 

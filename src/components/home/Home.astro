@@ -177,6 +177,24 @@ const keyboardKeys = [
           <Icon name='arrow-up-right' size={14} />
         </a>
       </div>
+      <nav class='section-jump' aria-label={t('页面章节导航', 'On this page')}>
+        <a href='#work'><Icon name='folder' size={14} />{t('作品', 'Work')}</a>
+        <a href='#writing'><Icon name='doc' size={14} />{t('文章', 'Writing')}</a>
+        <a href='#now'><Icon name='wrench' size={14} />{t('方法', 'Process')}</a>
+        <a href='#library'><Icon name='book' size={14} />{t('收藏', 'Library')}</a>
+        <a href='#about'><Icon name='user' size={14} />{t('关于', 'About')}</a>
+      </nav>
+      <a class='site-update' href={url('/now', '/en/now')}>
+        <Icon name='activity' size={14} />
+        <span class='site-update__label'>{t('最近更新', 'Latest updates')}</span>
+        <span class='site-update__text'>
+          {t(
+            '2026-12-22 · 站点清理、统一图标与 Tripo 3D 接入',
+            '2026-12-22 · Site cleanup, unified icons, Tripo 3D integration'
+          )}
+        </span>
+        <Icon name='arrow-up-right' size={14} />
+      </a>
       <div class='mosaic'>
         <section class='tile spotlight' id='work' aria-label={t('精选作品', 'Selected projects')}>
           <div class='lead-project-stage' aria-live='polite'>
@@ -510,6 +528,64 @@ const keyboardKeys = [
       display: flex;
       align-items: center;
       gap: 0.5rem;
+    }
+    .section-jump {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 1.1rem;
+      margin: -0.55rem 0 1.4rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid hsl(var(--border));
+    }
+    .section-jump a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 2.5rem;
+      padding: 0.3rem 0.15rem;
+      color: hsl(var(--foreground));
+      font-size: 0.9rem;
+      text-decoration: none;
+    }
+    .section-jump a svg {
+      color: var(--folio-dot);
+    }
+    .section-jump a:hover,
+    .section-jump a:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 0.25rem;
+    }
+    .site-update {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.7rem;
+      margin: -0.5rem 0 1.4rem;
+      padding: 0.6rem 0.85rem;
+      border: 1px solid hsl(var(--border));
+      border-radius: 10px;
+      background: hsl(var(--card));
+      color: hsl(var(--foreground));
+      font-size: 0.85rem;
+      text-decoration: none;
+    }
+    .site-update__label {
+      font-weight: 600;
+    }
+    .site-update__text {
+      color: hsl(var(--muted-foreground));
+    }
+    .site-update > :last-child {
+      margin-left: auto;
+    }
+    .site-update:hover,
+    .site-update:focus-visible {
+      border-color: var(--folio-dot);
+    }
+    .site-update:hover .site-update__text,
+    .site-update:focus-visible .site-update__text {
+      text-decoration: underline;
+      text-underline-offset: 0.2rem;
     }
     .recent .writing-item h3 {
       display: flex;
