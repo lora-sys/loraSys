@@ -2,6 +2,7 @@
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
+import Icon from '@/components/ui/Icon.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { articleLanguage } from '@/utils/article-translations'
@@ -45,7 +46,7 @@ const articlePaths = sortMDByDate(await getBlogCollection())
           variant='ahead'
         />
         <a class='notfound-alt' href={withBasePath(en ? '/en/work' : '/work')}
-          >{t('先看作品', 'Browse projects')} <span aria-hidden='true'>→</span></a
+          >{t('先看作品', 'Browse projects')} <Icon name='arrow-right' size={14} /></a
         >
         {
           articlePaths.length > 0 && (
@@ -54,7 +55,7 @@ const articlePaths = sortMDByDate(await getBlogCollection())
               href={articlePaths[0]}
               data-random-article={JSON.stringify(articlePaths)}
             >
-              {t('随便读一篇文章', 'Read a random article')} <span aria-hidden='true'>→</span>
+              {t('随便读一篇文章', 'Read a random article')} <Icon name='arrow-right' size={14} />
             </a>
           )
         }

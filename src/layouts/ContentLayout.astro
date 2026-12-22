@@ -5,8 +5,9 @@ import { uiLocale } from '@/i18n/ui'
 import { BackToTop } from 'astro-pure/components/pages'
 import type { SiteMeta } from 'astro-pure/types'
 import type { OgImageMeta } from '@/utils/seo'
-import { Button, Icon } from 'astro-pure/user'
+import { Button } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
+import SharedIcon from '@/components/ui/Icon.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleBackToTop from '@/components/blog/ArticleBackToTop.astro'
 import CodeActions from '@/components/blog/CodeActions.astro'
@@ -120,7 +121,7 @@ const {
             aria-expanded='false'
             aria-controls='sidebar'
           >
-            <Icon name='list' />
+            <SharedIcon name='list' />
           </button>
         )}
       </ArticleBackToTop>

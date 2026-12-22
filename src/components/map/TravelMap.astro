@@ -125,11 +125,25 @@ const places = [
     font: inherit;
   }
   .travel-map__map :global(.leaflet-control-zoom) {
-    border: 0;
+    border: 1px solid hsl(var(--border));
     box-shadow: 0 0.4rem 1rem -0.6rem rgb(43 28 19 / 0.5);
   }
+  .travel-map__map :global(.leaflet-bar a),
+  .travel-map__map :global(.leaflet-bar a:hover) {
+    background: hsl(var(--field-paper));
+    color: hsl(var(--field-ink));
+    border-bottom-color: hsl(var(--border));
+  }
+  .travel-map__map :global(.leaflet-bar a:hover) {
+    background: hsl(var(--field-warm));
+  }
   .travel-map__map :global(.leaflet-control-attribution) {
+    background: hsl(var(--card) / 0.82);
+    color: hsl(var(--field-ink));
     font-size: 0.58rem;
+  }
+  .travel-map__map :global(.leaflet-control-attribution a) {
+    color: hsl(var(--field-ink));
   }
   :global(.dark) .travel-map__map,
   :global(.dark) .travel-map__map :global(.leaflet-container) {

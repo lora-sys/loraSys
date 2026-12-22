@@ -84,6 +84,11 @@ const statusLabel = {
   active: 'Maintained',
   archived: 'Archived'
 }[project.status]
+const statusIcon = {
+  building: 'hammer',
+  active: 'check',
+  archived: 'archive'
+}[project.status]
 const localizedStatus = displayLabel(statusLabel, compactLocale)
 const sourceLabel =
   project.source === 'External'
@@ -178,7 +183,7 @@ const filterAttributes = filterable
       <div class='project-body project-body--compact'>
         <div class='compact-status'>
           <span class:list={['status', `status--${project.status}`]}>
-            <i aria-hidden='true' />
+            <Icon name={statusIcon} size={14} />
             {compactLocale === 'zh-CN'
               ? { building: '构建中', active: '持续维护', archived: '已归档' }[project.status]
               : statusLabel}
@@ -238,7 +243,7 @@ const filterAttributes = filterable
             {sourceLabel}
           </span>
           <span class:list={['status', `status--${project.status}`]}>
-            <i aria-hidden='true' />
+            <Icon name={statusIcon} size={14} />
             {localizedStatus}
           </span>
         </div>
@@ -253,7 +258,7 @@ const filterAttributes = filterable
         {visibleTechnologies.length > 0 && (
           <ul class='technologies' aria-label={t('技术栈', 'Technologies')}>
             {visibleTechnologies.map((technology) => (
-              <li translate='no'>{displayLabel(technology, compactLocale)}</li>
+              <li translate='no'><Icon name='chip' size={14} />{displayLabel(technology, compactLocale)}</li>
             ))}
             {technologyOverflow > 0 && (
               <li
@@ -702,29 +707,12 @@ const filterAttributes = filterable
     letter-spacing: 0.03em;
   }
 
-  .status i {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 50%;
-    background: hsl(var(--muted-foreground));
-  }
-
   .status--building {
     color: hsl(var(--field-amber-strong));
   }
 
-  .status--building i {
-    background: hsl(var(--field-amber-strong));
-    box-shadow: 0 0 0 3px hsl(var(--field-amber-strong) / 0.12);
-  }
-
   .status--active {
     color: hsl(var(--field-teal));
-  }
-
-  .status--active i {
-    background: hsl(var(--field-teal));
-    box-shadow: 0 0 0 3px hsl(var(--field-teal) / 0.14);
   }
 
   .project-heading {
@@ -786,6 +774,9 @@ const filterAttributes = filterable
   }
 
   .technologies li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     border: 1px solid hsl(var(--border));
     border-radius: 999px;
     padding: 0.2rem 0.5rem;

@@ -1,6 +1,8 @@
 ---
 import type { NowLocale } from '@/data/now-timeline'
 
+import Icon from '@/components/ui/Icon.astro'
+
 interface Props {
   locale: NowLocale
 }
@@ -65,8 +67,8 @@ const finished = en ? 'Focus complete' : '专注完成'
   <div class='focus-clock__timer'>
     <strong data-focus-timer>25:00</strong>
     <div>
-      <button type='button' data-focus-start>{start}</button>
-      <button type='button' data-focus-reset>{reset}</button>
+      <button type='button' data-focus-start><Icon name='play' size={14} /><span data-focus-start-label>{start}</span></button>
+      <button type='button' data-focus-reset><Icon name='reset' size={14} />{reset}</button>
     </div>
   </div>
 </div>
@@ -236,6 +238,9 @@ const finished = en ? 'Focus complete' : '专注完成'
     gap: 0.35rem;
   }
   .focus-clock__timer button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     border: 1px solid hsl(var(--border));
     border-radius: 999px;
     padding: 0.3rem 0.55rem;
@@ -277,8 +282,9 @@ const finished = en ? 'Focus complete' : '专注完成'
     const finished = root.dataset.focusClockFinished ?? 'Focus complete'
     const timer = root.querySelector<HTMLElement>('[data-focus-timer]')
     const startButton = root.querySelector<HTMLButtonElement>('[data-focus-start]')!
+    const startLabelEl = root.querySelector<HTMLElement>('[data-focus-start-label]')!
     const resetButton = root.querySelector<HTMLButtonElement>('[data-focus-reset]')!
-    const startLabel = root.dataset.focusClockStart ?? startButton.textContent ?? 'Start focus'
+    const startLabel = root.dataset.focusClockStart ?? startLabelEl.textContent ?? 'Start focus'
     const pauseLabel = root.dataset.focusClockPause ?? 'Pause'
     const resumeLabel = root.dataset.focusClockResume ?? 'Resume'
     const durationSeconds = 25 * 60
@@ -316,7 +322,8 @@ const finished = en ? 'Focus complete' : '专注完成'
         stateEl.textContent =
           phase === 'finished' ? finished : phase === 'paused' ? paused : phase === 'running' ? active : idle
       if (timer) timer.textContent = formatRemaining(remaining)
-      startButton.textContent =
+      // Update only the label span so the play/state icon sibling survives.
+      startLabelEl.textContent =
         phase === 'running' ? pauseLabel : phase === 'paused' ? resumeLabel : startLabel
       startButton.setAttribute('aria-pressed', String(phase === 'running'))
     }

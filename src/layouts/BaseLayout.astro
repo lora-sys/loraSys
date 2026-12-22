@@ -5,6 +5,7 @@ import { ThemeProvider } from 'astro-pure/components/basic'
 import type { SiteMeta } from 'astro-pure/types'
 import type { OgImageMeta } from '@/utils/seo'
 import BaseHead from '@/components/BaseHead.astro'
+import IconSprite from '@/components/ui/IconSprite.astro'
 import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
@@ -106,6 +107,7 @@ const alternatePath =
     data-not-found={notFound ? '' : undefined}
     {...props}
   >
+    <IconSprite />
     <PlumBranch />
     {
       localPath !== '/room' && localPath !== '/en/room' && (

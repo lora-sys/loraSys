@@ -16,7 +16,7 @@ export const lateNightTrack: MusicTrack = {
   artist: 'The Weeknd',
   release: 'After Hours · 2020',
   embedHref:
-    'https://open.spotify.com/embed/track/6b5P51m8xx2XA6U7sdNZ5E?utm_source=generator&theme=0',
+    'https://open.spotify.com/embed/track/6b5P51m8xx2XA6U7sdNZ5E?utm_source=generator&theme=1',
   sourceHref: 'https://open.spotify.com/track/6b5P51m8xx2XA6U7sdNZ5E',
   description: ['深夜写代码时的一张单曲。', 'A late-night track for writing code.'],
   explicit: true

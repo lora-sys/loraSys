@@ -125,6 +125,7 @@ const navIcons = {
             ({ title, link }) =>
               link && (
                 <a href={withBasePath(link)} hreflang='zh-CN'>
+                  <Icon name='doc' size={14} />
                   {en ? (policyNames[link] ?? title) : title}
                 </a>
               )

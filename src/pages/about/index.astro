@@ -9,6 +9,7 @@ import { withBasePath } from '@/i18n/site'
 
 import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/CommonPage.astro'
+import Icon from '@/components/ui/Icon.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
@@ -117,10 +118,10 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     <TravelMap locale='zh-CN' compact />
   </div>
 
-  <h2 id='direction'>当前方向</h2>
+  <h2 id='direction'><Icon name='compass' size={16} />当前方向</h2>
   {profile.summary.map((paragraph) => <p>{paragraph}</p>)}
 
-  <h2 id='capabilities'>怎么工作</h2>
+  <h2 id='capabilities'><Icon name='wrench' size={16} />怎么工作</h2>
   <p>技术栈会变化，我更在意的是把问题拆清楚、留下验证证据，并让下一次修改不必重新猜一遍。</p>
   <div class='not-prose capability-list'>
     {
@@ -137,7 +138,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     }
   </div>
 
-  <h2 id='open-source'>正在构建</h2>
+  <h2 id='open-source'><Icon name='rocket' size={16} />正在构建</h2>
   <p>这里只放当前最能代表方向的项目。完整仓库、状态、截图和外部贡献统一留在作品页。</p>
   <div class='not-prose project-index'>
     {
@@ -153,7 +154,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   </div>
   <p><a href={withBasePath('/work')}>查看完整项目档案 →</a></p>
 
-  <h2 id='records'>履历与公开记录</h2>
+  <h2 id='records'><Icon name='archive' size={16} />履历与公开记录</h2>
   <p>
     教育、技能、经历和正式项目说明以简历为准；公开活动与黑客松记录列在下一节，只保留有真实活动、源码或公开证据的经历。
   </p>
@@ -166,7 +167,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     </a>
   </div>
 
-  <h2 id='appearances'>公开分享</h2>
+  <h2 id='appearances'><Icon name='mic' size={16} />公开分享</h2>
   <p>
     这里不会把参赛经历包装成演讲；只有真实存在的源码、视频或幻灯片才会显示对应入口。尚无正式演讲时，也欢迎学生社群和开源社区邀请项目演示。
   </p>
@@ -206,11 +207,11 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
 
   <CredentialsArchive />
 
-  <h2 id='contributions'>公开贡献</h2>
+  <h2 id='contributions'><Icon name='link' size={16} />公开贡献</h2>
   <p>持续提交比单次冲刺更接近我理解的建设过程：小步验证、留下证据、再继续推进。</p>
   <div class='not-prose contribution-wrap'><ContributionGraph /></div>
 
-  <h2 id='personal'>工作之外</h2>
+  <h2 id='personal'><Icon name='sofa' size={16} />工作之外</h2>
   <p>网站也会留一点不和项目 KPI 有关的东西。最近在读什么、反复听什么，会跟着近况一起慢慢更新。</p>
   <div class='not-prose personal-now'>
     {
@@ -228,12 +229,17 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     }
   </div>
 
-  <h2 id='elsewhere'>其他平台</h2>
+  <h2 id='elsewhere'><Icon name='globe' size={16} />其他平台</h2>
   <p>不同平台承载不同密度的内容，也可以直接通过联系页开始一段对话。</p>
   <div class='not-prose social-wrap'><SocialGrid links={socialLinks} compact /></div>
 </PageLayout>
 
 <style>
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
   .about-map {
     margin-block: clamp(2rem, 5vw, 3.5rem);
   }

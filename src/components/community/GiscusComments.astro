@@ -117,10 +117,39 @@ const giscus = {
     'lang'
   ] as const
 
+  // Cream / ink / vermilion giscus themes. Giscus accepts a custom theme as a
+  // base64 data URI of CSS, so no deployment URL needs to be hardcoded.
+  // These variable names are giscus's documented theme contract.
+  const giscusThemeCss = (dark: boolean) => `
+    :root {
+      --color-prettylights-syntax-comment: #8b8378;
+      --color-prettylights-syntax-constant: #2b2620;
+      --color-prettylights-syntax-entity: #c73e2e;
+      --color-prettylights-syntax-string: #8a5a2b;
+      --color-fg-default: ${dark ? '#f3ead9' : '#2b2620'};
+      --color-fg-muted: ${dark ? '#b9b0a2' : '#6b6258'};
+      --color-canvas-default: ${dark ? '#1c1916' : '#fdfaf3'};
+      --color-canvas-subtle: ${dark ? '#24201c' : '#f7efdd'};
+      --color-border-default: ${dark ? '#3a342d' : '#ddd2bb'};
+      --color-border-muted: ${dark ? '#2f2a24' : '#e8dec9'};
+      --color-accent-fg: #c73e2e;
+      --color-accent-emphasis: #c73e2e;
+      --color-btn-primary-text: #fffaf0;
+      --color-btn-primary-bg: #c73e2e;
+      --color-btn-primary-border: #a93224;
+      --color-btn-primary-hover-bg: #b43527;
+      --color-btn-bg: ${dark ? '#24201c' : '#f7efdd'};
+      --color-btn-border: ${dark ? '#3a342d' : '#ddd2bb'};
+      --color-btn-text: ${dark ? '#f3ead9' : '#2b2620'};
+    }
+    .giscus .btn-primary { color: #fffaf0 !important; }
+  `
+  const giscusTheme = (dark: boolean) =>
+    `data:text/css;base64,${btoa(giscusThemeCss(dark))}`
+
   // The site theme lives on <html class="… dark">, not in prefers-color-scheme;
   // giscus only follows the OS preference, so the host supplies the theme.
-  const resolveTheme = () =>
-    document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  const resolveTheme = () => giscusTheme(document.documentElement.classList.contains('dark'))
 
   const pending = new WeakMap<HTMLElement, { timer: number; listener: (event: MessageEvent) => void }>()
 

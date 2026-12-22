@@ -8,7 +8,7 @@ export interface CommandAction {
   id: string
   label: string
   detail: string
-  glyph: string
+  icon: string
   keywords: string[]
   href?: string
   external?: boolean
@@ -115,35 +115,35 @@ export function createCommandActions(
     {
       id: 'work',
       ...common('作品', 'Work', '项目与实验', 'Projects and experiments'),
-      glyph: 'W',
+      icon: 'folder',
       keywords: ['work', 'projects', 'portfolio', '作品', '项目', '实验'],
       href: path('/work')
     },
     {
       id: 'writing',
       ...common('写作', 'Writing', '文章与构建笔记', 'Articles and build notes'),
-      glyph: 'A',
+      icon: 'doc',
       keywords: ['writing', 'articles', 'blog', 'notes', '写作', '文章', '笔记'],
       href: path('/writing')
     },
     {
       id: 'now',
       ...common('近况', 'Now', '最近在做什么', 'What I am doing now'),
-      glyph: 'N',
+      icon: 'clock',
       keywords: ['now', 'status', 'updates', '近况', '最近', '动态'],
       href: path('/now')
     },
     {
       id: 'map',
       ...common('地图', 'Map', '西安与鹿儿岛', 'Xi’an and Kagoshima'),
-      glyph: 'MP',
+      icon: 'map',
       keywords: ['map', 'travel', 'places', 'xian', 'kagoshima', '地图', '旅行', '西安', '鹿儿岛'],
       href: path('/map')
     },
     {
       id: 'about',
       ...common('关于', 'About', '经历与联系方式', 'Background and contact details'),
-      glyph: 'L',
+      icon: 'user',
       keywords: ['about', 'profile', 'bio', '关于', '经历', '个人'],
       href: path('/about')
     },
@@ -155,7 +155,7 @@ export function createCommandActions(
         '来坐坐，看看我最近在读什么',
         'Come sit in my room and see what I am reading'
       ),
-      glyph: '⌂',
+      icon: 'sofa',
       keywords: [
         'lora lab',
         'room',
@@ -173,28 +173,28 @@ export function createCommandActions(
     {
       id: 'lab',
       ...common('实验室', 'Lab', '工程实验与完整记录', 'Engineering experiments and full records'),
-      glyph: 'LB',
+      icon: 'flask',
       keywords: ['lab', 'experiment', 'experiments', '实验', '实验室', '工程'],
       href: path('/lab')
     },
     {
       id: 'resume',
       ...common('简历', 'Résumé', '完整履历', 'Full résumé'),
-      glyph: 'CV',
+      icon: 'doc',
       keywords: ['resume', 'cv', 'experience', '简历', '履历', '求职'],
       href: path('/resume')
     },
     {
       id: 'email',
       ...common('复制邮箱', 'Copy email', options.email, options.email),
-      glyph: '@',
+      icon: 'mail',
       keywords: ['email', 'mail', 'contact', '邮箱', '邮件', '联系', options.email],
       copyEmail: true
     },
     {
       id: 'github',
       ...common('GitHub', 'GitHub', '公开项目与贡献', 'Public projects and contributions'),
-      glyph: 'GH',
+      icon: 'brand-github',
       keywords: ['github', 'code', 'open source', '源码', '开源', '项目'],
       href: 'https://github.com/lora-sys',
       external: true
@@ -203,14 +203,14 @@ export function createCommandActions(
       id: 'language',
       label: zh ? 'Switch to English' : '切换到中文',
       detail: zh ? 'English site' : '中文站点',
-      glyph: zh ? 'EN' : '中',
+      icon: 'globe',
       keywords: ['language', 'locale', 'english', 'chinese', '语言', '英文', '中文'],
       href: options.alternateUrl
     },
     {
       id: 'contact',
       ...common('联系', 'Contact', '发起对话', 'Start a conversation'),
-      glyph: '→',
+      icon: 'arrow-right',
       keywords: ['contact', 'message', '联系', '留言', '沟通'],
       href: path('/contact')
     }

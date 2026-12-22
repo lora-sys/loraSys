@@ -7,6 +7,7 @@ import { withBasePath } from '@/i18n/site'
 import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
+import Icon from '@/components/ui/Icon.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
@@ -72,7 +73,7 @@ const capabilities = [
     </div>
 
     <section>
-      <h2>Direction</h2>
+      <h2><Icon name='compass' size={16} />Direction</h2>
       <div>
         <p>
           I build agent infrastructure and product systems where the implementation, evidence and
@@ -87,7 +88,7 @@ const capabilities = [
     </section>
 
     <section>
-      <h2>How I work</h2>
+      <h2><Icon name='wrench' size={16} />How I work</h2>
       <div class='capabilities'>
         {
           capabilities.map(([title, detail], index) => (
@@ -104,7 +105,7 @@ const capabilities = [
     </section>
 
     <section>
-      <h2>Current work</h2>
+      <h2><Icon name='rocket' size={16} />Current work</h2>
       <div class='current-work'>
         {
           focus.map((item) => (
@@ -122,7 +123,7 @@ const capabilities = [
     </section>
 
     <section>
-      <h2>Representative projects</h2>
+      <h2><Icon name='books' size={16} />Representative projects</h2>
       <div class='project-links'>
         {
           featured.map((project) => (
@@ -139,7 +140,7 @@ const capabilities = [
     </section>
 
     <section>
-      <h2>Records</h2>
+      <h2><Icon name='archive' size={16} />Records</h2>
       <div>
         <p>
           Education, skills and formal project history live in the résumé. Public appearances,
@@ -226,6 +227,9 @@ const capabilities = [
     padding-top: 1.25rem;
   }
   h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
     margin: 0;
     font-size: var(--type-body);
     text-transform: uppercase;
