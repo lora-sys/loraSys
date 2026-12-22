@@ -1,6 +1,6 @@
 import type { SerializedMusicTrack } from '@/data/music'
 
-import type { MusicPlayer3DHandle } from './music-player-3d'
+import type { VinylPlayer3DHandle } from './vinyl-player-3d'
 
 type PlaybackUpdate = {
   position: number
@@ -11,6 +11,10 @@ type PlaybackUpdate = {
 type SpotifyController = {
   destroy: () => void
   addListener: (event: string, callback: (event: { data: PlaybackUpdate }) => void) => void
+  loadUri: (uri: string) => void
+  resume: () => void
+  pause: () => void
+  seekTo: (position: number) => void
 }
 
 declare global {
@@ -64,6 +68,21 @@ export function initMusicPlayer(root: HTMLElement): void {
   const toggleLabel = root.dataset.label3d ?? '3D'
   const toggle3dName = root.dataset.label3dName ?? 'Toggle 3D record player'
   const unavailable3dLabel = root.dataset.label3dUnavailable ?? '3D record player unavailable'
+  const playLabel = root.dataset.labelPlay ?? 'Play'
+  const pauseLabel = root.dataset.labelPause ?? 'Pause'
+  const positionLabel = root.dataset.labelPosition ?? 'Playback position'
+  const chooseRecordLabel = root.dataset.labelChooseRecord ?? 'Choose a record'
+  const recordLabel = root.dataset.labelRecord ?? 'Record'
+  const seekLabel = root.dataset.labelSeek ?? 'Seek'
+  const label = (zh: string, en: string): string => {
+    if (zh === '播放') return playLabel
+    if (zh === '暂停') return pauseLabel
+    if (zh === '播放进度') return positionLabel
+    if (zh === '选择唱片') return chooseRecordLabel
+    if (zh === '唱片') return recordLabel
+    if (zh === '拖动进度') return seekLabel
+    return en
+  }
 
   const host = root.querySelector<HTMLElement>('[data-player-host]')
   const frame = host?.querySelector<HTMLIFrameElement>('iframe') ?? null
@@ -81,13 +100,14 @@ export function initMusicPlayer(root: HTMLElement): void {
   const toggle3d = root.querySelector<HTMLButtonElement>('[data-3d-toggle]')!
   const toggle3dLabel = root.querySelector<HTMLElement>('[data-3d-label]')!
 
-  let player3d: MusicPlayer3DHandle | null = null
+  let player3d: VinylPlayer3DHandle | null = null
   let loading3d = false
   let musicDisposed = false
   let unavailable3d = false
   let active = 0
   let controller: SpotifyController | null = null
   let controllerFrame: HTMLIFrameElement | null = null
+  let seeking3d = false
 
   switcher.hidden = tracks.length <= 1
   toggle3d.hidden = false
@@ -120,7 +140,12 @@ export function initMusicPlayer(root: HTMLElement): void {
       controller = next
       controllerFrame = frame
       next.addListener('playback_update', (event) => {
-        if (controller === next) setPlaying(Boolean(event.data.playing))
+        if (controller !== next) return
+        setPlaying(Boolean(event.data.playing))
+        const duration = event.data.duration || 0
+        if (duration > 0 && !seeking3d) {
+          player3d?.setProgress(Math.min(1, Math.max(0, event.data.position / duration)))
+        }
       })
     } catch (error) {
       console.warn('[music] Spotify playback sync unavailable for 3D view', error)
@@ -152,7 +177,7 @@ export function initMusicPlayer(root: HTMLElement): void {
       dropController()
       frame.src = track.embedHref
     }
-    player3d?.setTrack(track.name, track.artist)
+    player3d?.setTrack(index, track.name, track.artist)
     if (root.classList.contains('three-d')) void attachController()
   }
 
@@ -169,12 +194,13 @@ export function initMusicPlayer(root: HTMLElement): void {
     player3d?.dispose()
     player3d = null
     view3d.hidden = true
+    view3d.replaceChildren()
     root.classList.remove('three-d')
     toggle3d.setAttribute('aria-pressed', 'false')
     toggle3d.setAttribute('aria-label', toggle3dName)
     toggle3dLabel.textContent = toggleLabel
   }
-  view3d.addEventListener('musicplayercontextlost', () => {
+  view3d.addEventListener('vinylplayercontextlost', () => {
     reset3d()
     unavailable3d = true
     toggle3d.disabled = true
@@ -190,10 +216,30 @@ export function initMusicPlayer(root: HTMLElement): void {
     loading3d = true
     toggle3d.disabled = true
     try {
-      const { mountMusicPlayer } = await import('./music-player-3d')
+      const { mountVinylPlayer3D } = await import('./vinyl-player-3d')
       if (musicDisposed) return
+      view3d.hidden = false
+      root.classList.add('three-d')
       const track = tracks[active]
-      player3d = mountMusicPlayer(view3d, { trackName: track.name, artist: track.artist })
+      player3d = mountVinylPlayer3D(view3d, {
+        trackName: track.name,
+        artist: track.artist,
+        trackCount: tracks.length,
+        label,
+        onSeek: (progress) => {
+          if (controller) {
+            seeking3d = true
+            controller.seekTo(Math.round(progress * (frame.dataset.duration ? Number(frame.dataset.duration) : 214000)))
+            window.setTimeout(() => { seeking3d = false }, 250)
+          }
+        },
+        onPlayToggle: () => {
+          if (!controller) return
+          if (root.classList.contains('playing')) controller.pause()
+          else controller.resume()
+        }
+      })
+      if (!player3d) throw new Error('Vinyl 3D unavailable')
       if (musicDisposed) {
         player3d.dispose()
         player3d = null
@@ -216,6 +262,7 @@ export function initMusicPlayer(root: HTMLElement): void {
     }
   })
 
+  // The 3D console uses its own localized labels through the shared label helper.
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return
     musicDisposed = false

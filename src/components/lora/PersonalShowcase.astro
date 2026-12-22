@@ -23,6 +23,8 @@ const copy = isEnglish
       favoritesTitle: 'Favorites',
       favoritesEyebrow: 'Manga, film, music, ideas & games',
       close: 'Close archive card',
+      flip: 'Flip card',
+      showFront: 'Show front',
       previous: 'Previous item',
       next: 'Next item',
       detail: 'About this work',
@@ -59,6 +61,8 @@ const copy = isEnglish
       favoritesTitle: '私藏',
       favoritesEyebrow: '漫画、电影、音乐、想法与游戏',
       close: '关闭档案卡片',
+      flip: '翻转卡片',
+      showFront: '查看正面',
       previous: '上一项',
       next: '下一项',
       detail: '了解这部作品',
@@ -170,6 +174,7 @@ const copy = isEnglish
         </section>
       </div>
       <aside class='viewer-artwork'>
+        <div class='viewer-artwork-3d' data-viewer-card-3d hidden></div>
         <img class='viewer-image' data-viewer-image alt='' width='600' height='840' hidden />
         <div class='viewer-artwork-meta'>
           <span class='viewer-medium' data-viewer-medium></span>
@@ -355,6 +360,8 @@ const copy = isEnglish
       poster.src = item.image
       poster.alt = item.name
       poster.style.objectPosition = item.objectPosition || '50% 50%'
+        const image = item.image
+        queueMicrotask(() => showCard3d(image))
       title.textContent = item.name
       description.textContent = item.description
       const detailsUrl = httpsUrl(item.href)
@@ -513,11 +520,52 @@ const copy = isEnglish
       reveal()
     }
 
+    const card3d = viewer.querySelector<HTMLElement>('[data-viewer-card-3d]')!
+    let card3dHandle: Awaited<ReturnType<typeof import('../../lib/anime-card-3d').mountAnimeCard3D>> | null = null
+    let card3dLoading = false
+    let card3dFailed = false
+    const showCard3d = (image: string) => {
+      if (card3dFailed) return
+      poster.hidden = true
+      card3d.hidden = false
+      if (card3dHandle) {
+        card3dHandle.setFlipped(false)
+        card3dHandle.setImage(image)
+        return
+      }
+      if (card3dLoading) return
+      card3dLoading = true
+      void import('../../lib/anime-card-3d').then(({ mountAnimeCard3D }) => {
+        card3dLoading = false
+        card3dHandle = mountAnimeCard3D(card3d, {
+          image,
+          label: (zh, en) => (document.documentElement.lang.toLowerCase().startsWith('en') ? en : zh)
+        })
+        if (!card3dHandle) {
+          card3dFailed = true
+          card3d.hidden = true
+          poster.hidden = false
+        }
+      }).catch(() => {
+        card3dLoading = false
+        card3dFailed = true
+        card3d.hidden = true
+        poster.hidden = false
+      })
+    }
+    const teardownCard3d = () => {
+      card3dHandle?.dispose()
+      card3dHandle = null
+      card3d.hidden = true
+      card3d.replaceChildren()
+    }
+
     const cleanupViewer = (restoreFocus = true) => {
       if (!sessionActive) return
       sessionActive = false
       stopAnimations()
       unload()
+      teardownCard3d()
       document.documentElement.style.overflow = previousOverflow
       const trigger = returnTrigger
       returnTrigger = null
@@ -632,6 +680,13 @@ const copy = isEnglish
       if (next.disabled) previous.focus()
     })
     viewer.addEventListener('keydown', (event) => {
+      if (event.key === 'f' || event.key === 'F') {
+        const target = event.target instanceof Element ? event.target : null
+        if (target?.closest('input, textarea, select, [contenteditable], iframe')) return
+        event.preventDefault()
+        card3dHandle?.flip()
+        return
+      }
       if (event.key === 'Tab') {
         const focusable = [
           ...viewer.querySelectorAll<HTMLElement>(
@@ -846,6 +901,42 @@ const copy = isEnglish
     flex-direction: column;
     gap: 0.9rem;
     min-width: 0;
+  }
+  .viewer-artwork-3d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 600 / 840;
+    max-height: min(36rem, calc(100dvh - 10rem));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.3rem;
+    background: hsl(var(--field-warm) / 0.4);
+  }
+  .viewer-artwork-3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .anime-card-3d__flip {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card) / 0.95);
+    color: hsl(var(--foreground));
+    font: 500 11px/1 var(--mono);
+    cursor: pointer;
+  }
+  .anime-card-3d__flip:hover,
+  .anime-card-3d__flip:focus-visible {
+    border-color: #c73e2e;
+    color: #c73e2e;
   }
   .viewer-image {
     width: 100%;

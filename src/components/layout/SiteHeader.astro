@@ -60,8 +60,9 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   )}
 >
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
-    <span class='brand-avatar' aria-hidden='true'>
+    <span class='brand-avatar' aria-hidden='true' data-mochi-avatar>
       <img src={brandMark} alt='' width='80' height='80' decoding='async' />
+      <span class='brand-avatar__3d' data-mochi-avatar-stage hidden></span>
     </span>
     <span>Lora</span>
   </a>
@@ -345,6 +346,53 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     root.setAttribute('data-theme-transition', 'true')
     document.startViewTransition(applyTheme).finished.finally(finish)
   })
+
+  const mochiAvatar = document.querySelector<HTMLElement>('[data-mochi-avatar]')
+  const mochiStage = mochiAvatar?.querySelector<HTMLElement>('[data-mochi-avatar-stage]')
+  if (mochiAvatar && mochiStage) {
+    let mochiActive = false
+    let mochiHandle: Awaited<ReturnType<typeof import('../../lib/mochi-avatar-3d').mountMochiAvatar3D>> | null = null
+    let mochiDisposed = false
+    const toggleMochi = (next: boolean) => {
+      mochiActive = next
+      mochiHandle?.turn(next)
+    }
+    mochiAvatar.addEventListener('pointerenter', () => toggleMochi(true))
+    mochiAvatar.addEventListener('pointerleave', () => toggleMochi(false))
+    mochiAvatar.addEventListener('focusin', () => toggleMochi(true))
+    mochiAvatar.addEventListener('focusout', () => toggleMochi(false))
+    const mountMochi = async () => {
+      if (mochiDisposed || mochiHandle) return
+      try {
+        const { mountMochiAvatar3D } = await import('../../lib/mochi-avatar-3d')
+        if (mochiDisposed) return
+        mochiStage.hidden = false
+        mochiHandle = mountMochiAvatar3D(mochiStage)
+        if (mochiHandle) {
+          mochiAvatar.dataset.mochiReady = 'true'
+          mochiHandle.turn(mochiActive)
+        }
+      } catch {
+        mochiStage.hidden = true
+      }
+    }
+    const mochiObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        mochiObserver.disconnect()
+        void mountMochi()
+      },
+      { rootMargin: '120px' }
+    )
+    mochiObserver.observe(mochiAvatar)
+    window.addEventListener('pagehide', () => {
+      mochiDisposed = true
+      mochiObserver.disconnect()
+      mochiHandle?.dispose()
+      mochiHandle = null
+      delete mochiAvatar.dataset.mochiReady
+    })
+  }
 </script>
 
 <style>
@@ -409,6 +457,22 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     border-radius: 0.62rem;
     object-fit: cover;
     transition: transform 180ms ease;
+  }
+
+  .brand-avatar__3d {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.62rem;
+    overflow: hidden;
+    background: hsl(40 43% 97% / 0.94);
+  }
+  .brand-avatar__3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .brand-avatar[data-mochi-ready='true'] > img {
+    display: none;
   }
 
   .brand:hover .brand-avatar img,

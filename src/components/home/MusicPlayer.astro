@@ -46,7 +46,13 @@ const copy = en
       explicit: 'Explicit',
       view3d: '3D',
       toggle3d: 'Toggle 3D record player',
-      unavailable3d: '3D record player unavailable'
+      unavailable3d: '3D record player unavailable',
+      play: 'Play',
+      pause: 'Pause',
+      position: 'Playback position',
+      chooseRecord: 'Choose a record',
+      record: 'Record',
+      seek: 'Seek'
     }
   : {
       title: '今晚听什么',
@@ -55,7 +61,13 @@ const copy = en
       explicit: 'Explicit',
       view3d: '3D',
       toggle3d: '切换 3D 唱片机',
-      unavailable3d: '3D 唱片机不可用'
+      unavailable3d: '3D 唱片机不可用',
+      play: '播放',
+      pause: '暂停',
+      position: '播放进度',
+      chooseRecord: '选择唱片',
+      record: '唱片',
+      seek: '拖动进度'
     }
 ---
 
@@ -66,6 +78,12 @@ const copy = en
   data-label-3d={copy.view3d}
   data-label-3d-name={copy.toggle3d}
   data-label-3d-unavailable={copy.unavailable3d}
+  data-label-play={copy.play}
+  data-label-pause={copy.pause}
+  data-label-position={copy.position}
+  data-label-choose-record={copy.chooseRecord}
+  data-label-record={copy.record}
+  data-label-seek={copy.seek}
   data-tracks={JSON.stringify(
     tracks.map((track) => ({
       ...track,
@@ -109,8 +127,9 @@ const copy = en
     <div class='record-sleeve' data-track-sleeve hidden={Boolean(first.image)} aria-hidden='true'>
       <Icon name='disc-3' size={28} />
     </div>
-    <div class='music-3d' data-music-3d hidden></div>
   </div>
+
+  <div class='music-3d' data-music-3d hidden></div>
 
   <div class='song' data-song>
     <p class='track-note' data-track-note hidden={!first.explicit}>
@@ -127,12 +146,6 @@ const copy = en
       <span data-track-artist>{first.artist}</span>
       <span data-track-release>{first.release}</span>
     </span>
-    <div class='song-actions'>
-      <button type='button' data-3d-toggle hidden aria-pressed='false' aria-label={copy.toggle3d}>
-        <Icon name='box' size={15} />
-        <span data-3d-label>{copy.view3d}</span>
-      </button>
-    </div>
   </div>
 
   <div class='player-host' data-player-host>
@@ -143,6 +156,12 @@ const copy = en
       allow='autoplay; encrypted-media; picture-in-picture'
       referrerpolicy='no-referrer'
     ></iframe>
+  </div>
+  <div class='song-actions'>
+    <button type='button' data-3d-toggle hidden aria-pressed='false' aria-label={copy.toggle3d}>
+      <Icon name='box' size={15} />
+      <span data-3d-label>{copy.view3d}</span>
+    </button>
   </div>
   <a
     class='external-song'

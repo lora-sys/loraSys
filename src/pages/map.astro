@@ -20,7 +20,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
       <h1>在地图上，看看我在哪。</h1>
       <span>西安是起点，鹿儿岛是下一段旅程。拖拽地图，或切换右侧地点。</span>
     </header>
-    <TravelMap locale='zh-CN' />
+    <TravelMap locale='zh-CN' eager />
     <footer class='map-page__footer'>
       <a href={`${base}/about`}>继续了解我 <Icon name='arrow-up-right' size={14} /></a>
       <a href={`${base}/contact`}>打个招呼 <Icon name='mail' size={14} /></a>

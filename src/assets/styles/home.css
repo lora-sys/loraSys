@@ -755,10 +755,16 @@ html.dark .studio .project-art {
   position: absolute;
   inset: 0;
   display: none;
+  overflow: hidden;
 }
 .music-3d canvas {
   width: 100%;
   height: 100%;
+  display: block;
+}
+.vinyl-3d-scene {
+  position: absolute;
+  inset: 0;
 }
 .music.three-d .music-3d {
   display: block;
@@ -775,6 +781,134 @@ html.dark .studio .project-art {
   height: 160px;
   margin-right: 0;
   align-self: center;
+}
+.music.three-d .player-host {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.music.three-d .music-3d {
+  z-index: 2;
+  border-radius: 14px;
+}
+.vinyl-3d-controls {
+  position: absolute;
+  inset: auto 4px 4px;
+  z-index: 6;
+  display: grid;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid hsl(var(--field-amber) / 0.32);
+  border-radius: 10px;
+  background: rgb(36 36 32 / 0.9);
+  color: #fffcf4;
+  backdrop-filter: blur(6px);
+}
+.vinyl-3d-controls__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vinyl-3d-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 0 7px;
+  border: 1px solid hsl(var(--field-amber) / 0.3);
+  border-radius: 7px;
+  background: rgb(255 252 244 / 0.08);
+  color: #fffcf4;
+  font: 500 11px/1 var(--mono);
+  cursor: pointer;
+}
+.vinyl-3d-controls button:hover,
+.vinyl-3d-controls button:focus-visible {
+  border-color: #c73e2e;
+  background: rgb(199 62 46 / 0.22);
+}
+.vinyl-3d-controls button[aria-pressed='true'] {
+  border-color: #c73e2e;
+  color: #f5b4a6;
+}
+.vinyl-3d-controls__seek {
+  flex: 1;
+  min-width: 0;
+}
+.vinyl-3d-controls__seek input {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: #c73e2e;
+  cursor: pointer;
+}
+.vinyl-3d-controls__time {
+  font: 500 11px/1 var(--mono);
+  color: #f7efdd;
+  white-space: nowrap;
+}
+.vinyl-3d-controls__tracks {
+  display: flex;
+  gap: 5px;
+}
+.vinyl-3d-controls__tracks button {
+  min-width: 30px;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .music.three-d {
+    min-height: 320px;
+  }
+  /* Stack the 3D canvas above a compact control strip so the scene is never covered. */
+  .music.three-d .music-3d {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .music.three-d .vinyl-3d-scene {
+    position: relative;
+    flex: 1 1 auto;
+    inset: auto;
+    min-height: 0;
+  }
+  .music.three-d .vinyl-3d-scene canvas {
+    height: 100%;
+  }
+  .music.three-d .vinyl-3d-controls {
+    position: static;
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 8px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: #242420;
+    backdrop-filter: none;
+  }
+  .music.three-d .vinyl-3d-controls__row {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .music.three-d .vinyl-3d-controls__tracks {
+    flex: 1 1 100%;
+    justify-content: center;
+    gap: 6px;
+  }
+  .music.three-d .vinyl-3d-controls button {
+    min-height: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-3d-controls {
+    backdrop-filter: none;
+  }
 }
 .studio .song p,
 .studio .other p {

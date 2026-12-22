@@ -6,9 +6,10 @@ import type { NowLocale } from '@/data/now-timeline'
 interface Props {
   locale: NowLocale
   compact?: boolean
+  eager?: boolean
 }
 
-const { locale, compact = false } = Astro.props
+const { locale, compact = false, eager = false } = Astro.props
 const en = locale === 'en-US'
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const places = [
@@ -40,6 +41,7 @@ const places = [
 <section
   class:list={['travel-map', { 'travel-map--compact': compact }]}
   data-travel-map
+  data-eager={eager ? 'true' : undefined}
   data-active-place='xian'
   data-places={JSON.stringify(places)}
   aria-labelledby='travel-map-title'
@@ -361,7 +363,7 @@ const places = [
 <script>
   import type { Marker } from 'leaflet'
 
-  import type { MapLandmarkHandle } from '../../lib/map-landmark-3d'
+  import type { MapDiorama3DHandle } from '../../lib/map-diorama-3d'
 
   const root = document.querySelector<HTMLElement>('[data-travel-map]')
   if (root) {
@@ -401,7 +403,7 @@ const places = [
       }
       let active =
         places.find((place) => place.id === (savedPlace ?? root.dataset.activePlace)) ?? places[0]
-      let landmark3d: MapLandmarkHandle | null = null
+      let landmark3d: MapDiorama3DHandle | null = null
       let mountedLandmarkId: string | null = null
       let landmarkRequest = 0
       let disposed = false
@@ -410,16 +412,24 @@ const places = [
       const mountLandmark = async (place: (typeof places)[number]) => {
         if (landmark3d && mountedLandmarkId === place.id && landmark.dataset.ready === 'true') return
         const request = ++landmarkRequest
+        if (landmark3d && mountedLandmarkId) {
+          landmark3d.setCity?.(place.id === 'kagoshima' ? 'kagoshima' : 'xian')
+          mountedLandmarkId = place.id
+          return
+        }
         landmark3d?.dispose()
         landmark3d = null
         mountedLandmarkId = null
         landmark.dataset.ready = 'loading'
         try {
-          const { mountMapLandmark } = await import('../../lib/map-landmark-3d')
+          const { mountMapDiorama3D } = await import('../../lib/map-diorama-3d')
           if (disposed || request !== landmarkRequest || active.id !== place.id) return
-          landmark3d = mountMapLandmark(landmarkStage, { url: place.model })
+          landmark3d = mountMapDiorama3D(landmarkStage, {
+            city: place.id === 'kagoshima' ? 'kagoshima' : 'xian',
+            label: (zh, en) => (en ? en : zh)
+          })
           if (!landmarkStage.querySelector('canvas')) {
-            landmark3d.dispose()
+            landmark3d?.dispose()
             landmark3d = null
             landmark.dataset.ready = 'false'
             return
@@ -507,8 +517,7 @@ const places = [
         )
         if (fly) {
           showRoute()
-          if (reduced.matches) map.setView(place.coordinates, place.zoom, { animate: false })
-          else map.flyTo(place.coordinates, place.zoom, { duration: 1.2 })
+          map.setView(place.coordinates, place.zoom, { animate: !reduced.matches })
         }
         void mountLandmark(place)
       }
@@ -552,15 +561,38 @@ const places = [
       }
       mapHost.__mapDispose = disposeMap
     }
+    // IntersectionObserver can miss a standalone page when the map sits inside a
+    // containment/reveal subtree, so eager pages initialize from page load and
+    // other pages keep the scroll observer with a rect-based fallback.
+    const nearViewport = () => {
+      const rect = root.getBoundingClientRect()
+      return rect.bottom > -200 && rect.top < window.innerHeight + 200 && rect.width > 0
+    }
+    const startMap = () => {
+      mapObserver.disconnect()
+      window.removeEventListener('scroll', fallback, true)
+      window.removeEventListener('resize', fallback)
+      void initMap()
+    }
+    const fallback = () => {
+      if (root.dataset.mapReady === 'true') return
+      if (nearViewport()) startMap()
+    }
     const mapObserver = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
-        mapObserver.disconnect()
-        void initMap()
+        startMap()
       },
       { rootMargin: '200px' }
     )
-    mapObserver.observe(root)
+    if (root.dataset.eager === 'true' || nearViewport()) {
+      startMap()
+    } else {
+      mapObserver.observe(root)
+      // Rect-based scroll fallback for environments where the observer never fires.
+      window.addEventListener('scroll', fallback, true)
+      window.addEventListener('resize', fallback)
+    }
     window.addEventListener('popstate', () => {
       if (root.dataset.restoreMap !== 'true') return
       disposeMap?.()
@@ -581,6 +613,8 @@ const places = [
     })
     window.addEventListener('pagehide', () => {
       mapObserver.disconnect()
+      window.removeEventListener('scroll', fallback, true)
+      window.removeEventListener('resize', fallback)
       disposeMap?.()
       disposeMap = null
     })

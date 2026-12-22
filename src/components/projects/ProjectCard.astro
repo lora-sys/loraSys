@@ -100,6 +100,11 @@ const primaryCategory =
   project.categories.find((category) => !['Featured', 'Open Source'].includes(category)) ??
   'Open Source'
 const visibleTechnologies = project.technologies.slice(0, 3)
+const objectKind = /glassbox/i.test(project.repository)
+  ? 'glassbox'
+  : /trustops/i.test(project.title)
+    ? 'trustops'
+    : null
 const artifactKind = /agent|arena|harness/i.test(project.repository)
   ? 'agent'
   : /vision|modal/i.test(project.repository)
@@ -153,6 +158,7 @@ const filterAttributes = filterable
     showArtifact && (
       <ProjectArtifact3D
         kind={artifactKind}
+        objectKind={objectKind}
         label={project.title
           .split(/\s+/)
           .map((part) => part[0])
