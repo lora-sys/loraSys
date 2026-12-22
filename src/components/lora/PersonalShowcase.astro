@@ -965,7 +965,9 @@ const copy = isEnglish
     max-width: 100%;
     min-width: 0;
   }
-  .viewer-artwork-meta a {
+  /* JS injects these links at runtime without the Astro scope class, so the
+     anchor must be global while the parent stays scoped. */
+  .viewer-artwork-meta :global(a) {
     max-width: 100%;
     overflow-wrap: anywhere;
     color: var(--collection-accent);
