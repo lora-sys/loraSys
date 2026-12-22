@@ -1,5 +1,5 @@
 ---
-import { lateNightTrack, type MusicTrack } from '@/data/music'
+import { lateNightTrack, oasisTrack, type MusicTrack } from '@/data/music'
 import { favorites } from '@/data/showcase'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
@@ -20,6 +20,7 @@ const localizedEmbed = (href: string) => {
 const shelfTrack = favorites.find((item) => item.spotify)
 const tracks: MusicTrack[] = [
   { ...lateNightTrack, embedHref: localizedEmbed(lateNightTrack.embedHref) },
+  { ...oasisTrack, embedHref: localizedEmbed(oasisTrack.embedHref) },
   ...(shelfTrack
     ? [
         {

@@ -237,6 +237,11 @@ export function initMusicPlayer(root: HTMLElement): void {
           if (!controller) return
           if (root.classList.contains('playing')) controller.pause()
           else controller.resume()
+        },
+        onTrackSelect: (index) => {
+          spotifyApiFailed = false
+          spotifyApiPromise = null
+          renderTrack(index)
         }
       })
       if (!player3d) throw new Error('Vinyl 3D unavailable')

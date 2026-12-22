@@ -20,6 +20,7 @@ export interface VinylPlayer3DOptions {
   label: (zh: string, en: string) => string
   onSeek?: (progress: number) => void
   onPlayToggle?: () => void
+  onTrackSelect?: (index: number) => void
 }
 
 const TRACK_COLORS = ['#c73e2e', '#b5773d', '#4f6759']
@@ -250,6 +251,7 @@ export function mountVinylPlayer3D(
       progress = 0
       seek.value = '0'
       trackButtons.forEach((item, itemIndex) => item.setAttribute('aria-pressed', String(itemIndex === index)))
+      options.onTrackSelect?.(index)
       updateTimeUi()
       updateView()
       schedule()
