@@ -1,45 +1,177 @@
 ---
-import lucideIcons from '@iconify-json/lucide/icons.json'
-import simpleIcons from '@iconify-json/simple-icons/icons.json'
-
-type SharedProps = {
+/**
+ * Single icon surface for the whole site. Every glyph comes from the shared
+ * lora-icons pack (sprite.svg, copied verbatim from the skill). Call sites keep
+ * the old Lucide/Simple-icons names so this stays a drop-in replacement; the
+ * map below resolves each name to a real pack symbol id.
+ */
+type Props = {
+  name: string
   label?: string
   size?: number
   class?: string
+  set?: 'lucide' | 'simple-icons'
+  [key: string]: unknown
 }
 
-type Props = SharedProps &
-  (
-    | { set?: 'lucide'; name: keyof typeof lucideIcons.icons }
-    | { set: 'simple-icons'; name: keyof typeof simpleIcons.icons }
-  )
+const { name, label, size = 16, class: className, set: _set, ...attributes } = Astro.props
 
-const { name, set = 'lucide', label, size = 16, class: className, ...attributes } = Astro.props
-const collection = set === 'simple-icons' ? simpleIcons : lucideIcons
-const icons = collection.icons as Record<string, { body: string; width?: number; height?: number }>
-const icon = icons[name]
+// Old site name -> lora-icons sprite symbol id. Brand names are normalized here
+// too, so both `set="simple-icons" name="github"` and plain `name="github"`
+// resolve to the same thin monochrome brand mark.
+const alias: Record<string, string> = {
+  // navigation / direction
+  'arrow-up-right': 'arrow-ne',
+  'arrow-ne': 'arrow-ne',
+  'external-link': 'arrow-ne',
+  'arrow-right': 'arrow-right',
+  'arrow-left': 'arrow-left',
+  'arrow-up': 'arrow-up',
+  'arrow-down': 'arrow-down',
+  'chevron-left': 'arrow-left',
+  'chevron-right': 'arrow-right',
+  home: 'home',
+  map: 'map',
+  'map-pin': 'pin',
+  pin: 'pin',
+  compass: 'compass',
+  route: 'route',
+  search: 'search',
+  'zoom-in': 'zoom-in',
+  minus: 'minus',
+  'rotate-ccw': 'reset',
+  reset: 'reset',
+  shuffle: 'shuffle',
+  // documents / content
+  'file-text': 'doc',
+  doc: 'doc',
+  book: 'book',
+  'book-open': 'book',
+  books: 'books',
+  folder: 'folder',
+  'folder-open': 'folder',
+  archive: 'archive',
+  list: 'list',
+  menu: 'list',
+  tag: 'tag',
+  link: 'link',
+  copy: 'copy',
+  check: 'check',
+  mail: 'mail',
+  chat: 'chat',
+  calendar: 'calendar',
+  clock: 'clock',
+  'clock-3': 'clock',
+  // media / tools
+  film: 'film',
+  play: 'play',
+  pause: 'pause',
+  disc: 'play',
+  'disc-3': 'play',
+  mic: 'mic',
+  headphones: 'headphones',
+  feather: 'feather',
+  'notebook-pen': 'feather',
+  sparkles: 'sparkle',
+  sparkle: 'sparkle',
+  star: 'star',
+  medal: 'medal',
+  grad: 'grad',
+  'flask-conical': 'flask',
+  flask: 'flask',
+  chip: 'chip',
+  code: 'code',
+  terminal: 'terminal',
+  keyboard: 'keyboard',
+  wrench: 'wrench',
+  hammer: 'hammer',
+  gear: 'gear',
+  plus: 'plus',
+  eye: 'eye',
+  hand: 'hand',
+  rocket: 'rocket',
+  shield: 'shield',
+  globe: 'globe',
+  earth: 'globe',
+  rss: 'rss',
+  sun: 'sun',
+  moon: 'moon',
+  sofa: 'sofa',
+  armchair: 'sofa',
+  activity: 'chip',
+  house: 'home',
+  lightbulb: 'bulb',
+  footprints: 'route',
+  'person-standing': 'user',
+  'messages-square': 'chat',
+  smile: 'user',
+  'scan-eye': 'eye',
+  'flower-2': 'sparkle',
+  'music-2': 'mic',
+  heart: 'star',
+  'alarm-clock': 'clock',
+  radio: 'medal',
+  network: 'link',
+  boxes: 'books',
+  user: 'user',
+  'circle-user-round': 'user',
+  alert: 'alert',
+  bulb: 'bulb',
+  lamp: 'bulb',
+  box: 'archive',
+  x: 'arrow-ne',
+  layers: 'books',
+  'layers-3': 'books',
+  // brand marks (thin monochrome)
+  github: 'brand-github',
+  'brand-github': 'brand-github',
+  linkedin: 'brand-linkedin',
+  'brand-linkedin': 'brand-linkedin',
+  twitter: 'brand-x',
+  'brand-x': 'brand-x',
+  peerlist: 'brand-peerlist',
+  'brand-peerlist': 'brand-peerlist',
+  youtube: 'brand-youtube',
+  'brand-youtube': 'brand-youtube',
+  bilibili: 'brand-bilibili',
+  'brand-bilibili': 'brand-bilibili',
+  zhihu: 'brand-zhihu',
+  'brand-zhihu': 'brand-zhihu',
+  xiaohongshu: 'brand-xiaohongshu',
+  'brand-xiaohongshu': 'brand-xiaohongshu'
+}
 
-if (!icon) throw new Error(`Unknown Iconify icon: ${set}:${name}`)
-
-const width = icon.width ?? 24
-const height = icon.height ?? 24
-const accessibility = label
+const id = `li-${alias[name] ?? name}`
+const accessible = label
   ? ({ role: 'img', 'aria-label': label } as const)
   : ({ 'aria-hidden': 'true' } as const)
 ---
 
 <svg
-  {...accessibility}
-  {...attributes}
-  class={className}
-  data-icon-set={set}
+  class:list={['lora-icon', className]}
   width={size}
   height={size}
-  viewBox={`0 0 ${width} ${height}`}
-  fill='currentColor'
-  stroke-width={set === 'lucide' ? 1.5 : undefined}
-  stroke-linecap={set === 'lucide' ? 'round' : undefined}
-  stroke-linejoin={set === 'lucide' ? 'round' : undefined}
-  focusable='false'
-  set:html={icon.body}
-/>
+  viewBox='0 0 24 24'
+  fill='none'
+  {...accessible}
+  {...attributes}
+>
+  <use href={`#${id}`} />
+</svg>
+
+<style>
+  .lora-icon {
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+    stroke: currentColor;
+    color: hsl(var(--field-ink));
+  }
+  :global(html.dark) .lora-icon {
+    color: hsl(var(--field-ink));
+  }
+  /* The pack's intentional vermilion accents stay as authored. */
+  .lora-icon :global([fill='#c73e2e']) {
+    fill: #c73e2e;
+  }
+</style>

@@ -15,9 +15,32 @@ export interface NowTimelineEntry {
   links: NowTimelineLink[]
 }
 
-export const nowUpdatedAt = '2026-12-15'
+export const nowUpdatedAt = '2026-12-22'
 
 export const nowTimeline: NowTimelineEntry[] = [
+  {
+    date: '2026-12-22',
+    title: {
+      'zh-CN': '完成站点清理、统一图标与 Tripo 3D 接入',
+      'en-US': 'Finished site cleanup, unified icons, and Tripo 3D integration'
+    },
+    description: {
+      'zh-CN':
+        '本站发布三项更新：清理并统一站点体验、把全站图标换成同一套手绘细线图标、把 Tripo 的 3D 资产接进房间与作品体验。',
+      'en-US':
+        'Three site releases landed: a cleanup and consistency pass, one hand-drawn icon system across the site, and Tripo 3D assets connected to the room and project experiences.'
+    },
+    links: [
+      {
+        href: { 'zh-CN': '/work', 'en-US': '/en/work' },
+        label: { 'zh-CN': '查看作品', 'en-US': 'View work' }
+      },
+      {
+        href: { 'zh-CN': '/room', 'en-US': '/en/room' },
+        label: { 'zh-CN': '进入房间', 'en-US': 'Enter the room' }
+      }
+    ]
+  },
   {
     date: '2026-12-15',
     title: {

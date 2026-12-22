@@ -1,36 +1,28 @@
 import type { GetStaticPaths } from 'astro'
-import type { CollectionEntry } from 'astro:content'
 import config from '@/site-config'
-import { featuredPostIds } from '@/data/featured-posts'
-import { startHereEntries } from '@/components/blog/start-here'
-import { writingGroups, type WritingKind } from '@/utils/writing'
 
 import { getBlogCollection } from 'astro-pure/server'
-import { compareArticlesByPublication } from '@/utils/article-translations'
+import { buildWritingRoute, writingKindOptions } from '@/utils/writing-index'
+
+const routeProps = (
+  route: ReturnType<typeof buildWritingRoute>,
+  extra: Record<string, unknown> = {}
+) => ({
+  collectionsCount: route.counts.listed,
+  archiveCount: route.counts.archive,
+  bilingualPairs: route.counts.bilingualPairs,
+  featuredPosts: route.featuredPosts,
+  startHere: route.startHere,
+  ...extra
+})
 
 export const writingPaths = (async ({ paginate }: Parameters<GetStaticPaths>[0]) => {
-  const collections = (await getBlogCollection()).sort(compareArticlesByPublication)
-  const featuredPosts = featuredPostIds
-    .map((id) => collections.find((post) => post.id === id))
-    .filter((post): post is CollectionEntry<'blog'> => Boolean(post))
-  const featuredBaseIds = new Set(featuredPosts.map((post) => post.data.translationOf ?? post.id))
-  const startHerePosts = startHereEntries
-    .filter((entry) => !featuredBaseIds.has(entry.id))
-    .map((entry) =>
-      collections.find((post) => post.id === entry.id && post.data.language === 'zh-CN')
-    )
-    .filter((post): post is CollectionEntry<'blog'> => Boolean(post))
-  const curatedIds = new Set([
-    ...featuredPosts.map((post) => post.id),
-    ...startHerePosts.map((post) => post.id)
-  ])
-  const pages = paginate(
-    collections.filter((post) => !curatedIds.has(post.id)),
-    {
-      pageSize: config.content.blogPageSize,
-      props: { collectionsCount: collections.length, featuredPosts }
-    }
-  )
+  const collections = await getBlogCollection()
+  const route = buildWritingRoute(collections)
+  const pages = paginate(route.archiveRows, {
+    pageSize: config.content.blogPageSize,
+    props: routeProps(route)
+  })
   return pages.map((path) => {
     for (const key of ['prev', 'next'] as const) {
       const url = path.props.page.url[key]
@@ -41,67 +33,25 @@ export const writingPaths = (async ({ paginate }: Parameters<GetStaticPaths>[0])
 })
 
 export const writingLanguagePaths = (async ({ paginate }: Parameters<GetStaticPaths>[0]) => {
-  const collections = (await getBlogCollection()).sort(compareArticlesByPublication)
+  const collections = await getBlogCollection()
   return (['zh-CN', 'en-US'] as const).flatMap((language) => {
-    const posts = collections.filter((post) => post.data.language === language)
-    const featuredPosts = featuredPostIds
-      .map((id) => collections.find((post) => post.id === id))
-      .filter((post): post is NonNullable<typeof post> => Boolean(post))
-    const featuredForView = featuredPosts.filter((post) => post.data.language === language)
-    const featuredBaseIds = new Set(
-      featuredForView.map((post) => post.data.translationOf ?? post.id)
-    )
-    const startHerePosts =
-      language === 'zh-CN'
-        ? startHereEntries
-            .filter((entry) => !featuredBaseIds.has(entry.id))
-            .map((entry) => posts.find((post) => post.id === entry.id))
-            .filter((post): post is NonNullable<typeof post> => Boolean(post))
-        : []
-    const curatedIds = new Set([
-      ...featuredForView.map((post) => post.id),
-      ...startHerePosts.map((post) => post.id)
-    ])
-    return paginate(
-      posts.filter((post) => !curatedIds.has(post.id)),
-      {
-        params: { language },
-        props: { collectionsCount: posts.length, featuredPosts, activeLanguage: language },
-        pageSize: 10
-      }
-    )
+    const route = buildWritingRoute(collections, { language })
+    return paginate(route.archiveRows, {
+      params: { language },
+      props: routeProps(route, { activeLanguage: language }),
+      pageSize: 10
+    })
   })
 }) satisfies GetStaticPaths
 
 export const writingKindPaths = (async ({ paginate }: Parameters<GetStaticPaths>[0]) => {
-  const all = (await getBlogCollection()).sort(compareArticlesByPublication)
-  return (Object.keys(writingGroups) as WritingKind[]).flatMap((kind) =>
-    Object.keys(writingGroups[kind]).flatMap((value) => {
-      const posts = all.filter((post) => {
-        const data = post.data
-        return kind === 'type'
-          ? data.contentType === value
-          : kind === 'topic'
-            ? data.topics.some((topic) => topic === value)
-            : data.series === value
-      })
-      const featuredPosts = featuredPostIds
-        .map((id) => posts.find((post) => post.id === id))
-        .filter((post): post is NonNullable<typeof post> => Boolean(post))
-      const featuredIds = new Set(featuredPosts.map((post) => post.id))
-      return paginate(
-        posts.filter((post) => !featuredIds.has(post.id)),
-        {
-          params: { kind, value },
-          props: {
-            collectionsCount: posts.length,
-            featuredPosts,
-            activeKind: kind,
-            activeValue: value
-          },
-          pageSize: 10
-        }
-      )
+  const collections = await getBlogCollection()
+  return writingKindOptions.flatMap(({ kind, value }) => {
+    const route = buildWritingRoute(collections, { kind, value })
+    return paginate(route.archiveRows, {
+      params: { kind, value },
+      props: routeProps(route, { activeKind: kind, activeValue: value }),
+      pageSize: 10
     })
-  )
+  })
 }) satisfies GetStaticPaths

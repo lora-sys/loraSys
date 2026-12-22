@@ -15,7 +15,7 @@ draft: false
 
 主材料是 Vercel AI SDK 的 [WorkflowAgent 官方文档](https://github.com/vercel/ai/blob/main/content/docs/03-agents/07-workflow-agent.mdx)。它把 Agent 的模型调用、工具执行、暂停和恢复放进持久工作流。相关材料是 Vercel Workflow 的 [Workflows and Steps](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/foundations/workflows-and-steps.mdx)、[Idempotency](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/foundations/idempotency.mdx) 和 [AI SDK integration](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/cookbook/integrations/ai-sdk.mdx)。
 
-AI SDK 的 WorkflowAgent 代码在 2026 年 9 月 18 日仍有提交和包更新。今天读的是当前实现正在处理的问题，不是把旧材料包装成新闻。
+AI SDK 的 WorkflowAgent 代码在 2026年9月18日仍有提交和包更新。今天读的是当前实现正在处理的问题，不是把旧材料包装成新闻。
 
 ## 先从一次重复退款开始
 
@@ -179,6 +179,6 @@ Step boundary 决定一次失败会重试多大范围。副作用越强，越应
 
 [Vercel Workflow AI SDK integration](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/cookbook/integrations/ai-sdk.mdx)：核对整轮作为一个 Step 时副作用工具可能在重试中再次执行的具体失败模式。
 
-[Vercel，AI SDK 7，2026-06-25](https://vercel.com/changelog/ai-sdk-7)：核对 WorkflowAgent 在 AI SDK 7 中的 durable execution 定位。
+[Vercel，AI SDK 7，2026年6月25日](https://vercel.com/changelog/ai-sdk-7)：核对 WorkflowAgent 在 AI SDK 7 中的 durable execution 定位。
 
 [Lora PI Kit README](https://github.com/lora-sys/lora-pi-kit/blob/main/README.md)、[tool-policy.ts](https://github.com/lora-sys/lora-pi-kit/blob/main/extensions/core/tool-policy.ts)、[trace-hooks.ts](https://github.com/lora-sys/lora-pi-kit/blob/main/extensions/glassbox/trace-hooks.ts)：核对当前仓库结构、工具策略和 trace 实现。

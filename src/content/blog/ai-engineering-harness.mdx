@@ -565,10 +565,7 @@ docs/evidence/17/
 
 ### Step 1: 安装
 
-```bash
-# 一行安装
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
-```
+> 原 skill 仓库已不再公开，安装命令已移除；以下保留当时安装的 skill 列表。
 
 **装了什么**：
 
@@ -683,25 +680,9 @@ gh pr view 1 --json state,statusCheckRollup
 
 ## 安装与配置
 
-### 一行安装
+### 安装方式
 
-```bash
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
-```
-
-- `-g`：全局安装（写入用户级 skill 目录）
-- `--all`：安装到所有受支持的 CLI Agent
-- `--full-depth`：发现并安装所有 skill
-
-### 精确安装
-
-```bash
-# 只装这一个 skill
-npx -y skills add lora-sys/ai-engineering-harness -g -s ai-engineering-harness
-
-# 只装到指定 agent
-npx -y skills add lora-sys/ai-engineering-harness -g -a claude-code codex grok
-```
+> 原 skill 仓库已不再公开，安装命令已移除。当时提供全局安装（`-g`）、全量安装（`--all`）、完整发现（`--full-depth`）以及按 skill 或 agent 精确安装几种方式。
 
 ### CLI Agent 兼容层
 
@@ -818,7 +799,7 @@ git add . && git commit -m "feat: init"
 - 真生产里得 spawn `bug-hunter` + `behavior-reviewer`
 - 没真的开 GitHub Issue #15
 
-完整自审：[docs/evidence/15/self-review.md](https://github.com/lora-sys/ai-engineering-harness/blob/main/docs/evidence/15/self-review.md)
+完整自审：`docs/evidence/15/self-review.md`（原仓库已不再公开，链接已移除）
 
 ---
 
@@ -848,14 +829,15 @@ git add . && git commit -m "feat: init"
 
 ### 最小使用路径
 
+> 原 skill 仓库已不再公开，安装命令已移除；下面保留接手后创建 Issue 的本地步骤说明。
+
 ```bash
-npx -y skills add lora-sys/ai-engineering-harness -g --all --full-depth
 bash skills/dashboard/scripts/scan-to-issues.sh --create
 # 选择一个真实 Issue，跑完实现、CI、审查和证据检查
 ```
 
 ## 项目信息
 
-- GitHub: https://github.com/lora-sys/ai-engineering-harness
+- GitHub: 原仓库已不再公开
 - 文章记录的版本: 0.2.2
 - License: MIT

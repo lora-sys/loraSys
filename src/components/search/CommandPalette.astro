@@ -225,13 +225,23 @@ const zh = locale === 'zh-CN'
         element.type = 'button'
       }
 
-      const glyph = document.createElement('span')
-      glyph.className = 'option-glyph'
-      glyph.setAttribute('aria-hidden', 'true')
-      glyph.textContent =
+      // Functional icons from the shared lora-icons pack, not letter badges.
+      const glyphBox = document.createElement('span')
+      glyphBox.className = 'option-glyph'
+      glyphBox.setAttribute('aria-hidden', 'true')
+      const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      glyph.setAttribute('width', '18')
+      glyph.setAttribute('height', '18')
+      glyph.setAttribute('viewBox', '0 0 24 24')
+      glyph.setAttribute('fill', 'none')
+      const glyphUse = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+      const glyphId =
         option.type === 'action'
-          ? option.value.glyph
-          : { project: 'P', article: 'A', lab: 'E', page: '•' }[option.value.kind]
+          ? option.value.icon
+          : { project: 'folder', article: 'doc', lab: 'flask', page: 'doc' }[option.value.kind]
+      glyphUse.setAttribute('href', `#${glyphId}`)
+      glyph.append(glyphUse)
+      glyphBox.append(glyph)
 
       const copy = document.createElement('span')
       copy.className = 'option-copy'
@@ -255,16 +265,26 @@ const zh = locale === 'zh-CN'
       const trailing = document.createElement('span')
       trailing.className = 'option-trailing'
       trailing.setAttribute('aria-hidden', 'true')
-      trailing.textContent =
-        option.type === 'action'
-          ? option.value.copyEmail
-            ? '@'
-            : option.value.external
+      if (option.type === 'action' && option.value.copyEmail) {
+        const trailingSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        trailingSvg.setAttribute('width', '16')
+        trailingSvg.setAttribute('height', '16')
+        trailingSvg.setAttribute('viewBox', '0 0 24 24')
+        trailingSvg.setAttribute('fill', 'none')
+        const trailingUse = document.createElementNS('http://www.w3.org/2000/svg', 'use')
+        trailingUse.setAttribute('href', '#mail')
+        trailingSvg.append(trailingUse)
+        trailing.append(trailingSvg)
+      } else {
+        trailing.textContent =
+          option.type === 'action'
+            ? option.value.external
               ? '↗'
               : '→'
-          : `${commandKindLabel(option.value.kind, locale)}${option.value.external ? ' ↗' : ''}`
+            : `${commandKindLabel(option.value.kind, locale)}${option.value.external ? ' ↗' : ''}`
+      }
 
-      element.append(glyph, copy, trailing)
+      element.append(glyphBox, copy, trailing)
       element.addEventListener('pointerenter', (event) => {
         if (event.pointerType === 'mouse') setActive(Number(element.dataset.optionIndex))
       })
@@ -704,9 +724,11 @@ const zh = locale === 'zh-CN'
     border-radius: var(--radius-sm);
     background: hsl(var(--card) / 0.7);
     color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    font-weight: 600;
+  }
+
+  :global(.option-glyph svg) {
+    display: block;
+    stroke: currentColor;
   }
 
   :global(.option-copy) {
@@ -749,6 +771,12 @@ const zh = locale === 'zh-CN'
     font-family: var(--mono);
     font-size: 0.6875rem;
     white-space: nowrap;
+  }
+
+  :global(.option-trailing svg) {
+    display: inline-block;
+    vertical-align: middle;
+    stroke: currentColor;
   }
 
   .state-message {

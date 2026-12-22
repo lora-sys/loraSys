@@ -165,19 +165,19 @@ export const terms: CardListData = {
   list: [
     {
       title: '隐私说明',
-      link: '/terms/privacy-policy'
+      link: '/terms#privacy'
     },
     {
       title: '使用条款',
-      link: '/terms/terms-and-conditions'
+      link: '/terms#terms'
     },
     {
       title: '版权与许可',
-      link: '/terms/copyright'
+      link: '/terms#copyright'
     },
     {
       title: '免责声明',
-      link: '/terms/disclaimer'
+      link: '/terms#disclaimer'
     }
   ]
 }

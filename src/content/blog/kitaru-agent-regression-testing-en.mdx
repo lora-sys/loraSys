@@ -15,7 +15,7 @@ Series: daily illustrated AI close reading
 
 Today's question is specific. After an agent makes a mistake in production, how can that real failure become a test that automatically runs whenever the model, prompt, or code changes?
 
-The main materials are Kitaru's Replay, Evaluator, and Regression Suite. The repository is maintained by `zenml-io`, uses `develop` as its default development branch, and is licensed under Apache 2.0. It was still receiving feature and dependency updates on September 16, 2026. This article also cross-checks the approach against Anthropic's agent eval methodology and OpenAI's public articles on evaluation data quality and production feedback loops. I have not reproduced Kitaru's full experimental environment and do not treat the project's product descriptions as independent verification. [Kitaru official repository](https://github.com/zenml-io/kitaru)
+The main materials are Kitaru's Replay, Evaluator, and Regression Suite. The repository is maintained by `zenml-io`, uses `develop` as its default development branch, and is licensed under Apache 2.0. It was still receiving feature and dependency updates on Sep 16, 2026. This article also cross-checks the approach against Anthropic's agent eval methodology and OpenAI's public articles on evaluation data quality and production feedback loops. I have not reproduced Kitaru's full experimental environment and do not treat the project's product descriptions as independent verification. [Kitaru official repository](https://github.com/zenml-io/kitaru)
 
 ## Start with a failed production refund
 
@@ -25,7 +25,7 @@ You fix the system prompt and run a manual test that happens to pass. A few days
 
 What is missing is a regression-testing process. After the first incident, save the task input, tool calls, tool results, and final state from that run. Every subsequent agent change should make the new version attempt the task again under conditions as close as possible to the original.
 
-Anthropic's January 2026 article on agent evals distinguishes capability evaluations from regression evaluations. Capability evals ask which harder problems the agent can now solve. Regression evals ask whether it can still do things it previously could. The purpose of a regression set is to keep old problems from returning. [Anthropic article](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+Anthropic's Jan 2026 article on agent evals distinguishes capability evaluations from regression evaluations. Capability evals ask which harder problems the agent can now solve. Regression evals ask whether it can still do things it previously could. The purpose of a regression set is to keep old problems from returning. [Anthropic article](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
 
 ![The process of turning production failures into regression tests](../../assets/blog/kitaru-agent-regression-testing/2026-09-16-regression-loop-en.svg)
 
@@ -105,7 +105,7 @@ Kitaru uses Cohort Version to fix the test population. A version stays unchanged
 
 Another safeguard is needed here. An agent failing a test does not necessarily mean the agent was wrong.
 
-In OpenAI's July 2026 audit of SWE-Bench Pro, the automated data-quality process flagged 200 broken tasks, or 27.4%. Human annotation found 249, or 34.1%. OpenAI therefore estimated that roughly 30% of tasks had problems. The main issues included overly strict tests, underspecified tasks, insufficient test coverage, and conflicts between the prompt and actual acceptance criteria. [OpenAI research](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
+In OpenAI's Jul 2026 audit of SWE-Bench Pro, the automated data-quality process flagged 200 broken tasks, or 27.4%. Human annotation found 249, or 34.1%. OpenAI therefore estimated that roughly 30% of tasks had problems. The main issues included overly strict tests, underspecified tasks, insufficient test coverage, and conflicts between the prompt and actual acceptance criteria. [OpenAI research](https://openai.com/index/separating-signal-from-noise-coding-evaluations/)
 
 These figures describe only OpenAI's audit of that benchmark. They cannot be generalized into "30% of all agent evals are wrong." They do establish an engineering concern. When a regression test fails, inspect the failed sample and its trace instead of trusting the aggregate score alone.
 

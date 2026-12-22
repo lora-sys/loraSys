@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets'
 import {
   getLocale,
   hasAlternate,
@@ -12,13 +11,6 @@ import {
 
 import CommandPalette from '@/components/search/CommandPalette.astro'
 import Icon from '@/components/ui/Icon.astro'
-import loraCheer from '@/assets/lora-visual/v3/lora-icon-cheer-v1.webp'
-import loraCoding from '@/assets/lora-visual/v3/lora-icon-coding-v1.webp'
-import loraNeutral from '@/assets/lora-visual/v3/lora-icon-neutral-v1.webp'
-import loraReading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
-import loraSleepy from '@/assets/lora-visual/v3/lora-icon-sleepy-v1.webp'
-import loraThinking from '@/assets/lora-visual/v3/lora-icon-thinking-v1.webp'
-import loraWave from '@/assets/lora-visual/v3/lora-icon-wave-v1.webp'
 
 const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
 const sectionPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/'
@@ -56,33 +48,7 @@ const alternate = Astro.props.alternatePath
     : undefined
 const home = withBasePath(locale === 'en-US' ? '/en' : '/')
 const search = withBasePath(locale === 'en-US' ? '/en/search' : '/search')
-const isProjectPage =
-  pathname.startsWith('/work') ||
-  pathname.startsWith('/projects/') ||
-  pathname.startsWith('/en/work') ||
-  pathname.startsWith('/en/projects')
-const isWritingPage =
-  pathname.startsWith('/writing') ||
-  pathname.startsWith('/blog') ||
-  pathname.startsWith('/en/writing')
-const isNowOrSearchPage =
-  pathname.startsWith('/now') ||
-  pathname.startsWith('/en/now') ||
-  pathname.startsWith('/search') ||
-  pathname.startsWith('/en/search')
-const isContactPage = pathname.startsWith('/contact') || pathname.startsWith('/en/contact')
-const isTermsPage = pathname.startsWith('/terms')
-const pageMood = isProjectPage
-  ? loraCoding
-  : isWritingPage
-    ? loraReading
-    : isNowOrSearchPage
-      ? loraThinking
-      : isContactPage
-        ? loraCheer
-        : isTermsPage
-          ? loraSleepy
-          : loraNeutral
+const brandMark = withBasePath('/favicon/lora-mark-180.png')
 ---
 
 <header
@@ -94,17 +60,9 @@ const pageMood = isProjectPage
   )}
 >
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
-    <span class='brand-avatar' aria-hidden='true'>
-      <Image class='brand-avatar__mood' src={pageMood} alt='' width={80} height={80} />
-      <Image
-        class='brand-avatar__wave'
-        src={loraWave}
-        alt=''
-        width={80}
-        height={80}
-        loading='lazy'
-        fetchpriority='low'
-      />
+    <span class='brand-avatar' aria-hidden='true' data-mochi-avatar>
+      <img src={brandMark} alt='' width='80' height='80' decoding='async' />
+      <span class='brand-avatar__3d' data-mochi-avatar-stage hidden></span>
     </span>
     <span>Lora</span>
   </a>
@@ -134,13 +92,14 @@ const pageMood = isProjectPage
       href={search}
       data-command-trigger
       data-command-alternate={alternate}
+      data-search-label={copy.searchLabel}
       title={`${copy.searchLabel} (⌘K)`}
-      aria-label={copy.searchLabel}
+      aria-label={`${copy.searchLabel} (⌘K)`}
       aria-keyshortcuts='Meta+K Control+K'
     >
       <Icon name='search' size={16} />
       <span class='search-link-label'>{copy.searchLabel}</span>
-      <kbd class='search-shortcut' aria-hidden='true'>⌘K</kbd>
+      <kbd class='search-shortcut' data-search-shortcut aria-hidden='true'>⌘K</kbd>
     </a>
     {
       alternate && (
@@ -280,6 +239,17 @@ const pageMood = isProjectPage
   }
 
   const searchTrigger = document.querySelector<HTMLAnchorElement>('[data-command-trigger]')
+  const searchShortcut = searchTrigger?.querySelector<HTMLElement>('[data-search-shortcut]')
+  if (searchTrigger && searchShortcut) {
+    const platform =
+      (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+      navigator.userAgent
+    const shortcut = /mac|iphone|ipad|ipod/i.test(platform) ? '⌘K' : 'Ctrl K'
+    const label = searchTrigger.dataset.searchLabel ?? ''
+    searchShortcut.textContent = shortcut
+    searchTrigger.title = `${label} (${shortcut})`
+    searchTrigger.setAttribute('aria-label', `${label} (${shortcut})`)
+  }
   searchTrigger?.addEventListener(
     'click',
     () => {
@@ -299,14 +269,18 @@ const pageMood = isProjectPage
     .forEach((link) => link.addEventListener('click', () => setMenu(false)))
   const currentPath = window.location.pathname.replace(/\/$/, '') || '/'
   const sectionPath = header?.dataset.sectionPath?.replace(/\/$/, '') || currentPath
-  document
-    .querySelectorAll<HTMLAnchorElement>('[data-primary-nav] a, [data-mobile-nav] a')
-    .forEach((link) => {
-      const linkPath = new URL(link.href, window.location.origin).pathname.replace(/\/$/, '') || '/'
-      if (linkPath === currentPath) link.setAttribute('aria-current', 'page')
-      else if (sectionPath === linkPath || currentPath.startsWith(`${linkPath}/`))
-        link.setAttribute('aria-current', 'location')
-    })
+  if (!document.body.hasAttribute('data-not-found')) {
+    document
+      .querySelectorAll<HTMLAnchorElement>(
+        '[data-primary-nav] a:not([hreflang]), [data-mobile-nav] a:not([hreflang])'
+      )
+      .forEach((link) => {
+        const linkPath = new URL(link.href, window.location.origin).pathname.replace(/\/$/, '') || '/'
+        if (linkPath === currentPath) link.setAttribute('aria-current', 'page')
+        else if (sectionPath === linkPath || currentPath.startsWith(`${linkPath}/`))
+          link.setAttribute('aria-current', 'location')
+      })
+  }
 
   document.addEventListener(
     'keydown',
@@ -372,6 +346,53 @@ const pageMood = isProjectPage
     root.setAttribute('data-theme-transition', 'true')
     document.startViewTransition(applyTheme).finished.finally(finish)
   })
+
+  const mochiAvatar = document.querySelector<HTMLElement>('[data-mochi-avatar]')
+  const mochiStage = mochiAvatar?.querySelector<HTMLElement>('[data-mochi-avatar-stage]')
+  if (mochiAvatar && mochiStage) {
+    let mochiActive = false
+    let mochiHandle: Awaited<ReturnType<typeof import('../../lib/mochi-avatar-3d').mountMochiAvatar3D>> | null = null
+    let mochiDisposed = false
+    const toggleMochi = (next: boolean) => {
+      mochiActive = next
+      mochiHandle?.turn(next)
+    }
+    mochiAvatar.addEventListener('pointerenter', () => toggleMochi(true))
+    mochiAvatar.addEventListener('pointerleave', () => toggleMochi(false))
+    mochiAvatar.addEventListener('focusin', () => toggleMochi(true))
+    mochiAvatar.addEventListener('focusout', () => toggleMochi(false))
+    const mountMochi = async () => {
+      if (mochiDisposed || mochiHandle) return
+      try {
+        const { mountMochiAvatar3D } = await import('../../lib/mochi-avatar-3d')
+        if (mochiDisposed) return
+        mochiStage.hidden = false
+        mochiHandle = mountMochiAvatar3D(mochiStage)
+        if (mochiHandle) {
+          mochiAvatar.dataset.mochiReady = 'true'
+          mochiHandle.turn(mochiActive)
+        }
+      } catch {
+        mochiStage.hidden = true
+      }
+    }
+    const mochiObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        mochiObserver.disconnect()
+        void mountMochi()
+      },
+      { rootMargin: '120px' }
+    )
+    mochiObserver.observe(mochiAvatar)
+    window.addEventListener('pagehide', () => {
+      mochiDisposed = true
+      mochiObserver.disconnect()
+      mochiHandle?.dispose()
+      mochiHandle = null
+      delete mochiAvatar.dataset.mochiReady
+    })
+  }
 </script>
 
 <style>
@@ -423,35 +444,40 @@ const pageMood = isProjectPage
     flex: 0 0 auto;
   }
 
+  :global(html.dark) .brand-avatar {
+    border-radius: 50%;
+    background: hsl(40 43% 97% / 0.92);
+    box-shadow: 0 0 0 1px hsl(40 43% 97% / 0.28);
+  }
+
   .brand-avatar img {
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    transition:
-      opacity 180ms ease,
-      transform 180ms ease;
+    border-radius: 0.62rem;
+    object-fit: cover;
+    transition: transform 180ms ease;
   }
 
-  .brand-avatar__mood {
-    opacity: 1;
+  .brand-avatar__3d {
+    position: absolute;
+    inset: 0;
+    border-radius: 0.62rem;
+    overflow: hidden;
+    background: hsl(40 43% 97% / 0.94);
+  }
+  .brand-avatar__3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .brand-avatar[data-mochi-ready='true'] > img {
+    display: none;
   }
 
-  .brand-avatar__wave {
-    opacity: 0;
-    transform: translateY(2px) scale(0.94);
-  }
-
-  .brand:hover .brand-avatar__mood,
-  .brand:focus-visible .brand-avatar__mood {
-    opacity: 0;
-  }
-
-  .brand:hover .brand-avatar__wave,
-  .brand:focus-visible .brand-avatar__wave {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+  .brand:hover .brand-avatar img,
+  .brand:focus-visible .brand-avatar img {
+    transform: translateY(-1px) scale(1.04);
   }
 
   .primary-nav {

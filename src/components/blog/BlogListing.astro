@@ -5,7 +5,6 @@ import type { CollectionEntry } from 'astro:content'
 import { withBasePath } from '@/i18n/site'
 
 import { Paginator } from 'astro-pure/components/pages'
-import { getBlogCollection } from 'astro-pure/server'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
@@ -16,21 +15,32 @@ import '@/assets/styles/writing-index.css'
 
 import BlogPostCard from './BlogPostCard.astro'
 import FeaturedWriting from './FeaturedWriting.astro'
-import { startHereEntries } from './start-here'
 import StartHereWriting from './StartHereWriting.astro'
 import WritingTaxonomy from './WritingTaxonomy.astro'
 
 interface Props {
   page: Page<CollectionEntry<'blog'>>
   collectionsCount: number
+  archiveCount: number
+  bilingualPairs: number
   featuredPosts: CollectionEntry<'blog'>[]
+  startHere: { post: CollectionEntry<'blog'>; whyRead: string }[]
   activeLanguage?: 'zh-CN' | 'en-US'
   activeKind?: WritingKind
   activeValue?: string
 }
 
-const { page, collectionsCount, featuredPosts, activeLanguage, activeKind, activeValue } =
-  Astro.props
+const {
+  page,
+  collectionsCount,
+  archiveCount,
+  bilingualPairs,
+  featuredPosts,
+  startHere,
+  activeLanguage,
+  activeKind,
+  activeValue
+} = Astro.props
 const curation: Record<string, { theme: string; whyRead: string }> = {
   'ai-engineering-harness': {
     theme: 'Agent Systems',
@@ -55,19 +65,7 @@ const featuredForView = (page.currentPage === 1 ? featuredPosts : [])
       whyRead: '一篇来自公开构建过程的技术记录。'
     })
   }))
-const featuredBaseIds = new Set(
-  featuredForView.map(({ post }) => post.data.translationOf ?? post.id)
-)
-const showStartHere = page.currentPage === 1 && !activeKind && activeLanguage !== 'en-US'
-const startHerePool: CollectionEntry<'blog'>[] = showStartHere ? await getBlogCollection() : []
-const startHereForView = startHereEntries
-  .filter((entry) => !featuredBaseIds.has(entry.id))
-  .flatMap((entry) => {
-    const post = startHerePool.find(
-      (candidate) => candidate.id === entry.id && candidate.data.language === 'zh-CN'
-    )
-    return post ? [{ post, whyRead: entry.whyRead['zh-CN'] }] : []
-  })
+const startHereForView = page.currentPage === 1 ? startHere : []
 const languageTitle =
   activeLanguage === 'zh-CN' ? '中文文章' : activeLanguage === 'en-US' ? '英文文章' : '全部文章'
 const meta = {
@@ -97,11 +95,8 @@ const languageFilters = [
   },
   { title: '英文', href: '/en/writing', active: false, lang: 'en-US' }
 ]
-const excludedIds = new Set([
-  ...featuredForView.map(({ post }) => post.id),
-  ...startHereForView.map(({ post }) => post.id)
-])
-const rows = page.data.filter((post) => !excludedIds.has(post.id))
+const rows = page.data
+const countLabel = `共 ${collectionsCount} 篇${bilingualPairs > 0 ? ` · ${bilingualPairs} 组双语` : ''} · 列表 ${archiveCount} 篇`
 const yearGroups = new Map<number, CollectionEntry<'blog'>[]>()
 for (const post of rows) {
   const year = post.data.publishDate.getUTCFullYear()
@@ -123,9 +118,7 @@ for (const post of rows) {
       }
       <h1>{compactHeader ? meta.title : '写作'}</h1>
       {!compactHeader && <p class='intro'>写 AI Agent、工程实践和开源项目，记录每次尝试的得失。</p>}
-      <p class='edition' aria-label={`当前显示 ${collectionsCount} 篇文章`}>
-        共 {collectionsCount} 篇
-      </p>
+      <p class='edition' aria-label={countLabel}>{countLabel}</p>
     </header>
 
     <nav class='writing-toolbar' aria-label='写作页导航'>
@@ -173,7 +166,7 @@ for (const post of rows) {
         <section class='all-notes' id='content' aria-label={`${languageTitle} 文章列表`}>
           {[...yearGroups].map(([year, posts]) => (
             <section class='year-group' aria-labelledby={`year-${year}`}>
-              <h2 id={`year-${year}`}>{year}</h2>
+              <h2 id={`year-${year}`}>{year}年</h2>
               <ul class='post-list'>
                 {posts.map((post) => (
                   <BlogPostCard {post} />

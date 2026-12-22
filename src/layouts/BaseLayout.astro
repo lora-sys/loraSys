@@ -3,7 +3,9 @@ import { hasAlternate, localizedPath, type SiteLocale } from '@/i18n/site'
 
 import { ThemeProvider } from 'astro-pure/components/basic'
 import type { SiteMeta } from 'astro-pure/types'
+import type { OgImageMeta } from '@/utils/seo'
 import BaseHead from '@/components/BaseHead.astro'
+import IconSprite from '@/components/ui/IconSprite.astro'
 import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
@@ -26,10 +28,12 @@ interface Props {
   articleModifiedAt?: string
   highlightColor?: string
   noindex?: boolean
+  notFound?: boolean
   lang?: string
   alternatePath?: string
   canonicalPath?: string
   canonicalId?: string
+  ogImageMeta?: OgImageMeta
 }
 
 const {
@@ -38,10 +42,12 @@ const {
   articleModifiedAt,
   highlightColor,
   noindex = false,
+  notFound = false,
   lang = config.locale.lang,
   alternatePath: articleAlternatePath,
   canonicalPath,
   canonicalId,
+  ogImageMeta,
   ...props
 } = Astro.props
 const locale: SiteLocale = lang === 'en-US' ? 'en-US' : 'zh-CN'
@@ -60,6 +66,9 @@ const pageKind = /^\/blog\/[^/]+\/?$/.test(localPath)
       : 'regular'
 // 只有真实存在对应路由的页面才声明 hreflang alternate。
 // 分页写作列表没有对应的英文分页，不能把第 2 页指向英文第 1 页。
+const usesGiscus =
+  !notFound &&
+  (/^\/blog\/[^/]+\/?$/.test(localPath) || /^\/(?:en\/)?contact\/?$/.test(localPath))
 const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 const isPaginatedWriting = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(
   localPath
@@ -79,7 +88,9 @@ const alternatePath =
       {articleModifiedAt}
       {description}
       {noindex}
+      giscus={usesGiscus}
       {ogImage}
+      {ogImageMeta}
       {title}
       {canonicalPath}
       {canonicalId}
@@ -93,13 +104,16 @@ const alternatePath =
   <body
     class='flex justify-center bg-background text-foreground'
     data-pagefind-filter={`${SEARCH_KIND_FILTER}:${searchKindForPath(Astro.url.pathname, import.meta.env.BASE_URL)}`}
+    data-not-found={notFound ? '' : undefined}
     {...props}
   >
+    <IconSprite />
     <PlumBranch />
     {
       localPath !== '/room' && localPath !== '/en/room' && (
         <BackgroundCompanion
           url={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/paper-crane.glb`}
+          label={locale === 'en-US' ? 'Paper crane' : '纸鹤'}
         />
       )
     }

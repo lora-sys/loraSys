@@ -16,7 +16,7 @@ Today's question is specific. An agent has already issued a refund, sent a messa
 
 The main source is the Vercel AI SDK's [official WorkflowAgent documentation](https://github.com/vercel/ai/blob/main/content/docs/03-agents/07-workflow-agent.mdx). It puts model calls, tool execution, pauses, and recovery into a durable workflow. Related sources are Vercel Workflow's [Workflows and Steps](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/foundations/workflows-and-steps.mdx), [Idempotency](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/foundations/idempotency.mdx), and [AI SDK integration](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/cookbook/integrations/ai-sdk.mdx).
 
-The AI SDK's WorkflowAgent code still had commits and package updates on September 18, 2026. This article examines problems the current implementation is addressing rather than repackaging old material as news.
+The AI SDK's WorkflowAgent code still had commits and package updates on Sep 18, 2026. This article examines problems the current implementation is addressing rather than repackaging old material as news.
 
 ## Start with a duplicate refund
 
@@ -180,6 +180,6 @@ No. The current `trace-hooks.ts` saves TraceEvents in an in-process array. It ob
 
 [Vercel Workflow AI SDK integration](https://github.com/vercel/workflow/blob/main/docs/content/docs/v5/cookbook/integrations/ai-sdk.mdx): the specific failure mode in which side-effecting tools rerun when an entire turn is one step.
 
-[Vercel, AI SDK 7, 2026-06-25](https://vercel.com/changelog/ai-sdk-7): WorkflowAgent's durable-execution role in AI SDK 7.
+[Vercel, AI SDK 7, Jun 25, 2026](https://vercel.com/changelog/ai-sdk-7): WorkflowAgent's durable-execution role in AI SDK 7.
 
 [Lora PI Kit README](https://github.com/lora-sys/lora-pi-kit/blob/main/README.md), [tool-policy.ts](https://github.com/lora-sys/lora-pi-kit/blob/main/extensions/core/tool-policy.ts), and [trace-hooks.ts](https://github.com/lora-sys/lora-pi-kit/blob/main/extensions/glassbox/trace-hooks.ts): current repository structure, tool policy, and trace implementation.

@@ -11,9 +11,11 @@ export const getStaticPaths = writingPaths
 interface Props {
   page: Page<CollectionEntry<'blog'>>
   collectionsCount: number
+  archiveCount: number
+  bilingualPairs: number
   featuredPosts: CollectionEntry<'blog'>[]
+  startHere: { post: CollectionEntry<'blog'>; whyRead: string }[]
 }
-const { page, collectionsCount, featuredPosts } = Astro.props
 ---
 
-<BlogListing {page} {collectionsCount} {featuredPosts} />
+<BlogListing {...Astro.props} />

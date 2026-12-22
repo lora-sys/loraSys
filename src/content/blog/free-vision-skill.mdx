@@ -122,7 +122,7 @@ c=0.97
 | `t`     | OCR 文本        | `"src/app.ts:42"`                |
 | `o`     | 关键对象        | `[button, input, modal]`         |
 | `e`     | 可见错误        | `[overlapping, clipped]`         |
-| `v`     | 关键值          | `["$99", "2024-12-31"]`          |
+| `v`     | 关键值          | `["$99", "2024年12月31日"]`          |
 | `c`     | 置信度          | `0.97`                           |
 | `cache` | 缓存状态        | `cache=hit`                      |
 
@@ -437,17 +437,11 @@ Free Vision Skill 不绑定某个主模型，适合所有文本-only 的 Agent�
 
 ### Claude Code
 
-```bash
-# Claude Code Hook 自动检测图片
-npx skills add lora-sys/free-vision-skill
-```
+> 原仓库已不再公开，Claude Code 的安装命令已移除；原文说明该 Hook 会自动检测图片。
 
 ### Codex
 
-```bash
-# 一键安装脚本
-curl -fsSL https://raw.githubusercontent.com/lora-sys/free-vision-skill/main/installers/codex-install.sh | bash
-```
+> 原仓库已不再公开，一键安装脚本命令已移除。
 
 ### OpenCode
 
@@ -524,4 +518,4 @@ Free Vision Skill 适合主模型本身不直接读取图片，但任务又需�
 
 文中的 token、缓存和时延数字都来自项目样例或本地测试。它们可以说明实现取舍，但不能作为跨模型、跨网络条件的固定性能承诺。真正使用时应记录输入图片、问题、Provider、VEP 长度、总耗时和任务是否完成，再判断压缩是否值得。
 
-项目地址：[lora-sys/free-vision-skill](https://github.com/lora-sys/free-vision-skill)。许可证为 MIT。
+原项目仓库已不再公开，项目链接已移除。许可证为 MIT。

@@ -3,17 +3,19 @@ import type { ProjectArtifactKind } from '../../lib/project-artifact-3d'
 
 interface Props {
   kind: ProjectArtifactKind
+  objectKind?: 'glassbox' | 'trustops' | null
   accent?: string
   label?: string
 }
 
-const { kind, accent = '#c97855', label = '' } = Astro.props
+const { kind, objectKind = null, accent = '#c97855', label = '' } = Astro.props
 ---
 
 <div
   class='project-artifact'
   data-project-artifact
   data-kind={kind}
+  data-object-kind={objectKind ?? undefined}
   data-accent={accent}
   data-label={label}
   aria-hidden='true'
@@ -78,7 +80,9 @@ const { kind, accent = '#c97855', label = '' } = Astro.props
 
 <script>
   import type { ProjectArtifactHandle } from '../../lib/project-artifact-3d'
+  import type { ObjectArtifactHandle } from '../../lib/object-artifact-3d'
 
+  const objectArtifacts: Array<ObjectArtifactHandle | null> = []
   document.querySelectorAll<HTMLElement>('[data-project-artifact]').forEach((root) => {
     const stage = root.querySelector<HTMLElement>('[data-project-artifact-stage]')
     let artifact: ProjectArtifactHandle | null = null
@@ -94,6 +98,28 @@ const { kind, accent = '#c97855', label = '' } = Astro.props
     const mount = async () => {
       if (!stage || disposed) return
       try {
+        const objectKind = root.dataset.objectKind
+        if (objectKind === 'glassbox' || objectKind === 'trustops') {
+          const { mountObjectArtifact } = await import('../../lib/object-artifact-3d')
+          if (disposed) return
+          let objectArtifact = mountObjectArtifact(stage, { kind: objectKind })
+          if (!stage.querySelector('canvas')) {
+            objectArtifact?.dispose()
+            objectArtifact = null
+            root.dataset.ready = 'false'
+            return
+          }
+          root.dataset.ready = 'true'
+          const card = root.closest<HTMLElement>('[data-project-card]')
+          if (card) {
+            card.addEventListener('pointerenter', () => objectArtifact?.setHovered(true))
+            card.addEventListener('pointerleave', () => objectArtifact?.setHovered(false))
+            card.addEventListener('focusin', () => objectArtifact?.setHovered(true))
+            card.addEventListener('focusout', () => objectArtifact?.setHovered(false))
+            objectArtifacts.push(objectArtifact)
+          }
+          return
+        }
         const { mountProjectArtifact } = await import('../../lib/project-artifact-3d')
         if (disposed) return
         artifact = mountProjectArtifact(stage, {
@@ -123,18 +149,51 @@ const { kind, accent = '#c97855', label = '' } = Astro.props
       artifact?.dispose()
       artifact = null
     })
+    // The artifact lives inside a content-visibility subtree, so observing it
+    // directly can miss the first intersection. Watch the card (which is laid
+    // out) and add a short rect-based fallback for standalone pages.
+    const trigger = root.closest<HTMLElement>('[data-project-card]') ?? root
+    const nearViewport = () => {
+      const rect = trigger.getBoundingClientRect()
+      return rect.bottom > -240 && rect.top < window.innerHeight + 240 && rect.width > 0
+    }
+    let observer: IntersectionObserver | null = null
+    let started = false
+    const fallback = () => {
+      if (started || disposed) return
+      if (nearViewport()) {
+        start()
+        window.removeEventListener('scroll', fallback, true)
+        window.removeEventListener('resize', fallback)
+      }
+    }
+    const start = () => {
+      if (started || disposed) return
+      started = true
+      observer?.disconnect()
+      window.removeEventListener('scroll', fallback, true)
+      window.removeEventListener('resize', fallback)
+      scheduleMount()
+    }
     if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
+      observer = new IntersectionObserver(
         (entries) => {
           if (!entries.some((entry) => entry.isIntersecting)) return
-          observer.disconnect()
-          scheduleMount()
+          start()
         },
         { rootMargin: '240px' }
       )
-      observer.observe(root)
+      observer.observe(trigger)
+    }
+    if (nearViewport()) {
+      start()
+    } else if (observer) {
+      // Keep a lightweight scroll fallback for environments where the
+      // observer never fires; it stops as soon as the artifact starts.
+      window.addEventListener('scroll', fallback, true)
+      window.addEventListener('resize', fallback)
     } else {
-      scheduleMount()
+      start()
     }
     window.addEventListener('pageshow', (event) => {
       if (!event.persisted) return
@@ -147,9 +206,13 @@ const { kind, accent = '#c97855', label = '' } = Astro.props
     window.addEventListener('pagehide', () => {
       if (stage?.querySelector('canvas')) root.dataset.restore3d = 'true'
       disposed = true
+      observer?.disconnect()
+      window.removeEventListener('scroll', fallback, true)
+      window.removeEventListener('resize', fallback)
       if (mountTimer) window.clearTimeout(mountTimer)
       artifact?.dispose()
       artifact = null
+      objectArtifacts.splice(0).forEach((item) => item?.dispose())
     })
   })
 </script>

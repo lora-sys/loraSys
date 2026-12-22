@@ -22,7 +22,6 @@ const links = sourceLinks.map((link) => localizedSocial(link, uiLocale(Astro.url
         href={link.href}
         target={link.href.startsWith('http') ? '_blank' : undefined}
         rel={link.href.startsWith('http') ? 'me noopener noreferrer' : undefined}
-        style={`--brand:${link.brand}`}
         aria-label={`${link.name}: ${link.handle}`}
       >
         <span class='icon-wrap'>
@@ -60,6 +59,7 @@ const links = sourceLinks.map((link) => localizedSocial(link, uiLocale(Astro.url
     background: hsl(var(--card));
     color: hsl(var(--foreground));
     text-decoration: none;
+    --brand: #c73e2e;
     transition:
       border-color 180ms ease,
       transform 180ms ease,

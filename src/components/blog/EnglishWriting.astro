@@ -14,6 +14,7 @@ import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
+import { summarizeWriting } from '@/utils/writing-index'
 import { writingLabel, type WritingKind } from '@/utils/writing'
 import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 
@@ -39,8 +40,12 @@ const posts = allPosts
             : post.data.series === activeValue))
   )
   .sort(compareArticlesByPublication)
-const englishCount = posts.filter((post) => languageOf(post) === 'en-US').length
-const chineseCount = posts.filter((post) => languageOf(post) === 'zh-CN').length
+const summary = summarizeWriting(posts)
+const englishCount = summary.byLanguage['en-US']
+const chineseCount = summary.byLanguage['zh-CN']
+const publishedCount = summary.editions
+const workCount = summary.works
+const bilingualPairs = summary.bilingualPairs
 const featuredPost = !activeKind
   ? (featuredPostIds
       .map((id) =>
@@ -146,12 +151,13 @@ const pageDescription =
       {
         activeKind || activeLanguage ? (
           <span data-writing-header-count>
-            {posts.length} {posts.length === 1 ? 'article' : 'articles'}
+            {publishedCount} {publishedCount === 1 ? 'article' : 'articles'} · {workCount} works
+            {bilingualPairs > 0 ? ` · ${bilingualPairs} bilingual pairs` : ''}
           </span>
         ) : (
           <span>
-            Browse {englishCount} English articles and {chineseCount} Chinese articles. English
-            translations link back to their original versions.
+            Browse {englishCount} English articles and {chineseCount} Chinese articles
+            ({`${publishedCount} editions across ${workCount} works, ${bilingualPairs} bilingual pairs`}). English translations link back to their original versions.
           </span>
         )
       }
@@ -164,14 +170,14 @@ const pageDescription =
     <div class='filter'>
       <label for='language-filter' class='filter-label'>Filter articles</label>
       <select id='language-filter' name='language' data-writing-language disabled>
-        <option value='all'>All articles ({posts.length})</option>
+        <option value='all'>All articles ({publishedCount})</option>
         <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
           English ({englishCount})
         </option>
         <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option
         >
       </select>
-      <span id='article-count' aria-live='polite'>{posts.length} articles across all sections</span>
+      <span id='article-count' aria-live='polite'>{publishedCount} articles across all sections</span>
     </div>
     {
       !activeKind && !activeLanguage && (

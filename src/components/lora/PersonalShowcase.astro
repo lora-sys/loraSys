@@ -23,6 +23,8 @@ const copy = isEnglish
       favoritesTitle: 'Favorites',
       favoritesEyebrow: 'Manga, film, music, ideas & games',
       close: 'Close archive card',
+      flip: 'Flip card',
+      showFront: 'Show front',
       previous: 'Previous item',
       next: 'Next item',
       detail: 'About this work',
@@ -59,6 +61,8 @@ const copy = isEnglish
       favoritesTitle: '私藏',
       favoritesEyebrow: '漫画、电影、音乐、想法与游戏',
       close: '关闭档案卡片',
+      flip: '翻转卡片',
+      showFront: '查看正面',
       previous: '上一项',
       next: '下一项',
       detail: '了解这部作品',
@@ -170,6 +174,7 @@ const copy = isEnglish
         </section>
       </div>
       <aside class='viewer-artwork'>
+        <div class='viewer-artwork-3d' data-viewer-card-3d hidden></div>
         <img class='viewer-image' data-viewer-image alt='' width='600' height='840' hidden />
         <div class='viewer-artwork-meta'>
           <span class='viewer-medium' data-viewer-medium></span>
@@ -223,6 +228,7 @@ const copy = isEnglish
   const startShowcase = (root: HTMLElement) => {
     const viewer = root.querySelector<HTMLDialogElement>('[data-archive-viewer]')
     if (!viewer) return
+    const surface = viewer.querySelector<HTMLElement>('.viewer-surface')
     const poster = viewer.querySelector<HTMLImageElement>('[data-viewer-image]')
     const count = viewer.querySelector<HTMLElement>('[data-viewer-count]')
     const title = viewer.querySelector<HTMLElement>('[data-viewer-title]')
@@ -249,6 +255,7 @@ const copy = isEnglish
     const player = viewer.querySelector<HTMLIFrameElement>('[data-viewer-player]')
     const status = viewer.querySelector<HTMLElement>('[data-viewer-status]')
     if (
+      !surface ||
       !poster ||
       !count ||
       !title ||
@@ -353,6 +360,8 @@ const copy = isEnglish
       poster.src = item.image
       poster.alt = item.name
       poster.style.objectPosition = item.objectPosition || '50% 50%'
+        const image = item.image
+        queueMicrotask(() => showCard3d(image))
       title.textContent = item.name
       description.textContent = item.description
       const detailsUrl = httpsUrl(item.href)
@@ -364,12 +373,16 @@ const copy = isEnglish
       indexLabel.textContent = `${String(activeIndex + 1).padStart(2, '0')} / ${String(activeItems.length).padStart(2, '0')}`
       updateViewerLink(detail, item.href, `${labels.detail} ↗`, 'data-viewer-detail')
       const artworkUrl = httpsUrl(item.posterSource)
+      const artworkHost = artworkUrl ? new URL(artworkUrl).hostname : ''
+      const sourceBody = (item.sourceLabel || artworkHost).replace(
+        /^(?:海报来源|图片来源|作品资料|Poster source|Artwork source)\s*[:：]\s*/i,
+        ''
+      )
+      const sourceSeparator = /[\u3400-\u9fff]/.test(labels.poster) ? '：' : ': '
       updateViewerLink(
         posterSource,
         artworkUrl,
-        artworkUrl
-          ? `${labels.poster}: ${item.sourceLabel || new URL(artworkUrl).hostname} ↗`
-          : labels.poster,
+        artworkUrl ? `${labels.poster}${sourceSeparator}${sourceBody} ↗` : labels.poster,
         'data-viewer-poster'
       )
 
@@ -444,7 +457,8 @@ const copy = isEnglish
       status.textContent = ''
       previous.disabled = activeIndex === 0
       next.disabled = activeIndex === activeItems.length - 1
-      viewer.scrollTop = 0
+      surface.scrollTop = 0
+      surface.scrollLeft = 0
       if (viewer.open) {
         stopAnimations()
         reveal()
@@ -506,11 +520,52 @@ const copy = isEnglish
       reveal()
     }
 
+    const card3d = viewer.querySelector<HTMLElement>('[data-viewer-card-3d]')!
+    let card3dHandle: Awaited<ReturnType<typeof import('../../lib/anime-card-3d').mountAnimeCard3D>> | null = null
+    let card3dLoading = false
+    let card3dFailed = false
+    const showCard3d = (image: string) => {
+      if (card3dFailed) return
+      poster.hidden = true
+      card3d.hidden = false
+      if (card3dHandle) {
+        card3dHandle.setFlipped(false)
+        card3dHandle.setImage(image)
+        return
+      }
+      if (card3dLoading) return
+      card3dLoading = true
+      void import('../../lib/anime-card-3d').then(({ mountAnimeCard3D }) => {
+        card3dLoading = false
+        card3dHandle = mountAnimeCard3D(card3d, {
+          image,
+          label: (zh, en) => (document.documentElement.lang.toLowerCase().startsWith('en') ? en : zh)
+        })
+        if (!card3dHandle) {
+          card3dFailed = true
+          card3d.hidden = true
+          poster.hidden = false
+        }
+      }).catch(() => {
+        card3dLoading = false
+        card3dFailed = true
+        card3d.hidden = true
+        poster.hidden = false
+      })
+    }
+    const teardownCard3d = () => {
+      card3dHandle?.dispose()
+      card3dHandle = null
+      card3d.hidden = true
+      card3d.replaceChildren()
+    }
+
     const cleanupViewer = (restoreFocus = true) => {
       if (!sessionActive) return
       sessionActive = false
       stopAnimations()
       unload()
+      teardownCard3d()
       document.documentElement.style.overflow = previousOverflow
       const trigger = returnTrigger
       returnTrigger = null
@@ -625,6 +680,13 @@ const copy = isEnglish
       if (next.disabled) previous.focus()
     })
     viewer.addEventListener('keydown', (event) => {
+      if (event.key === 'f' || event.key === 'F') {
+        const target = event.target instanceof Element ? event.target : null
+        if (target?.closest('input, textarea, select, [contenteditable], iframe')) return
+        event.preventDefault()
+        card3dHandle?.flip()
+        return
+      }
       if (event.key === 'Tab') {
         const focusable = [
           ...viewer.querySelectorAll<HTMLElement>(
@@ -772,14 +834,17 @@ const copy = isEnglish
     max-width: none;
     max-height: calc(100dvh - 3rem);
     margin: auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     border: 1px solid hsl(var(--field-ink) / 0.3);
     border-radius: 0.8rem;
     padding: 0;
     background: hsl(var(--field-paper));
     color: hsl(var(--foreground));
     box-shadow: 0 1rem 6rem rgb(0 0 0 / 0.3);
+  }
+  .archive-viewer[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .archive-viewer::backdrop {
     background: rgb(14 23 20 / 0.78);
@@ -788,9 +853,7 @@ const copy = isEnglish
     display: none !important;
   }
   .viewer-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 3;
+    flex: 0 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -819,21 +882,61 @@ const copy = isEnglish
   }
 
   .viewer-surface {
+    flex: 1 1 auto;
+    min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     gap: clamp(1.5rem, 4vw, 3.25rem);
     align-items: start;
     padding: clamp(1.25rem, 3vw, 2.5rem);
+    overflow: auto;
+    overscroll-behavior: contain;
   }
   .viewer-artwork {
     order: -1;
     position: sticky;
-    top: 4.75rem;
+    top: 0.5rem;
     align-self: start;
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
     min-width: 0;
+  }
+  .viewer-artwork-3d {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 600 / 840;
+    max-height: min(36rem, calc(100dvh - 10rem));
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.3rem;
+    background: hsl(var(--field-warm) / 0.4);
+  }
+  .viewer-artwork-3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .anime-card-3d__flip {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 0 10px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card) / 0.95);
+    color: hsl(var(--foreground));
+    font: 500 11px/1 var(--mono);
+    cursor: pointer;
+  }
+  .anime-card-3d__flip:hover,
+  .anime-card-3d__flip:focus-visible {
+    border-color: #c73e2e;
+    color: #c73e2e;
   }
   .viewer-image {
     width: 100%;
@@ -1053,12 +1156,14 @@ const copy = isEnglish
     cursor: pointer;
   }
   .viewer-footer {
+    flex: 0 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
     border-top: 1px solid hsl(var(--border));
     padding: 1rem 1.4rem;
+    background: hsl(var(--field-paper));
   }
   .viewer-footer > span {
     color: hsl(var(--muted-foreground));
@@ -1130,7 +1235,7 @@ const copy = isEnglish
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .archive-viewer {
+    .viewer-surface {
       scroll-behavior: auto;
     }
   }

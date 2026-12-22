@@ -14,9 +14,9 @@ Series: Daily illustrated AI close reading
 
 Today's question is why connecting an agent to GitHub, Slack, Sentry, databases, deployment platforms, and many MCP servers can make it more likely to choose the wrong tool for a real task.
 
-This is worth revisiting because OpenAI included Tool Search among its formal agent harness capabilities when it released the Agents API on September 10, 2026. OpenAI's explanation is direct. An agent need not see every tool definition at the start; it can load relevant tools for the task. This reduces tokens and cost while preserving the prompt cache where possible. [OpenAI Agents API](https://openai.com/index/introducing-the-agents-api/)
+This is worth revisiting because OpenAI included Tool Search among its formal agent harness capabilities when it released the Agents API on Sep 10, 2026. OpenAI's explanation is direct. An agent need not see every tool definition at the start; it can load relevant tools for the task. This reduces tokens and cost while preserving the prompt cache where possible. [OpenAI Agents API](https://openai.com/index/introducing-the-agents-api/)
 
-This article primarily uses Anthropic's Tool Search documentation to explain the mechanism, then adds MCP and the ARD v0.91 specification released on August 26, 2026, to distinguish tools that are already connected from tools that have not yet been discovered. [Anthropic Tool Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) [ARD v0.91](https://agenticresourcediscovery.org/spec/)
+This article primarily uses Anthropic's Tool Search documentation to explain the mechanism, then adds MCP and the ARD v0.91 specification released on Aug 26, 2026, to distinguish tools that are already connected from tools that have not yet been discovered. [Anthropic Tool Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) [ARD v0.91](https://agenticresourcediscovery.org/spec/)
 
 I did not call OpenAI's or Anthropic's live APIs or reproduce the experiments for this article. Official numbers refer only to tests or typical configurations in the respective vendor documentation. They are not universal rules for all models and projects.
 
@@ -107,11 +107,11 @@ Tool Search therefore requires more than adding a search box to a disorganized t
 
 These terms often appear together, but they operate at different stages.
 
-MCP handles connection and execution. Once a client knows an MCP server, it can discover and call its exposed tools. The July 28, 2026 MCP specification also changed the protocol core to stateless requests and made tool lists easier to cache. MCP itself is not a search layer for finding a new service across the internet. [MCP 2026-07-28](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
+MCP handles connection and execution. Once a client knows an MCP server, it can discover and call its exposed tools. The Jul 28, 2026 MCP specification also changed the protocol core to stateless requests and made tool lists easier to cache. MCP itself is not a search layer for finding a new service across the internet. [MCP Jul 28, 2026](https://blog.modelcontextprotocol.io/posts/2026-07-28/)
 
 Tool Search selects context from a known tool catalog. Tools are already in the request or a connected server's catalog; the model simply need not see all definitions at once.
 
-ARD comes earlier. ARD v0.91 is a proposal released on August 26, 2026. It defines resource discovery across registries. Clients can search for MCP servers, skills, A2A agents, and other callable resources. The specification explicitly excludes execution. After finding a resource, clients still call it through its own protocol. [ARD v0.91](https://agenticresourcediscovery.org/spec/)
+ARD comes earlier. ARD v0.91 is a proposal released on Aug 26, 2026. It defines resource discovery across registries. Clients can search for MCP servers, skills, A2A agents, and other callable resources. The specification explicitly excludes execution. After finding a resource, clients still call it through its own protocol. [ARD v0.91](https://agenticresourcediscovery.org/spec/)
 
 Hugging Face's Discover Tool is a reference implementation. It searches skills, apps, and MCP servers on Hugging Face and can query other ARD registries. [Hugging Face ARD](https://huggingface.co/blog/agentic-resource-discovery-launch)
 
@@ -188,12 +188,12 @@ ARD can discover resources in external registries that have not been connected i
 
 ## Main primary sources
 
-[OpenAI, Introducing the Agents API, 2026-09-10](https://openai.com/index/introducing-the-agents-api/): Agents API Tool Search, on-demand loading, token and cache goals, and Programmatic Tool Calling.
+[OpenAI, Introducing the Agents API, Sep 10, 2026](https://openai.com/index/introducing-the-agents-api/): Agents API Tool Search, on-demand loading, token and cache goals, and Programmatic Tool Calling.
 
 [Anthropic, Tool Search Tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool): `defer_loading`, Regex and BM25, `tool_reference`, prompt caching, applicability, and public example data.
 
-[Anthropic, Writing effective tools for AI agents, 2025-09-11](https://www.anthropic.com/engineering/writing-tools-for-agents): tool counts, namespacing, returning relevant context, and tool-description design.
+[Anthropic, Writing effective tools for AI agents, Sep 11, 2025](https://www.anthropic.com/engineering/writing-tools-for-agents): tool counts, namespacing, returning relevant context, and tool-description design.
 
-[Agentic Resource Discovery Specification v0.91, 2026-08-26](https://agenticresourcediscovery.org/spec/): Search First Discovery, registries, `POST /search`, and ARD's exclusion of execution.
+[Agentic Resource Discovery Specification v0.91, Aug 26, 2026](https://agenticresourcediscovery.org/spec/): Search First Discovery, registries, `POST /search`, and ARD's exclusion of execution.
 
-[Hugging Face, Agentic Resource Discovery, 2026-06-17](https://huggingface.co/blog/agentic-resource-discovery-launch): the Hugging Face Discover reference implementation and discovery of MCP servers, skills, and other resources.
+[Hugging Face, Agentic Resource Discovery, Jun 17, 2026](https://huggingface.co/blog/agentic-resource-discovery-launch): the Hugging Face Discover reference implementation and discovery of MCP servers, skills, and other resources.

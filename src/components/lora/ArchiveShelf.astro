@@ -107,6 +107,9 @@ const payload = items.map((item) => ({
   data-showcase-id={id}
   data-label-open={labels.open}
   data-label-status={labels.status}
+  data-label-pull={isEnglish ? 'Pull a book' : '抽出一本书'}
+  data-label-return={isEnglish ? 'Return book' : '放回书本'}
+  data-label-wake={isEnglish ? 'Wake Mochi' : '叫醒 Mochi'}
 >
   <header class='shelf-heading'>
     <div>
@@ -124,6 +127,7 @@ const payload = items.map((item) => ({
       height={108}
       loading='lazy'
     />
+    <div class='shelf-mascot-3d' data-shelf-mascot-3d hidden></div>
   </header>
   {count === 0 && <p class='empty-state'>{labels.empty}</p>}
   {
@@ -847,6 +851,10 @@ const payload = items.map((item) => ({
         'pointerenter',
         (event) => {
           if (!cursorOn || event.pointerType !== 'mouse') return
+          if (document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-shelf-timeline]')) {
+            pointerInside = false
+            return
+          }
           cursorX = pointerX = event.clientX
           cursorY = pointerY = event.clientY
           pointerInside = true
@@ -861,6 +869,13 @@ const payload = items.map((item) => ({
         'pointermove',
         (event) => {
           if (!cursorOn || event.pointerType !== 'mouse') return
+          const target = event.target as Element | null
+          if (target?.closest('[data-shelf-timeline]')) {
+            pointerInside = false
+            cursor.classList.remove('is-on')
+            this.classList.remove('is-cursor-active')
+            return
+          }
           const wasOn = cursor.classList.contains('is-on')
           pointerX = event.clientX
           pointerY = event.clientY
@@ -872,7 +887,7 @@ const payload = items.map((item) => ({
           }
           cursor.classList.add('is-on')
           this.classList.add('is-cursor-active')
-          setCursorState(event.target as Element)
+          setCursorState(target)
           kick()
         },
         { signal }
@@ -934,6 +949,61 @@ const payload = items.map((item) => ({
     }
   }
   if (!customElements.get('archive-shelf')) customElements.define('archive-shelf', ArchiveShelf)
+
+  const shelfMascotStage = document.querySelector<HTMLElement>('[data-shelf-mascot-3d]')
+  if (shelfMascotStage) {
+    let shelfMochi: Awaited<ReturnType<typeof import('../../lib/bookshelf-3d').mountBookshelf3D>> | null = null
+    let shelfMochiDisposed = false
+    const mountShelfMochi = async () => {
+      if (shelfMochi || shelfMochiDisposed) return
+      try {
+        const { mountBookshelf3D } = await import('../../lib/bookshelf-3d')
+        if (shelfMochiDisposed) return
+        const shelfRoot = document.querySelector<HTMLElement>('[data-label-pull]')
+        const locale = document.documentElement.lang.toLowerCase().startsWith('en')
+        const pullLabel = locale
+          ? shelfRoot?.dataset.labelReturn ?? 'Return book'
+          : shelfRoot?.dataset.labelPull ?? '抽出一本书'
+        const returnLabel = locale
+          ? shelfRoot?.dataset.labelPull ?? 'Pull a book'
+          : shelfRoot?.dataset.labelReturn ?? '放回书本'
+        const wakeLabel = shelfRoot?.dataset.labelWake ?? '叫醒 Mochi'
+        shelfMascotStage.hidden = false
+        shelfMochi = mountBookshelf3D(shelfMascotStage, {
+          label: (zh: string, en: string) => {
+            if (zh === '抽书') return pullLabel
+            if (zh === '放回') return returnLabel
+            if (zh === '叫醒 Mochi') return wakeLabel
+            if (zh === 'Mochi 醒了') return locale ? 'Mochi awake' : 'Mochi 醒了'
+            return locale ? en : zh
+          },
+          onWake: () => {
+            const viewer = document.querySelector<HTMLDialogElement>('[data-archive-viewer]')
+            if (viewer && !viewer.open) viewer.showModal()
+          }
+        })
+        if (shelfMochi) shelfMascotStage.hidden = false
+      } catch {
+        shelfMascotStage.hidden = true
+      }
+    }
+    const mascotObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        mascotObserver.disconnect()
+        void mountShelfMochi()
+      },
+      { rootMargin: '160px' }
+    )
+    const mascotTarget = shelfMascotStage.closest<HTMLElement>('.shelf-heading') ?? shelfMascotStage
+    mascotObserver.observe(mascotTarget)
+    window.addEventListener('pagehide', () => {
+      shelfMochiDisposed = true
+      mascotObserver.disconnect()
+      shelfMochi?.dispose()
+      shelfMochi = null
+    })
+  }
 </script>
 
 <style>
@@ -1001,6 +1071,50 @@ const payload = items.map((item) => ({
     width: clamp(3rem, 7vw, 4.5rem);
     height: auto;
     flex: none;
+  }
+  .shelf-mascot-3d {
+    position: relative;
+    width: clamp(6rem, 16vw, 10rem);
+    aspect-ratio: 1;
+    flex: none;
+    border-radius: 0.5rem;
+    background: hsl(var(--field-warm) / 0.45);
+  }
+  .shelf-mascot-3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .bookshelf-3d__pull,
+  .bookshelf-3d__wake {
+    position: absolute;
+    right: 4px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    padding: 0 7px;
+    border: 1px solid hsl(var(--border));
+    border-radius: 6px;
+    background: hsl(var(--card) / 0.92);
+    color: hsl(var(--foreground));
+    font: 500 11px/1 var(--mono);
+    cursor: pointer;
+  }
+  .bookshelf-3d__pull { bottom: 4px; }
+  .bookshelf-3d__wake { top: 4px; }
+  .bookshelf-3d__pull:hover,
+  .bookshelf-3d__wake:hover,
+  .bookshelf-3d__pull:focus-visible,
+  .bookshelf-3d__wake:focus-visible {
+    border-color: #c73e2e;
+    color: #c73e2e;
+  }
+  .bookshelf-3d__pull[aria-pressed='true'],
+  .bookshelf-3d__wake[aria-pressed='true'] {
+    border-color: #c73e2e;
+    background: hsl(9 62% 48% / 0.12);
   }
   .empty-state {
     margin: 0;
@@ -1302,7 +1416,9 @@ const payload = items.map((item) => ({
 
   .shelf-timeline {
     padding: 0 2.25rem;
+    cursor: pointer;
     touch-action: pan-y;
+    user-select: none;
   }
   /* The ruler is a div with role="slider", so it needs its own visible keyboard focus. */
   .shelf-timeline:focus-visible {
@@ -1312,43 +1428,46 @@ const payload = items.map((item) => ({
   }
   .timeline-track {
     position: relative;
-    height: 40px;
+    height: 46px;
   }
   .timeline-line {
     position: absolute;
     left: 0;
     right: 0;
-    top: 12px;
-    height: 1px;
-    background: hsl(var(--field-teal) / 0.75);
+    top: 14px;
+    height: 1.5px;
+    background: hsl(var(--field-teal) / 0.8);
   }
   .timeline-tick {
     position: absolute;
-    top: 12px;
-    width: 1px;
-    height: 7px;
-    background: hsl(var(--field-teal) / 0.4);
+    top: 14px;
+    width: 2px;
+    height: 9px;
+    background: hsl(var(--field-teal) / 0.55);
   }
   .timeline-tick.is-major {
-    height: 13px;
-    background: hsl(var(--field-teal) / 0.75);
+    height: 16px;
+    background: hsl(var(--field-teal) / 0.95);
   }
   .timeline-label {
     position: absolute;
-    top: 27px;
+    top: 33px;
     transform: translateX(-50%);
-    color: hsl(var(--muted-foreground));
-    font-size: 0.6rem;
-    font-weight: 500;
+    color: hsl(var(--foreground) / 0.82);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
+    pointer-events: none;
   }
   .timeline-dot {
     position: absolute;
     left: 0;
-    top: 12px;
-    width: 9px;
-    height: 9px;
-    margin: -4.5px 0 0 -4.5px;
+    top: 14px;
+    z-index: 2;
+    width: 11px;
+    height: 11px;
+    margin: -5.5px 0 0 -5.5px;
     border-radius: 50%;
     background: hsl(var(--field-teal));
     transition: transform 420ms var(--motion-spring);
@@ -1540,7 +1659,7 @@ const payload = items.map((item) => ({
       padding: 0 1rem;
     }
     .timeline-label {
-      font-size: 0.55rem;
+      font-size: 0.68rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

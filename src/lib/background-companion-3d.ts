@@ -9,18 +9,18 @@ export interface BackgroundCompanionHandle {
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
-const TARGET_SIZE = 1.2
+const TARGET_SIZE = 2.6
 const VIEW_WIDTH = 3.8
 const VIEW_HEIGHT = 4.4
 const LOOP_PERIOD = 84
 const CALM_PHASE = 0.7
-const PATH_X = 1.15
-const PATH_Y = 0.3
+const PATH_X = 0.55
+const PATH_Y = 0.18
 const PATH_Z = 0.5
 const BASE_YAW = 0.34
 const BASE_PITCH = 0.06
-const POINTER_X = 0.42
-const POINTER_Y = 0.26
+const POINTER_X = 0.22
+const POINTER_Y = 0.16
 const POINTER_YAW = 0.16
 const POINTER_PITCH = 0.07
 const SCROLL_Y = 0.72

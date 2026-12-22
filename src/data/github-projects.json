@@ -1,6 +1,6 @@
 {
   "syncVersion": 2,
-  "lastUpdated": "2026-09-09T01:23:16.573Z",
+  "lastUpdated": "2026-12-21T20:27:34.399Z",
   "accounts": [
     {
       "owner": "lora-sys",
@@ -12,16 +12,24 @@
     }
   ],
   "totals": {
-    "publicRepositories": 144,
+    "publicRepositories": 57,
     "sourceRepositories": 2,
-    "includedProjects": 64,
-    "excludedRepositories": 81,
-    "forks": 72
+    "includedProjects": 51,
+    "excludedRepositories": 7,
+    "forks": 5
   },
   "mediaPolicy": "README screenshot or project preview first; otherwise GitHub official OpenGraph. All portfolio posters are stored locally as optimized WebP.",
   "exclusions": [
     {
-      "name": "Awesome-LLM",
+      "name": "AgentBehaviorBench",
+      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
+    },
+    {
+      "name": "drawcast.me",
+      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
+    },
+    {
+      "name": "xianyu-saas",
       "reason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
@@ -29,315 +37,11 @@
       "reason": "GitHub profile README; identity metadata rather than a software project."
     },
     {
-      "name": "awesome-LLM-resources",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "speech-to-speech",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "nad-agent",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "nanobot",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Vibe-Trading",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
       "name": "Radeon-hackathon-2026-07",
       "reason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
-      "name": "qm",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mipland",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "moss",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "WishLive",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "loop-engineer-template",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "eino-examples",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "development-rules",
-      "reason": "Shared conventions and configuration only; no standalone software or experiment."
-    },
-    {
-      "name": "cloud-mail",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "nano-vllm",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "claw-code",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "agenta",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "1",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "vibe-blog",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "langfuse",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "whale-whisper",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "intlayer",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "argosbx",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "public-apis",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "opencode",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "GenerativeAIExamples",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "cfnew",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "PocketFlow",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "square-ui",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "SubsTracker",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "sutskever-30-implementations",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "github-readme-stats",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "learn-toys",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "jaaz",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "FreeDomain",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "react-server-components",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "agentic-ai-public",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "papers-we-love",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "deeplearning.ai",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "generative-ai",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mode-defect",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "Filehub",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "agents",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "astro",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mianshiya-next",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "generative-ai-for-beginners",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ai-agents-for-beginners",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "indiehackers-steps",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ML-For-Beginners",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "developer-roadmap",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "minnow",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ml5-library",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "fastgithub",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "ai-town",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "EASTL",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "build-your-own-x",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "linux-command",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "C-Plus-Plus",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "awesome-cpp",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "linux",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ai-getting-started",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Web",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "project-based-learning",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "calculator",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ExplorerPatcher",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "hello-algo",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "REKCARC-TSC-UHT",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "cs50",
-      "reason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "30-Days-Of-Python",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "leetcodesolve-problem",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "LeetCode-Go",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Getting-Started-with-Linux",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "CPlusPlusThings",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "shareOI",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "awesome-security-weixin-official-accounts",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Learn-Web-Hacking",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "HelloDjango-blog-tutorial",
-      "reason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "CS61A",
+      "name": "claude-code-sourcemap",
       "reason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
@@ -348,17 +52,57 @@
   "warnings": [],
   "inventory": [
     {
+      "name": "skills",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/skills",
+      "description": "Personal Agent Skills collection for Claude Code, Codex, Cursor and other skills-compatible agents. Installable, MIT licensed.",
+      "topics": [
+        "agent-skills",
+        "ai-agents",
+        "claude-code",
+        "codex",
+        "cursor",
+        "skills"
+      ],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/skills",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "JavaScript": 8886909,
+        "Python": 1378927,
+        "TypeScript": 1219933,
+        "HTML": 986721,
+        "Rust": 184525,
+        "CSS": 85444,
+        "Lean": 60774,
+        "Go": 36363,
+        "Mermaid": 30680,
+        "TLA": 30612,
+        "Java": 11003,
+        "Shell": 6986
+      },
+      "language": "JavaScript",
+      "createdAt": "2026-08-22T08:07:54Z",
+      "pushedAt": "2026-12-21T19:55:42Z",
+      "updatedAt": "2026-12-08T05:15:05Z",
+      "defaultBranch": "main",
+      "size": 40758,
+      "included": true,
+      "exclusionReason": null
+    },
+    {
       "name": "loraSys",
       "owner": "lora-sys",
       "fullName": "lora-sys/loraSys",
-      "description": "Personal portfolio site built with Svelte/SvelteKit — dark mode, motion-rich sections, deployed via GitHub Pages.",
+      "description": "Personal site built with Astro — projects, writing, current work, and experiments.",
       "topics": [
-        "github-pages",
-        "personal-site",
+        "astro",
+        "personal-site-portfolio",
         "portfolio",
-        "svelte",
-        "sveltekit",
-        "typescript"
+        "typescript",
+        "typescript-react"
       ],
       "homepage": "https://lora-sys.github.io/loraSys",
       "url": "https://github.com/lora-sys/loraSys",
@@ -366,71 +110,299 @@
       "fork": false,
       "archived": false,
       "languages": {
-        "Astro": 557955,
-        "TypeScript": 220688,
-        "JavaScript": 102307,
+        "Astro": 1001646,
+        "TypeScript": 707900,
+        "MDX": 425337,
+        "JavaScript": 297999,
         "XSLT": 80493,
-        "CSS": 13262,
-        "MDX": 2857
+        "CSS": 57664,
+        "Python": 5568
       },
       "language": "Astro",
       "createdAt": "2026-02-26T16:07:19Z",
-      "pushedAt": "2026-09-09T01:22:42Z",
-      "updatedAt": "2026-09-08T15:03:04Z",
+      "pushedAt": "2026-12-21T16:34:46Z",
+      "updatedAt": "2026-12-11T10:09:49Z",
       "defaultBranch": "main",
-      "size": 139880,
+      "size": 166391,
       "included": true,
       "exclusionReason": null
     },
     {
-      "name": "zhihu-threads",
+      "name": "lora-sys",
       "owner": "lora-sys",
-      "fullName": "lora-sys/zhihu-threads",
-      "description": null,
+      "fullName": "lora-sys/lora-sys",
+      "description": "Lora Sys — personal profile README, pinned projects, contact links, and current focus.",
+      "topics": [
+        "lora-sys",
+        "portfolio",
+        "profile",
+        "readme"
+      ],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/lora-sys",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "Python": 29785,
+        "HTML": 3184
+      },
+      "language": "Python",
+      "createdAt": "2025-08-07T01:03:49Z",
+      "pushedAt": "2026-12-21T05:56:34Z",
+      "updatedAt": "2026-10-25T11:02:15Z",
+      "defaultBranch": "main",
+      "size": 38092,
+      "included": false,
+      "exclusionReason": "GitHub profile README; identity metadata rather than a software project."
+    },
+    {
+      "name": "daycue",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/daycue",
+      "description": "DayCue 日序 — 本地优先的 macOS 时间块管理工具：每日规划、按时提醒、一次点击记录状态",
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/zhihu-threads",
+      "url": "https://github.com/lora-sys/daycue",
       "stars": 0,
       "fork": false,
       "archived": false,
       "languages": {
-        "TypeScript": 619422,
-        "CSS": 5541,
-        "Shell": 1296,
-        "Dockerfile": 975
+        "Swift": 470453,
+        "Shell": 6655,
+        "Python": 2165
+      },
+      "language": "Swift",
+      "createdAt": "2026-12-14T14:39:04Z",
+      "pushedAt": "2026-12-15T16:53:04Z",
+      "updatedAt": "2026-12-14T14:39:30Z",
+      "defaultBranch": "main",
+      "size": 28189,
+      "included": true,
+      "exclusionReason": null
+    },
+    {
+      "name": "xianyu-saas",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/xianyu-saas",
+      "description": "闲鱼多店铺智能运营系统，支持 Windows 本机独立版与 Linux 服务端，集成 AI 客服、自动发货、独立卡密池与商品知识库。采用官方长效授权与自动续期机制，理论登录有效期可达 30 天。",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/xianyu-saas",
+      "stars": 0,
+      "fork": true,
+      "archived": false,
+      "languages": {
+        "Python": 4557035,
+        "JavaScript": 1184790,
+        "CSS": 167561,
+        "HTML": 118093,
+        "Shell": 53704,
+        "Dockerfile": 5201,
+        "Batchfile": 1264
+      },
+      "language": "Python",
+      "createdAt": "2026-12-17T13:49:43Z",
+      "pushedAt": "2026-12-15T13:50:59Z",
+      "updatedAt": "2026-12-17T13:49:44Z",
+      "defaultBranch": "main",
+      "size": 11485,
+      "included": false,
+      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
+    },
+    {
+      "name": "lorastart",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/lorastart",
+      "description": "A minimal, agent-friendly starter for Vite+ and React: file-based routing, dark mode, localStorage persistence.",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/lorastart",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "TypeScript": 29403,
+        "CSS": 1553,
+        "HTML": 968
       },
       "language": "TypeScript",
-      "createdAt": "2026-08-23T07:41:39Z",
-      "pushedAt": "2026-09-08T14:26:13Z",
-      "updatedAt": "2026-09-04T14:52:51Z",
+      "createdAt": "2026-12-12T10:35:47Z",
+      "pushedAt": "2026-12-13T05:29:58Z",
+      "updatedAt": "2026-12-12T11:46:54Z",
       "defaultBranch": "main",
-      "size": 4873,
+      "size": 166,
       "included": true,
       "exclusionReason": null
     },
     {
-      "name": "skills",
+      "name": "drawcast.me",
       "owner": "lora-sys",
-      "fullName": "lora-sys/skills",
-      "description": null,
+      "fullName": "lora-sys/drawcast.me",
+      "description": "Give your agent a whiteboard.",
+      "topics": [],
+      "homepage": "https://drawcast.me",
+      "url": "https://github.com/lora-sys/drawcast.me",
+      "stars": 0,
+      "fork": true,
+      "archived": false,
+      "languages": {
+        "TypeScript": 329780,
+        "JavaScript": 197735,
+        "HTML": 55987,
+        "CSS": 29233
+      },
+      "language": "TypeScript",
+      "createdAt": "2026-12-21T13:13:18Z",
+      "pushedAt": "2026-12-12T20:39:33Z",
+      "updatedAt": "2026-12-21T13:13:18Z",
+      "defaultBranch": "main",
+      "size": 123030,
+      "included": false,
+      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
+    },
+    {
+      "name": "agentrepo-kit",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/agentrepo-kit",
+      "description": "agent-friendly repo",
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/skills",
+      "url": "https://github.com/lora-sys/agentrepo-kit",
       "stars": 0,
       "fork": false,
       "archived": false,
       "languages": {
-        "JavaScript": 292439,
-        "Python": 140971,
-        "HTML": 46797,
-        "Shell": 5119
+        "JavaScript": 118209,
+        "Go Template": 105
       },
       "language": "JavaScript",
-      "createdAt": "2026-08-22T08:07:54Z",
-      "pushedAt": "2026-09-02T03:27:41Z",
-      "updatedAt": "2026-09-02T03:27:46Z",
+      "createdAt": "2026-11-15T10:04:52Z",
+      "pushedAt": "2026-11-16T09:44:03Z",
+      "updatedAt": "2026-11-15T10:19:21Z",
       "defaultBranch": "main",
-      "size": 17081,
+      "size": 284,
+      "included": true,
+      "exclusionReason": null
+    },
+    {
+      "name": "AgentBehaviorBench",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/AgentBehaviorBench",
+      "description": "AgentBehaviorBench (ABB): A benchmark for evaluating AI agents’ ability to test other agents and detect behavioral defects.",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/AgentBehaviorBench",
+      "stars": 0,
+      "fork": true,
+      "archived": false,
+      "languages": {
+        "Python": 6729589,
+        "JavaScript": 492086,
+        "TypeScript": 458828,
+        "Dockerfile": 221830,
+        "CSS": 75064,
+        "Shell": 10710,
+        "HTML": 3918,
+        "PowerShell": 2900,
+        "Batchfile": 172
+      },
+      "language": "Python",
+      "createdAt": "2026-10-29T14:09:50Z",
+      "pushedAt": "2026-10-31T18:22:39Z",
+      "updatedAt": "2026-10-29T14:09:50Z",
+      "defaultBranch": "main",
+      "size": 1247455,
+      "included": false,
+      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
+    },
+    {
+      "name": "Hackthon",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/Hackthon",
+      "description": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
+      "topics": [
+        "eth-beijing",
+        "ethereum",
+        "hackathon",
+        "typescript",
+        "web3"
+      ],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/Hackthon",
+      "stars": 2,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "TypeScript": 237762,
+        "HTML": 12925,
+        "JavaScript": 8362,
+        "Solidity": 8298,
+        "Shell": 3363,
+        "CSS": 426,
+        "Dockerfile": 139
+      },
+      "language": "TypeScript",
+      "createdAt": "2026-06-05T19:53:39Z",
+      "pushedAt": "2026-10-26T17:30:38Z",
+      "updatedAt": "2026-07-14T05:09:46Z",
+      "defaultBranch": "main",
+      "size": 32845,
+      "included": true,
+      "exclusionReason": null
+    },
+    {
+      "name": "Glassbox-Agent-Harness",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/Glassbox-Agent-Harness",
+      "description": "权限优先的 Personal Agent 工作台：让一个长期存在的 Agent 安全服务不同身份与渠道，并把每次执行沉淀成可追溯的 Memory、Skill、Asset 与 Eval 证据。",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/Glassbox-Agent-Harness",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "TypeScript": 6349358,
+        "JavaScript": 485698,
+        "CSS": 24977,
+        "Shell": 5387,
+        "Dockerfile": 751,
+        "HTML": 630
+      },
+      "language": "TypeScript",
+      "createdAt": "2026-08-14T11:35:56Z",
+      "pushedAt": "2026-10-13T21:15:52Z",
+      "updatedAt": "2026-10-06T09:15:09Z",
+      "defaultBranch": "main",
+      "size": 20897,
+      "included": true,
+      "exclusionReason": null
+    },
+    {
+      "name": "lora-pi-kit",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/lora-pi-kit",
+      "description": null,
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/lora-pi-kit",
+      "stars": 0,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "JavaScript": 293047,
+        "TypeScript": 126615,
+        "Python": 119118,
+        "HTML": 46797,
+        "Shell": 3335
+      },
+      "language": "JavaScript",
+      "createdAt": "2026-09-17T07:38:33Z",
+      "pushedAt": "2026-10-07T09:24:30Z",
+      "updatedAt": "2026-10-07T09:24:34Z",
+      "defaultBranch": "main",
+      "size": 13579,
       "included": true,
       "exclusionReason": null
     },
@@ -461,57 +433,36 @@
       },
       "language": "TypeScript",
       "createdAt": "2026-06-09T03:37:14Z",
-      "pushedAt": "2026-08-31T09:32:24Z",
-      "updatedAt": "2026-08-22T18:49:53Z",
+      "pushedAt": "2026-09-28T12:28:23Z",
+      "updatedAt": "2026-09-28T12:28:27Z",
       "defaultBranch": "main",
-      "size": 20914,
+      "size": 20557,
       "included": true,
       "exclusionReason": null
     },
     {
-      "name": "Glassbox-Agent-Harness",
+      "name": "zhihu-threads",
       "owner": "lora-sys",
-      "fullName": "lora-sys/Glassbox-Agent-Harness",
-      "description": "面向AI Agent 的飞行记录器与评测实验室，让每一次行动可观察，每一份上下文可追溯，每一次优化都有证据。",
+      "fullName": "lora-sys/zhihu-threads",
+      "description": null,
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/Glassbox-Agent-Harness",
+      "url": "https://github.com/lora-sys/zhihu-threads",
       "stars": 0,
       "fork": false,
       "archived": false,
       "languages": {
-        "JavaScript": 5806783,
-        "TypeScript": 564513,
-        "HTML": 618,
-        "CSS": 100
+        "TypeScript": 619422,
+        "CSS": 5541,
+        "Shell": 1296,
+        "Dockerfile": 975
       },
-      "language": "JavaScript",
-      "createdAt": "2026-08-14T11:35:56Z",
-      "pushedAt": "2026-08-30T14:36:29Z",
-      "updatedAt": "2026-08-30T14:37:33Z",
+      "language": "TypeScript",
+      "createdAt": "2026-08-23T07:41:39Z",
+      "pushedAt": "2026-09-14T07:20:21Z",
+      "updatedAt": "2026-09-09T02:38:46Z",
       "defaultBranch": "main",
-      "size": 7449,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "packify-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/packify-skill",
-      "description": "Turn the supplied image into one faithful, desirable, commercially believable physical collectible.",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/packify-skill",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-08-17T08:58:40Z",
-      "pushedAt": "2026-08-23T18:14:24Z",
-      "updatedAt": "2026-08-23T18:14:46Z",
-      "defaultBranch": "main",
-      "size": 55068,
+      "size": 5526,
       "included": true,
       "exclusionReason": null
     },
@@ -523,7 +474,7 @@
       "topics": [],
       "homepage": null,
       "url": "https://github.com/lora-sys/nano-sglang-interactive-guide",
-      "stars": 0,
+      "stars": 1,
       "fork": false,
       "archived": false,
       "languages": {
@@ -533,7 +484,7 @@
       "language": "JavaScript",
       "createdAt": "2026-08-17T02:55:22Z",
       "pushedAt": "2026-08-23T18:14:20Z",
-      "updatedAt": "2026-08-23T18:14:45Z",
+      "updatedAt": "2026-09-27T11:41:08Z",
       "defaultBranch": "main",
       "size": 30107,
       "included": true,
@@ -558,7 +509,7 @@
       ],
       "homepage": "https://lora-sys.github.io/nano-vllm-interactive-guide/",
       "url": "https://github.com/lora-sys/nano-vllm-interactive-guide",
-      "stars": 33,
+      "stars": 45,
       "fork": false,
       "archived": false,
       "languages": {
@@ -569,319 +520,9 @@
       "language": "JavaScript",
       "createdAt": "2026-08-02T14:49:28Z",
       "pushedAt": "2026-08-23T18:14:17Z",
-      "updatedAt": "2026-09-02T11:12:43Z",
+      "updatedAt": "2026-12-07T11:41:45Z",
       "defaultBranch": "main",
       "size": 42250,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "free-vision-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/free-vision-skill",
-      "description": "A low-token visual evidence compiler for text-only coding agents. Convert images into compact Visual Evidence Packets (VEP) for DeepSeek, Codex, Claude Code, and other text-only models.",
-      "topics": [
-        "agent-skill",
-        "claude-code",
-        "codex",
-        "coding-agent",
-        "deepseek",
-        "image-analysis",
-        "low-token",
-        "multimodal",
-        "ocr",
-        "opencode",
-        "vep",
-        "vision",
-        "visual-evidence"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/free-vision-skill",
-      "stars": 16,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 64212,
-        "JavaScript": 19422,
-        "Shell": 15383
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-08-01T08:04:35Z",
-      "pushedAt": "2026-08-23T18:14:14Z",
-      "updatedAt": "2026-08-23T18:14:32Z",
-      "defaultBranch": "main",
-      "size": 13600,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "ai-engineering-harness",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ai-engineering-harness",
-      "description": "AI-native software engineering harness — 18 agents, 9 workflows, one closed loop: Issue → Worktree → Plan → Build → Review → Evidence → Merge → Memory.",
-      "topics": [
-        "adr",
-        "ai-agents",
-        "ai-engineering",
-        "code-review",
-        "context-control",
-        "evidence",
-        "multi-agent",
-        "mvp",
-        "pr-review",
-        "skills",
-        "workflow"
-      ],
-      "homepage": "https://lora-sys.github.io/ai-engineering-harness/",
-      "url": "https://github.com/lora-sys/ai-engineering-harness",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Shell": 235493,
-        "HTML": 82283,
-        "JavaScript": 62423
-      },
-      "language": "Shell",
-      "createdAt": "2026-07-11T02:31:47Z",
-      "pushedAt": "2026-08-23T18:14:09Z",
-      "updatedAt": "2026-08-23T18:14:40Z",
-      "defaultBranch": "main",
-      "size": 6508,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "lora-sys",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/lora-sys",
-      "description": "Lora Sys — personal profile README, pinned projects, contact links, and current focus.",
-      "topics": [
-        "lora-sys",
-        "portfolio",
-        "profile",
-        "readme"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/lora-sys",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-08-07T01:03:49Z",
-      "pushedAt": "2026-08-23T18:14:06Z",
-      "updatedAt": "2026-08-23T18:14:14Z",
-      "defaultBranch": "main",
-      "size": 8523,
-      "included": false,
-      "exclusionReason": "GitHub profile README; identity metadata rather than a software project."
-    },
-    {
-      "name": "speech-to-speech",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/speech-to-speech",
-      "description": "Build voice agents with open-source models",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/speech-to-speech",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "Python": 1902392,
-        "Dockerfile": 803
-      },
-      "language": "Python",
-      "createdAt": "2026-08-21T17:30:08Z",
-      "pushedAt": "2026-08-21T15:34:53Z",
-      "updatedAt": "2026-08-21T17:30:08Z",
-      "defaultBranch": "main",
-      "size": 4446,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "MulitiModal",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/MulitiModal",
-      "description": "多模态人体状态感知 → 中医体质分析 → 智能按摩方案推荐 | OPLRI + TCM + EEG pretrained models · Gradio demo",
-      "topics": [
-        "gradio",
-        "healthcare-ai",
-        "massage",
-        "multimodal",
-        "pretrained-model",
-        "pytorch",
-        "tcm"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/MulitiModal",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 642180,
-        "HTML": 21205,
-        "TeX": 12570,
-        "Shell": 10833
-      },
-      "language": "Python",
-      "createdAt": "2026-01-01T12:56:57Z",
-      "pushedAt": "2026-08-21T01:11:10Z",
-      "updatedAt": "2026-08-21T01:12:44Z",
-      "defaultBranch": "main",
-      "size": 372040,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "Awesome-LLM",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Awesome-LLM",
-      "description": "Awesome-LLM: a curated list of Large Language Model",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Awesome-LLM",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-08-20T06:17:59Z",
-      "pushedAt": "2026-08-20T07:21:17Z",
-      "updatedAt": "2026-08-20T06:17:59Z",
-      "defaultBranch": "main",
-      "size": 14473,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "awesome-LLM-resources",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/awesome-LLM-resources",
-      "description": "🧑‍🚀 全世界最好的LLM资料总结（多模态生成、Agent、辅助编程、AI审稿、数据处理、模型训练、模型推理、o1 模型、MCP、小语言模型、视觉语言模型） | Summary of the world's best LLM resources. ",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/awesome-LLM-resources",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-08-20T06:17:04Z",
-      "pushedAt": "2026-08-20T07:20:26Z",
-      "updatedAt": "2026-08-20T06:17:04Z",
-      "defaultBranch": "main",
-      "size": 68533,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "nad-agent",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/nad-agent",
-      "description": "100% local AI agent with a gasless self-custodial WDK wallet on Monad (QVAC + WDK)",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/nad-agent",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "JavaScript": 159940
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-07-30T14:31:57Z",
-      "pushedAt": "2026-08-18T13:24:47Z",
-      "updatedAt": "2026-08-18T13:28:13Z",
-      "defaultBranch": "main",
-      "size": 213,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "nanobot",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/nanobot",
-      "description": "Ultra-lightweight, open-source, self-hosted personal AI agent framework in Python with WebUI, tools, memory, MCP, multi-agent workflows, automation, and chat apps",
-      "topics": [],
-      "homepage": "https://nanobot.wiki",
-      "url": "https://github.com/lora-sys/nanobot",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "Python": 9191446,
-        "TypeScript": 3492312,
-        "CSS": 21526,
-        "Shell": 20706,
-        "JavaScript": 11581,
-        "PowerShell": 11464,
-        "HTML": 6954,
-        "Dockerfile": 3275
-      },
-      "language": "Python",
-      "createdAt": "2026-08-18T01:05:30Z",
-      "pushedAt": "2026-08-17T19:21:02Z",
-      "updatedAt": "2026-08-18T01:05:30Z",
-      "defaultBranch": "main",
-      "size": 58132,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Vibe-Trading",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Vibe-Trading",
-      "description": "\"Vibe-Trading: Your Personal Trading Agent\"",
-      "topics": [],
-      "homepage": "https://vibetrading.wiki/",
-      "url": "https://github.com/lora-sys/Vibe-Trading",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "Python": 12594898,
-        "TypeScript": 1088018,
-        "HTML": 116024,
-        "JavaScript": 87862,
-        "CSS": 24541,
-        "PowerShell": 19041,
-        "Shell": 12779,
-        "Dockerfile": 5541,
-        "Jinja": 4741
-      },
-      "language": "Python",
-      "createdAt": "2026-08-18T00:46:46Z",
-      "pushedAt": "2026-08-17T09:22:40Z",
-      "updatedAt": "2026-08-18T00:46:53Z",
-      "defaultBranch": "main",
-      "size": 62880,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "teaching-html-story-deck",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/teaching-html-story-deck",
-      "description": "A reusable Agent Skill for producing polished standalone teaching HTML pages with content-specific SVG diagrams and advanced but restrained motion.",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/teaching-html-story-deck",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 4153,
-        "HTML": 1380
-      },
-      "language": "Python",
-      "createdAt": "2026-08-08T15:23:26Z",
-      "pushedAt": "2026-08-08T15:29:21Z",
-      "updatedAt": "2026-08-08T15:29:25Z",
-      "defaultBranch": "main",
-      "size": 45,
       "included": true,
       "exclusionReason": null
     },
@@ -908,40 +549,6 @@
       "updatedAt": "2026-08-08T08:53:12Z",
       "defaultBranch": "main",
       "size": 4122,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "shape-up-project-shaping",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/shape-up-project-shaping",
-      "description": "Shape Up Project Shaping — 把模糊想法塑形成值得下注、边界清楚、可验证的项目。基于 Basecamp Shape Up 方法论，适配 AI Agent 时代的项目塑形 Skill。",
-      "topics": [
-        "agent-skill",
-        "ai-agent",
-        "basecamp",
-        "claude-code",
-        "codex",
-        "mvp",
-        "planning",
-        "product-management",
-        "project-management",
-        "shape-up"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/shape-up-project-shaping",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 7660
-      },
-      "language": "Python",
-      "createdAt": "2026-08-05T18:20:00Z",
-      "pushedAt": "2026-08-06T13:41:43Z",
-      "updatedAt": "2026-08-13T07:38:41Z",
-      "defaultBranch": "main",
-      "size": 1084,
       "included": true,
       "exclusionReason": null
     },
@@ -1001,63 +608,6 @@
       "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
-      "name": "qm",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/qm",
-      "description": "Multiplayer agent harness for work",
-      "topics": [],
-      "homepage": "https://qm.ycombinator.com",
-      "url": "https://github.com/lora-sys/qm",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "TypeScript": 9258107,
-        "HTML": 540923,
-        "CSS": 142037,
-        "JavaScript": 45593,
-        "HCL": 32846,
-        "Python": 19285,
-        "Shell": 12025,
-        "Dockerfile": 10664
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-08-01T15:04:02Z",
-      "pushedAt": "2026-08-01T01:30:53Z",
-      "updatedAt": "2026-08-01T15:04:03Z",
-      "defaultBranch": "main",
-      "size": 5605,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mipland",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/mipland",
-      "description": "mips",
-      "topics": [],
-      "homepage": "https://mipland.com",
-      "url": "https://github.com/lora-sys/mipland",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "TypeScript": 1154592,
-        "Solidity": 949496,
-        "Python": 17400,
-        "JavaScript": 5899,
-        "CSS": 5690
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-07-30T14:33:57Z",
-      "pushedAt": "2026-07-28T15:53:42Z",
-      "updatedAt": "2026-08-05T14:59:00Z",
-      "defaultBranch": "master",
-      "size": 1031,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
       "name": "AgentArena",
       "owner": "lora-sys",
       "fullName": "lora-sys/AgentArena",
@@ -1092,31 +642,6 @@
       "size": 223569,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "moss",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/moss",
-      "description": null,
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/moss",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 278854,
-        "Solidity": 3310,
-        "JavaScript": 805
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-07-14T12:33:40Z",
-      "pushedAt": "2026-07-20T13:32:08Z",
-      "updatedAt": "2026-08-05T14:52:39Z",
-      "defaultBranch": "main",
-      "size": 359,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "second-brain",
@@ -1288,109 +813,6 @@
       "exclusionReason": null
     },
     {
-      "name": "sysclean",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/sysclean",
-      "description": "Global system cleanup and management TUI for Linux — services, Docker, Flatpak, disk usage, startup audit, all from one terminal.",
-      "topics": [
-        "arch-linux",
-        "aur",
-        "bash",
-        "cleanup",
-        "cli",
-        "docker",
-        "flatpak",
-        "linux",
-        "sysadmin",
-        "systemd",
-        "terminal",
-        "tui"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/sysclean",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Shell": 78322,
-        "Makefile": 1015
-      },
-      "language": "Shell",
-      "createdAt": "2026-07-09T13:38:36Z",
-      "pushedAt": "2026-07-09T15:19:41Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 127,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "skills-manager",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/skills-manager",
-      "description": "Skills management dashboard for AI workflows — browse, install, version, and audit Claude/agent skills across projects.",
-      "topics": [
-        "ai-workflow",
-        "dashboard",
-        "management",
-        "skills",
-        "typescript"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/skills-manager",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 78160,
-        "CSS": 1064,
-        "JavaScript": 559
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-07-05T06:36:15Z",
-      "pushedAt": "2026-07-05T07:46:46Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 124,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "ui-aesthetic-improve",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ui-aesthetic-improve",
-      "description": "UI aesthetic improvement workflow — opinionated Claude skill for taking functional UIs to portfolio-grade visual quality.",
-      "topics": [
-        "claude-skill",
-        "design-system",
-        "frontend",
-        "typescript",
-        "ui",
-        "ui-design",
-        "ux"
-      ],
-      "homepage": "https://lora-sys.github.io/ui-aesthetic-improve/",
-      "url": "https://github.com/lora-sys/ui-aesthetic-improve",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 25024,
-        "JavaScript": 16746,
-        "Shell": 9922,
-        "HTML": 6968,
-        "CSS": 5951
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-06-25T18:42:22Z",
-      "pushedAt": "2026-06-26T05:19:58Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 49,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
       "name": "aicompanyos",
       "owner": "lora-sys",
       "fullName": "lora-sys/aicompanyos",
@@ -1408,77 +830,18 @@
       ],
       "homepage": null,
       "url": "https://github.com/lora-sys/aicompanyos",
-      "stars": 3,
+      "stars": 6,
       "fork": false,
       "archived": false,
       "languages": {},
       "language": null,
       "createdAt": "2026-06-15T14:01:39Z",
       "pushedAt": "2026-06-21T03:43:18Z",
-      "updatedAt": "2026-08-14T22:36:33Z",
+      "updatedAt": "2026-12-06T23:01:52Z",
       "defaultBranch": "main",
       "size": 5209,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "Init-codebase",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Init-codebase",
-      "description": "Init-codebase Claude skill — bootstraps any repo into a Claude-Code-ready workspace with rules, agents, and skills wired up.",
-      "topics": [
-        "ai-workflow",
-        "bootstrap",
-        "claude-skill",
-        "init",
-        "javascript"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Init-codebase",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "JavaScript": 19156,
-        "Shell": 10781
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-06-20T05:15:15Z",
-      "pushedAt": "2026-06-20T05:31:55Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 36,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "loop-engineer-template",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/loop-engineer-template",
-      "description": "Become top 1% AI builder",
-      "topics": [
-        "ai-agents",
-        "claude",
-        "skills",
-        "workflow"
-      ],
-      "homepage": "https://www.aibuilderclub.com/",
-      "url": "https://github.com/lora-sys/loop-engineer-template",
-      "stars": 1,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "JavaScript": 19156,
-        "Shell": 6012
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-06-20T02:35:17Z",
-      "pushedAt": "2026-06-18T13:59:12Z",
-      "updatedAt": "2026-08-05T14:58:53Z",
-      "defaultBranch": "main",
-      "size": 1218,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "neetcode-submissions",
@@ -1507,70 +870,6 @@
       "updatedAt": "2026-07-14T05:09:44Z",
       "defaultBranch": "main",
       "size": 11,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "WishLive",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/WishLive",
-      "description": "WishLive — 面向现场音乐生态的 AI Agent + Web3 协作平台。Live music AI agent + Web3 collaboration platform for artists, venues, and fans.",
-      "topics": [
-        "agent",
-        "ai-agent",
-        "collaboration",
-        "live-music",
-        "music",
-        "typescript",
-        "web3"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/WishLive",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-06-15T13:30:56Z",
-      "pushedAt": "2026-06-15T13:30:56Z",
-      "updatedAt": "2026-07-14T05:09:45Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "Hackthon",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Hackthon",
-      "description": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
-      "topics": [
-        "eth-beijing",
-        "ethereum",
-        "hackathon",
-        "typescript",
-        "web3"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Hackthon",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 237762,
-        "HTML": 12925,
-        "JavaScript": 8362,
-        "Solidity": 8298,
-        "Shell": 3363,
-        "CSS": 426,
-        "Dockerfile": 139
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-06-05T19:53:39Z",
-      "pushedAt": "2026-06-07T04:31:01Z",
-      "updatedAt": "2026-07-14T05:09:46Z",
-      "defaultBranch": "main",
-      "size": 32818,
       "included": true,
       "exclusionReason": null
     },
@@ -1608,66 +907,6 @@
       "size": 178535,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "lora-skills",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/lora-skills",
-      "description": "Distilled Claude skills for Marvis — my personal toolbox of focused agent capabilities.",
-      "topics": [
-        "agents",
-        "ai-workflow",
-        "claude-skills",
-        "marvis"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/lora-skills",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-05-26T09:24:21Z",
-      "pushedAt": "2026-05-26T14:37:06Z",
-      "updatedAt": "2026-07-14T05:09:45Z",
-      "defaultBranch": "main",
-      "size": 62,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "eino-examples",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/eino-examples",
-      "description": "Examples and demonstrations for using the Eino framework",
-      "topics": [
-        "ai-framework",
-        "eino",
-        "examples",
-        "go"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/eino-examples",
-      "stars": 1,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Go": 1103650,
-        "HTML": 35703,
-        "JavaScript": 35700,
-        "Python": 10468,
-        "CSS": 5656,
-        "Dockerfile": 399,
-        "Shell": 360
-      },
-      "language": "Go",
-      "createdAt": "2026-05-20T05:47:05Z",
-      "pushedAt": "2026-05-25T08:39:29Z",
-      "updatedAt": "2026-08-05T14:51:07Z",
-      "defaultBranch": "main",
-      "size": 29352,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "NanoAgent",
@@ -1855,111 +1094,6 @@
       "exclusionReason": null
     },
     {
-      "name": "nano-vllm",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/nano-vllm",
-      "description": "Nano vLLM",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/nano-vllm",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 52764
-      },
-      "language": "Python",
-      "createdAt": "2026-07-30T06:28:28Z",
-      "pushedAt": "2026-04-26T05:10:12Z",
-      "updatedAt": "2026-08-05T14:54:44Z",
-      "defaultBranch": "main",
-      "size": 478,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "research-assistant-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/research-assistant-skill",
-      "description": "科研全流程 Claude skill — 文献检索、学术脉络梳理、论文写作润色、技术路线图生成。Full research workflow assistant.",
-      "topics": [
-        "academic-writing",
-        "claude-skill",
-        "literature-review",
-        "research"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/research-assistant-skill",
-      "stars": 3,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-04-18T12:32:26Z",
-      "pushedAt": "2026-04-18T12:42:13Z",
-      "updatedAt": "2026-07-14T05:09:48Z",
-      "defaultBranch": "main",
-      "size": 254,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "development-rules",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/development-rules",
-      "description": "Shared development rules, conventions, and workflows for personal projects — coding standards, git, agents.",
-      "topics": [
-        "ai-agents",
-        "conventions",
-        "development",
-        "git",
-        "rules"
-      ],
-      "homepage": "https://github.com/lora-sys",
-      "url": "https://github.com/lora-sys/development-rules",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-04-18T02:40:19Z",
-      "pushedAt": "2026-04-18T02:54:23Z",
-      "updatedAt": "2026-07-14T05:09:47Z",
-      "defaultBranch": "main",
-      "size": 8,
-      "included": false,
-      "exclusionReason": "Shared conventions and configuration only; no standalone software or experiment."
-    },
-    {
-      "name": "humanize-write",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/humanize-write",
-      "description": "Humanize-write Claude skill — strips AI tells from generated text, returning natural, voice-preserving prose.",
-      "topics": [
-        "ai",
-        "ai-text",
-        "claude-skill",
-        "editing",
-        "humanize",
-        "text",
-        "writing"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/humanize-write",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-04-17T05:57:17Z",
-      "pushedAt": "2026-04-17T13:21:07Z",
-      "updatedAt": "2026-07-14T05:09:47Z",
-      "defaultBranch": "main",
-      "size": 19,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
       "name": "Nanoagent-go",
       "owner": "ACAMLab",
       "fullName": "ACAMLab/Nanoagent-go",
@@ -1985,62 +1119,26 @@
       "exclusionReason": "Empty repository with no committed implementation."
     },
     {
-      "name": "cloud-mail",
+      "name": "claude-code-sourcemap",
       "owner": "lora-sys",
-      "fullName": "lora-sys/cloud-mail",
-      "description": "A Cloudflare-based email service  | 基于 Cloudflare 的邮箱服务  | Cloudflare Email 邮箱 Mail",
-      "topics": [
-        "cloudflare",
-        "email",
-        "temp-mail",
-        "workers"
-      ],
-      "homepage": "https://skymail.ink",
-      "url": "https://github.com/lora-sys/cloud-mail",
-      "stars": 2,
+      "fullName": "lora-sys/claude-code-sourcemap",
+      "description": null,
+      "topics": [],
+      "homepage": "https://linux.do/u/huo0",
+      "url": "https://github.com/lora-sys/claude-code-sourcemap",
+      "stars": 0,
       "fork": true,
       "archived": false,
       "languages": {
-        "JavaScript": 503938,
-        "Vue": 316538,
-        "CSS": 6965,
-        "HTML": 3448
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-04-27T05:41:26Z",
-      "pushedAt": "2026-04-06T15:04:16Z",
-      "updatedAt": "2026-07-14T05:11:38Z",
-      "defaultBranch": "main",
-      "size": 28877,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "claw-code",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/claw-code",
-      "description": "Claude Code Snapshot for Research. All original source code is the property of Anthropic.",
-      "topics": [
-        "anthropic",
-        "claude-code",
-        "research",
-        "snapshot"
-      ],
-      "homepage": "https://x.com/Fried_rice/status/2038894956459290963",
-      "url": "https://github.com/lora-sys/claw-code",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
         "TypeScript": 30333713,
-        "JavaScript": 1340
+        "JavaScript": 2952
       },
       "language": "TypeScript",
-      "createdAt": "2026-03-31T10:47:28Z",
-      "pushedAt": "2026-03-31T10:34:11Z",
-      "updatedAt": "2026-08-05T14:53:23Z",
+      "createdAt": "2026-11-23T18:03:06Z",
+      "pushedAt": "2026-03-31T08:30:55Z",
+      "updatedAt": "2026-11-23T18:03:06Z",
       "defaultBranch": "main",
-      "size": 9312,
+      "size": 73856,
       "included": false,
       "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
@@ -2134,38 +1232,6 @@
       "exclusionReason": null
     },
     {
-      "name": "zchat-demo",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/zchat-demo",
-      "description": "zchat-demo — modern chat UI demo built with Next.js, streaming responses, multi-model support.",
-      "topics": [
-        "ai-chat",
-        "chat",
-        "nextjs",
-        "typescript",
-        "ui-demo"
-      ],
-      "homepage": "https://lora-sys.github.io/zchat-demo/",
-      "url": "https://github.com/lora-sys/zchat-demo",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 291056,
-        "HTML": 89782,
-        "JavaScript": 46183,
-        "CSS": 4189
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-02-12T15:56:13Z",
-      "pushedAt": "2026-03-06T08:54:02Z",
-      "updatedAt": "2026-07-14T05:09:49Z",
-      "defaultBranch": "main",
-      "size": 1733,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
       "name": "hackthon-agent",
       "owner": "lora-sys",
       "fullName": "lora-sys/hackthon-agent",
@@ -2195,33 +1261,6 @@
       "size": 5889,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "1",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/1",
-      "description": "web",
-      "topics": [
-        "sandbox",
-        "web"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/1",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "HTML": 73620,
-        "JavaScript": 46811
-      },
-      "language": "HTML",
-      "createdAt": "2026-02-16T07:08:07Z",
-      "pushedAt": "2026-02-16T07:16:31Z",
-      "updatedAt": "2026-08-05T14:54:47Z",
-      "defaultBranch": "main",
-      "size": 183,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "mianshihou-interview-website",
@@ -2256,78 +1295,6 @@
       "exclusionReason": null
     },
     {
-      "name": "agenta",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/agenta",
-      "description": "The open-source LLMOps platform: prompt playground, prompt management, LLM evaluation, and LLM observability all in one place.",
-      "topics": [
-        "evaluation",
-        "llmops",
-        "observability",
-        "open-source",
-        "prompt-engineering"
-      ],
-      "homepage": "http://www.agenta.ai",
-      "url": "https://github.com/lora-sys/agenta",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 12447146,
-        "Python": 9044683,
-        "CSS": 81027,
-        "Shell": 32897,
-        "Jupyter Notebook": 15933,
-        "JavaScript": 10115,
-        "HCL": 5504,
-        "Mako": 2540,
-        "HTML": 338
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-01-25T06:02:58Z",
-      "pushedAt": "2026-02-09T02:10:19Z",
-      "updatedAt": "2026-08-05T14:52:54Z",
-      "defaultBranch": "main",
-      "size": 200163,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "vibe-blog",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/vibe-blog",
-      "description": "Vibe-Blog是一个基于Multi-Agent 架构的万字长文技术博客生成AI助手，支持深度调研、智能配图、Mermaid 图表、代码集成、专业排版的各种专业技术博客写作中所需要的能力, 真正做到了 \"输入一句话, 一键输出图文混合的万字技术长文, 轻轻松松做到日更万字长文技术博客\"，将晦涩的技术知识转化为通俗易懂的科普文章，让每个人都能轻松理解复杂技术,在 AI 时代扬帆起航.",
-      "topics": [
-        "blog-generator",
-        "long-form",
-        "mermaid",
-        "multi-agent"
-      ],
-      "homepage": "https://banana-vibe-blog.vercel.app",
-      "url": "https://github.com/lora-sys/vibe-blog",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 975411,
-        "HTML": 432344,
-        "Vue": 348163,
-        "Jinja": 147088,
-        "CSS": 45629,
-        "TypeScript": 16984,
-        "Shell": 6801,
-        "Dockerfile": 1593
-      },
-      "language": "Python",
-      "createdAt": "2026-02-03T03:09:24Z",
-      "pushedAt": "2026-02-04T14:25:08Z",
-      "updatedAt": "2026-08-05T14:51:16Z",
-      "defaultBranch": "main",
-      "size": 110247,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
       "name": "Lora-website",
       "owner": "lora-sys",
       "fullName": "lora-sys/Lora-website",
@@ -2356,73 +1323,6 @@
       "size": 15430,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "whale-whisper",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/whale-whisper",
-      "description": null,
-      "topics": [
-        "audio",
-        "whale"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/whale-whisper",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Vue": 324676,
-        "TypeScript": 307532,
-        "Python": 202568,
-        "Rust": 38131,
-        "PowerShell": 2535,
-        "CSS": 1386,
-        "HTML": 852
-      },
-      "language": "Vue",
-      "createdAt": "2026-01-29T05:58:05Z",
-      "pushedAt": "2026-01-29T11:06:36Z",
-      "updatedAt": "2026-08-05T14:51:10Z",
-      "defaultBranch": "main",
-      "size": 11551,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "langfuse",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/langfuse",
-      "description": "🪢 Open source LLM engineering platform: LLM Observability, metrics, evals, prompt management, playground, datasets. Integrates with OpenTelemetry, Langchain, OpenAI SDK, LiteLLM, and more. 🍊YC W23 ",
-      "topics": [
-        "evaluation",
-        "llm",
-        "observability",
-        "opentelemetry",
-        "prompt-management",
-        "yc-w23"
-      ],
-      "homepage": "https://langfuse.com/docs",
-      "url": "https://github.com/lora-sys/langfuse",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 14439046,
-        "JavaScript": 65113,
-        "Shell": 37625,
-        "Dockerfile": 9092,
-        "CSS": 6662,
-        "PLpgSQL": 6429
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-01-25T06:03:45Z",
-      "pushedAt": "2026-01-24T17:42:53Z",
-      "updatedAt": "2026-08-05T14:51:45Z",
-      "defaultBranch": "main",
-      "size": 68455,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "meme-Vibe-Casino",
@@ -2487,59 +1387,6 @@
       "updatedAt": "2026-07-14T05:09:49Z",
       "defaultBranch": "main",
       "size": 1005,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "web3-frontend-ui-and-ux-reviewer",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/web3-frontend-ui-and-ux-reviewer",
-      "description": "Web3 frontend UI/UX reviewer Claude skill — audits dApp interfaces for wallet flow, signing UX, and on-chain clarity.",
-      "topics": [
-        "claude-skill",
-        "dapp",
-        "ui-review",
-        "ux",
-        "web3"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/web3-frontend-ui-and-ux-reviewer",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-01-23T08:23:14Z",
-      "pushedAt": "2026-01-23T08:24:04Z",
-      "updatedAt": "2026-07-14T05:09:49Z",
-      "defaultBranch": "main",
-      "size": 13,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "ui-design",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ui-design",
-      "description": "ui-design Claude skill — generates component systems, color tokens, and typography scales from brief.",
-      "topics": [
-        "claude-skill",
-        "design-system",
-        "frontend",
-        "ui-design"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/ui-design",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-01-22T15:22:01Z",
-      "pushedAt": "2026-01-23T08:07:32Z",
-      "updatedAt": "2026-07-14T05:09:52Z",
-      "defaultBranch": "main",
-      "size": 11,
       "included": true,
       "exclusionReason": null
     },
@@ -2641,140 +1488,6 @@
       "exclusionReason": null
     },
     {
-      "name": "intlayer",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/intlayer",
-      "description": "Per-component Internationalisation solution for JS application. Type-Safe. Translate with AI. Edit Visually.",
-      "topics": [
-        "i18n",
-        "internationalization",
-        "javascript",
-        "typescript"
-      ],
-      "homepage": "https://intlayer.org",
-      "url": "https://github.com/lora-sys/intlayer",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 8895996,
-        "JavaScript": 33022,
-        "Rust": 27390,
-        "Dockerfile": 15040,
-        "CSS": 14711,
-        "Vue": 7704,
-        "Svelte": 7194,
-        "Shell": 4274,
-        "HTML": 1227
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-01-17T08:40:10Z",
-      "pushedAt": "2026-01-18T09:01:29Z",
-      "updatedAt": "2026-08-05T14:51:54Z",
-      "defaultBranch": "main",
-      "size": 498370,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "argosbx",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/argosbx",
-      "description": "小白自建代理神器！ArgoSBX一键无交互小钢炮脚本💣：Sing-box、Xray、Argo三内核自动搭配；支持VPS、Docker、容器多环境部署；套CDN的5大方案+套WARP的15种组合；已支持协议：AnyTLS、Any-reality、Vless-xhttp-reality-vision-enc、Vless-tcp-reality-vision、Vless-xhttp-vision-enc、Vless-ws-vision-enc、Shadowsocks-2022、Hysteria2、Tuic、Socks5、Vmess-ws、Argo临时/固定隧道",
-      "topics": [
-        "proxy",
-        "self-hosted",
-        "sing-box",
-        "xray"
-      ],
-      "homepage": "https://yonggekkk.github.io/argosbx/",
-      "url": "https://github.com/lora-sys/argosbx",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Shell": 133786,
-        "HTML": 29580,
-        "JavaScript": 3876
-      },
-      "language": "Shell",
-      "createdAt": "2026-01-18T06:29:09Z",
-      "pushedAt": "2026-01-18T06:11:55Z",
-      "updatedAt": "2026-08-05T14:53:08Z",
-      "defaultBranch": "main",
-      "size": 775,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "GenerativeAIExamples",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/GenerativeAIExamples",
-      "description": "Generative AI reference workflows optimized for accelerated infrastructure and microservice architecture.",
-      "topics": [
-        "examples",
-        "generative-ai",
-        "microservice",
-        "nvidia"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/GenerativeAIExamples",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 8329226,
-        "Python": 2779268,
-        "TypeScript": 316924,
-        "Shell": 64307,
-        "JavaScript": 37614,
-        "CSS": 30954,
-        "C": 30702,
-        "HTML": 28454,
-        "Dockerfile": 25205,
-        "TSQL": 24464,
-        "Go Template": 2807,
-        "CMake": 1318
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2026-01-18T16:13:11Z",
-      "pushedAt": "2026-01-16T22:56:08Z",
-      "updatedAt": "2026-08-05T14:52:06Z",
-      "defaultBranch": "main",
-      "size": 124287,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "public-apis",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/public-apis",
-      "description": "A collective list of free APIs",
-      "topics": [
-        "apis",
-        "awesome-list",
-        "free",
-        "public-apis"
-      ],
-      "homepage": "https://APILayer.com/?utm_source=Github&utm_medium=Referral&utm_campaign=Public-apis-repo",
-      "url": "https://github.com/lora-sys/public-apis",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 40479,
-        "Shell": 1352
-      },
-      "language": "Python",
-      "createdAt": "2026-01-14T17:19:25Z",
-      "pushedAt": "2026-01-14T18:20:55Z",
-      "updatedAt": "2026-08-05T14:51:32Z",
-      "defaultBranch": "master",
-      "size": 4957,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
       "name": "Daily-Rss",
       "owner": "lora-sys",
       "fullName": "lora-sys/Daily-Rss",
@@ -2804,132 +1517,6 @@
       "size": 186,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "opencode",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/opencode",
-      "description": "The open source coding agent.",
-      "topics": [
-        "ai-coding",
-        "claude",
-        "open-source",
-        "terminal"
-      ],
-      "homepage": "https://opencode.ai",
-      "url": "https://github.com/lora-sys/opencode",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 3680434,
-        "CSS": 384762,
-        "MDX": 317955,
-        "Astro": 24619,
-        "Shell": 18611,
-        "Rust": 13718,
-        "JavaScript": 13472,
-        "Nix": 8039,
-        "HTML": 2548,
-        "Dockerfile": 593
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-12-25T08:55:12Z",
-      "pushedAt": "2025-12-28T12:28:56Z",
-      "updatedAt": "2026-08-05T14:51:41Z",
-      "defaultBranch": "dev",
-      "size": 113068,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "cfnew",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/cfnew",
-      "description": null,
-      "topics": [
-        "cloudflare",
-        "edge",
-        "workers"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/cfnew",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-01-02T12:34:17Z",
-      "pushedAt": "2025-12-27T16:26:04Z",
-      "updatedAt": "2026-08-05T14:53:20Z",
-      "defaultBranch": "main",
-      "size": 76339,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "square-ui",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/square-ui",
-      "description": "Collection of beautifully crafted open-source layouts UI built with shadcn/ui.",
-      "topics": [
-        "components",
-        "nextjs",
-        "shadcn",
-        "tailwindcss",
-        "ui"
-      ],
-      "homepage": "https://square.lndev.me",
-      "url": "https://github.com/lora-sys/square-ui",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 2213914,
-        "CSS": 75345,
-        "JavaScript": 21933,
-        "MDX": 5372
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-12-27T16:28:11Z",
-      "pushedAt": "2025-12-25T23:47:38Z",
-      "updatedAt": "2026-08-05T14:51:23Z",
-      "defaultBranch": "master",
-      "size": 11755,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "PocketFlow",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/PocketFlow",
-      "description": "Pocket Flow: 100-line LLM framework. Let Agents build Agents!",
-      "topics": [
-        "agents",
-        "framework",
-        "llm",
-        "minimal",
-        "python"
-      ],
-      "homepage": "https://the-pocket.github.io/PocketFlow/",
-      "url": "https://github.com/lora-sys/PocketFlow",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 542033,
-        "Jupyter Notebook": 158647,
-        "HTML": 58592,
-        "CSS": 3281
-      },
-      "language": "Python",
-      "createdAt": "2026-01-29T14:19:21Z",
-      "pushedAt": "2025-12-24T21:54:47Z",
-      "updatedAt": "2026-08-05T14:51:39Z",
-      "defaultBranch": "main",
-      "size": 49160,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "ThreeJs-projects",
@@ -2962,92 +1549,6 @@
       "size": 91,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "github-readme-stats",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/github-readme-stats",
-      "description": ":zap: Dynamically generated stats for your github readmes",
-      "topics": [
-        "github",
-        "profile",
-        "readme",
-        "stats"
-      ],
-      "homepage": "https://github-readme-stats.vercel.app",
-      "url": "https://github.com/lora-sys/github-readme-stats",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "JavaScript": 429394,
-        "Shell": 573
-      },
-      "language": "JavaScript",
-      "createdAt": "2025-12-25T10:28:09Z",
-      "pushedAt": "2025-12-22T18:03:51Z",
-      "updatedAt": "2026-08-05T14:52:02Z",
-      "defaultBranch": "master",
-      "size": 7043,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "SubsTracker",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/SubsTracker",
-      "description": "基于Cloudflare Workers的轻量级订阅管理系统，帮助您轻松跟踪各类订阅服务的到期时间，并通过Telegram发送及时提醒。",
-      "topics": [
-        "cloudflare-workers",
-        "reminder",
-        "subscriptions",
-        "telegram-bot"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/SubsTracker",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "JavaScript": 545316
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-01-02T05:24:45Z",
-      "pushedAt": "2025-12-18T04:57:12Z",
-      "updatedAt": "2026-08-05T14:58:56Z",
-      "defaultBranch": "master",
-      "size": 192,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "sutskever-30-implementations",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/sutskever-30-implementations",
-      "description": "Sutskever 30 implementations inspired by https://papercode.vercel.app/",
-      "topics": [
-        "implementations",
-        "learning",
-        "llm",
-        "paper-code"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/sutskever-30-implementations",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 919358,
-        "Python": 226768
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2026-01-18T13:04:51Z",
-      "pushedAt": "2025-12-10T12:48:55Z",
-      "updatedAt": "2026-08-05T14:51:19Z",
-      "defaultBranch": "main",
-      "size": 2733,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "lora-bi",
@@ -3083,216 +1584,6 @@
       "exclusionReason": null
     },
     {
-      "name": "learn-toys",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/learn-toys",
-      "description": "Learning projects sandbox — small experiments across languages and frameworks.",
-      "topics": [
-        "experiments",
-        "learning",
-        "sandbox"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/learn-toys",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-11-16T07:06:36Z",
-      "pushedAt": "2025-11-16T07:06:36Z",
-      "updatedAt": "2026-07-14T05:09:52Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "FreeDomain",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/FreeDomain",
-      "description": "DigitalPlat FreeDomain: Free Domain For Everyone",
-      "topics": [
-        "dns",
-        "free",
-        "free-domain"
-      ],
-      "homepage": "https://domain.digitalplat.org",
-      "url": "https://github.com/lora-sys/FreeDomain",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "HTML": 106636,
-        "Python": 2424
-      },
-      "language": "HTML",
-      "createdAt": "2026-01-02T05:13:15Z",
-      "pushedAt": "2025-11-12T18:13:46Z",
-      "updatedAt": "2026-08-05T14:59:06Z",
-      "defaultBranch": "main",
-      "size": 70,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "jaaz",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/jaaz",
-      "description": "The world's first open-source multimodal creative assistant  This is a substitute for Canva and Manus that prioritizes privacy and is usable locally.",
-      "topics": [
-        "ai-assistant",
-        "canva-alternative",
-        "local-ai",
-        "multimodal",
-        "open-source"
-      ],
-      "homepage": "https://jaaz.app",
-      "url": "https://github.com/lora-sys/jaaz",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 591783,
-        "Python": 363873,
-        "JavaScript": 108874,
-        "CSS": 13145,
-        "HTML": 494
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-11-28T14:39:17Z",
-      "pushedAt": "2025-11-10T04:51:06Z",
-      "updatedAt": "2026-08-05T14:51:48Z",
-      "defaultBranch": "main",
-      "size": 12398,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "react-server-components",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/react-server-components",
-      "description": null,
-      "topics": [
-        "nextjs",
-        "react",
-        "rsc",
-        "server-components"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/react-server-components",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 311585,
-        "JavaScript": 16144,
-        "CSS": 10407,
-        "HTML": 329
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-11-05T12:51:00Z",
-      "pushedAt": "2025-10-21T03:40:06Z",
-      "updatedAt": "2026-08-05T14:51:30Z",
-      "defaultBranch": "main",
-      "size": 217,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "papers-we-love",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/papers-we-love",
-      "description": "Papers from the computer science community to read and discuss.",
-      "topics": [
-        "awesome-list",
-        "computer-science",
-        "papers",
-        "research"
-      ],
-      "homepage": "http://paperswelove.org/",
-      "url": "https://github.com/lora-sys/papers-we-love",
-      "stars": 1,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Shell": 1257
-      },
-      "language": "Shell",
-      "createdAt": "2026-01-02T16:39:13Z",
-      "pushedAt": "2025-10-10T15:35:14Z",
-      "updatedAt": "2026-08-05T14:50:47Z",
-      "defaultBranch": "main",
-      "size": 230837,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "agentic-ai-public",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/agentic-ai-public",
-      "description": "Research Agent service for the Agentic Workflow course ",
-      "topics": [
-        "agentic-workflow",
-        "course",
-        "research-agent"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/agentic-ai-public",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 38973,
-        "HTML": 10817,
-        "Shell": 1315,
-        "Dockerfile": 580
-      },
-      "language": "Python",
-      "createdAt": "2025-10-12T15:46:06Z",
-      "pushedAt": "2025-10-08T19:36:38Z",
-      "updatedAt": "2026-08-05T14:52:52Z",
-      "defaultBranch": "main",
-      "size": 611,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "deeplearning.ai",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/deeplearning.ai",
-      "description": "Notes for courses by deeplearning.ai",
-      "topics": [
-        "course",
-        "deep-learning",
-        "notes"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/deeplearning.ai",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 113710256,
-        "Python": 2025001,
-        "HTML": 409746,
-        "TypeScript": 29843,
-        "Roff": 13300,
-        "JavaScript": 9779,
-        "CSS": 8837,
-        "Shell": 4288,
-        "Dockerfile": 192
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2025-10-09T10:44:08Z",
-      "pushedAt": "2025-10-03T19:37:34Z",
-      "updatedAt": "2026-08-05T14:53:37Z",
-      "defaultBranch": "main",
-      "size": 374013,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
       "name": "demo",
       "owner": "lora-sys",
       "fullName": "lora-sys/demo",
@@ -3320,283 +1611,6 @@
       "size": 517,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "astro",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/astro",
-      "description": "The web framework for content-driven websites. ⭐️ Star to support our work!",
-      "topics": [
-        "content-driven",
-        "islands",
-        "static-site",
-        "web-framework"
-      ],
-      "homepage": "https://astro.build",
-      "url": "https://github.com/lora-sys/astro",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 2550897,
-        "JavaScript": 1988602,
-        "Astro": 151943,
-        "CSS": 8334,
-        "Vue": 7948,
-        "MDX": 5836,
-        "Svelte": 5814,
-        "Shell": 943,
-        "Dockerfile": 682,
-        "Roff": 630,
-        "SCSS": 13
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-08-30T00:32:43Z",
-      "pushedAt": "2025-08-29T14:25:30Z",
-      "updatedAt": "2026-08-05T14:54:49Z",
-      "defaultBranch": "main",
-      "size": 199623,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "generative-ai",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/generative-ai",
-      "description": "Comprehensive resources on Generative AI, including a detailed roadmap, projects, use cases, interview preparation, and coding preparation.",
-      "topics": [
-        "generative-ai",
-        "interview-prep",
-        "resources",
-        "roadmap"
-      ],
-      "homepage": "https://www.instagram.com/genieincodebottle/",
-      "url": "https://github.com/lora-sys/generative-ai",
-      "stars": 1,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 4734616,
-        "Python": 496170,
-        "TypeScript": 39948,
-        "HTML": 1721,
-        "CSS": 930,
-        "Dockerfile": 669
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2025-09-02T10:35:13Z",
-      "pushedAt": "2025-08-29T13:32:37Z",
-      "updatedAt": "2026-08-05T14:51:04Z",
-      "defaultBranch": "main",
-      "size": 95683,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mianshiya-next",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/mianshiya-next",
-      "description": "新项目，基于 Next.js + Spring Boot + Redis + MySQL + Elasticsearch 的面试刷题平台，运用 Druid + HotKey + Sa-Token +  Sentinel 提高了系统的性能和安全性。管理员可以创建题库、题目和题解；用户可以注册登录、分词检索题目、在线刷题并查看刷题记录日历图。  此外，系统使用数据库连接池、热 Key 探测、缓存、高级数据结构等来提升性能。通过流量控制、熔断、动态 IP 黑白名单过滤、同端登录冲突检测、分级反爬虫策略来提升系统和内容的安全性。从 0 到 1 的真实企业级项目设计开发，绝对让你收获满满！",
-      "topics": [
-        "elasticsearch",
-        "interview",
-        "java",
-        "nextjs",
-        "redis",
-        "spring-boot"
-      ],
-      "homepage": "https://mianshiya.com",
-      "url": "https://github.com/lora-sys/mianshiya-next",
-      "stars": 1,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Java": 338734,
-        "TypeScript": 126726,
-        "FreeMarker": 26650,
-        "CSS": 2172,
-        "Dockerfile": 486,
-        "JavaScript": 342
-      },
-      "language": "Java",
-      "createdAt": "2025-10-12T03:00:43Z",
-      "pushedAt": "2025-08-22T10:37:48Z",
-      "updatedAt": "2026-08-05T14:50:55Z",
-      "defaultBranch": "master",
-      "size": 20610,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "mode-defect",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/mode-defect",
-      "description": "Mode defect — defect-detection experiments on manufacturing data.",
-      "topics": [
-        "defect-detection",
-        "machine-learning",
-        "manufacturing"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/mode-defect",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-08-09T16:06:32Z",
-      "pushedAt": "2025-08-09T16:06:32Z",
-      "updatedAt": "2026-07-14T05:09:52Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "agents",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/agents",
-      "description": "Repo for the Complete Agentic AI Engineering Course",
-      "topics": [
-        "agentic-ai",
-        "ai-agents",
-        "course",
-        "eddon"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/agents",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 5667831,
-        "Python": 828333
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2025-08-11T14:14:35Z",
-      "pushedAt": "2025-08-09T12:28:35Z",
-      "updatedAt": "2026-08-05T14:52:50Z",
-      "defaultBranch": "main",
-      "size": 34701,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Filehub",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Filehub",
-      "description": "Filehub — local private-cloud storage with sync, sharing, and access control.",
-      "topics": [
-        "private-cloud",
-        "self-hosted",
-        "storage",
-        "sync"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Filehub",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-08-07T07:07:18Z",
-      "pushedAt": "2025-08-07T07:07:18Z",
-      "updatedAt": "2026-07-14T05:09:53Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "generative-ai-for-beginners",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/generative-ai-for-beginners",
-      "description": "21 Lessons, Get Started Building with Generative AI  🔗 https://microsoft.github.io/generative-ai-for-beginners/",
-      "topics": [
-        "beginner",
-        "generative-ai",
-        "lessons",
-        "microsoft"
-      ],
-      "homepage": "https://microsoft.github.io/generative-ai-for-beginners/",
-      "url": "https://github.com/lora-sys/generative-ai-for-beginners",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 539784,
-        "Python": 51409,
-        "JavaScript": 17268,
-        "TypeScript": 9552,
-        "Shell": 1880,
-        "PowerShell": 1721,
-        "Batchfile": 1573,
-        "HTML": 1166
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2025-08-11T01:18:47Z",
-      "pushedAt": "2025-08-05T20:03:32Z",
-      "updatedAt": "2026-08-05T14:52:10Z",
-      "defaultBranch": "main",
-      "size": 3891878,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ai-agents-for-beginners",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ai-agents-for-beginners",
-      "description": "11 Lessons to Get Started Building AI Agents",
-      "topics": [
-        "ai-agents",
-        "beginner",
-        "lessons",
-        "microsoft"
-      ],
-      "homepage": "https://microsoft.github.io/ai-agents-for-beginners/",
-      "url": "https://github.com/lora-sys/ai-agents-for-beginners",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Jupyter Notebook": 383746,
-        "Python": 77276,
-        "Dockerfile": 238
-      },
-      "language": "Jupyter Notebook",
-      "createdAt": "2025-08-11T01:48:02Z",
-      "pushedAt": "2025-07-24T10:58:47Z",
-      "updatedAt": "2026-08-05T14:53:00Z",
-      "defaultBranch": "main",
-      "size": 2800825,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "indiehackers-steps",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/indiehackers-steps",
-      "description": "《独立开发者的艺术》打造最全的独立开发者指南，一人公司。",
-      "topics": [
-        "guide",
-        "indie-hacker",
-        "solo-founder",
-        "startup"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/indiehackers-steps",
-      "stars": 0,
-      "fork": true,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-12-26T12:25:46Z",
-      "pushedAt": "2025-07-21T02:20:05Z",
-      "updatedAt": "2026-08-05T14:58:59Z",
-      "defaultBranch": "main",
-      "size": 93,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "note-app",
@@ -3627,40 +1641,6 @@
       "size": 62,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "ML-For-Beginners",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ML-For-Beginners",
-      "description": "12 weeks, 26 lessons, 52 quizzes, classic Machine Learning for all",
-      "topics": [
-        "beginner",
-        "curriculum",
-        "machine-learning",
-        "microsoft"
-      ],
-      "homepage": "https://microsoft.github.io/ML-For-Beginners/",
-      "url": "https://github.com/lora-sys/ML-For-Beginners",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "HTML": 69312552,
-        "Jupyter Notebook": 5468130,
-        "Python": 54534,
-        "Vue": 3931,
-        "JavaScript": 1960,
-        "Dockerfile": 1371,
-        "CSS": 394
-      },
-      "language": "HTML",
-      "createdAt": "2025-07-24T08:57:11Z",
-      "pushedAt": "2025-07-18T01:57:08Z",
-      "updatedAt": "2026-08-05T14:52:35Z",
-      "defaultBranch": "main",
-      "size": 749306,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     },
     {
       "name": "Dream-prop-generator",
@@ -3722,32 +1702,6 @@
       "updatedAt": "2026-07-14T05:09:20Z",
       "defaultBranch": "main",
       "size": 62408,
-      "included": true,
-      "exclusionReason": null
-    },
-    {
-      "name": "cpp-projects",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/cpp-projects",
-      "description": "C++ practice projects — algorithms, systems, and small utilities.",
-      "topics": [
-        "algorithms",
-        "cplusplus",
-        "cpp",
-        "practice"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/cpp-projects",
-      "stars": 0,
-      "fork": false,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-05-20T03:44:15Z",
-      "pushedAt": "2025-06-08T10:15:00Z",
-      "updatedAt": "2026-08-05T14:53:29Z",
-      "defaultBranch": "master",
-      "size": 1306,
       "included": true,
       "exclusionReason": null
     },
@@ -3841,925 +1795,76 @@
       "size": 65519,
       "included": true,
       "exclusionReason": null
-    },
-    {
-      "name": "minnow",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/minnow",
-      "description": "CS144 lab assignment",
-      "topics": [
-        "cs144",
-        "lab",
-        "networking",
-        "tcp"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/minnow",
-      "stars": 1,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C++": 110242,
-        "CMake": 9434,
-        "Shell": 3174,
-        "Python": 1150
-      },
-      "language": "C++",
-      "createdAt": "2025-03-14T08:06:57Z",
-      "pushedAt": "2025-03-06T04:53:10Z",
-      "updatedAt": "2026-08-05T14:50:53Z",
-      "defaultBranch": "main",
-      "size": 121,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ai-town",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ai-town",
-      "description": "A MIT-licensed, deployable starter kit for building and customizing your own version of AI town - a virtual town where AI characters live, chat and socialize.",
-      "topics": [
-        "agents",
-        "ai-town",
-        "deployable",
-        "virtual-world"
-      ],
-      "homepage": "https://convex.dev/ai-town",
-      "url": "https://github.com/lora-sys/ai-town",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 332974,
-        "JavaScript": 127592,
-        "HTML": 7373,
-        "CSS": 4403,
-        "Dockerfile": 1056
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-09-10T06:43:40Z",
-      "pushedAt": "2025-02-13T07:25:22Z",
-      "updatedAt": "2026-08-05T14:53:05Z",
-      "defaultBranch": "main",
-      "size": 18683,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "fastgithub",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/fastgithub",
-      "description": "Fast GitHub utilities — CLI helpers to speed up common GitHub workflows.",
-      "topics": [
-        "cli",
-        "developer-tools",
-        "github",
-        "utilities"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/fastgithub",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-01-28T15:01:58Z",
-      "pushedAt": "2025-01-28T15:01:59Z",
-      "updatedAt": "2026-07-14T05:09:56Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "developer-roadmap",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/developer-roadmap",
-      "description": "Interactive roadmaps, guides and other educational content to help developers grow in their careers.",
-      "topics": [
-        "career",
-        "developer",
-        "learning-path",
-        "roadmap"
-      ],
-      "homepage": "https://roadmap.sh",
-      "url": "https://github.com/lora-sys/developer-roadmap",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "TypeScript": 1239100,
-        "Astro": 229711,
-        "JavaScript": 62210,
-        "CSS": 9638,
-        "Shell": 5653
-      },
-      "language": "TypeScript",
-      "createdAt": "2024-10-11T14:13:28Z",
-      "pushedAt": "2024-10-11T14:12:40Z",
-      "updatedAt": "2026-08-05T14:52:30Z",
-      "defaultBranch": "master",
-      "size": 243202,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ml5-library",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ml5-library",
-      "description": "Friendly machine learning for the web! 🤖 ",
-      "topics": [
-        "friendly-ml",
-        "javascript",
-        "machine-learning",
-        "web"
-      ],
-      "homepage": "https://ml5js.org",
-      "url": "https://github.com/lora-sys/ml5-library",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "JavaScript": 422292,
-        "Shell": 175
-      },
-      "language": "JavaScript",
-      "createdAt": "2025-01-26T14:29:09Z",
-      "pushedAt": "2024-10-11T02:28:01Z",
-      "updatedAt": "2026-08-05T14:52:33Z",
-      "defaultBranch": "main",
-      "size": 381860,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "EASTL",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/EASTL",
-      "description": "EASTL stands for Electronic Arts Standard Template Library.  It is an extensive and robust implementation that has an emphasis on high performance.",
-      "topics": [
-        "cpp",
-        "electronic-arts",
-        "game-dev",
-        "stl"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/EASTL",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C++": 5434672,
-        "C": 703427,
-        "CMake": 19897,
-        "Shell": 782
-      },
-      "language": "C++",
-      "createdAt": "2025-02-23T06:16:16Z",
-      "pushedAt": "2024-09-09T06:09:23Z",
-      "updatedAt": "2026-08-05T14:53:39Z",
-      "defaultBranch": "master",
-      "size": 4649,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "build-your-own-x",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/build-your-own-x",
-      "description": "Master programming by recreating your favorite technologies from scratch.",
-      "topics": [
-        "awesome-list",
-        "build-your-own",
-        "tutorial"
-      ],
-      "homepage": "https://codecrafters.io",
-      "url": "https://github.com/lora-sys/build-your-own-x",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Markdown": 46237
-      },
-      "language": "Markdown",
-      "createdAt": "2025-04-04T14:30:48Z",
-      "pushedAt": "2024-09-03T14:39:35Z",
-      "updatedAt": "2026-08-05T14:53:14Z",
-      "defaultBranch": "master",
-      "size": 1058,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "linux",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/linux",
-      "description": "Linux kernel source tree",
-      "topics": [
-        "c",
-        "kernel",
-        "linux",
-        "operating-system"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/linux",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C": 1317953793,
-        "Assembly": 9497154,
-        "Shell": 4867443,
-        "Python": 2778975,
-        "Makefile": 2645658,
-        "Perl": 1252448,
-        "Rust": 502782,
-        "Roff": 199365,
-        "C++": 169703,
-        "SmPL": 160623,
-        "Yacc": 127599,
-        "Lex": 71199,
-        "Awk": 44725,
-        "UnrealScript": 16848,
-        "Gherkin": 10332,
-        "Raku": 3859,
-        "M4": 3329,
-        "MATLAB": 2482,
-        "sed": 2435,
-        "Clojure": 2260,
-        "XS": 1239
-      },
-      "language": "C",
-      "createdAt": "2024-08-30T15:02:51Z",
-      "pushedAt": "2024-08-30T02:43:29Z",
-      "updatedAt": "2026-08-05T14:52:15Z",
-      "defaultBranch": "master",
-      "size": 5157826,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "linux-command",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/linux-command",
-      "description": "Linux命令大全搜索工具，内容包含Linux命令手册、详解、学习、搜集。https://git.io/linux",
-      "topics": [
-        "cli",
-        "command",
-        "linux",
-        "tutorial"
-      ],
-      "homepage": "https://jaywcjlove.github.io/linux-command",
-      "url": "https://github.com/lora-sys/linux-command",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Markdown": 1648862,
-        "HTML": 58843,
-        "JavaScript": 12344,
-        "Stylus": 7137,
-        "Dockerfile": 274
-      },
-      "language": "Markdown",
-      "createdAt": "2024-08-30T15:04:36Z",
-      "pushedAt": "2024-08-29T08:49:43Z",
-      "updatedAt": "2026-08-05T14:52:12Z",
-      "defaultBranch": "master",
-      "size": 2799218,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "awesome-cpp",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/awesome-cpp",
-      "description": "A curated list of awesome C++ (or C) frameworks, libraries, resources, and shiny things. Inspired by awesome-... stuff.",
-      "topics": [
-        "awesome-list",
-        "cplusplus",
-        "cpp"
-      ],
-      "homepage": "http://fffaraz.github.io/awesome-cpp/",
-      "url": "https://github.com/lora-sys/awesome-cpp",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-27T13:03:01Z",
-      "pushedAt": "2024-08-23T01:52:02Z",
-      "updatedAt": "2026-08-05T14:53:10Z",
-      "defaultBranch": "master",
-      "size": 2398,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "C-Plus-Plus",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/C-Plus-Plus",
-      "description": "Collection of various algorithms in mathematics, machine learning, computer science and physics implemented in C++ for educational purposes.",
-      "topics": [
-        "algorithms",
-        "cpp",
-        "educational",
-        "machine-learning"
-      ],
-      "homepage": "https://thealgorithms.github.io/C-Plus-Plus",
-      "url": "https://github.com/lora-sys/C-Plus-Plus",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C++": 1770453,
-        "CMake": 22803,
-        "Python": 1662,
-        "Dockerfile": 235
-      },
-      "language": "C++",
-      "createdAt": "2024-08-22T14:56:53Z",
-      "pushedAt": "2024-08-21T12:53:18Z",
-      "updatedAt": "2026-08-05T14:53:15Z",
-      "defaultBranch": "master",
-      "size": 111676,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ai-getting-started",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ai-getting-started",
-      "description": "A Javascript AI getting started stack for weekend projects, including image/text models, vector stores, auth, and deployment configs",
-      "topics": [
-        "ai",
-        "javascript",
-        "vector-store",
-        "weekend-project"
-      ],
-      "homepage": "https://ai-getting-started.com/",
-      "url": "https://github.com/lora-sys/ai-getting-started",
-      "stars": 1,
-      "fork": true,
-      "archived": false,
-      "languages": {
-        "TypeScript": 27963,
-        "JavaScript": 4335,
-        "PLpgSQL": 1186,
-        "Dockerfile": 913,
-        "CSS": 538
-      },
-      "language": "TypeScript",
-      "createdAt": "2025-09-10T06:45:09Z",
-      "pushedAt": "2024-08-21T12:35:18Z",
-      "updatedAt": "2026-07-14T05:11:55Z",
-      "defaultBranch": "main",
-      "size": 16138,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Web",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Web",
-      "description": "千古前端图文教程，超详细的前端入门到进阶知识库。从零开始学前端，做一名精致优雅的前端工程师。",
-      "topics": [
-        "frontend",
-        "guide",
-        "tutorial",
-        "web-dev"
-      ],
-      "homepage": "https://web.qianguyihao.com",
-      "url": "https://github.com/lora-sys/Web",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-30T00:56:41Z",
-      "pushedAt": "2024-08-18T15:01:23Z",
-      "updatedAt": "2026-08-05T14:51:14Z",
-      "defaultBranch": "master",
-      "size": 7520,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "project-based-learning",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/project-based-learning",
-      "description": "Curated list of project-based tutorials",
-      "topics": [
-        "awesome-list",
-        "project-based",
-        "tutorial"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/project-based-learning",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-17T13:29:22Z",
-      "pushedAt": "2024-08-15T05:33:54Z",
-      "updatedAt": "2026-08-05T14:51:37Z",
-      "defaultBranch": "master",
-      "size": 438,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "calculator",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/calculator",
-      "description": "Windows Calculator: A simple yet powerful calculator that ships with Windows",
-      "topics": [
-        "calculator",
-        "cpp",
-        "windows",
-        "winui"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/calculator",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C++": 1940776,
-        "C#": 662690,
-        "C": 36869,
-        "PowerShell": 9525,
-        "Shell": 1286
-      },
-      "language": "C++",
-      "createdAt": "2024-08-22T14:54:59Z",
-      "pushedAt": "2024-08-13T01:52:39Z",
-      "updatedAt": "2026-08-05T14:53:17Z",
-      "defaultBranch": "main",
-      "size": 38809,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "ExplorerPatcher",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ExplorerPatcher",
-      "description": "This project aims to enhance the working environment on Windows",
-      "topics": [
-        "system-tweaks",
-        "taskbar",
-        "windows"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/ExplorerPatcher",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C": 1319367,
-        "C++": 286326,
-        "Batchfile": 3190,
-        "Assembly": 202
-      },
-      "language": "C",
-      "createdAt": "2024-08-20T14:38:25Z",
-      "pushedAt": "2024-08-10T11:54:16Z",
-      "updatedAt": "2026-08-05T14:53:44Z",
-      "defaultBranch": "master",
-      "size": 8671,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "hello-algo",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/hello-algo",
-      "description": "《Hello 算法》：动画图解、一键运行的数据结构与算法教程。支持 Python, Java, C++, C, C#, JS, Go, Swift, Rust, Ruby, Kotlin, TS, Dart 代码。简体版和繁体版同步更新，English version ongoing",
-      "topics": [
-        "algorithm",
-        "animation",
-        "data-structure",
-        "tutorial"
-      ],
-      "homepage": "https://hello-algo.com",
-      "url": "https://github.com/lora-sys/hello-algo",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Java": 611779,
-        "C++": 566384,
-        "Python": 502936,
-        "Swift": 397708,
-        "Go": 334996,
-        "JavaScript": 332041,
-        "Ruby": 278546,
-        "CMake": 21899,
-        "Dockerfile": 3102
-      },
-      "language": "Java",
-      "createdAt": "2024-08-07T14:28:59Z",
-      "pushedAt": "2024-08-06T07:08:01Z",
-      "updatedAt": "2026-08-05T14:51:59Z",
-      "defaultBranch": "main",
-      "size": 345193,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "cs50",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/cs50",
-      "description": "CS50 coursework — problem sets, labs, and final project.",
-      "topics": [
-        "computer-science",
-        "coursework",
-        "cs50",
-        "learning"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/cs50",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-07-31T13:31:47Z",
-      "pushedAt": "2024-07-31T13:31:48Z",
-      "updatedAt": "2026-07-14T05:09:56Z",
-      "defaultBranch": "main",
-      "size": 0,
-      "included": false,
-      "exclusionReason": "Empty repository with no committed implementation."
-    },
-    {
-      "name": "30-Days-Of-Python",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/30-Days-Of-Python",
-      "description": "30 days of Python programming challenge is a step-by-step guide to learn the Python programming language in 30 days. This challenge may take more than100 days, follow your own pace.  These videos may help too: https://www.youtube.com/channel/UC7PNRuno1rzYPb1xLa4yktw",
-      "topics": [
-        "30-days",
-        "asabeneh",
-        "challenge",
-        "python"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/30-Days-Of-Python",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 93082,
-        "CSS": 2694,
-        "HTML": 2510,
-        "Procfile": 18
-      },
-      "language": "Python",
-      "createdAt": "2024-07-31T13:44:43Z",
-      "pushedAt": "2024-07-31T03:08:32Z",
-      "updatedAt": "2026-08-05T14:52:40Z",
-      "defaultBranch": "master",
-      "size": 29771,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "REKCARC-TSC-UHT",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/REKCARC-TSC-UHT",
-      "description": "清华大学计算机系课程攻略 Guidance for courses in Department of Computer Science and Technology, Tsinghua University",
-      "topics": [
-        "computer-science",
-        "course-guide",
-        "thu-cs",
-        "tsinghua"
-      ],
-      "homepage": "https://rekcarc-tsc-uht.readthedocs.io/",
-      "url": "https://github.com/lora-sys/REKCARC-TSC-UHT",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "HTML": 10949956,
-        "C": 4230569,
-        "C++": 2577836,
-        "Verilog": 2561749,
-        "Jupyter Notebook": 2173537,
-        "Assembly": 1844751,
-        "Java": 1819444,
-        "Python": 823758,
-        "CSS": 401612,
-        "MATLAB": 388043,
-        "Makefile": 386471,
-        "TeX": 355971,
-        "JavaScript": 260669,
-        "Roff": 137604,
-        "Stata": 132518,
-        "Shell": 117652,
-        "Yacc": 96939,
-        "PHP": 90364,
-        "Hack": 69914,
-        "Cuda": 41707,
-        "QMake": 38545,
-        "Lex": 30316,
-        "SystemVerilog": 17176,
-        "Batchfile": 12137,
-        "Objective-C": 7145,
-        "Perl": 5705,
-        "C#": 5364,
-        "VHDL": 4674,
-        "M": 1957,
-        "ShaderLab": 1010,
-        "Mathematica": 349
-      },
-      "language": "HTML",
-      "createdAt": "2024-08-17T09:23:46Z",
-      "pushedAt": "2024-07-23T16:09:42Z",
-      "updatedAt": "2026-08-05T14:51:29Z",
-      "defaultBranch": "master",
-      "size": 4644354,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "leetcodesolve-problem",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/leetcodesolve-problem",
-      "description": "LeetCode Solutions: A Record of My Problem Solving Journey.( leetcode题解，记录自己的leetcode解题之路。)",
-      "topics": [
-        "interview",
-        "leetcode",
-        "practice",
-        "solutions"
-      ],
-      "homepage": "https://leetcode-solution-leetcode-pp.gitbook.io/leetcode-solution/",
-      "url": "https://github.com/lora-sys/leetcodesolve-problem",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "JavaScript": 14224,
-        "Python": 2540,
-        "Ruby": 218
-      },
-      "language": "JavaScript",
-      "createdAt": "2024-07-31T13:53:43Z",
-      "pushedAt": "2024-06-30T16:50:35Z",
-      "updatedAt": "2026-08-05T14:52:19Z",
-      "defaultBranch": "master",
-      "size": 126502,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "LeetCode-Go",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/LeetCode-Go",
-      "description": "✅ Solutions to LeetCode by Go, 100% test coverage, runtime beats 100% / LeetCode 题解",
-      "topics": [
-        "go",
-        "golang",
-        "leetcode",
-        "solutions"
-      ],
-      "homepage": "https://books.halfrost.com/leetcode",
-      "url": "https://github.com/lora-sys/LeetCode-Go",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Go": 1455314,
-        "HTML": 85372,
-        "SCSS": 20875,
-        "CSS": 5630,
-        "JavaScript": 5049,
-        "Python": 4831,
-        "Shell": 286
-      },
-      "language": "Go",
-      "createdAt": "2024-07-31T13:48:08Z",
-      "pushedAt": "2024-06-22T07:06:36Z",
-      "updatedAt": "2026-08-05T14:52:23Z",
-      "defaultBranch": "master",
-      "size": 19276,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "CPlusPlusThings",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/CPlusPlusThings",
-      "description": "C++那些事",
-      "topics": [
-        "c-things",
-        "cpp",
-        "tutorial"
-      ],
-      "homepage": "https://light-city.github.io/stories_things/",
-      "url": "https://github.com/lora-sys/CPlusPlusThings",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "C++": 366860,
-        "Starlark": 48565,
-        "C": 3609
-      },
-      "language": "C++",
-      "createdAt": "2024-08-20T04:48:54Z",
-      "pushedAt": "2024-06-14T01:58:36Z",
-      "updatedAt": "2026-08-05T14:53:25Z",
-      "defaultBranch": "master",
-      "size": 1322,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Getting-Started-with-Linux",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Getting-Started-with-Linux",
-      "description": "mjj版的linux入门教程",
-      "topics": [
-        "beginner",
-        "linux",
-        "mjj",
-        "tutorial"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Getting-Started-with-Linux",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-30T15:07:45Z",
-      "pushedAt": "2024-06-11T06:25:04Z",
-      "updatedAt": "2026-08-05T14:52:04Z",
-      "defaultBranch": "main",
-      "size": 1403,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "awesome-security-weixin-official-accounts",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/awesome-security-weixin-official-accounts",
-      "description": "网络安全类公众号推荐，欢迎大家推荐",
-      "topics": [
-        "awesome-list",
-        "security",
-        "wechat"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/awesome-security-weixin-official-accounts",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-04T09:06:59Z",
-      "pushedAt": "2024-05-19T19:12:16Z",
-      "updatedAt": "2026-08-05T14:53:11Z",
-      "defaultBranch": "master",
-      "size": 24526,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "shareOI",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/shareOI",
-      "description": "算法竞赛课件分享",
-      "topics": [
-        "competitive-programming",
-        "oi"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/shareOI",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2024-08-19T13:01:40Z",
-      "pushedAt": "2024-04-16T14:00:49Z",
-      "updatedAt": "2026-08-05T14:51:25Z",
-      "defaultBranch": "master",
-      "size": 142455,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "Learn-Web-Hacking",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Learn-Web-Hacking",
-      "description": "Study Notes For Web Hacking / Web安全学习笔记",
-      "topics": [
-        "hacking",
-        "study-notes",
-        "web-hacking",
-        "web-security"
-      ],
-      "homepage": "https://websec.readthedocs.io/zh/latest/",
-      "url": "https://github.com/lora-sys/Learn-Web-Hacking",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 4753,
-        "Batchfile": 780,
-        "Makefile": 608
-      },
-      "language": "Python",
-      "createdAt": "2024-08-02T08:38:36Z",
-      "pushedAt": "2024-01-23T14:00:14Z",
-      "updatedAt": "2026-08-05T14:52:27Z",
-      "defaultBranch": "master",
-      "size": 1582,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "CS61A",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/CS61A",
-      "description": null,
-      "topics": [
-        "berkeley",
-        "course",
-        "cs61a",
-        "python",
-        "sicp"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/CS61A",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "JavaScript": 11452186,
-        "Python": 3238463,
-        "HTML": 113596,
-        "Scheme": 40891,
-        "CSS": 35804
-      },
-      "language": "JavaScript",
-      "createdAt": "2024-09-16T10:20:57Z",
-      "pushedAt": "2024-01-11T07:32:35Z",
-      "updatedAt": "2026-08-05T14:53:31Z",
-      "defaultBranch": "master",
-      "size": 12749,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
-    },
-    {
-      "name": "HelloDjango-blog-tutorial",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/HelloDjango-blog-tutorial",
-      "description": "免费带你学 django 全栈！基于 django 2.2 的个人博客，初学者绝对不能错过的 django 教程！｡◕ᴗ◕｡",
-      "topics": [
-        "blog",
-        "django",
-        "python",
-        "tutorial"
-      ],
-      "homepage": "https://www.zmrenwu.com/",
-      "url": "https://github.com/lora-sys/HelloDjango-blog-tutorial",
-      "stars": 0,
-      "fork": true,
-      "archived": true,
-      "languages": {
-        "Python": 63399,
-        "CSS": 14745,
-        "HTML": 14680,
-        "JavaScript": 4310,
-        "Dockerfile": 2091,
-        "Shell": 234
-      },
-      "language": "Python",
-      "createdAt": "2024-08-20T04:49:45Z",
-      "pushedAt": "2023-06-22T10:51:01Z",
-      "updatedAt": "2026-08-05T14:55:17Z",
-      "defaultBranch": "master",
-      "size": 5680,
-      "included": false,
-      "exclusionReason": "Forked repository; excluded to avoid presenting upstream work as original."
     }
   ],
   "projects": {
+    "lora-sys/skills": {
+      "name": "skills",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/skills",
+      "description": "Personal Agent Skills collection for Claude Code, Codex, Cursor and other skills-compatible agents. Installable, MIT licensed.",
+      "topics": [
+        "agent-skills",
+        "ai-agents",
+        "claude-code",
+        "codex",
+        "cursor",
+        "skills"
+      ],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/skills",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "JavaScript": 8886909,
+        "Python": 1378927,
+        "TypeScript": 1219933,
+        "HTML": 986721,
+        "Rust": 184525,
+        "CSS": 85444,
+        "Lean": 60774,
+        "Go": 36363,
+        "Mermaid": 30680,
+        "TLA": 30612,
+        "Java": 11003,
+        "Shell": 6986
+      },
+      "language": "JavaScript",
+      "createdAt": "2026-08-22T08:07:54Z",
+      "pushedAt": "2026-12-21T19:55:42Z",
+      "updatedAt": "2026-12-08T05:15:05Z",
+      "defaultBranch": "main",
+      "size": 40758,
+      "title": "Lora Skills",
+      "summary": "一个可安装的个人 Agent Skills 集合，覆盖个人站发布、AI 工程、内容表达与开源工作流，可通过 npx skills add 安装到 Codex 等兼容 Agent。",
+      "kind": "owned",
+      "status": "active",
+      "categories": [
+        "Open Source",
+        "AI Agents",
+        "Tools"
+      ],
+      "featuredRank": null,
+      "poster": {
+        "kind": "generated",
+        "sourceUrl": "local://lora-v1-project-lora-skills.webp",
+        "localFile": "lora-v1-project-lora-skills.webp",
+        "fit": "cover",
+        "objectPosition": "center"
+      }
+    },
     "lora-sys/lorasys": {
       "name": "loraSys",
       "owner": "lora-sys",
       "fullName": "lora-sys/loraSys",
-      "description": "Personal portfolio site built with Svelte/SvelteKit — dark mode, motion-rich sections, deployed via GitHub Pages.",
+      "description": "Personal site built with Astro — projects, writing, current work, and experiments.",
       "topics": [
-        "github-pages",
-        "personal-site",
+        "astro",
+        "personal-site-portfolio",
         "portfolio",
-        "svelte",
-        "sveltekit",
-        "typescript"
+        "typescript",
+        "typescript-react"
       ],
       "homepage": "https://lora-sys.github.io/loraSys",
       "url": "https://github.com/lora-sys/loraSys",
@@ -4767,19 +1872,20 @@
       "fork": false,
       "archived": false,
       "languages": {
-        "Astro": 557955,
-        "TypeScript": 220688,
-        "JavaScript": 102307,
+        "Astro": 1001646,
+        "TypeScript": 707900,
+        "MDX": 425337,
+        "JavaScript": 297999,
         "XSLT": 80493,
-        "CSS": 13262,
-        "MDX": 2857
+        "CSS": 57664,
+        "Python": 5568
       },
       "language": "Astro",
       "createdAt": "2026-02-26T16:07:19Z",
-      "pushedAt": "2026-09-09T01:22:42Z",
-      "updatedAt": "2026-09-08T15:03:04Z",
+      "pushedAt": "2026-12-21T16:34:46Z",
+      "updatedAt": "2026-12-11T10:09:49Z",
       "defaultBranch": "main",
-      "size": 139880,
+      "size": 166391,
       "title": "LoraSys",
       "summary": "基于 Astro 的个人站，收录项目、构建笔记和公开贡献，通过 GitHub Pages 发布。",
       "kind": "owned",
@@ -4797,83 +1903,251 @@
         "objectPosition": "center"
       }
     },
-    "lora-sys/zhihu-threads": {
-      "name": "zhihu-threads",
+    "lora-sys/daycue": {
+      "name": "daycue",
       "owner": "lora-sys",
-      "fullName": "lora-sys/zhihu-threads",
-      "description": null,
+      "fullName": "lora-sys/daycue",
+      "description": "DayCue 日序 — 本地优先的 macOS 时间块管理工具：每日规划、按时提醒、一次点击记录状态",
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/zhihu-threads",
+      "url": "https://github.com/lora-sys/daycue",
       "stars": 0,
       "fork": false,
       "archived": false,
       "languages": {
-        "TypeScript": 619422,
-        "CSS": 5541,
-        "Shell": 1296,
-        "Dockerfile": 975
+        "Swift": 470453,
+        "Shell": 6655,
+        "Python": 2165
       },
-      "language": "TypeScript",
-      "createdAt": "2026-08-23T07:41:39Z",
-      "pushedAt": "2026-09-08T14:26:13Z",
-      "updatedAt": "2026-09-04T14:52:51Z",
+      "language": "Swift",
+      "createdAt": "2026-12-14T14:39:04Z",
+      "pushedAt": "2026-12-15T16:53:04Z",
+      "updatedAt": "2026-12-14T14:39:30Z",
       "defaultBranch": "main",
-      "size": 4873,
-      "title": "Zhihu Threads",
-      "summary": "从知乎回答与专栏摘录中选择来源，生成可追问、自测和导出的学习线。",
+      "size": 28189,
+      "title": "Daycue",
+      "summary": "DayCue 日序 — 本地优先的 macOS 时间块管理工具：每日规划、按时提醒、一次点击记录状态",
       "kind": "owned",
       "status": "active",
       "categories": [
-        "Featured",
         "Open Source"
       ],
-      "featuredRank": 13,
+      "featuredRank": null,
       "poster": {
-        "kind": "generated",
-        "sourceUrl": "local://lora-v3-project-zhihu-threads-zh.webp",
-        "localFile": "lora-v3-project-zhihu-threads-zh.webp",
+        "kind": "github-opengraph",
+        "sourceUrl": "https://opengraph.githubassets.com/69a06addfdda98c54cd0176f725e7819a8f568f1c0b9841af800d3ff6035acfb/lora-sys/daycue",
+        "localFile": "github-lora-sys-daycue.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
     },
-    "lora-sys/skills": {
-      "name": "skills",
+    "lora-sys/lorastart": {
+      "name": "lorastart",
       "owner": "lora-sys",
-      "fullName": "lora-sys/skills",
-      "description": null,
+      "fullName": "lora-sys/lorastart",
+      "description": "A minimal, agent-friendly starter for Vite+ and React: file-based routing, dark mode, localStorage persistence.",
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/skills",
-      "stars": 0,
+      "url": "https://github.com/lora-sys/lorastart",
+      "stars": 1,
       "fork": false,
       "archived": false,
       "languages": {
-        "JavaScript": 292439,
-        "Python": 140971,
-        "HTML": 46797,
-        "Shell": 5119
+        "TypeScript": 29403,
+        "CSS": 1553,
+        "HTML": 968
       },
-      "language": "JavaScript",
-      "createdAt": "2026-08-22T08:07:54Z",
-      "pushedAt": "2026-09-02T03:27:41Z",
-      "updatedAt": "2026-09-02T03:27:46Z",
+      "language": "TypeScript",
+      "createdAt": "2026-12-12T10:35:47Z",
+      "pushedAt": "2026-12-13T05:29:58Z",
+      "updatedAt": "2026-12-12T11:46:54Z",
       "defaultBranch": "main",
-      "size": 17081,
-      "title": "Lora Skills",
-      "summary": "一个可安装的个人 Agent Skills 集合，覆盖个人站发布、AI 工程、内容表达与开源工作流，可通过 npx skills add 安装到 Codex 等兼容 Agent。",
+      "size": 166,
+      "title": "Lorastart",
+      "summary": "A minimal, agent-friendly starter for Vite+ and React: file-based routing, dark mode, localStorage persistence.",
       "kind": "owned",
       "status": "active",
       "categories": [
         "Open Source",
-        "AI Agents",
-        "Tools"
+        "AI Agents"
       ],
       "featuredRank": null,
       "poster": {
+        "kind": "readme",
+        "sourceUrl": "https://raw.githubusercontent.com/lora-sys/lorastart/main/.github/hero.webp",
+        "localFile": "github-lora-sys-lorastart.webp",
+        "fit": "contain",
+        "objectPosition": "center"
+      }
+    },
+    "lora-sys/agentrepo-kit": {
+      "name": "agentrepo-kit",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/agentrepo-kit",
+      "description": "agent-friendly repo",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/agentrepo-kit",
+      "stars": 0,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "JavaScript": 118209,
+        "Go Template": 105
+      },
+      "language": "JavaScript",
+      "createdAt": "2026-11-15T10:04:52Z",
+      "pushedAt": "2026-11-16T09:44:03Z",
+      "updatedAt": "2026-11-15T10:19:21Z",
+      "defaultBranch": "main",
+      "size": 284,
+      "title": "Agentrepo Kit",
+      "summary": "agent-friendly repo",
+      "kind": "owned",
+      "status": "active",
+      "categories": [
+        "Open Source",
+        "AI Agents"
+      ],
+      "featuredRank": null,
+      "poster": {
+        "kind": "github-opengraph",
+        "sourceUrl": "https://opengraph.githubassets.com/eca692157ef8995fd26d45a7eba8df49a9140b60036821557bd33e2a9aa0c832/lora-sys/agentrepo-kit",
+        "localFile": "github-lora-sys-agentrepo-kit.webp",
+        "fit": "cover",
+        "objectPosition": "center"
+      }
+    },
+    "lora-sys/hackthon": {
+      "name": "Hackthon",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/Hackthon",
+      "description": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
+      "topics": [
+        "eth-beijing",
+        "ethereum",
+        "hackathon",
+        "typescript",
+        "web3"
+      ],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/Hackthon",
+      "stars": 2,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "TypeScript": 237762,
+        "HTML": 12925,
+        "JavaScript": 8362,
+        "Solidity": 8298,
+        "Shell": 3363,
+        "CSS": 426,
+        "Dockerfile": 139
+      },
+      "language": "TypeScript",
+      "createdAt": "2026-06-05T19:53:39Z",
+      "pushedAt": "2026-10-26T17:30:38Z",
+      "updatedAt": "2026-07-14T05:09:46Z",
+      "defaultBranch": "main",
+      "size": 32845,
+      "title": "ETH Beijing Hackathon",
+      "summary": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
+      "kind": "owned",
+      "status": "active",
+      "categories": [
+        "Open Source",
+        "Web3",
+        "Learning"
+      ],
+      "featuredRank": null,
+      "poster": {
+        "kind": "github-opengraph",
+        "sourceUrl": "https://opengraph.githubassets.com/5504a45d4b8e673231da1494fc90eceecfcd5c05e3157c421cd6ff464efea5af/lora-sys/Hackthon",
+        "localFile": "github-lora-sys-hackthon.webp",
+        "fit": "cover",
+        "objectPosition": "center"
+      }
+    },
+    "lora-sys/glassbox-agent-harness": {
+      "name": "Glassbox-Agent-Harness",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/Glassbox-Agent-Harness",
+      "description": "权限优先的 Personal Agent 工作台：让一个长期存在的 Agent 安全服务不同身份与渠道，并把每次执行沉淀成可追溯的 Memory、Skill、Asset 与 Eval 证据。",
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/Glassbox-Agent-Harness",
+      "stars": 1,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "TypeScript": 6349358,
+        "JavaScript": 485698,
+        "CSS": 24977,
+        "Shell": 5387,
+        "Dockerfile": 751,
+        "HTML": 630
+      },
+      "language": "TypeScript",
+      "createdAt": "2026-08-14T11:35:56Z",
+      "pushedAt": "2026-10-13T21:15:52Z",
+      "updatedAt": "2026-10-06T09:15:09Z",
+      "defaultBranch": "main",
+      "size": 20897,
+      "title": "Glassbox",
+      "summary": "以 Pi 为引擎的 QQ 个人 Agent，管理身份、授权、记忆与执行记录。编码任务通过 Herdr 在隔离工作区中执行，结果需人工验收。Workbench 与持久长任务仍在开发。",
+      "kind": "owned",
+      "status": "building",
+      "categories": [
+        "Featured",
+        "Open Source",
+        "AI Agents",
+        "Tools"
+      ],
+      "featuredRank": 1,
+      "poster": {
         "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-lora-skills.webp",
-        "localFile": "lora-v1-project-lora-skills.webp",
+        "sourceUrl": "local://lora-v1-project-glassbox.webp",
+        "localFile": "lora-v1-project-glassbox.webp",
+        "fit": "cover",
+        "objectPosition": "center"
+      }
+    },
+    "lora-sys/lora-pi-kit": {
+      "name": "lora-pi-kit",
+      "owner": "lora-sys",
+      "fullName": "lora-sys/lora-pi-kit",
+      "description": null,
+      "topics": [],
+      "homepage": null,
+      "url": "https://github.com/lora-sys/lora-pi-kit",
+      "stars": 0,
+      "fork": false,
+      "archived": false,
+      "languages": {
+        "JavaScript": 293047,
+        "TypeScript": 126615,
+        "Python": 119118,
+        "HTML": 46797,
+        "Shell": 3335
+      },
+      "language": "JavaScript",
+      "createdAt": "2026-09-17T07:38:33Z",
+      "pushedAt": "2026-10-07T09:24:30Z",
+      "updatedAt": "2026-10-07T09:24:34Z",
+      "defaultBranch": "main",
+      "size": 13579,
+      "title": "Lora Pi Kit",
+      "summary": "Lora 的可复现 Pi 发行版，把个人 Agent、Coding Agent 与委派 Worker 需要的 Skills、MCP、Profiles 和运行配置固定下来。",
+      "kind": "owned",
+      "status": "building",
+      "categories": [
+        "Open Source"
+      ],
+      "featuredRank": null,
+      "poster": {
+        "kind": "github-opengraph",
+        "sourceUrl": "https://opengraph.githubassets.com/452366b7b2dceeb18dfee7bac197b378b200d4ab70766631c517480e1d41e6b3/lora-sys/lora-pi-kit",
+        "localFile": "github-lora-sys-lora-pi-kit.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -4905,10 +2179,10 @@
       },
       "language": "TypeScript",
       "createdAt": "2026-06-09T03:37:14Z",
-      "pushedAt": "2026-08-31T09:32:24Z",
-      "updatedAt": "2026-08-22T18:49:53Z",
+      "pushedAt": "2026-09-28T12:28:23Z",
+      "updatedAt": "2026-09-28T12:28:27Z",
       "defaultBranch": "main",
-      "size": 20914,
+      "size": 20557,
       "title": "TradingOS",
       "summary": "A personal trading operations dashboard that brings market data, positions, backtests and execution checks into one TypeScript workspace.",
       "kind": "owned",
@@ -4928,80 +2202,42 @@
         "objectPosition": "center"
       }
     },
-    "lora-sys/glassbox-agent-harness": {
-      "name": "Glassbox-Agent-Harness",
+    "lora-sys/zhihu-threads": {
+      "name": "zhihu-threads",
       "owner": "lora-sys",
-      "fullName": "lora-sys/Glassbox-Agent-Harness",
-      "description": "面向AI Agent 的飞行记录器与评测实验室，让每一次行动可观察，每一份上下文可追溯，每一次优化都有证据。",
+      "fullName": "lora-sys/zhihu-threads",
+      "description": null,
       "topics": [],
       "homepage": null,
-      "url": "https://github.com/lora-sys/Glassbox-Agent-Harness",
+      "url": "https://github.com/lora-sys/zhihu-threads",
       "stars": 0,
       "fork": false,
       "archived": false,
       "languages": {
-        "JavaScript": 5806783,
-        "TypeScript": 564513,
-        "HTML": 618,
-        "CSS": 100
+        "TypeScript": 619422,
+        "CSS": 5541,
+        "Shell": 1296,
+        "Dockerfile": 975
       },
-      "language": "JavaScript",
-      "createdAt": "2026-08-14T11:35:56Z",
-      "pushedAt": "2026-08-30T14:36:29Z",
-      "updatedAt": "2026-08-30T14:37:33Z",
+      "language": "TypeScript",
+      "createdAt": "2026-08-23T07:41:39Z",
+      "pushedAt": "2026-09-14T07:20:21Z",
+      "updatedAt": "2026-09-09T02:38:46Z",
       "defaultBranch": "main",
-      "size": 7449,
-      "title": "Glassbox Agent Harness",
-      "summary": "面向AI Agent 的飞行记录器与评测实验室，让每一次行动可观察，每一份上下文可追溯，每一次优化都有证据。",
-      "kind": "owned",
-      "status": "building",
-      "categories": [
-        "Featured",
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": 1,
-      "poster": {
-        "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-glassbox.webp",
-        "localFile": "lora-v1-project-glassbox.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/packify-skill": {
-      "name": "packify-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/packify-skill",
-      "description": "Turn the supplied image into one faithful, desirable, commercially believable physical collectible.",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/packify-skill",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-08-17T08:58:40Z",
-      "pushedAt": "2026-08-23T18:14:24Z",
-      "updatedAt": "2026-08-23T18:14:46Z",
-      "defaultBranch": "main",
-      "size": 55068,
-      "title": "Packify Skill",
-      "summary": "An image-to-collectible skill that turns a supplied subject into a faithful, commercially believable packaged object.",
+      "size": 5526,
+      "title": "Zhihu Threads",
+      "summary": "从知乎回答与专栏摘录中选择来源，生成可追问、自测和导出的学习线。",
       "kind": "owned",
       "status": "active",
       "categories": [
         "Featured",
-        "Open Source",
-        "Tools"
+        "Open Source"
       ],
-      "featuredRank": 11,
+      "featuredRank": 13,
       "poster": {
         "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-packify.webp",
-        "localFile": "lora-v1-project-packify.webp",
+        "sourceUrl": "local://lora-v3-project-zhihu-threads-zh.webp",
+        "localFile": "lora-v3-project-zhihu-threads-zh.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -5014,7 +2250,7 @@
       "topics": [],
       "homepage": null,
       "url": "https://github.com/lora-sys/nano-sglang-interactive-guide",
-      "stars": 0,
+      "stars": 1,
       "fork": false,
       "archived": false,
       "languages": {
@@ -5024,7 +2260,7 @@
       "language": "JavaScript",
       "createdAt": "2026-08-17T02:55:22Z",
       "pushedAt": "2026-08-23T18:14:20Z",
-      "updatedAt": "2026-08-23T18:14:45Z",
+      "updatedAt": "2026-09-27T11:41:08Z",
       "defaultBranch": "main",
       "size": 30107,
       "title": "Nano Sglang Interactive Guide",
@@ -5063,7 +2299,7 @@
       ],
       "homepage": "https://lora-sys.github.io/nano-vllm-interactive-guide/",
       "url": "https://github.com/lora-sys/nano-vllm-interactive-guide",
-      "stars": 33,
+      "stars": 45,
       "fork": false,
       "archived": false,
       "languages": {
@@ -5074,7 +2310,7 @@
       "language": "JavaScript",
       "createdAt": "2026-08-02T14:49:28Z",
       "pushedAt": "2026-08-23T18:14:17Z",
-      "updatedAt": "2026-09-02T11:12:43Z",
+      "updatedAt": "2026-12-07T11:41:45Z",
       "defaultBranch": "main",
       "size": 42250,
       "title": "nano-vLLM Interactive Guide",
@@ -5093,202 +2329,6 @@
         "sourceUrl": "local://lora-v1-project-nano-vllm.webp",
         "localFile": "lora-v1-project-nano-vllm.webp",
         "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/free-vision-skill": {
-      "name": "free-vision-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/free-vision-skill",
-      "description": "A low-token visual evidence compiler for text-only coding agents. Convert images into compact Visual Evidence Packets (VEP) for DeepSeek, Codex, Claude Code, and other text-only models.",
-      "topics": [
-        "agent-skill",
-        "claude-code",
-        "codex",
-        "coding-agent",
-        "deepseek",
-        "image-analysis",
-        "low-token",
-        "multimodal",
-        "ocr",
-        "opencode",
-        "vep",
-        "vision",
-        "visual-evidence"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/free-vision-skill",
-      "stars": 16,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 64212,
-        "JavaScript": 19422,
-        "Shell": 15383
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-08-01T08:04:35Z",
-      "pushedAt": "2026-08-23T18:14:14Z",
-      "updatedAt": "2026-08-23T18:14:32Z",
-      "defaultBranch": "main",
-      "size": 13600,
-      "title": "Free Vision Skill",
-      "summary": "A low-token visual evidence compiler for text-only coding agents. Convert images into compact Visual Evidence Packets (VEP) for DeepSeek, Codex, Claude Code, and other text-only models.",
-      "kind": "owned",
-      "status": "building",
-      "categories": [
-        "Featured",
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": 4,
-      "poster": {
-        "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-free-vision.webp",
-        "localFile": "lora-v1-project-free-vision.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/ai-engineering-harness": {
-      "name": "ai-engineering-harness",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ai-engineering-harness",
-      "description": "AI-native software engineering harness — 18 agents, 9 workflows, one closed loop: Issue → Worktree → Plan → Build → Review → Evidence → Merge → Memory.",
-      "topics": [
-        "adr",
-        "ai-agents",
-        "ai-engineering",
-        "code-review",
-        "context-control",
-        "evidence",
-        "multi-agent",
-        "mvp",
-        "pr-review",
-        "skills",
-        "workflow"
-      ],
-      "homepage": "https://lora-sys.github.io/ai-engineering-harness/",
-      "url": "https://github.com/lora-sys/ai-engineering-harness",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Shell": 235493,
-        "HTML": 82283,
-        "JavaScript": 62423
-      },
-      "language": "Shell",
-      "createdAt": "2026-07-11T02:31:47Z",
-      "pushedAt": "2026-08-23T18:14:09Z",
-      "updatedAt": "2026-08-23T18:14:40Z",
-      "defaultBranch": "main",
-      "size": 6508,
-      "title": "AI Engineering Harness",
-      "summary": "AI-native software engineering harness — 18 agents, 9 workflows, one closed loop: Issue → Worktree → Plan → Build → Review → Evidence → Merge → Memory.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Featured",
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": 3,
-      "poster": {
-        "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-ai-engineering-harness.webp",
-        "localFile": "lora-v1-project-ai-engineering-harness.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/mulitimodal": {
-      "name": "MulitiModal",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/MulitiModal",
-      "description": "多模态人体状态感知 → 中医体质分析 → 智能按摩方案推荐 | OPLRI + TCM + EEG pretrained models · Gradio demo",
-      "topics": [
-        "gradio",
-        "healthcare-ai",
-        "massage",
-        "multimodal",
-        "pretrained-model",
-        "pytorch",
-        "tcm"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/MulitiModal",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 642180,
-        "HTML": 21205,
-        "TeX": 12570,
-        "Shell": 10833
-      },
-      "language": "Python",
-      "createdAt": "2026-01-01T12:56:57Z",
-      "pushedAt": "2026-08-21T01:11:10Z",
-      "updatedAt": "2026-08-21T01:12:44Z",
-      "defaultBranch": "main",
-      "size": 372040,
-      "title": "MultiModal Health Intelligence",
-      "summary": "多模态人体状态感知 → 中医体质分析 → 智能按摩方案推荐 | OPLRI + TCM + EEG pretrained models · Gradio demo",
-      "kind": "owned",
-      "status": "building",
-      "categories": [
-        "Featured",
-        "Open Source",
-        "AI Agents"
-      ],
-      "featuredRank": 7,
-      "poster": {
-        "kind": "generated",
-        "sourceUrl": "local://lora-v1-project-multimodal-health.webp",
-        "localFile": "lora-v1-project-multimodal-health.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/teaching-html-story-deck": {
-      "name": "teaching-html-story-deck",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/teaching-html-story-deck",
-      "description": "A reusable Agent Skill for producing polished standalone teaching HTML pages with content-specific SVG diagrams and advanced but restrained motion.",
-      "topics": [],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/teaching-html-story-deck",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 4153,
-        "HTML": 1380
-      },
-      "language": "Python",
-      "createdAt": "2026-08-08T15:23:26Z",
-      "pushedAt": "2026-08-08T15:29:21Z",
-      "updatedAt": "2026-08-08T15:29:25Z",
-      "defaultBranch": "main",
-      "size": 45,
-      "title": "Teaching HTML Story Deck",
-      "summary": "A reusable Agent Skill for producing polished standalone teaching HTML pages with content-specific SVG diagrams and advanced but restrained motion.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "readme",
-        "sourceUrl": "https://raw.githubusercontent.com/lora-sys/teaching-html-story-deck/main/assets/readme/hero.svg",
-        "localFile": "github-lora-sys-teaching-html-story-deck.webp",
-        "fit": "contain",
         "objectPosition": "center"
       }
     },
@@ -5331,55 +2371,6 @@
         "sourceUrl": "local://lora-v1-project-mossguard.webp",
         "localFile": "lora-v1-project-mossguard.webp",
         "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/shape-up-project-shaping": {
-      "name": "shape-up-project-shaping",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/shape-up-project-shaping",
-      "description": "Shape Up Project Shaping — 把模糊想法塑形成值得下注、边界清楚、可验证的项目。基于 Basecamp Shape Up 方法论，适配 AI Agent 时代的项目塑形 Skill。",
-      "topics": [
-        "agent-skill",
-        "ai-agent",
-        "basecamp",
-        "claude-code",
-        "codex",
-        "mvp",
-        "planning",
-        "product-management",
-        "project-management",
-        "shape-up"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/shape-up-project-shaping",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Python": 7660
-      },
-      "language": "Python",
-      "createdAt": "2026-08-05T18:20:00Z",
-      "pushedAt": "2026-08-06T13:41:43Z",
-      "updatedAt": "2026-08-13T07:38:41Z",
-      "defaultBranch": "main",
-      "size": 1084,
-      "title": "Shape Up Project Shaping",
-      "summary": "Shape Up Project Shaping — 把模糊想法塑形成值得下注、边界清楚、可验证的项目。基于 Basecamp Shape Up 方法论，适配 AI Agent 时代的项目塑形 Skill。",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "readme",
-        "sourceUrl": "https://raw.githubusercontent.com/lora-sys/shape-up-project-shaping/main/assets/readme/hero.svg",
-        "localFile": "github-lora-sys-shape-up-project-shaping.webp",
-        "fit": "contain",
         "objectPosition": "center"
       }
     },
@@ -5717,154 +2708,6 @@
         "objectPosition": "center"
       }
     },
-    "lora-sys/sysclean": {
-      "name": "sysclean",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/sysclean",
-      "description": "Global system cleanup and management TUI for Linux — services, Docker, Flatpak, disk usage, startup audit, all from one terminal.",
-      "topics": [
-        "arch-linux",
-        "aur",
-        "bash",
-        "cleanup",
-        "cli",
-        "docker",
-        "flatpak",
-        "linux",
-        "sysadmin",
-        "systemd",
-        "terminal",
-        "tui"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/sysclean",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "Shell": 78322,
-        "Makefile": 1015
-      },
-      "language": "Shell",
-      "createdAt": "2026-07-09T13:38:36Z",
-      "pushedAt": "2026-07-09T15:19:41Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 127,
-      "title": "SysClean",
-      "summary": "Global system cleanup and management TUI for Linux — services, Docker, Flatpak, disk usage, startup audit, all from one terminal.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/b8e8e891d02160eb33d6da285272fc7f6509fabc9b9b9d70274295369f541a98/lora-sys/sysclean",
-        "localFile": "github-lora-sys-sysclean.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/skills-manager": {
-      "name": "skills-manager",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/skills-manager",
-      "description": "Skills management dashboard for AI workflows — browse, install, version, and audit Claude/agent skills across projects.",
-      "topics": [
-        "ai-workflow",
-        "dashboard",
-        "management",
-        "skills",
-        "typescript"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/skills-manager",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 78160,
-        "CSS": 1064,
-        "JavaScript": 559
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-07-05T06:36:15Z",
-      "pushedAt": "2026-07-05T07:46:46Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 124,
-      "title": "Skills Manager",
-      "summary": "Skills management dashboard for AI workflows — browse, install, version, and audit Claude/agent skills across projects.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools",
-        "Apps"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/b8e8e891d02160eb33d6da285272fc7f6509fabc9b9b9d70274295369f541a98/lora-sys/skills-manager",
-        "localFile": "github-lora-sys-skills-manager.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/ui-aesthetic-improve": {
-      "name": "ui-aesthetic-improve",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ui-aesthetic-improve",
-      "description": "UI aesthetic improvement workflow — opinionated Claude skill for taking functional UIs to portfolio-grade visual quality.",
-      "topics": [
-        "claude-skill",
-        "design-system",
-        "frontend",
-        "typescript",
-        "ui",
-        "ui-design",
-        "ux"
-      ],
-      "homepage": "https://lora-sys.github.io/ui-aesthetic-improve/",
-      "url": "https://github.com/lora-sys/ui-aesthetic-improve",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 25024,
-        "JavaScript": 16746,
-        "Shell": 9922,
-        "HTML": 6968,
-        "CSS": 5951
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-06-25T18:42:22Z",
-      "pushedAt": "2026-06-26T05:19:58Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 49,
-      "title": "UI Aesthetic Improve",
-      "summary": "UI aesthetic improvement workflow — opinionated Claude skill for taking functional UIs to portfolio-grade visual quality.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Tools",
-        "Apps"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/b8e8e891d02160eb33d6da285272fc7f6509fabc9b9b9d70274295369f541a98/lora-sys/ui-aesthetic-improve",
-        "localFile": "github-lora-sys-ui-aesthetic-improve.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
     "lora-sys/aicompanyos": {
       "name": "aicompanyos",
       "owner": "lora-sys",
@@ -5883,14 +2726,14 @@
       ],
       "homepage": null,
       "url": "https://github.com/lora-sys/aicompanyos",
-      "stars": 3,
+      "stars": 6,
       "fork": false,
       "archived": false,
       "languages": {},
       "language": null,
       "createdAt": "2026-06-15T14:01:39Z",
       "pushedAt": "2026-06-21T03:43:18Z",
-      "updatedAt": "2026-08-14T22:36:33Z",
+      "updatedAt": "2026-12-06T23:01:52Z",
       "defaultBranch": "main",
       "size": 5209,
       "title": "AI Company OS",
@@ -5907,51 +2750,6 @@
         "kind": "github-opengraph",
         "sourceUrl": "https://opengraph.githubassets.com/c5e0a8d73b7182230611d456f48bcdfe4c670e3e0e09cf71c0848886d9134d4f/lora-sys/aicompanyos",
         "localFile": "github-lora-sys-aicompanyos.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/init-codebase": {
-      "name": "Init-codebase",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Init-codebase",
-      "description": "Init-codebase Claude skill — bootstraps any repo into a Claude-Code-ready workspace with rules, agents, and skills wired up.",
-      "topics": [
-        "ai-workflow",
-        "bootstrap",
-        "claude-skill",
-        "init",
-        "javascript"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Init-codebase",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "JavaScript": 19156,
-        "Shell": 10781
-      },
-      "language": "JavaScript",
-      "createdAt": "2026-06-20T05:15:15Z",
-      "pushedAt": "2026-06-20T05:31:55Z",
-      "updatedAt": "2026-07-14T05:09:44Z",
-      "defaultBranch": "main",
-      "size": 36,
-      "title": "Init Codebase",
-      "summary": "Init-codebase Claude skill — bootstraps any repo into a Claude-Code-ready workspace with rules, agents, and skills wired up.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/b8e8e891d02160eb33d6da285272fc7f6509fabc9b9b9d70274295369f541a98/lora-sys/Init-codebase",
-        "localFile": "github-lora-sys-init-codebase.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -5996,56 +2794,6 @@
         "kind": "github-opengraph",
         "sourceUrl": "https://opengraph.githubassets.com/b8e8e891d02160eb33d6da285272fc7f6509fabc9b9b9d70274295369f541a98/lora-sys/neetcode-submissions",
         "localFile": "github-lora-sys-neetcode-submissions.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/hackthon": {
-      "name": "Hackthon",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/Hackthon",
-      "description": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
-      "topics": [
-        "eth-beijing",
-        "ethereum",
-        "hackathon",
-        "typescript",
-        "web3"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/Hackthon",
-      "stars": 2,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 237762,
-        "HTML": 12925,
-        "JavaScript": 8362,
-        "Solidity": 8298,
-        "Shell": 3363,
-        "CSS": 426,
-        "Dockerfile": 139
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-06-05T19:53:39Z",
-      "pushedAt": "2026-06-07T04:31:01Z",
-      "updatedAt": "2026-07-14T05:09:46Z",
-      "defaultBranch": "main",
-      "size": 32818,
-      "title": "ETH Beijing Hackathon",
-      "summary": "ETH Beijing hackathon entry — original submission archive with code, demo, and write-up.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Web3",
-        "Learning"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/5504a45d4b8e673231da1494fc90eceecfcd5c05e3157c421cd6ff464efea5af/lora-sys/Hackthon",
-        "localFile": "github-lora-sys-hackthon.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -6095,47 +2843,6 @@
         "kind": "github-opengraph",
         "sourceUrl": "https://opengraph.githubassets.com/5504a45d4b8e673231da1494fc90eceecfcd5c05e3157c421cd6ff464efea5af/lora-sys/JonLinker",
         "localFile": "github-lora-sys-jonlinker.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/lora-skills": {
-      "name": "lora-skills",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/lora-skills",
-      "description": "Distilled Claude skills for Marvis — my personal toolbox of focused agent capabilities.",
-      "topics": [
-        "agents",
-        "ai-workflow",
-        "claude-skills",
-        "marvis"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/lora-skills",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-05-26T09:24:21Z",
-      "pushedAt": "2026-05-26T14:37:06Z",
-      "updatedAt": "2026-07-14T05:09:45Z",
-      "defaultBranch": "main",
-      "size": 62,
-      "title": "Marvis Skills",
-      "summary": "Distilled Claude skills for Marvis — my personal toolbox of focused agent capabilities.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/55b44ad62d402d67e0b025f844582bef97c5b6fb4aa136604431e93dba24b2a5/lora-sys/lora-skills",
-        "localFile": "github-lora-sys-lora-skills.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -6236,90 +2943,6 @@
         "objectPosition": "center"
       }
     },
-    "lora-sys/research-assistant-skill": {
-      "name": "research-assistant-skill",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/research-assistant-skill",
-      "description": "科研全流程 Claude skill — 文献检索、学术脉络梳理、论文写作润色、技术路线图生成。Full research workflow assistant.",
-      "topics": [
-        "academic-writing",
-        "claude-skill",
-        "literature-review",
-        "research"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/research-assistant-skill",
-      "stars": 3,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-04-18T12:32:26Z",
-      "pushedAt": "2026-04-18T12:42:13Z",
-      "updatedAt": "2026-07-14T05:09:48Z",
-      "defaultBranch": "main",
-      "size": 254,
-      "title": "Research Assistant Skill",
-      "summary": "科研全流程 Claude skill — 文献检索、学术脉络梳理、论文写作润色、技术路线图生成。Full research workflow assistant.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/d40aae18819c7e098dc93b48622b542cb1da3e04e84efa5c18e3a4ddc522381c/lora-sys/research-assistant-skill",
-        "localFile": "github-lora-sys-research-assistant-skill.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/humanize-write": {
-      "name": "humanize-write",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/humanize-write",
-      "description": "Humanize-write Claude skill — strips AI tells from generated text, returning natural, voice-preserving prose.",
-      "topics": [
-        "ai",
-        "ai-text",
-        "claude-skill",
-        "editing",
-        "humanize",
-        "text",
-        "writing"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/humanize-write",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-04-17T05:57:17Z",
-      "pushedAt": "2026-04-17T13:21:07Z",
-      "updatedAt": "2026-07-14T05:09:47Z",
-      "defaultBranch": "main",
-      "size": 19,
-      "title": "Humanize Write",
-      "summary": "Humanize-write Claude skill — strips AI tells from generated text, returning natural, voice-preserving prose.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Tools"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/5f8dbcaecd85928ed7f80265d7283aa68df44c4c8d646cc4693355d898dba2fd/lora-sys/humanize-write",
-        "localFile": "github-lora-sys-humanize-write.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
     "lora-sys/newtube-clone": {
       "name": "Newtube-clone",
       "owner": "lora-sys",
@@ -6412,53 +3035,6 @@
         "sourceUrl": "https://opengraph.githubassets.com/d40aae18819c7e098dc93b48622b542cb1da3e04e84efa5c18e3a4ddc522381c/lora-sys/node-base",
         "localFile": "github-lora-sys-node-base.webp",
         "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/zchat-demo": {
-      "name": "zchat-demo",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/zchat-demo",
-      "description": "zchat-demo — modern chat UI demo built with Next.js, streaming responses, multi-model support.",
-      "topics": [
-        "ai-chat",
-        "chat",
-        "nextjs",
-        "typescript",
-        "ui-demo"
-      ],
-      "homepage": "https://lora-sys.github.io/zchat-demo/",
-      "url": "https://github.com/lora-sys/zchat-demo",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {
-        "TypeScript": 291056,
-        "HTML": 89782,
-        "JavaScript": 46183,
-        "CSS": 4189
-      },
-      "language": "TypeScript",
-      "createdAt": "2026-02-12T15:56:13Z",
-      "pushedAt": "2026-03-06T08:54:02Z",
-      "updatedAt": "2026-07-14T05:09:49Z",
-      "defaultBranch": "main",
-      "size": 1733,
-      "title": "ZChat Demo",
-      "summary": "zchat-demo — modern chat UI demo built with Next.js, streaming responses, multi-model support.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "AI Agents",
-        "Apps"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "readme",
-        "sourceUrl": "https://raw.githubusercontent.com/lora-sys/zchat-demo/main/app/(chat)/opengraph-image.png",
-        "localFile": "github-lora-sys-zchat-demo.webp",
-        "fit": "contain",
         "objectPosition": "center"
       }
     },
@@ -6688,90 +3264,6 @@
         "kind": "github-opengraph",
         "sourceUrl": "https://opengraph.githubassets.com/a7b3e7d6f1deda3a9350eee47d051922f8943072d37143707a0106057a3592d2/lora-sys/demo_monad_hackthon",
         "localFile": "github-lora-sys-demo-monad-hackthon.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/web3-frontend-ui-and-ux-reviewer": {
-      "name": "web3-frontend-ui-and-ux-reviewer",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/web3-frontend-ui-and-ux-reviewer",
-      "description": "Web3 frontend UI/UX reviewer Claude skill — audits dApp interfaces for wallet flow, signing UX, and on-chain clarity.",
-      "topics": [
-        "claude-skill",
-        "dapp",
-        "ui-review",
-        "ux",
-        "web3"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/web3-frontend-ui-and-ux-reviewer",
-      "stars": 0,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-01-23T08:23:14Z",
-      "pushedAt": "2026-01-23T08:24:04Z",
-      "updatedAt": "2026-07-14T05:09:49Z",
-      "defaultBranch": "main",
-      "size": 13,
-      "title": "Web3 Frontend UI/UX Reviewer",
-      "summary": "Web3 frontend UI/UX reviewer Claude skill — audits dApp interfaces for wallet flow, signing UX, and on-chain clarity.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Tools",
-        "Web3",
-        "Apps"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/a7b3e7d6f1deda3a9350eee47d051922f8943072d37143707a0106057a3592d2/lora-sys/web3-frontend-ui-and-ux-reviewer",
-        "localFile": "github-lora-sys-web3-frontend-ui-and-ux-reviewer.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/ui-design": {
-      "name": "ui-design",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/ui-design",
-      "description": "ui-design Claude skill — generates component systems, color tokens, and typography scales from brief.",
-      "topics": [
-        "claude-skill",
-        "design-system",
-        "frontend",
-        "ui-design"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/ui-design",
-      "stars": 1,
-      "fork": false,
-      "archived": false,
-      "languages": {},
-      "language": null,
-      "createdAt": "2026-01-22T15:22:01Z",
-      "pushedAt": "2026-01-23T08:07:32Z",
-      "updatedAt": "2026-07-14T05:09:52Z",
-      "defaultBranch": "main",
-      "size": 11,
-      "title": "UI Design",
-      "summary": "ui-design Claude skill — generates component systems, color tokens, and typography scales from brief.",
-      "kind": "owned",
-      "status": "active",
-      "categories": [
-        "Open Source",
-        "Tools",
-        "Apps"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/439ae07ec50146339b1f34c0dca266ab9d4ffb9b34e5471d4c379bc25be68f63/lora-sys/ui-design",
-        "localFile": "github-lora-sys-ui-design.webp",
         "fit": "cover",
         "objectPosition": "center"
       }
@@ -7228,47 +3720,6 @@
         "kind": "github-opengraph",
         "sourceUrl": "https://opengraph.githubassets.com/5f57102431023f4bf919056144034d278329928199a080fa6a0d5a35b91dedac/lora-sys/REACT-PRACEISE",
         "localFile": "github-lora-sys-react-praceise.webp",
-        "fit": "cover",
-        "objectPosition": "center"
-      }
-    },
-    "lora-sys/cpp-projects": {
-      "name": "cpp-projects",
-      "owner": "lora-sys",
-      "fullName": "lora-sys/cpp-projects",
-      "description": "C++ practice projects — algorithms, systems, and small utilities.",
-      "topics": [
-        "algorithms",
-        "cplusplus",
-        "cpp",
-        "practice"
-      ],
-      "homepage": null,
-      "url": "https://github.com/lora-sys/cpp-projects",
-      "stars": 0,
-      "fork": false,
-      "archived": true,
-      "languages": {},
-      "language": null,
-      "createdAt": "2025-05-20T03:44:15Z",
-      "pushedAt": "2025-06-08T10:15:00Z",
-      "updatedAt": "2026-08-05T14:53:29Z",
-      "defaultBranch": "master",
-      "size": 1306,
-      "title": "C++ Projects",
-      "summary": "C++ practice projects — algorithms, systems, and small utilities.",
-      "kind": "owned",
-      "status": "archived",
-      "categories": [
-        "Open Source",
-        "Tools",
-        "Learning"
-      ],
-      "featuredRank": null,
-      "poster": {
-        "kind": "github-opengraph",
-        "sourceUrl": "https://opengraph.githubassets.com/2642496d40aa30d676ee4d974a6624a75eacf2ffac34c6227f6918dc911e29f7/lora-sys/cpp-projects",
-        "localFile": "github-lora-sys-cpp-projects.webp",
         "fit": "cover",
         "objectPosition": "center"
       }

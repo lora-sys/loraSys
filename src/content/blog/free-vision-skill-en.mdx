@@ -123,7 +123,7 @@ c=0.97
 | `t` | OCR text | `"src/app.ts:42"` |
 | `o` | Key objects | `[button, input, modal]` |
 | `e` | Visible errors | `[overlapping, clipped]` |
-| `v` | Key values | `["$99", "2024-12-31"]` |
+| `v` | Key values | `["$99", "Dec 31, 2024"]` |
 | `c` | Confidence | `0.97` |
 | `cache` | Cache status | `cache=hit` |
 
@@ -438,17 +438,11 @@ Free Vision Skill is not tied to a particular main model. It suits any text-only
 
 ### Claude Code
 
-```bash
-# The Claude Code Hook automatically detects images
-npx skills add lora-sys/free-vision-skill
-```
+> The original repository is no longer public; the Claude Code install command has been removed. The original text notes that the Hook detects images automatically.
 
 ### Codex
 
-```bash
-# One-command installation script
-curl -fsSL https://raw.githubusercontent.com/lora-sys/free-vision-skill/main/installers/codex-install.sh | bash
-```
+> The original repository is no longer public; the one-command install script has been removed.
 
 ### OpenCode
 
@@ -525,4 +519,4 @@ Free Vision Skill suits situations where the main model cannot read images direc
 
 The token, cache, and latency figures in this article all come from project examples or local tests. They help explain implementation trade-offs, but they are not fixed performance guarantees across models or network conditions. In actual use, record the input image, question, provider, VEP length, total time, and whether the task was completed. Then judge whether the compression is worthwhile.
 
-Project: [lora-sys/free-vision-skill](https://github.com/lora-sys/free-vision-skill). Licensed under MIT.
+The original project repository is no longer public and its link has been removed. Licensed under MIT.

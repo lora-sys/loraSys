@@ -403,8 +403,14 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         bubble.hidden = true
         continue
       }
-      bubble.style.left = `${(speechPoint.x * 0.5 + 0.5) * width}px`
-      bubble.style.top = `${(-speechPoint.y * 0.5 + 0.5) * height - 12}px`
+      const rawLeft = (speechPoint.x * 0.5 + 0.5) * width
+      const rawTop = (-speechPoint.y * 0.5 + 0.5) * height - 12
+      const halfWidth = bubble.offsetWidth / 2
+      const edge = 8
+      const minLeft = halfWidth + edge
+      const maxLeft = Math.max(minLeft, width - halfWidth - edge)
+      bubble.style.left = `${Math.min(Math.max(rawLeft, minLeft), maxLeft)}px`
+      bubble.style.top = `${Math.min(Math.max(rawTop, bubble.offsetHeight + edge), height - edge)}px`
     }
   }
 
