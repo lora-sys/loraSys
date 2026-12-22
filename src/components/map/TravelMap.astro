@@ -2,6 +2,7 @@
 import 'leaflet/dist/leaflet.css'
 
 import type { NowLocale } from '@/data/now-timeline'
+import { formatCoordinates, travelPlaces } from '@/data/travel-places'
 
 interface Props {
   locale: NowLocale
@@ -12,30 +13,14 @@ interface Props {
 const { locale, compact = false, eager = false } = Astro.props
 const en = locale === 'en-US'
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const places = [
-  {
-    id: 'xian',
-    name: en ? 'Xi’an' : '西安',
-    label: en ? 'Home base' : '现在生活的地方',
-    coordinates: [34.3416, 108.9398] as [number, number],
-    zoom: 11,
-    model: `${base}/room/xian-pagoda.glb`,
-    copy: en
-      ? 'City walls, morning noodles, and a quiet place to build. This is where most of the work begins.'
-      : '城墙、清晨的面食，以及一个可以安静搭建的地方。大多数工作和生活从这里开始。'
-  },
-  {
-    id: 'kagoshima',
-    name: en ? 'Kagoshima' : '鹿儿岛',
-    label: en ? 'Next journey' : '想去看看的地方',
-    coordinates: [31.5966, 130.5571] as [number, number],
-    zoom: 11,
-    model: `${base}/room/kagoshima-torii.glb`,
-    copy: en
-      ? 'A bay, a volcano, and a slower rhythm. A future trip to Sakurajima is on the map.'
-      : '海湾、火山和更慢的生活节奏。未来想去樱岛走一走。'
-  }
-]
+const places = travelPlaces.map((place) => ({
+  ...place,
+  name: place.name[locale],
+  label: place.label[locale],
+  copy: place.copy[locale],
+  model: `${base}/room/${place.id === 'xian' ? 'xian-pagoda' : 'kagoshima-torii'}.glb`
+}))
+const activePlace = places[0]
 ---
 
 <section
@@ -79,7 +64,7 @@ const places = [
       </div>
       <div class='travel-map__landmark-stage' data-map-landmark-stage></div>
     </div>
-    <p class='travel-map__coordinates' data-map-coordinates>34.3416° N · 108.9398° E</p>
+    <p class='travel-map__coordinates' data-map-coordinates>{formatCoordinates(activePlace.coordinates)}</p>
     <p class='travel-map__hint'>
       {en ? 'Drag to explore · pinch or use + / − to zoom' : '拖拽探索 · 双指或 + / − 缩放'}
     </p>
@@ -397,6 +382,7 @@ const places = [
 </style>
 
 <script>
+  import { formatCoordinates } from '@/data/travel-places'
   import type { Marker } from 'leaflet'
 
   import type { MapDiorama3DHandle } from '../../lib/map-diorama-3d'
@@ -549,7 +535,7 @@ const places = [
         title.textContent = place.name
         label.textContent = place.label
         copy.textContent = place.copy
-        coordinates.textContent = `${place.coordinates[0].toFixed(4)}° N · ${place.coordinates[1].toFixed(4)}° E`
+        coordinates.textContent = formatCoordinates(place.coordinates)
         const fallback = landmark.querySelector<HTMLElement>('[data-map-landmark-fallback] span')
         if (fallback) fallback.textContent = place.id === 'xian' ? '雁塔' : '鳥居'
         buttons.forEach((button) =>

@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets'
 import { getCurrentFocusSections } from '@/data/current-focus'
 import { profileZh as profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
@@ -16,7 +15,6 @@ import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
-import journeyFragment from '@/assets/lora-visual/v2/lora-v2-about-hackathon.webp'
 
 const headings = [
   { depth: 2, slug: 'direction', text: '当前方向' },
@@ -79,15 +77,14 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       </div>
     </div>
     <div class='about-postcard' data-tilt='3'>
-      <Image
-        src={journeyFragment}
+      <img
+        src={withBasePath('/favicon/lora-mark-180.png')}
         alt=''
         aria-hidden='true'
         class='journey-fragment'
-        widths={[360, 560, 720]}
-        sizes='(min-width: 700px) 22rem, 80vw'
+        width={288}
+        height={288}
         loading='eager'
-        fetchpriority='high'
       />
     </div>
   </div>
@@ -309,7 +306,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   .journey-fragment {
     width: 100%;
     max-height: 20rem;
-    background: radial-gradient(circle closest-side, var(--folio-dot) 98%, transparent 99%);
+    background: radial-gradient(circle closest-side, hsl(var(--field-paper)) 98%, transparent 99%);
     object-fit: contain;
     justify-self: end;
     pointer-events: none;

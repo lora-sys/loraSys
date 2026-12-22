@@ -89,7 +89,7 @@ export function createPhase2Materials(): Phase2Materials {
     vermilion: standard('#c73e2e', 0.62),
     // Landmark surfaces stay warm and high-roughness so silhouette details read
     // under ambient light in both light and dark themes.
-    landmarkStone: standard('#d9cbb4', 0.92),
+    landmarkStone: standard('#baa992', 0.94),
     landmarkVermilion: standard('#d35036', 0.78),
     glass: new THREE.MeshPhysicalMaterial({
       color: '#f0e7d6',

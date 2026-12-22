@@ -46,8 +46,7 @@ const copy = en
       open: 'Open in Spotify',
       view3d: '3D',
       toggle3d: 'Toggle 3D record player',
-      unavailable3d: '3D record player unavailable',
-      songNote: 'A late-night track for writing code.'
+      unavailable3d: '3D record player unavailable'
     }
   : {
       title: '今晚听什么',
@@ -55,8 +54,7 @@ const copy = en
       open: '在 Spotify 收听',
       view3d: '3D',
       toggle3d: '切换 3D 唱片机',
-      unavailable3d: '3D 唱片机不可用',
-      songNote: '深夜写代码时的一张单曲。'
+      unavailable3d: '3D 唱片机不可用'
     }
 ---
 
@@ -66,7 +64,6 @@ const copy = en
   data-music-player
   data-label-3d={copy.view3d}
   data-label-3d-unavailable={copy.unavailable3d}
-  data-label-song-note={copy.songNote}
   data-tracks={JSON.stringify(
     tracks.map((track) => ({
       ...track,
@@ -113,12 +110,11 @@ const copy = en
   </div>
 
   <div class='song' data-song>
-    <p class='track-note' data-track-note>{copy.songNote}</p>
-    <span class='sr-only' aria-live='polite'>
+    <p class='track-note' data-track-note aria-live='polite'>
       <span data-track-title>{first.name}</span>
       <span data-track-artist>{first.artist}</span>
       <span data-track-release>{first.release}</span>
-    </span>
+    </p>
   </div>
 
   <div class='player-host' data-player-host>

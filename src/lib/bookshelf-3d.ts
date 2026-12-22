@@ -14,7 +14,7 @@ export interface Bookshelf3DHandle {
   dispose: () => void
 }
 
-const SPINE_COLORS = ['#2b2620', '#c73e2e', '#b5773d', '#4f6759', '#8c6d53', '#3d4650']
+const SPINE_COLORS = ['#2b2620', '#c73e2e', '#f7efdd', '#4f6759', '#8c6d53', '#3d4650']
 const SHELF_WIDTH = 2.35
 
 export function mountBookshelf3D(

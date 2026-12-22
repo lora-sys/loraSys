@@ -50,7 +50,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://zh.wikipedia.org/wiki/%E7%9B%B8%E8%81%9A%E4%B8%80%E5%88%BB',
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#a76550', '#d99a33'],
+    broadcastPalette: ['#a76550', '#c73e2e'],
   },
   // Details and poster artwork: https://kitsu.io/anime/kimagure-orange-road
   // Poster source: https://media.kitsu.app/anime/poster_images/972/large.jpg
@@ -67,7 +67,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://kitsu.io/anime/kimagure-orange-road',
     sourceLabel: '本地归档图片，作品资料见 Kitsu 页面',
     sourceLabelEn: 'Local archive image; title details on Kitsu',
-    broadcastPalette: ['#d99a33', '#a76550'],
+    broadcastPalette: ['#c73e2e', '#a76550'],
   },
   // Details and poster artwork: https://kitsu.io/anime/city-hunter
   // Poster source: https://media.kitsu.app/anime/poster_images/1316/large.jpg
@@ -96,7 +96,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://kitsu.io/anime/city-hunter',
     sourceLabel: '本地归档图片，作品资料见 Kitsu 页面',
     sourceLabelEn: 'Local archive image; title details on Kitsu',
-    broadcastPalette: ['#4c8177', '#d99a33'],
+    broadcastPalette: ['#4c8177', '#c73e2e'],
   },
   {
     name: 'Eureka Seven',
@@ -111,7 +111,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://zh.wikipedia.org/wiki/%E4%BA%A4%E5%93%8D%E8%AF%97%E7%AF%87',
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#4c8177', '#d99a33'],
+    broadcastPalette: ['#4c8177', '#c73e2e'],
   },
   {
     name: 'Death Note',
@@ -142,7 +142,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://myanimelist.net/anime/2001/Tengen_Toppa_Gurren_Lagann',
     sourceLabel: '海报来源：MyAnimeList',
     sourceLabelEn: 'Poster source: MyAnimeList',
-    broadcastPalette: ['#a76550', '#d99a33'],
+    broadcastPalette: ['#a76550', '#c73e2e'],
   },
   {
     name: 'Bakuman',
@@ -157,7 +157,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://zh.wikipedia.org/wiki/%E7%88%B6%E6%BC%AB%E7%8E%8B',
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#d99a33', '#4c8177'],
+    broadcastPalette: ['#c73e2e', '#4c8177'],
   },
   {
     name: 'Steins;Gate',
@@ -203,7 +203,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://myanimelist.net/anime/23273/Shigatsu_wa_Kimi_no_Uso',
     sourceLabel: '海报来源：MyAnimeList',
     sourceLabelEn: 'Poster source: MyAnimeList',
-    broadcastPalette: ['#d99a33', '#4c8177'],
+    broadcastPalette: ['#c73e2e', '#4c8177'],
   },
   {
     name: 'Made in Abyss',
@@ -218,7 +218,7 @@ export const anime: ShowcaseItem[] = [
     posterSource: 'https://zh.wikipedia.org/wiki/%E4%BE%86%E8%87%AA%E6%B7%B1%E6%B7%B5',
     sourceLabel: '本地归档图片，作品资料见维基百科页面',
     sourceLabelEn: 'Local archive image; title details on Wikipedia',
-    broadcastPalette: ['#d99a33', '#4c8177'],
+    broadcastPalette: ['#c73e2e', '#4c8177'],
     video: {
       provider: 'youtube',
       id: 'Sy7cLG6XHRY',

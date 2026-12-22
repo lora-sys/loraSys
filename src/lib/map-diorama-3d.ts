@@ -29,12 +29,12 @@ export function mountMapDiorama3D(
   }
   const stage = stageOrNull
   const { scene, camera, renderer, materials } = stage
-  // Landmarks are miniature paper models: lift ambient/hemisphere fill so
-  // carved detail reads without crushing the cream/vermilion palette.
-  renderer.toneMappingExposure = 1.35
-  scene.add(new THREE.AmbientLight(0xfff6e8, 0.65))
-  scene.add(new THREE.HemisphereLight(0xfff8ee, 0xbda98c, 0.75))
-  const landmarkKey = new THREE.DirectionalLight(0xfff0dc, 1.15)
+  // Match the shared phase-2 stage exposure so the Xi'an tower keeps its carved
+  // detail and cream/vermilion separation instead of blowing out in light mode.
+  renderer.toneMappingExposure = 1.05
+  scene.add(new THREE.AmbientLight(0xfff6e8, 0.55))
+  scene.add(new THREE.HemisphereLight(0xfff8ee, 0xbda98c, 0.62))
+  const landmarkKey = new THREE.DirectionalLight(0xfff0dc, 0.95)
   landmarkKey.position.set(2.5, 4.5, 5)
   scene.add(landmarkKey)
   camera.position.copy(CAMERA_HOME)

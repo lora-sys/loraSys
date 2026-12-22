@@ -100,7 +100,6 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   if (!tracks.length) return
   const toggleLabel = root.dataset.label3d ?? '3D'
   const unavailable3dLabel = root.dataset.label3dUnavailable ?? '3D record player unavailable'
-  const songNote = root.dataset.labelSongNote ?? ''
 
   const host = root.querySelector<HTMLElement>('[data-player-host]')
   const frame = host?.querySelector<HTMLIFrameElement>('iframe') ?? null
@@ -111,7 +110,6 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   const title = root.querySelector<HTMLElement>('[data-track-title]')!
   const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
   const release = root.querySelector<HTMLElement>('[data-track-release]')!
-  const note = root.querySelector<HTMLElement>('[data-track-note]')!
   const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
   const toggle3d = root.querySelector<HTMLButtonElement>('[data-3d-toggle]')!
   const toggle3dLabel = root.querySelector<HTMLElement>('[data-3d-label]')!
@@ -200,7 +198,6 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
     image.hidden = !track.image
     sleeve.hidden = Boolean(track.image)
     if (track.image) image.src = track.image
-    note.textContent = songNote
     frame.title = `Spotify · ${track.name}`
     switchButtons.forEach((button, buttonIndex) => {
       button.setAttribute('aria-pressed', String(buttonIndex === index))

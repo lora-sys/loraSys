@@ -1,7 +1,7 @@
 ---
 import { featuredPostIds } from '@/data/featured-posts'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
-import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
+import { dateLabel } from '@/i18n/ui'
 
 import { getBlogCollection } from 'astro-pure/server'
 import { compareArticlesByPublication } from '@/utils/article-translations'
@@ -118,7 +118,7 @@ const pageDescription =
   lang='en-US'
   data-pagefind-ignore={activeKind ? 'all' : undefined}
   meta={{ title: pageTitle, description: pageDescription }}
-  highlightColor={HIGHLIGHT_AMBER}
+  highlightColor="hsl(8 68% 40%)"
 >
   <CollectionPageJsonLd name={pageTitle} description={pageDescription} inLanguage='en-US' />
   <main
@@ -450,7 +450,7 @@ const pageDescription =
   }
   .writing-page > header > p {
     margin: 0;
-    color: hsl(var(--field-amber-text));
+    color: hsl(8 68% 40%);
     font-size: 0.67rem;
     font-weight: 680;
     letter-spacing: 0.13em;
@@ -538,7 +538,7 @@ const pageDescription =
     font-size: var(--type-meta);
   }
   .featured-label span {
-    color: hsl(var(--field-amber-strong));
+    color: hsl(8 68% 40%);
     font-weight: 650;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -590,7 +590,7 @@ const pageDescription =
   }
   .section-kicker {
     margin: 0;
-    color: hsl(var(--field-amber-strong));
+    color: hsl(8 68% 40%);
     font-size: var(--type-meta);
     font-weight: 650;
     letter-spacing: 0.1em;
@@ -648,7 +648,7 @@ const pageDescription =
     opacity: 0.84;
   }
   .curated-number {
-    color: hsl(var(--field-amber-strong));
+    color: hsl(8 68% 40%);
     font-size: 0.67rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.08em;
@@ -734,14 +734,14 @@ const pageDescription =
     outline-offset: 3px;
   }
   .section-empty {
-    border-left: 2px solid hsl(var(--field-amber));
+    border-left: 2px solid hsl(8 68% 40%);
     margin: 1rem 0 0;
     padding: 0.35rem 0 0.35rem 0.9rem;
     color: hsl(var(--muted-foreground));
     font-size: var(--type-body);
   }
   .empty {
-    border-left: 2px solid hsl(var(--field-amber));
+    border-left: 2px solid hsl(8 68% 40%);
     padding-left: 0.9rem;
   }
   @media (max-width: 900px) {
