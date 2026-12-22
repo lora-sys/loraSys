@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets'
 import { featuredPostIds } from '@/data/featured-posts'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel, HIGHLIGHT_AMBER } from '@/i18n/ui'
@@ -16,7 +15,6 @@ import Icon from '@/components/ui/Icon.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
 import { summarizeWriting } from '@/utils/writing-index'
 import { writingLabel, type WritingKind } from '@/utils/writing'
-import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 
 import { startHereEntries } from './start-here'
 
@@ -134,7 +132,7 @@ const pageDescription =
       <p>{activeKind || activeLanguage ? 'Writing' : 'Field notes'}</p>
       {
         !activeKind && !activeLanguage && (
-          <Image class='column-art' src={reading} width={288} alt='' loading='eager' />
+          <img class='column-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
         )
       }
       <h1>

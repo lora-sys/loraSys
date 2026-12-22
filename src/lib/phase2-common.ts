@@ -74,6 +74,8 @@ export interface Phase2Materials {
   paper: THREE.MeshStandardMaterial
   ink: THREE.MeshStandardMaterial
   vermilion: THREE.MeshStandardMaterial
+  landmarkStone: THREE.MeshStandardMaterial
+  landmarkVermilion: THREE.MeshStandardMaterial
   glass: THREE.MeshPhysicalMaterial
 }
 
@@ -85,6 +87,10 @@ export function createPhase2Materials(): Phase2Materials {
     paper: standard('#f7efdd'),
     ink: standard('#2b2620', 0.72),
     vermilion: standard('#c73e2e', 0.62),
+    // Landmark surfaces stay warm and high-roughness so silhouette details read
+    // under ambient light in both light and dark themes.
+    landmarkStone: standard('#d9cbb4', 0.92),
+    landmarkVermilion: standard('#d35036', 0.78),
     glass: new THREE.MeshPhysicalMaterial({
       color: '#f0e7d6',
       roughness: 0.12,

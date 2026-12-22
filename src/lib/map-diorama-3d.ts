@@ -29,6 +29,14 @@ export function mountMapDiorama3D(
   }
   const stage = stageOrNull
   const { scene, camera, renderer, materials } = stage
+  // Landmarks are miniature paper models: lift ambient/hemisphere fill so
+  // carved detail reads without crushing the cream/vermilion palette.
+  renderer.toneMappingExposure = 1.35
+  scene.add(new THREE.AmbientLight(0xfff6e8, 0.65))
+  scene.add(new THREE.HemisphereLight(0xfff8ee, 0xbda98c, 0.75))
+  const landmarkKey = new THREE.DirectionalLight(0xfff0dc, 1.15)
+  landmarkKey.position.set(2.5, 4.5, 5)
+  scene.add(landmarkKey)
   camera.position.copy(CAMERA_HOME)
   camera.lookAt(TARGET_HOME)
 
@@ -140,10 +148,10 @@ export function mountMapDiorama3D(
   document.addEventListener('visibilitychange', onVisibility)
 
   void Promise.all([
-    loadPhase2Model(PHASE2_MODEL.xianTower, materials.ink).then((model) => {
+    loadPhase2Model(PHASE2_MODEL.xianTower, materials.landmarkStone).then((model) => {
       models.set('xian', fitPhase2Model(model, 1.85))
     }),
-    loadPhase2Model(PHASE2_MODEL.kagoshimaTorii, materials.vermilion).then((model) => {
+    loadPhase2Model(PHASE2_MODEL.kagoshimaTorii, materials.landmarkVermilion).then((model) => {
       models.set('kagoshima', fitPhase2Model(model, 1.75))
     })
   ]).then(() => {

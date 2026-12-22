@@ -10,4 +10,4 @@
 | [site-quality.md](./site-quality.md)                 | 自动化门禁无法覆盖的人工质量检查。               |
 | [seo-geo.md](./seo-geo.md)                           | 搜索元数据、结构化数据、LLM 发现文件与发布审计。 |
 
-根目录 [AGENTS.md](../AGENTS.md) 是 Agent 的入口规则；[README-zh-CN.md](../README-zh-CN.md) 面向人类开发者，包含命令与仓库结构。
+根目录 [AGENTS.md](../AGENTS.md) 是 Agent 的入口规则；[README-zh-CN.md](../README-zh-CN.md) 面向人类开发者，提供站点定位、代表作品与本地运行入口，详细规范见本目录。

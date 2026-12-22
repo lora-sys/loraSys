@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -94,33 +94,5 @@ const manifest = {
   scope: '../'
 }
 await writeFile(`${OUTPUT_DIR}/site.webmanifest`, `${JSON.stringify(manifest, null, 2)}\n`)
-
-const compatibilityFiles = {
-  'favicon-16x16.png': 'lora-mark-16.png',
-  'favicon-32x32.png': 'lora-mark-32.png',
-  'favicon.ico': 'lora-mark.ico',
-  'apple-touch-icon.png': 'lora-mark-180.png',
-  'android-chrome-192x192.png': 'lora-mark-192.png',
-  'android-chrome-512x512.png': 'lora-mark-512.png',
-  'lora-wave-16.png': 'lora-mark-16.png',
-  'lora-wave-32.png': 'lora-mark-32.png',
-  'lora-wave-180.png': 'lora-mark-180.png',
-  'lora-wave-192.png': 'lora-mark-192.png',
-  'lora-wave-512.png': 'lora-mark-512.png',
-  'lora-wave.ico': 'lora-mark.ico',
-  'lora-v4-favicon-16x16.png': 'lora-mark-16.png',
-  'lora-v4-favicon-32x32.png': 'lora-mark-32.png',
-  'lora-v4-favicon.ico': 'lora-mark.ico',
-  'lora-v4-apple-touch-icon.png': 'lora-mark-180.png',
-  'lora-v4-android-chrome-192x192.png': 'lora-mark-192.png',
-  'lora-v4-android-chrome-512x512.png': 'lora-mark-512.png',
-  'lora-v4-mark-512.png': 'lora-mark-512.png'
-}
-
-await Promise.all(
-  Object.entries(compatibilityFiles).map(([target, source]) =>
-    copyFile(`${OUTPUT_DIR}/${source}`, `${OUTPUT_DIR}/${target}`)
-  )
-)
 
 console.log(`Generated Lora icons in ${OUTPUT_DIR}`)

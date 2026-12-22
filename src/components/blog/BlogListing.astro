@@ -1,6 +1,5 @@
 ---
 import type { Page } from 'astro'
-import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
 import { withBasePath } from '@/i18n/site'
 
@@ -9,7 +8,6 @@ import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
 import { writingLabel, type WritingKind } from '@/utils/writing'
-import reading from '@/assets/lora-visual/v3/lora-icon-reading-v1.webp'
 
 import '@/assets/styles/writing-index.css'
 
@@ -113,7 +111,7 @@ for (const post of rows) {
       {!compactHeader && <p class='column-name'>Field notes</p>}
       {
         !compactHeader && (
-          <Image class='column-art' src={reading} width={288} alt='' loading='eager' />
+          <img class='column-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
         )
       }
       <h1>{compactHeader ? meta.title : '写作'}</h1>
