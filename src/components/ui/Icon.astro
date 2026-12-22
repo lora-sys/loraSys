@@ -141,7 +141,7 @@ const alias: Record<string, string> = {
   'brand-xiaohongshu': 'brand-xiaohongshu'
 }
 
-const id = alias[name] ?? name
+const id = `li-${alias[name] ?? name}`
 const accessible = label
   ? ({ role: 'img', 'aria-label': label } as const)
   : ({ 'aria-hidden': 'true' } as const)

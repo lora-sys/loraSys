@@ -1,7 +1,10 @@
 ---
 // Inlined once per page so every <Icon> <use> resolves without a network request.
-// The sprite is copied verbatim from the shared lora-icons skill.
+// The sprite is copied verbatim from the shared lora-icons skill; symbol IDs are
+// prefixed at injection time so generic names cannot collide with page anchors.
 import sprite from '../../assets/icons/sprite.svg?raw'
+
+const prefixedSprite = sprite.replace(/<symbol id="([^"]+)"/g, '<symbol id="li-$1"')
 ---
 
-<svg data-lora-icons-sprite aria-hidden='true' width='0' height='0' style='position:absolute' set:html={sprite} />
+<svg data-lora-icons-sprite aria-hidden='true' width='0' height='0' style='position:absolute' set:html={prefixedSprite} />
