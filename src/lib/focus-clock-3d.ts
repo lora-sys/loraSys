@@ -151,15 +151,7 @@ function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState
   ctx.font = `600 ${Math.round(size * 0.04)}px "IBM Plex Mono", ui-monospace, monospace`
   ctx.fillText(lang === 'zh' ? '专 注 时 钟' : 'FOCUS CLOCK', cx, cy - radius * 0.36)
 
-  if (state.state !== 'idle') {
-    const minutes = Math.floor(state.remainingSeconds / 60)
-    const seconds = state.remainingSeconds % 60
-    const label = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-    ctx.fillStyle = PALETTE.ink
-    ctx.font = `600 ${Math.round(size * 0.16)}px "IBM Plex Mono", ui-monospace, monospace`
-    ctx.fillText(label, cx, cy + radius * 0.04)
-  }
-
+  // The DOM caption is the single visible time source; the face keeps only the dial and status.
   ctx.fillStyle = state.state === 'idle' ? PALETTE.inkSoft : PALETTE.orangeDeep
   ctx.font = `600 ${Math.round(size * 0.048)}px "Space Grotesk", "PingFang SC", system-ui, sans-serif`
   const status =

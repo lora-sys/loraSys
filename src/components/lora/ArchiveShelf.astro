@@ -1018,7 +1018,16 @@ const payload = items.map((item) => ({
     gap: 0.75rem;
   }
   :global(.dark) .archive-shelf {
-    --shelf-halftone: 219 24% 66%;
+    /* Warm the dark halftone and floor so the shelf keeps the paper-and-ink pattern. */
+    --shelf-halftone: 18 45% 62%;
+  }
+  :global(.dark) .shelf-floor {
+    background: radial-gradient(
+      50% 50% at 50% 40%,
+      hsl(18 45% 62% / 0.2),
+      hsl(18 45% 62% / 0.08) 55%,
+      transparent 72%
+    );
   }
   @media (max-width: 767px) {
     .archive-shelf {

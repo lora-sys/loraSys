@@ -31,9 +31,10 @@ test('shortcut badge renders two separate keys', () => {
 })
 
 test('music card has one metadata source', () => {
-  assert.match(music, /<p class='track-note' data-track-note aria-live='polite'>/)
+  // The Spotify embed is the only visible title/artist source; the card note stays hidden.
+  assert.match(music, /<p class='track-note' data-track-note aria-hidden='true' hidden>/)
   assert.doesNotMatch(music, /class='sr-only' aria-live='polite'/)
-  assert.doesNotMatch(controller, /data-track-note/)
+  assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
   assert.doesNotMatch(controller, /songNote/)
 })
 
