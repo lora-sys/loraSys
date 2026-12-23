@@ -47,7 +47,7 @@ test('no custom seek slider or tonearm drag interaction', () => {
   assert.doesNotMatch(homeCss, /vinyl-3d-controls__seek/)
 })
 
-test('four independent Tripo model nodes, never welded to the base', () => {
+test('independent base, disc, tonearm and crate nodes with clean record geometry', () => {
   assert.equal(
     ['turntable-base', 'turntable-disc', 'turntable-tonearm', 'turntable-crate'].every((name) =>
       scene.includes(`name = '${name}'`)
@@ -57,8 +57,12 @@ test('four independent Tripo model nodes, never welded to the base', () => {
   assert.match(scene, /modelRoot\.add\(baseNode, discNode, tonearmNode, crateNode\)/)
   assert.match(scene, /PHASE2_MODEL\.vinylBase/)
   assert.match(scene, /PHASE2_MODEL\.vinylDisc/)
-  assert.match(scene, /PHASE2_MODEL\.vinylTonearm/)
   assert.match(scene, /PHASE2_MODEL\.vinylCrate/)
+  // The Tripo "tonearm" asset is a second full turntable; never mount it as an arm.
+  assert.doesNotMatch(scene, /PHASE2_MODEL\.vinylTonearm/)
+  assert.match(scene, /new THREE\.CylinderGeometry\(DISC_RADIUS, DISC_RADIUS, DISC_THICKNESS/)
+  assert.match(scene, /tonearmPivot\.rotation\.y =/)
+  assert.match(scene, /discSpinNode\.rotation\.y = state\.spin/)
 })
 
 test('needle lift, inertia coast and track slide follow the pure state machine', () => {
@@ -89,32 +93,38 @@ test('needle lift, inertia coast and track slide follow the pure state machine',
   assert.match(stateMachine, /const TARGET_SPEED = Math\.PI/)
 })
 
-test('reduced motion keeps the disc still and swaps tracks without sliding', () => {
+test('reduced motion still spins the disc and drops the needle, but skips the track slide', () => {
   const { createTurntableState, stepTurntable } = stateModule
   let s = createTurntableState()
   s = stepTurntable(s, { type: 'PLAY' })
   for (let i = 0; i < 30; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: true })
   assert.equal(s.phase, 'playing')
-  assert.equal(s.speed, 0)
-  assert.equal(s.spin, 0)
+  assert.equal(s.armDrop, 1)
+  assert.ok(s.speed > 0, 'reduced motion keeps the disc turning')
+  assert.ok(s.speed < Math.PI, 'reduced motion turns the disc slower')
+  assert.ok(s.spin > 0, 'reduced motion advances the record angle')
   s = stepTurntable(s, { type: 'SELECT_TRACK', index: 2 })
-  for (let i = 0; i < 40; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: true })
+  for (let i = 0; i < 70; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: true })
   assert.equal(s.trackIndex, 2)
   assert.equal(s.slide, 0)
+  assert.equal(s.phase, 'playing')
   assert.match(music, /prefers-reduced-motion: reduce/)
   assert.match(controller, /reducedMotionQuery/)
 })
 
-test('both 3D regions share one IntersectionObserver visibility gate', () => {
+test('music turntable activates on expansion instead of an IntersectionObserver gate', () => {
   assert.match(visibility, /export function createVisibilityGate/)
   assert.match(visibility, /new IntersectionObserver/)
   assert.match(visibility, /document\.hidden/)
   assert.match(visibility, /export function createFrameLoop/)
   assert.match(map3d, /createVisibilityGate/)
-  assert.match(scene, /createVisibilityGate/)
   assert.match(scene, /createFrameLoop/)
-  assert.doesNotMatch(map3d, /new IntersectionObserver/)
+  assert.doesNotMatch(scene, /createVisibilityGate/)
   assert.doesNotMatch(scene, /new IntersectionObserver/)
+  assert.match(scene, /setActive: \(active: boolean\) => void/)
+  assert.match(scene, /const setActive = \(next: boolean\) =>/)
+  assert.match(controller, /turntable\?\.setActive\(expanded\)/)
+  assert.doesNotMatch(map3d, /new IntersectionObserver/)
 })
 
 test('mobile falls back to a static poster with 44px icon buttons', () => {
@@ -210,6 +220,8 @@ test('default poster stays visible until expansion shows the 3D scene', async ()
   assert.match(music, /\.turntable-scene\s*\{[^}]*display:\s*none/)
   assert.match(music, /\.music\[data-expanded='true'\] \.turntable-scene\s*\{[^}]*display:\s*block/)
   assert.match(music, /\.music\[data-expanded='true'\] \.turntable-scene\[data-webgl='true'\]/)
+  assert.match(music, /\.turntable-stage\s*\{[^}]*aspect-ratio:\s*16 \/ 9/)
+  assert.match(music, /\.turntable-poster\s*\{[^}]*object-fit:\s*contain/)
   const poster = await stat(
     new URL('../public/images/music/turntable-poster.webp', import.meta.url)
   )

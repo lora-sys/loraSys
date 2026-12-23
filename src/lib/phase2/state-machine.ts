@@ -29,6 +29,9 @@ const SLIDE_DURATION = 0.4
 // About one rotation per 2 seconds, slightly slower than 33⅓ rpm.
 const TARGET_SPEED = Math.PI
 const COAST_DECAY = 2.6
+// Reduced motion keeps the core playback cue (disc spins, needle drops) but
+// slows the disc and shortens the non-essential coast and track slide.
+const REDUCED_SPEED = TARGET_SPEED * 0.55
 
 export function createTurntableState(trackIndex = 0): TurntableState {
   return {
@@ -87,12 +90,12 @@ export function stepTurntable(state: TurntableState, event: TurntableEvent): Tur
         next.trackIndex = next.pendingTrackIndex
         next.slide = 0
         next.phase = 'sliding-in'
-        return next
-      }
-      next.slide = Math.min(1, next.slide + dt / SLIDE_DURATION)
-      if (next.slide >= 1) {
-        next.trackIndex = next.pendingTrackIndex
-        next.phase = 'sliding-in'
+      } else {
+        next.slide = Math.min(1, next.slide + dt / SLIDE_DURATION)
+        if (next.slide >= 1) {
+          next.trackIndex = next.pendingTrackIndex
+          next.phase = 'sliding-in'
+        }
       }
     }
   } else if (next.phase === 'sliding-in') {
@@ -103,15 +106,12 @@ export function stepTurntable(state: TurntableState, event: TurntableEvent): Tur
     }
   }
 
-  if (reducedMotion) {
-    next.speed = 0
-    return next
-  }
   if (next.phase === 'playing') {
-    next.speed = Math.min(TARGET_SPEED, next.speed + dt * 4)
+    const target = reducedMotion ? REDUCED_SPEED : TARGET_SPEED
+    next.speed = Math.min(target, next.speed + dt * (reducedMotion ? 6 : 4))
   } else {
-    // Inertia: the disc coasts down over ~1.2s after the needle lifts.
-    next.speed = Math.max(0, next.speed - dt * COAST_DECAY)
+    // Inertia: the disc coasts down after the needle lifts; reduced motion cuts the coast short.
+    next.speed = Math.max(0, next.speed - dt * (reducedMotion ? COAST_DECAY * 3 : COAST_DECAY))
   }
   next.spin = (next.spin + next.speed * dt) % (Math.PI * 2)
   return next
