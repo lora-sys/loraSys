@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL, type Phase2Stage } from './phase2-common'
 import { applyLabelToDiscTexture } from './phase2/label-texture'
 import { createTurntableState, stepTurntable, type TurntableState } from './phase2/state-machine'
-import { createFrameLoop, createVisibilityGate, type VisibilityGate } from './phase2/visibility'
+import { createFrameLoop, type VisibilityGate } from './phase2/visibility'
 
 export interface TurntableTrack {
   name: string
@@ -25,6 +25,7 @@ export interface VinylTurntableHandle {
   pause: () => void
   selectTrack: (index: number) => void
   setReducedMotion: (reduced: boolean) => void
+  setActive: (active: boolean) => void
   dispose: () => void
   readonly state: TurntableState
   readonly gate: VisibilityGate
@@ -33,10 +34,23 @@ export interface VinylTurntableHandle {
 
 const ACCENTS = ['#c73e2e', '#b63b46', '#cc5a3c']
 const DESK_TOP = 0.42
-const DISC_REST = { x: 0.36, y: DESK_TOP + 0.63, z: 0.45 }
-const DISC_SLIDE_DISTANCE = 1.15
+const DECK_TOP = 0.9
+const DISC_RADIUS = 0.45
+const DISC_THICKNESS = 0.045
+const DISC_REST = { x: 0.28, y: DECK_TOP + 0.03, z: 0.54 }
+const DISC_SLIDE_DISTANCE = 0.8
+const TONEARM_PIVOT = { x: 0.84, y: DECK_TOP, z: 0.04 }
+const TONEARM_POST_HEIGHT = 0.17
+const TONEARM_LENGTH = 0.34
+const TONEARM_ARM_LIFT = 0.045
+const TONEARM_REST_ANGLE = -1.86
+const TONEARM_PLAY_ANGLE = -2.48
+const TONEARM_REST_POINT = { x: 0.747, z: 0.351 }
 
-/** Mount the four independent Tripo parts as a storybook turntable object. */
+/**
+ * Mount the storybook turntable: Tripo base and crate models, a flat record that
+ * reuses the Tripo disc texture, and a procedural tonearm the state machine can move.
+ */
 export function mountVinylTurntable(
   host: HTMLElement,
   options: VinylTurntableOptions
@@ -61,7 +75,7 @@ export function mountVinylTurntable(
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
   camera.position.set(1.35, 2.25, 3.25)
-  camera.lookAt(0, 0.95, 0.35)
+  camera.lookAt(-0.3, 0.95, 0.4)
 
   scene.add(new THREE.AmbientLight(0xfff6e8, 0.55))
   scene.add(new THREE.HemisphereLight(0xfff8ee, 0xbda98c, 0.62))
@@ -69,7 +83,7 @@ export function mountVinylTurntable(
   key.position.set(2.5, 4.5, 5)
   scene.add(key)
 
-  // Cream desk surface grounding the four pieces.
+  // Cream desk surface grounding the turntable.
   const desk = new THREE.Mesh(
     new THREE.BoxGeometry(6.4, 0.12, 4.4),
     new THREE.MeshStandardMaterial({ color: '#f2e8d5', roughness: 0.92, metalness: 0 })
@@ -81,7 +95,7 @@ export function mountVinylTurntable(
   const modelRoot = new THREE.Group()
   scene.add(modelRoot)
 
-  // Four independent named nodes: never weld the tonearm or disc into the base.
+  // Independent named nodes: the record and tonearm animate separately from the base.
   const baseNode = new THREE.Group()
   baseNode.name = 'turntable-base'
   const discNode = new THREE.Group()
@@ -95,6 +109,105 @@ export function mountVinylTurntable(
   const discSpinNode = new THREE.Group()
   discSpinNode.name = 'turntable-disc-spin'
   discNode.add(discSpinNode)
+  discNode.position.set(DISC_REST.x, DISC_REST.y, DISC_REST.z)
+
+  const creamMaterial = new THREE.MeshStandardMaterial({
+    color: '#f4ead8',
+    roughness: 0.62,
+    metalness: 0.08
+  })
+  const redMaterial = new THREE.MeshStandardMaterial({
+    color: '#c73e2e',
+    roughness: 0.55,
+    metalness: 0.12
+  })
+  const darkMaterial = new THREE.MeshStandardMaterial({
+    color: '#2c2a26',
+    roughness: 0.58,
+    metalness: 0.18
+  })
+
+  // Flat record: the Tripo disc mesh is a warped puck that hides its label, so keep
+  // its 512px vinyl texture and map it onto a clean cylinder.
+  const discFaceMaterial = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.5,
+    metalness: 0.08
+  })
+  const discMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(DISC_RADIUS, DISC_RADIUS, DISC_THICKNESS, 64),
+    [darkMaterial, discFaceMaterial, discFaceMaterial]
+  )
+  discMesh.name = 'turntable-record'
+  discMesh.castShadow = true
+  discMesh.receiveShadow = true
+  discSpinNode.add(discMesh)
+
+  const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.05, 12), redMaterial)
+  spindle.position.y = DISC_THICKNESS / 2 + 0.02
+  spindle.castShadow = true
+  discSpinNode.add(spindle)
+
+  // Procedural tonearm: pivot post on the deck, arm rotating around Y, needle tip
+  // landing on the outer groove at armDrop = 1 and resting beside the platter at 0.
+  const tonearmPivot = new THREE.Group()
+  tonearmPivot.name = 'turntable-tonearm-pivot'
+  tonearmPivot.position.set(TONEARM_PIVOT.x, TONEARM_PIVOT.y + TONEARM_POST_HEIGHT, TONEARM_PIVOT.z)
+  tonearmNode.add(tonearmPivot)
+
+  const pivotBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.055, 0.065, 0.025, 24),
+    creamMaterial
+  )
+  pivotBase.position.set(TONEARM_PIVOT.x, DECK_TOP + 0.0125, TONEARM_PIVOT.z)
+  pivotBase.castShadow = true
+  pivotBase.receiveShadow = true
+  tonearmNode.add(pivotBase)
+
+  const pivotPost = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.026, TONEARM_POST_HEIGHT, 20),
+    redMaterial
+  )
+  pivotPost.position.set(TONEARM_PIVOT.x, DECK_TOP + TONEARM_POST_HEIGHT / 2, TONEARM_PIVOT.z)
+  pivotPost.castShadow = true
+  tonearmNode.add(pivotPost)
+
+  const armTube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, TONEARM_LENGTH, 16),
+    creamMaterial
+  )
+  armTube.rotation.z = -Math.PI / 2
+  armTube.position.x = TONEARM_LENGTH / 2
+  armTube.castShadow = true
+  tonearmPivot.add(armTube)
+
+  const counterweight = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.038, 0.075, 20),
+    darkMaterial
+  )
+  counterweight.rotation.z = -Math.PI / 2
+  counterweight.position.x = -0.06
+  counterweight.castShadow = true
+  tonearmPivot.add(counterweight)
+
+  const headshell = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, 0.065), redMaterial)
+  headshell.position.set(TONEARM_LENGTH - 0.015, -0.03, 0)
+  headshell.castShadow = true
+  tonearmPivot.add(headshell)
+
+  const cartridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.045), creamMaterial)
+  cartridge.position.set(TONEARM_LENGTH - 0.015, -0.06, 0)
+  cartridge.castShadow = true
+  tonearmPivot.add(cartridge)
+
+  const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.004, 0.035, 10), darkMaterial)
+  needle.position.set(TONEARM_LENGTH - 0.015, -0.1, 0)
+  tonearmPivot.add(needle)
+
+  const restPost = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.06, 16), creamMaterial)
+  restPost.position.set(TONEARM_REST_POINT.x, DECK_TOP + 0.03, TONEARM_REST_POINT.z)
+  restPost.castShadow = true
+  tonearmNode.add(restPost)
 
   const initialTrack = options.initialTrack ?? 0
   let state = createTurntableState(initialTrack)
@@ -105,11 +218,11 @@ export function mountVinylTurntable(
   const destroyListeners: Array<() => void> = []
   let labelTexture: THREE.CanvasTexture | null = null
   let discBaseTexture: THREE.Texture | null = null
-  let discMaterial: THREE.MeshStandardMaterial | null = null
+  const discMaterial: THREE.MeshStandardMaterial = discFaceMaterial
 
-  // Paint the active track's Mochi label onto the Tripo disc's own texture.
+  // Paint the active track's Mochi label onto the disc's own texture.
   const setLabel = (index: number) => {
-    if (!discBaseTexture || !discMaterial) return
+    if (!discBaseTexture) return
     const track = options.tracks[index] ?? options.tracks[0]
     const texture = applyLabelToDiscTexture(discBaseTexture, {
       title: track.name,
@@ -128,10 +241,13 @@ export function mountVinylTurntable(
 
   const applyState = () => {
     // Needle rests on the arm support at 0 and lands on the outer groove at 1.
-    tonearmNode.rotation.z = -0.06 + state.armDrop * 0.34
-    tonearmNode.rotation.y = -0.04 + state.armDrop * 0.2
+    tonearmPivot.rotation.y =
+      TONEARM_REST_ANGLE + state.armDrop * (TONEARM_PLAY_ANGLE - TONEARM_REST_ANGLE)
+    tonearmPivot.position.y =
+      TONEARM_PIVOT.y + TONEARM_POST_HEIGHT + (1 - state.armDrop) * TONEARM_ARM_LIFT
     discNode.position.x = DISC_REST.x + state.slide * DISC_SLIDE_DISTANCE
     discNode.position.y = DISC_REST.y + (state.slide > 0 ? 0.12 : 0)
+    discNode.position.z = DISC_REST.z
     discSpinNode.rotation.y = state.spin
     if (state.trackIndex !== lastTrackIndex) {
       lastTrackIndex = state.trackIndex
@@ -139,18 +255,17 @@ export function mountVinylTurntable(
     }
   }
 
-  const gate = createVisibilityGate(host, {
-    threshold: 0.05,
-    onActivate: () => {
-      loop.schedule()
+  // Expansion owns the loop lifecycle: the IntersectionObserver gate can miss a
+  // freshly revealed display:none stage and leave playback frozen on one frame.
+  let active = true
+  const gate: VisibilityGate = {
+    get active() {
+      return active && !disposed
     },
-    onDeactivate: () => {
-      loop.cancel()
-    },
-    onResize: () => {
-      if (!disposed && stage.ensureSize()) loop.schedule()
+    dispose: () => {
+      active = false
     }
-  })
+  }
 
   let last = performance.now()
   const loop = createFrameLoop(
@@ -182,8 +297,19 @@ export function mountVinylTurntable(
     }
   )
 
+  const setActive = (next: boolean) => {
+    if (active === next) return
+    active = next
+    if (active) {
+      last = performance.now()
+      loop.schedule()
+    } else {
+      loop.cancel()
+    }
+  }
+
   const onPointerMove = (event: PointerEvent) => {
-    if (reducedMotion || event.pointerType !== 'mouse') return
+    if (!active || reducedMotion || event.pointerType !== 'mouse') return
     const rect = host.getBoundingClientRect()
     hoverTilt = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2))
     loop.schedule()
@@ -199,14 +325,47 @@ export function mountVinylTurntable(
     host.removeEventListener('pointerleave', onPointerLeave)
   })
 
+  const resizeObserver = new ResizeObserver(() => {
+    if (!disposed && stage.ensureSize()) loop.schedule()
+  })
+  resizeObserver.observe(host)
+  const onVisibilityChange = () => {
+    if (document.hidden) loop.cancel()
+    else if (active) {
+      last = performance.now()
+      loop.schedule()
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  destroyListeners.push(() => {
+    resizeObserver.disconnect()
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  })
+
   const loadModels = async () => {
-    const [base, disc, tonearm, crate] = await Promise.all([
+    const [base, discSource, crate] = await Promise.all([
       loadPhase2Model(PHASE2_MODEL.vinylBase),
       loadPhase2Model(PHASE2_MODEL.vinylDisc),
-      loadPhase2Model(PHASE2_MODEL.vinylTonearm),
       loadPhase2Model(PHASE2_MODEL.vinylCrate)
     ])
     if (disposed) return
+
+    discSource.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return
+      if (
+        !discBaseTexture &&
+        child.material instanceof THREE.MeshStandardMaterial &&
+        child.material.map
+      ) {
+        discBaseTexture = child.material.map
+      }
+      child.geometry.dispose()
+    })
+    discSource.clear()
+    if (discBaseTexture) {
+      discFaceMaterial.map = discBaseTexture
+      discFaceMaterial.needsUpdate = true
+    }
 
     const centerAndScale = (model: THREE.Group, size: number, node: THREE.Group) => {
       const bounds = new THREE.Box3().setFromObject(model)
@@ -223,22 +382,6 @@ export function mountVinylTurntable(
 
     centerAndScale(base, 1.55, baseNode)
     baseNode.position.set(0.15, DESK_TOP, 0.45)
-
-    centerAndScale(disc, 0.95, discSpinNode)
-    disc.rotation.set(0, 0, 0)
-    discNode.position.set(DISC_REST.x, DISC_REST.y, DISC_REST.z)
-    disc.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
-        discMaterial = child.material
-        discBaseTexture = child.material.map
-        child.material.roughness = 0.58
-        child.material.metalness = 0.08
-        child.material.flatShading = false
-      }
-    })
-
-    centerAndScale(tonearm, 1.05, tonearmNode)
-    tonearmNode.position.set(0.9, DISC_REST.y, 0.4)
 
     centerAndScale(crate, 1.0, crateNode)
     crateNode.position.set(-1.35, DESK_TOP, 0.35)
@@ -262,7 +405,7 @@ export function mountVinylTurntable(
       return gate
     },
     get active() {
-      return gate.active
+      return active && !disposed
     },
     play: () => {
       state = stepTurntable(state, { type: 'PLAY' })
@@ -281,6 +424,7 @@ export function mountVinylTurntable(
       if (reduced) hoverTilt = 0
       loop.schedule()
     },
+    setActive,
     dispose: () => {
       disposed = true
       gate.dispose()

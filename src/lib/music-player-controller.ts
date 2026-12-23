@@ -356,6 +356,7 @@ export function initMusicPlayer(
         return
       }
       turntable = handle
+      handle.setActive(expanded)
       const canvas = scene.querySelector('canvas')
       canvas?.addEventListener(
         'webglcontextlost',
@@ -386,6 +387,7 @@ export function initMusicPlayer(
   embedToggle.addEventListener('click', () => {
     expanded = !expanded
     syncUi()
+    turntable?.setActive(expanded)
     if (expanded) {
       void ensureTurntable()
       void ensureAuthority().catch(() => {

@@ -213,6 +213,7 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   .turntable-stage {
     position: relative;
     flex: 1 1 auto;
+    aspect-ratio: 16 / 9;
     min-height: 172px;
     overflow: hidden;
     border-radius: 14px;
@@ -227,7 +228,8 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   }
   .turntable-poster {
     display: block;
-    object-fit: cover;
+    object-fit: contain;
+    background: linear-gradient(180deg, #f7f1e3, #f3ebd9);
   }
   .turntable-spin-badge {
     position: absolute;
