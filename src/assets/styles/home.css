@@ -1176,6 +1176,10 @@ html.dark .studio .project-art {
     background: var(--signal);
     color: #171717;
   }
+  .studio .music .turntable-hit:hover {
+    background: transparent;
+    color: inherit;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .studio *,
