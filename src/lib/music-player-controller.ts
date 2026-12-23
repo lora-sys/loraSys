@@ -1,4 +1,5 @@
 import type { SerializedMusicTrack } from '@/data/music'
+import { withBasePath } from '@/i18n/site'
 
 import type { VinylTurntableHandle } from './vinyl-turntable-3d'
 
@@ -195,7 +196,7 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
     artist.textContent = track.artist
     link.href = track.sourceHref
     frame.title = `Spotify · ${track.name}`
-    if (track.image) posterLabel.src = track.image
+    if (track.image) posterLabel.src = withBasePath(track.image)
     posterLabel.alt = ''
     switchButtons.forEach((button, buttonIndex) => {
       button.setAttribute('aria-pressed', String(buttonIndex === index))
