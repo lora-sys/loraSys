@@ -1,6 +1,6 @@
 import type { SerializedMusicTrack } from '@/data/music'
 
-import type { VinylPlayer3DHandle } from './vinyl-player-3d'
+import type { VinylTurntableHandle } from './vinyl-turntable-3d'
 
 type PlaybackUpdate = {
   position: number
@@ -10,7 +10,7 @@ type PlaybackUpdate = {
 }
 
 export type SpotifyEmbedBridge = {
-  command: (name: 'play' | 'resume' | 'pause' | 'seek', payload?: Record<string, unknown>) => void
+  command: (name: 'play' | 'resume' | 'pause', payload?: Record<string, unknown>) => void
   loadUri: (uri: string) => void
   destroy: () => void
 }
@@ -20,7 +20,6 @@ type AuthorityController = {
   play: () => void
   pause: () => void
   resume: () => void
-  seek: (seconds: number) => void
   addListener: (event: string, callback: (event: { data: PlaybackUpdate }) => void) => void
   destroy: () => void
 }
@@ -71,7 +70,7 @@ const trackUri = (href: string): string => {
   return match ? `spotify:track:${match[1]}` : ''
 }
 
-/** One live embed controller is the single audio authority for both views. */
+/** One live embed controller is the single audio authority for the turntable. */
 export async function createSpotifyEmbedAuthority(
   frame: HTMLIFrameElement,
   options: { onPlaybackUpdate: (event: { data: PlaybackUpdate }) => void }
@@ -82,13 +81,10 @@ export async function createSpotifyEmbedAuthority(
   })
   controller.addListener('playback_update', options.onPlaybackUpdate)
   return {
-    command: (name, payload = {}) => {
+    command: (name) => {
       if (name === 'play') controller.play()
       else if (name === 'resume') controller.resume()
       else if (name === 'pause') controller.pause()
-      else if (name === 'seek' && typeof payload.timestamp === 'number') {
-        controller.seek(payload.timestamp / 1000)
-      }
     },
     loadUri: (uri) => controller.loadUri(uri),
     destroy: () => controller.destroy()
@@ -98,65 +94,69 @@ export async function createSpotifyEmbedAuthority(
 export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotifyEmbedAuthority): void {
   const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
   if (!tracks.length) return
-  const toggleLabel = root.dataset.label3d ?? '3D'
-  const unavailable3dLabel = root.dataset.label3dUnavailable ?? '3D record player unavailable'
 
   const host = root.querySelector<HTMLElement>('[data-player-host]')
   const frame = host?.querySelector<HTMLIFrameElement>('iframe') ?? null
   if (!host || !frame) return
-  const switcher = root.querySelector<HTMLElement>('.track-switcher')!
-  const image = root.querySelector<HTMLImageElement>('[data-track-image]')!
-  const sleeve = root.querySelector<HTMLElement>('[data-track-sleeve]')!
+  const label = (key: string, fallback: string) => root.dataset[key] ?? fallback
   const title = root.querySelector<HTMLElement>('[data-track-title]')!
   const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
-  const release = root.querySelector<HTMLElement>('[data-track-release]')!
   const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
-  const toggle3d = root.querySelector<HTMLButtonElement>('[data-3d-toggle]')!
-  const toggle3dLabel = root.querySelector<HTMLElement>('[data-3d-label]')!
-  const view3d = root.querySelector<HTMLElement>('[data-music-3d]')!
+  const posterLabel = root.querySelector<HTMLImageElement>('[data-poster-label]')!
+  const scene = root.querySelector<HTMLElement>('[data-turntable-scene]')!
+  const hit = root.querySelector<HTMLButtonElement>('[data-turntable-hit]')!
+  const toggle = root.querySelector<HTMLButtonElement>('[data-music-toggle]')!
+  const toggleIcon = root.querySelector<HTMLElement>('[data-music-toggle-icon]')!
+  const prev = root.querySelector<HTMLButtonElement>('[data-music-prev]')!
+  const next = root.querySelector<HTMLButtonElement>('[data-music-next]')!
+  const embedToggle = root.querySelector<HTMLButtonElement>('[data-embed-toggle]')!
+  const status = root.querySelector<HTMLElement>('[data-music-status]')!
+  const switcher = root.querySelector<HTMLElement>('.track-switcher')!
   const switchButtons = Array.from(switcher.querySelectorAll<HTMLButtonElement>('button'))
 
   let active = 0
   let playing = false
-  let duration = 0
-  let position = 0
-  let seeking = false
-  let seektimeout = 0
-  let player3d: VinylPlayer3DHandle | null = null
-  let loading3d = false
-  let musicDisposed = false
+  let disposed = false
   let authority: SpotifyEmbedBridge | null = null
   let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
+  let turntable: VinylTurntableHandle | null = null
+  let turntableLoading = false
+  let turntableFailed = false
+  const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)')
 
-  toggle3d.hidden = false
+  const TOGGLE_ICON_PATHS = {
+    play: 'M8 5.5L19 12L8 18.5Z',
+    pause: 'M9 5.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 9 5.5Zm6 0a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 15 5.5Z'
+  } as const
 
-  const label = (zh: string, en: string) =>
-    root.getAttribute('data-locale') === 'en-US' ? en : zh
-
-  const sync3d = () => {
-    if (!player3d) return
-    player3d.setPlaying(playing)
-    if (duration > 0 && !seeking) {
-      player3d.setProgress(Math.min(1, Math.max(0, position / duration)))
-    }
+  const setToggleIcon = (name: 'play' | 'pause') => {
+    toggleIcon.setAttribute('data-icon', name)
+    const path = toggleIcon.querySelector('path')
+    if (path) path.setAttribute('d', TOGGLE_ICON_PATHS[name])
   }
 
-  const applyPlayback = (next: { playing: boolean; position?: number; duration?: number }) => {
-    playing = Boolean(next.playing)
-    if (typeof next.duration === 'number') duration = next.duration
-    if (typeof next.position === 'number' && !seeking) position = next.position
+  const syncUi = () => {
     root.dataset.playing = String(playing)
-    sync3d()
+    status.textContent = playing ? label('labelPlaying', 'Now spinning') : label('labelPaused', 'Needle on rest')
+    const playLabel = playing ? label('labelPause', 'Pause') : label('labelPlay', 'Play')
+    toggle.setAttribute('aria-label', playLabel)
+    toggle.title = playLabel
+    hit.setAttribute('aria-label', playLabel)
+    hit.title = playLabel
+    setToggleIcon(playing ? 'pause' : 'play')
   }
 
   const onPlayback = (event: { data: PlaybackUpdate }) => {
-    if (musicDisposed) return
+    if (disposed) return
     root.dataset.audioAuthority = 'ready'
-    applyPlayback({
-      playing: event.data.isPaused === false || event.data.playing === true,
-      position: event.data.position,
-      duration: event.data.duration
-    })
+    // Spotify is the audio authority: its playback state corrects the needle state.
+    const nextPlaying = event.data.isPaused === false || event.data.playing === true
+    if (nextPlaying !== playing) {
+      playing = nextPlaying
+      syncUi()
+      if (playing) turntable?.play()
+      else turntable?.pause()
+    }
   }
 
   const ensureAuthority = (): Promise<SpotifyEmbedBridge> => {
@@ -165,7 +165,7 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
       authorityPromise = bridgeFactory(frame, { onPlaybackUpdate: onPlayback })
         .then((bridge) => {
           authorityPromise = null
-          if (musicDisposed) {
+          if (disposed) {
             bridge.destroy()
             throw new Error('Player disposed')
           }
@@ -182,131 +182,150 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
     return authorityPromise
   }
 
-  const command = (name: 'play' | 'resume' | 'pause' | 'seek', payload?: Record<string, unknown>) => {
+  const command = (name: 'play' | 'resume' | 'pause') => {
     void ensureAuthority()
-      .then((bridge) => bridge.command(name, payload))
+      .then((bridge) => bridge.command(name))
       .catch(() => {})
   }
 
-  const loadTrack = (index: number) => {
+  const loadTrack = (index: number, autoPlay = false) => {
     active = index
     const track = tracks[index]
     title.textContent = track.name
     artist.textContent = track.artist
-    release.textContent = track.release
     link.href = track.sourceHref
-    image.hidden = !track.image
-    sleeve.hidden = Boolean(track.image)
-    if (track.image) image.src = track.image
     frame.title = `Spotify · ${track.name}`
+    if (track.image) posterLabel.src = track.image
+    posterLabel.alt = ''
     switchButtons.forEach((button, buttonIndex) => {
       button.setAttribute('aria-pressed', String(buttonIndex === index))
     })
-    position = 0
-    duration = 0
-    applyPlayback({ playing: false, position: 0, duration: 0 })
-    player3d?.setTrack(index, track.name, track.artist)
     const uri = trackUri(track.embedHref)
     if (uri) {
       void ensureAuthority()
-        .then((bridge) => bridge.loadUri(uri))
+        .then((bridge) => {
+          bridge.loadUri(uri)
+          if (autoPlay) {
+            playing = true
+            syncUi()
+            command('play')
+          }
+        })
         .catch(() => {})
     }
   }
 
-  const togglePlay = (nextPlaying?: boolean) => {
-    const target = typeof nextPlaying === 'boolean' ? nextPlaying : !playing
-    applyPlayback({ playing: target })
-    if (target) command('play')
-    else command('pause')
+  const togglePlay = (next?: boolean) => {
+    const target = typeof next === 'boolean' ? next : !playing
+    if (target) turntable?.play()
+    else turntable?.pause()
+    // On mobile / reduced-motion / WebGL fallback the state changes immediately.
+    if (!turntable || reducedMotionQuery.matches) {
+      playing = target
+      syncUi()
+      command(target ? 'play' : 'pause')
+    } else {
+      // 3D scene triggers Spotify only after the needle lands.
+      playing = target
+      syncUi()
+    }
   }
 
-  const seekTo = (progress: number) => {
-    if (!duration) return
-    const clamped = Math.min(1, Math.max(0, progress))
-    position = clamped * duration
-    seeking = true
-    window.clearTimeout(seektimeout)
-    seektimeout = window.setTimeout(() => { seeking = false }, 900)
-    player3d?.setProgress(clamped)
-    command('seek', { timestamp: Math.round(position * 1000) })
+  const selectTrack = (index: number) => {
+    const target = (index + tracks.length) % tracks.length
+    if (index !== active) loadTrack(target, playing)
+    if (turntable && !reducedMotionQuery.matches) {
+      turntable.selectTrack(target)
+      return
+    }
+    syncUi()
   }
 
-  const reset3d = () => {
-    if (!player3d) return
-    player3d.dispose()
-    player3d = null
-    view3d.hidden = true
-    view3d.replaceChildren()
-    root.classList.remove('three-d')
-    toggle3d.setAttribute('aria-pressed', 'false')
-    toggle3dLabel.textContent = toggleLabel
-    if (!musicDisposed) frame.focus({ preventScroll: true })
+  // Lazy-load WebGL only after the turntable enters the viewport on desktop.
+  const ensureTurntable = async () => {
+    if (turntable || turntableLoading || turntableFailed || disposed) return
+    if (window.matchMedia('(max-width: 768px)').matches) return
+    turntableLoading = true
+    try {
+      const { mountVinylTurntable } = await import('./vinyl-turntable-3d')
+      if (disposed) return
+      const handle = mountVinylTurntable(scene, {
+        tracks,
+        reducedMotion: reducedMotionQuery.matches,
+        onNeedleDown: (index) => {
+          if (index !== active) loadTrack(index)
+          playing = true
+          syncUi()
+          command('play')
+        },
+        onNeedleUp: () => {
+          playing = false
+          syncUi()
+          command('pause')
+        },
+        onTrackSettled: (index) => {
+          loadTrack(index)
+        }
+      })
+      if (!handle) {
+        turntableFailed = true
+        return
+      }
+      turntable = handle
+      scene.dataset.webgl = 'true'
+      scene.addEventListener('vinylplayercontextlost', () => {
+        scene.dataset.webgl = 'false'
+        turntable?.dispose()
+        turntable = null
+        turntableFailed = true
+      }, { once: true })
+    } catch {
+      turntableFailed = true
+    } finally {
+      turntableLoading = false
+    }
   }
 
+  const stageObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) void ensureTurntable()
+    },
+    { threshold: 0.05 }
+  )
+  stageObserver.observe(root.querySelector('[data-turntable-stage]') ?? root)
+
+  const onReducedMotion = () => turntable?.setReducedMotion(reducedMotionQuery.matches)
+  reducedMotionQuery.addEventListener('change', onReducedMotion)
+
+  toggle.addEventListener('click', () => togglePlay())
+  hit.addEventListener('click', () => togglePlay())
+  prev.addEventListener('click', () => selectTrack(active - 1))
+  next.addEventListener('click', () => selectTrack(active + 1))
   switchButtons.forEach((button, index) => {
     button.addEventListener('click', () => {
-      if (index === active) return
-      loadTrack(index)
+      if (index !== active) selectTrack(index)
     })
   })
 
-  toggle3d.addEventListener('click', async () => {
-    if (loading3d) return
-    if (player3d) {
-      reset3d()
-      return
-    }
-    loading3d = true
-    toggle3d.disabled = true
-    try {
-      const { mountVinylPlayer3D } = await import('./vinyl-player-3d')
-      if (musicDisposed) return
-      view3d.hidden = false
-      root.classList.add('three-d')
-      const track = tracks[active]
-      player3d = mountVinylPlayer3D(view3d, {
-        trackName: track.name,
-        artist: track.artist,
-        trackCount: tracks.length,
-        label,
-        onSeek: (progress) => seekTo(progress),
-        onPlayToggle: (nextPlaying) => togglePlay(nextPlaying),
-        onTrackSelect: (index) => loadTrack(index)
-      })
-      if (!player3d) {
-        reset3d()
-        toggle3d.disabled = false
-        toggle3dLabel.textContent = unavailable3dLabel
-        return
-      }
-      player3d.setTrack(active, track.name, track.artist)
-      sync3d()
-      toggle3d.setAttribute('aria-pressed', 'true')
-      toggle3dLabel.textContent = toggleLabel
-      view3d.addEventListener('vinylplayercontextlost', reset3d, { once: true })
-      // The iframe controller stays mounted and playing; only the view changes.
-      void ensureAuthority().catch(() => {})
-    } catch {
-      reset3d()
-      toggle3dLabel.textContent = unavailable3dLabel
-    } finally {
-      loading3d = false
-      toggle3d.disabled = false
-    }
+  embedToggle.addEventListener('click', () => {
+    const expanded = embedToggle.getAttribute('aria-expanded') === 'true'
+    embedToggle.setAttribute('aria-expanded', String(!expanded))
+    host.hidden = expanded
+    embedToggle.setAttribute('aria-label', expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player'))
+    const text = embedToggle.querySelector('span')
+    if (text) text.textContent = expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player')
+    if (!expanded) void ensureAuthority().catch(() => {})
   })
 
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return
-    musicDisposed = false
-  })
   window.addEventListener('pagehide', () => {
-    musicDisposed = true
+    disposed = true
     authority?.destroy()
     authority = null
-    reset3d()
+    turntable?.dispose()
+    turntable = null
   })
 
+  syncUi()
   loadTrack(0)
   void ensureAuthority().catch(() => {})
 }

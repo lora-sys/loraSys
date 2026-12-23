@@ -2,47 +2,130 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
-const controller = await readFile(
-  new URL('../src/lib/music-player-controller.ts', import.meta.url),
-  'utf8'
-)
-const header = await readFile(
-  new URL('../src/components/layout/SiteHeader.astro', import.meta.url),
-  'utf8'
-)
-const music = await readFile(
-  new URL('../src/data/music.ts', import.meta.url),
-  'utf8'
-)
+const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+const controller = await read('src/lib/music-player-controller.ts')
+const header = await read('src/components/layout/SiteHeader.astro')
+const music = await read('src/components/home/MusicPlayer.astro')
+const musicData = await read('src/data/music.ts')
+const scene = await read('src/lib/vinyl-turntable-3d.ts')
+const stateMachine = await read('src/lib/phase2/state-machine.ts')
+const visibility = await read('src/lib/phase2/visibility.ts')
+const map3d = await read('src/lib/map-diorama-3d.ts')
+const homeCss = await read('src/assets/styles/home.css')
+const musicCss = await read('src/components/home/MusicPlayer.astro')
+const stateModule = await import('../src/lib/phase2/state-machine.ts')
 
-test('3D mode shares one Spotify iframe and drives the real command bridge', () => {
+test('turntable drives one persistent Spotify iframe authority via the live API', () => {
   assert.match(controller, /createSpotifyEmbedAuthority/)
   assert.match(controller, /open\.spotify\.com\/embed\/iframe-api\/v1/)
   assert.match(controller, /command\('play'\)/)
+  assert.doesNotMatch(controller, /#li-\$\{name\}/)
+  assert.match(controller, /TOGGLE_ICON_PATHS/)
+  assert.match(music, /data-music-toggle-icon/)
+  assert.match(music, /fill='currentColor'/)
+  assert.match(homeCss, /button\[data-embed-toggle\]\[aria-expanded='true'\]/)
   assert.match(controller, /command\('pause'\)/)
-  assert.match(controller, /command\('seek', \{ timestamp:/)
   assert.match(controller, /bridge\.loadUri\(uri\)/)
   assert.doesNotMatch(controller, /Spotify\/IframeController/)
   assert.doesNotMatch(controller, /sdk\.scdn\.co\/iframe-api\/spotify-iframe-api\.js/)
   assert.doesNotMatch(controller, /frame\.remove\(\)/)
+  assert.doesNotMatch(controller, /command\('seek'/)
+  assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
 })
 
-test('player controls delegate to the single authority instead of local animation state', () => {
-  assert.match(controller, /onPlayToggle: \(nextPlaying\) => togglePlay\(nextPlaying\)/)
-  assert.match(controller, /onSeek: \(progress\) => seekTo\(progress\)/)
-  assert.match(controller, /onTrackSelect: \(index\) => loadTrack\(index\)/)
-  assert.match(controller, /player3d\.setPlaying\(playing\)/)
-  assert.match(controller, /player3d\.setProgress\(/)
+test('no custom seek slider or tonearm drag interaction', () => {
+  assert.doesNotMatch(controller, /seekTo|setProgress|onSeek|pointerdown|pointerup/)
+  assert.doesNotMatch(scene, /onSeek|setProgress|seek|pointerdown/)
+  assert.doesNotMatch(music, /type='range'|vinyl-3d-controls__seek/)
+  assert.doesNotMatch(homeCss, /vinyl-3d-controls__seek/)
 })
 
-test('each track card name, artist, and cover matches the Spotify source', () => {
-  assert.match(music, /name: 'Alone Again \(Naturally\)'/)
-  assert.match(music, /Back to Front · 1972/)
-  assert.match(music, /images\/music\/alone-again\.webp/)
-  assert.match(music, /images\/music\/dont-look-back-in-anger\.webp/)
+test('four independent Tripo model nodes, never welded to the base', () => {
+  assert.equal(
+    ['turntable-base', 'turntable-disc', 'turntable-tonearm', 'turntable-crate']
+      .every((name) => scene.includes(`name = '${name}'`)),
+    true
+  )
+  assert.match(scene, /modelRoot\.add\(baseNode, discNode, tonearmNode, crateNode\)/)
+  assert.match(scene, /PHASE2_MODEL\.vinylBase/)
+  assert.match(scene, /PHASE2_MODEL\.vinylDisc/)
+  assert.match(scene, /PHASE2_MODEL\.vinylTonearm/)
+  assert.match(scene, /PHASE2_MODEL\.vinylCrate/)
 })
 
-test('header uses the canonical Mochi favicon and has no fallback girl or 3D swap', () => {
+test('needle lift, inertia coast and track slide follow the pure state machine', () => {
+  const { createTurntableState, stepTurntable, isNeedleDown } = stateModule
+  let s = createTurntableState()
+  assert.equal(s.phase, 'resting')
+  assert.equal(isNeedleDown(s.phase), false)
+  s = stepTurntable(s, { type: 'PLAY' })
+  assert.equal(s.phase, 'dropping')
+  for (let i = 0; i < 70; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  assert.equal(s.phase, 'playing')
+  assert.equal(isNeedleDown(s.phase), true)
+  assert.ok(s.speed >= 3.1 && s.speed <= Math.PI, 'spin reaches one turn per 2s')
+  s = stepTurntable(s, { type: 'PAUSE' })
+  assert.equal(s.phase, 'lifting')
+  assert.ok(s.speed > 0, 'disc coasts rather than stopping abruptly')
+  for (let i = 0; i < 80; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  assert.equal(s.phase, 'resting')
+  assert.equal(s.speed, 0)
+  s = stepTurntable(s, { type: 'SELECT_TRACK', index: 1 })
+  assert.equal(s.phase, 'sliding-out')
+  for (let i = 0; i < 80; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  assert.equal(s.trackIndex, 1)
+  assert.equal(s.phase, 'playing')
+  assert.match(stateMachine, /const TARGET_SPEED = Math\.PI/)
+})
+
+test('reduced motion keeps the disc still and swaps tracks without sliding', () => {
+  const { createTurntableState, stepTurntable } = stateModule
+  let s = createTurntableState()
+  s = stepTurntable(s, { type: 'PLAY' })
+  for (let i = 0; i < 30; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: true })
+  assert.equal(s.phase, 'playing')
+  assert.equal(s.speed, 0)
+  assert.equal(s.spin, 0)
+  s = stepTurntable(s, { type: 'SELECT_TRACK', index: 2 })
+  for (let i = 0; i < 40; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: true })
+  assert.equal(s.trackIndex, 2)
+  assert.equal(s.slide, 0)
+  assert.match(music, /prefers-reduced-motion: reduce/)
+  assert.match(controller, /reducedMotionQuery/)
+})
+
+test('both 3D regions share one IntersectionObserver visibility gate', () => {
+  assert.match(visibility, /export function createVisibilityGate/)
+  assert.match(visibility, /new IntersectionObserver/)
+  assert.match(visibility, /document\.hidden/)
+  assert.match(visibility, /export function createFrameLoop/)
+  assert.match(map3d, /createVisibilityGate/)
+  assert.match(scene, /createVisibilityGate/)
+  assert.match(scene, /createFrameLoop/)
+  assert.doesNotMatch(map3d, /new IntersectionObserver/)
+  assert.doesNotMatch(scene, /new IntersectionObserver/)
+})
+
+test('mobile falls back to a static poster with 44px icon buttons', () => {
+  assert.match(music, /data-turntable-poster/)
+  assert.match(music, /data-poster-disc/)
+  assert.match(music, /width=\{720\}/)
+  assert.match(music, /height=\{480\}/)
+  assert.match(homeCss, /\.studio \.music \.music-controls button\.music-icon-btn,\s*\.studio \.music \.track-switcher button \{[\s\S]*?width: 44px;\s*height: 44px/)
+  assert.match(controller, /max-width: 768px/)
+  assert.match(musicCss, /@keyframes vinyl-mobile-spin/)
+})
+
+test('three tracks each have distinct cover art and the third is CITY HUNTER', () => {
+  assert.match(musicData, /export const cityHunterTrack/)
+  assert.match(musicData, /musicTracks: MusicTrack\[\] = \[lateNightTrack, oasisTrack, cityHunterTrack\]/)
+  assert.match(musicData, /CITY HUNTER ～愛よ消えないで～/)
+  assert.match(musicData, /Kahoru Kohiruimaki/)
+  assert.match(musicData, /\/images\/music\/city-hunter\.webp/)
+  assert.match(scene, /const ACCENTS = \[/)
+})
+
+test('header Mochi avatar stays static', () => {
   assert.match(header, /withBasePath\('\/favicon\/lora-mark-180\.png'\)/)
   assert.match(header, /data-mochi-avatar/)
   assert.doesNotMatch(header, /mochi-avatar-stage|mochi-avatar-3d|data-mochi-ready/)

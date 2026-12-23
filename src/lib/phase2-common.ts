@@ -1,18 +1,23 @@
 import * as THREE from 'three'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/phase2`
+const DRACO_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/draco/`
+
+const dracoLoader = new DRACOLoader()
+dracoLoader.setDecoderPath(DRACO_PATH)
 
 const loader = new GLTFLoader()
 loader.setMeshoptDecoder(MeshoptDecoder)
+loader.setDRACOLoader(dracoLoader)
 
 export const PHASE2_MODEL = {
-  vinylConsole: `${BASE}/lora-vinyl-console.glb`,
-  vinylRecord: `${BASE}/lora-vinyl-record.glb`,
+  vinylBase: `${BASE}/lora-vinyl-base.glb`,
+  vinylDisc: `${BASE}/lora-vinyl-disc.glb`,
   vinylTonearm: `${BASE}/lora-vinyl-tonearm.glb`,
-  vinylSleeve: `${BASE}/lora-vinyl-sleeve.glb`,
-  vinylRack: `${BASE}/lora-vinyl-rack.glb`,
+  vinylCrate: `${BASE}/lora-vinyl-crate.glb`,
   animeCard: `${BASE}/lora-anime-card.glb`,
   xianTower: `${BASE}/lora-map-xian-tower.glb`,
   kagoshimaTorii: `${BASE}/lora-map-kagoshima-torii.glb`,
@@ -27,16 +32,16 @@ export const PHASE2_MODEL = {
 
 export type Phase2ModelUrl = (typeof PHASE2_MODEL)[keyof typeof PHASE2_MODEL]
 
-/** Load one compressed Tripo GLB and apply shared flat paper materials. */
+/** Load one compressed Tripo GLB, keeping its authored textures unless a flat material is given. */
 export async function loadPhase2Model(
   url: Phase2ModelUrl,
-  material: THREE.Material
+  material?: THREE.Material
 ): Promise<THREE.Group> {
   const gltf = await loader.loadAsync(url)
   const root = gltf.scene
   root.traverse((child) => {
     if (child instanceof THREE.Mesh) {
-      child.material = material
+      if (material) child.material = material
       child.castShadow = true
       child.receiveShadow = true
     }
