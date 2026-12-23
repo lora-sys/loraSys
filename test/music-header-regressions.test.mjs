@@ -109,6 +109,9 @@ test('both 3D regions share one IntersectionObserver visibility gate', () => {
 test('mobile falls back to a static poster with 44px icon buttons', () => {
   assert.match(music, /data-turntable-poster/)
   assert.match(music, /data-poster-disc/)
+  assert.match(music, /turntable-spin-badge/)
+  assert.match(music, /\.music\[data-playing='true'\] \.turntable-spin-badge__disc \{\s*animation: vinyl-mobile-spin/)
+  assert.match(controller, /withBasePath\(track\.image\)/)
   assert.match(music, /width=\{720\}/)
   assert.match(music, /height=\{480\}/)
   assert.match(homeCss, /\.studio \.music \.music-controls button\.music-icon-btn,\s*\.studio \.music \.track-switcher button \{[\s\S]*?width: 44px;\s*height: 44px/)
