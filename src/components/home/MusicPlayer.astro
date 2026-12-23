@@ -166,24 +166,6 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     color: #cfc8bb;
     letter-spacing: 0.02em;
   }
-  .music-embed-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 10px;
-    border: 1px solid #8f8778;
-    border-radius: 50%;
-    background: #2f2d28;
-    color: #fffcf4;
-    cursor: pointer;
-    flex: none;
-  }
-  .music-embed-toggle:hover,
-  .music-embed-toggle:focus-visible {
-    border-color: #c73e2e;
-    color: #f5b4a6;
-  }
   .turntable-stage {
     position: relative;
     flex: 1 1 auto;
@@ -250,20 +232,6 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     outline-offset: -3px;
     border-radius: 14px;
   }
-  .studio button.music-icon-btn,
-  .studio .track-switcher button {
-    display: inline-flex;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 50%;
-    background: #2f2d28;
-    color: #fffcf4;
-  }
-  .studio button.music-icon-btn--primary {
-    background: #c73e2e;
-    border-color: #c73e2e;
-  }
   .music-footer {
     display: flex;
     flex-direction: column;
@@ -286,47 +254,22 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   }
   .music-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-  }
-  .music-icon-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    width: 44px !important;
-    height: 44px !important;
-    border: 1px solid #8f8778;
-    border-radius: 50%;
-    background: #2f2d28;
-    color: #fffcf4;
-    cursor: pointer;
-  }
-  .music-icon-btn--primary {
-    border-color: #c73e2e;
-    background: #c73e2e;
-    color: #fffcf4;
-  }
-  .music-icon-btn:hover,
-  .music-icon-btn:focus-visible {
-    border-color: #c73e2e;
-    background: rgb(199 62 46 / 0.28);
+    gap: 8px;
   }
   .track-switcher {
-    margin-left: auto;
+    display: flex;
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-left: 0;
   }
-  .track-switcher button {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    color: #fffcf4;
-    border: 1px solid #8f8778;
-    background: #2f2d28;
-    font-size: 12px;
-  }
-  .track-switcher button[aria-pressed='true'] {
-    border-color: #c73e2e;
-    background: #c73e2e;
-    color: #fffcf4;
+  .music-icon-btn svg,
+  .track-switcher button svg,
+  .music-embed-toggle svg {
+    display: block;
+    margin: auto;
   }
   .player-host {
     overflow: hidden;

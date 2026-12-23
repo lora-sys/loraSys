@@ -448,28 +448,61 @@ html.dark .studio .project-art {
   flex: none;
 }
 
-.studio .music button[data-embed-toggle],
-.studio .track-switcher button {
-  display: inline-flex;
-  width: 44px;
-  height: 44px;
-  background: #2f2d28;
-  color: #fffcf4;
-  border: 1px solid #8f8778;
-}
 .studio .music [data-turntable-hit] {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
-  background: transparent;
   border-radius: 14px;
+  background: transparent;
 }
-.studio .music button[data-music-toggle],
-.studio .music button[data-embed-toggle],
-.studio .track-switcher button[aria-pressed='true'] {
-  background: #c73e2e;
+.studio .music .tile-head button[data-embed-toggle],
+.studio .music .music-controls button.music-icon-btn,
+.studio .music .track-switcher button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #8f8778;
+  background: #2f2d28;
+  color: #fffcf4;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.studio .music .music-controls button.music-icon-btn--primary,
+.studio .music .track-switcher button[aria-pressed='true'] {
   border-color: #c73e2e;
+  background: #c73e2e;
+  color: #fffcf4;
+}
+.studio .music .tile-head button[data-embed-toggle]:hover,
+.studio .music .tile-head button[data-embed-toggle]:focus-visible,
+.studio .music .music-controls button.music-icon-btn:hover,
+.studio .music .music-controls button.music-icon-btn:focus-visible {
+  border-color: #c73e2e;
+  background: #c73e2e;
+  color: #fffcf4;
+}
+.studio .music .music-controls button.music-icon-btn--primary:hover,
+.studio .music .music-controls button.music-icon-btn--primary:focus-visible {
+  background: #b13224;
+}
+.studio .music .music-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.studio .music .track-switcher {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-left: 0;
 }
 .project-nav button {
   background: var(--control-bg);
@@ -1198,13 +1231,13 @@ html.dark .studio .spotlight .go a:focus-visible {
   color: #fffcf4;
 }
 .studio .music .track-switcher button {
-  border-color: #5a564d;
-  color: #cfc8bb;
+  border-color: #8f8778;
+  color: #fffcf4;
 }
 .studio .music .track-switcher button[aria-pressed='true'] {
-  border-color: #cfc8bb;
-  background: #cfc8bb;
-  color: #242420;
+  border-color: #c73e2e;
+  background: #c73e2e;
+  color: #fffcf4;
 }
 .studio .music .turntable-stage {
   background: #e4d8c2;

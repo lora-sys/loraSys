@@ -127,7 +127,7 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   const setToggleIcon = (name: 'play' | 'pause') => {
     toggleIcon.setAttribute('name', name)
     const use = toggleIcon.querySelector('use')
-    if (use) use.setAttribute('href', `#${name}`)
+    if (use) use.setAttribute('href', `#li-${name}`)
   }
 
   const syncUi = () => {
