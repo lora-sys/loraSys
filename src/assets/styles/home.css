@@ -479,6 +479,11 @@ html.dark .studio .project-art {
   background: #c73e2e;
   color: #fffcf4;
 }
+.studio .music .tile-head button[data-embed-toggle][aria-expanded='true'] {
+  border-color: #c73e2e;
+  background: #5a241d;
+  color: #fffcf4;
+}
 .studio .music .tile-head button[data-embed-toggle]:hover,
 .studio .music .tile-head button[data-embed-toggle]:focus-visible,
 .studio .music .music-controls button.music-icon-btn:hover,

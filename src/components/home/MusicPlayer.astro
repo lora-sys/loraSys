@@ -127,7 +127,18 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
         <Icon name='arrow-left' size={16} />
       </button>
       <button type='button' class='music-icon-btn music-icon-btn--primary' data-music-toggle aria-label={labels.play} title={labels.play}>
-        <Icon name='play' size={16} data-music-toggle-icon />
+        <svg
+          class='music-toggle-icon'
+          viewBox='0 0 24 24'
+          width='18'
+          height='18'
+          fill='none'
+          aria-hidden='true'
+          data-music-toggle-icon
+          data-icon='play'
+        >
+          <path d='M8 5.5L19 12L8 18.5Z' fill='currentColor' />
+        </svg>
       </button>
       <button type='button' class='music-icon-btn' data-music-next aria-label={labels.next} title={labels.next}>
         <Icon name='arrow-right' size={16} />
@@ -270,6 +281,10 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   .music-embed-toggle svg {
     display: block;
     margin: auto;
+  }
+  .music-toggle-icon {
+    flex: none;
+    color: #fffcf4;
   }
   .player-host {
     overflow: hidden;

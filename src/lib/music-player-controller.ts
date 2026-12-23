@@ -124,10 +124,15 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   let turntableFailed = false
   const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)')
 
+  const TOGGLE_ICON_PATHS = {
+    play: 'M8 5.5L19 12L8 18.5Z',
+    pause: 'M9 5.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 9 5.5Zm6 0a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 15 5.5Z'
+  } as const
+
   const setToggleIcon = (name: 'play' | 'pause') => {
-    toggleIcon.setAttribute('name', name)
-    const use = toggleIcon.querySelector('use')
-    if (use) use.setAttribute('href', `#li-${name}`)
+    toggleIcon.setAttribute('data-icon', name)
+    const path = toggleIcon.querySelector('path')
+    if (path) path.setAttribute('d', TOGGLE_ICON_PATHS[name])
   }
 
   const syncUi = () => {
