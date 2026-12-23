@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
+import { disposeSceneResources } from '../three-shared'
+
 export type CompanionId = 'robot' | 'cat'
 
 export interface CompanionRig {
@@ -52,37 +54,6 @@ type ActiveReaction =
 const smoothstep = (edge0: number, edge1: number, value: number): number => {
   const t = THREE.MathUtils.clamp((value - edge0) / (edge1 - edge0), 0, 1)
   return t * t * (3 - 2 * t)
-}
-
-function disposeSceneResources(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  const textures = new Set<THREE.Texture>()
-  const skeletons = new Set<THREE.Skeleton>()
-  const addTexture = (value: unknown): void => {
-    if (value instanceof THREE.Texture) textures.add(value)
-  }
-  root.traverse((node) => {
-    if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton)
-    if (!(node instanceof THREE.Mesh)) return
-    geometries.add(node.geometry)
-    const list = Array.isArray(node.material) ? node.material : [node.material]
-    for (const material of list) {
-      materials.add(material)
-      for (const value of Object.values(material)) addTexture(value)
-      if (material instanceof THREE.ShaderMaterial) {
-        for (const uniform of Object.values(material.uniforms)) {
-          const value = (uniform as { value?: unknown } | undefined)?.value
-          if (Array.isArray(value)) value.forEach(addTexture)
-          else addTexture(value)
-        }
-      }
-    }
-  })
-  skeletons.forEach((skeleton) => skeleton.dispose())
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
 }
 
 function matchClipName(name: string): CompanionClipName | null {

@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+import { SOFTWARE_RENDERER, detectRendererProfile } from './three-shared'
+
 export type FocusClockState = 'idle' | 'running' | 'paused' | 'finished'
 
 export interface FocusClockHandle {
@@ -19,7 +21,6 @@ export interface FocusClockOptions {
   now?: () => Date
 }
 
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 const TAU = Math.PI * 2
 const VIEW_HEIGHT = 3.0
@@ -43,33 +44,6 @@ const PALETTE = {
   orangeDeep: '#c55e2a',
   brass: '#b68b57'
 } as const
-
-interface RendererProfile {
-  software: boolean
-  lowPower: boolean
-  available: boolean
-}
-
-function detectRendererProfile(): RendererProfile {
-  let context: WebGL2RenderingContext | WebGLRenderingContext | null = null
-  try {
-    const probe = document.createElement('canvas')
-    context =
-      probe.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ??
-      probe.getContext('webgl', { failIfMajorPerformanceCaveat: false })
-  } catch {
-    context = null
-  }
-  if (!context) return { software: false, lowPower: true, available: false }
-  const debug = context.getExtension('WEBGL_debug_renderer_info')
-  const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = SOFTWARE_RENDERER.test(name)
-  const device = navigator as Navigator & { deviceMemory?: number }
-  const lowPower =
-    software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
-  context.getExtension('WEBGL_lose_context')?.loseContext()
-  return { software, lowPower, available: true }
-}
 
 function disposeScene(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>()

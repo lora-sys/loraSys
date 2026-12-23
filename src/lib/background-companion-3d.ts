@@ -2,11 +2,16 @@ import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
+import {
+  SOFTWARE_RENDERER,
+  detectRendererProfile,
+  disposeSceneResources
+} from './three-shared'
+
 export interface BackgroundCompanionHandle {
   dispose: () => void
 }
 
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 const TARGET_SIZE = 2.6
@@ -44,12 +49,6 @@ const TAIL_PATTERN = /tail/i
 
 type BoneRole = 'wing' | 'body' | 'head' | 'tail'
 
-interface RendererProfile {
-  software: boolean
-  lowPower: boolean
-  available: boolean
-}
-
 interface BoneControl {
   bone: THREE.Bone
   worldRest: THREE.Quaternion
@@ -58,27 +57,6 @@ interface BoneControl {
   role: BoneRole
   side: number
   phase: number
-}
-
-function detectRendererProfile(): RendererProfile {
-  let context: WebGL2RenderingContext | WebGLRenderingContext | null = null
-  try {
-    const probe = document.createElement('canvas')
-    context =
-      probe.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ??
-      probe.getContext('webgl', { failIfMajorPerformanceCaveat: false })
-  } catch {
-    context = null
-  }
-  if (!context) return { software: false, lowPower: true, available: false }
-  const debug = context.getExtension('WEBGL_debug_renderer_info')
-  const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = SOFTWARE_RENDERER.test(name)
-  const device = navigator as Navigator & { deviceMemory?: number }
-  const lowPower =
-    software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
-  context.getExtension('WEBGL_lose_context')?.loseContext()
-  return { software, lowPower, available: true }
 }
 
 function makeShadowTexture(): THREE.CanvasTexture | null {
@@ -104,37 +82,6 @@ function makeShadowTexture(): THREE.CanvasTexture | null {
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   return texture
-}
-
-function disposeSceneResources(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  const textures = new Set<THREE.Texture>()
-  const skeletons = new Set<THREE.Skeleton>()
-  const addTexture = (value: unknown): void => {
-    if (value instanceof THREE.Texture) textures.add(value)
-  }
-  root.traverse((node) => {
-    if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton)
-    if (!(node instanceof THREE.Mesh)) return
-    geometries.add(node.geometry)
-    const list = Array.isArray(node.material) ? node.material : [node.material]
-    for (const material of list) {
-      materials.add(material)
-      for (const value of Object.values(material)) addTexture(value)
-      if (material instanceof THREE.ShaderMaterial) {
-        for (const uniform of Object.values(material.uniforms)) {
-          const value = (uniform as { value?: unknown } | undefined)?.value
-          if (Array.isArray(value)) value.forEach(addTexture)
-          else addTexture(value)
-        }
-      }
-    }
-  })
-  skeletons.forEach((skeleton) => skeleton.dispose())
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
 }
 
 function detectBoneSide(name: string): number {

@@ -135,11 +135,6 @@ const focusCopy = {
   }
 } as const
 
-export const currentFocus = {
-  reviewedAt: focusCopy.reviewedAt,
-  description: '最近主要在做个人 Agent、可复用 Skills 和学习工具，也继续把构建过程写成可以公开检查的记录。'
-} as const
-
 export const getCurrentFocusSummary = (locale: FocusLocale): FocusSummaryItem[] =>
   focusCopy.summary[locale].map((item) => ({ ...item }))
 

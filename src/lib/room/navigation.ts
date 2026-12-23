@@ -383,16 +383,6 @@ function pushUnique(points: NavPoint[], point: NavPoint): void {
 }
 
 /**
- * Returns the nearest point a character may stand on. A point already inside the walkable
- * floor is kept as-is; otherwise it is clamped to the floor and snapped to the nearest
- * walkable grid cell center.
- */
-export function nearestWalkable(point: NavPoint, obstacles: readonly NavRect[]): NavPoint {
-  const rectCount = prepareGrid(obstacles)
-  return nearestWalkablePrepared(point, rectCount)
-}
-
-/**
  * Plans a path from start to goal around the given axis-aligned obstacles.
  * The grid covers the room floor and obstacles are inflated by the character radius.
  * Goals are clamped to the nearest walkable cell. The result starts at the clamped start

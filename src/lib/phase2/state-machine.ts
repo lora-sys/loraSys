@@ -116,8 +116,3 @@ export function stepTurntable(state: TurntableState, event: TurntableEvent): Tur
   next.spin = (next.spin + next.speed * dt) % (Math.PI * 2)
   return next
 }
-
-/** True when the needle has landed on the disc and Spotify playback should be active. */
-export function isNeedleDown(phase: TurntablePhase): boolean {
-  return phase === 'playing'
-}

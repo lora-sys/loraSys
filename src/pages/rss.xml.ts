@@ -13,13 +13,11 @@ import config from 'virtual:config'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 
-// Get dynamic import of images as a map collection
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
   '/src/content/blog/**/*.{jpeg,jpg,png,gif,avif,webp}' // add more image formats if needed
 )
 
 const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
-  // Replace image links with the correct path
   function remarkReplaceImageLink() {
     /**
      * @param {Root} tree
@@ -66,14 +64,11 @@ const GET = async (context: AstroGlobal) => {
   )
 
   return rss({
-    // Basic configs
     trailingSlash: false,
     xmlns: { h: 'http://www.w3.org/TR/html4/' },
     // `prefix-base.mjs` also rewrites root-relative XML assets after build.
     // Keep this root-relative here so the project base is applied exactly once.
     stylesheet: '/scripts/pretty-feed-v3.xsl',
-
-    // Contents
     title: config.title,
     description: config.description,
     site: siteUrl.href,

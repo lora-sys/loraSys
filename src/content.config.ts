@@ -10,14 +10,11 @@ function removeDupsAndLowerCase(array: string[]) {
   return Array.from(distinctItems)
 }
 
-// Define blog collection
 const blog = defineCollection({
   // Load Markdown and MDX files in the `src/content/blog/` directory.
   loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
-  // Required
   schema: ({ image }) =>
     z.object({
-      // Required
       title: z.string().max(60),
       description: z.string().max(160),
       publishDate: z.coerce.date(),
@@ -28,7 +25,6 @@ const blog = defineCollection({
         .max(5)
         .refine((topics) => new Set(topics).size === topics.length, 'topics must be unique'),
       series: (seriesIds.length > 0 ? z.enum(seriesIds) : z.string()).optional(),
-      // Optional
       updatedDate: z.coerce.date().optional(),
       heroImage: z
         .object({
@@ -45,7 +41,6 @@ const blog = defineCollection({
       language: z.string().optional(),
       translationOf: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
       draft: z.boolean().default(false),
-      // Special fields
       comment: z.boolean().default(true)
     })
 })

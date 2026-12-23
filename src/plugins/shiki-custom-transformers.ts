@@ -31,7 +31,6 @@ export const updateStyle = (): ShikiTransformer => {
   }
 }
 
-// Add a title to the code block
 export const addTitle = (): ShikiTransformer => {
   return {
     name: 'shiki-transformer-add-title',
@@ -39,10 +38,6 @@ export const addTitle = (): ShikiTransformer => {
       const rawMeta = this.options.meta?.__raw
       if (!rawMeta) return
       const meta = parseMetaString(rawMeta)
-      // If meta is needed to parse in other transformers
-      // if (this.options.meta) {
-      //   Object.assign(this.options.meta, meta)
-      // }
       if (!meta.title) return
 
       const div = h(
@@ -57,7 +52,6 @@ export const addTitle = (): ShikiTransformer => {
   }
 }
 
-// Add a language tag to the code block
 export const addLanguage = (): ShikiTransformer => {
   return {
     name: 'shiki-transformer-add-language',
@@ -72,7 +66,6 @@ export const addLanguage = (): ShikiTransformer => {
   }
 }
 
-// Add a copy button to the code block
 export const addCopyButton = (base: string, timeout?: number): ShikiTransformer => {
   const toggleMs = timeout || 2000
   return {
@@ -105,7 +98,6 @@ export const addCopyButton = (base: string, timeout?: number): ShikiTransformer 
   }
 }
 
-// Add a copy button to the code block
 export const addCollapse = (base: string, displayLineCount?: number): ShikiTransformer => {
   const line = displayLineCount || 15
   return {

@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+import { makeRandom } from './three-shared'
+
 export interface Book3DPlane {
   origin: [number, number]
   u: [number, number]
@@ -115,17 +117,6 @@ function detectRendererProfile(): RendererProfile {
     software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
   context.getExtension('WEBGL_lose_context')?.loseContext()
   return { software, lowPower, available: true }
-}
-
-function makeRandom(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = state
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 function drawSpacedText(

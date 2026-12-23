@@ -125,7 +125,7 @@ export function createPlumGeometry() {
 }
 
 export function createPlumSketch(p, width, height, layer, geometry) {
-  const { anchors, branches, buds } = geometry
+  const { anchors } = geometry
   const unit = Math.min(width, height) / 1000
 
   p.setup = () => {
