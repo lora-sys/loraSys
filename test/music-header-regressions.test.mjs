@@ -30,7 +30,12 @@ test('turntable drives one persistent Spotify iframe authority via the live API'
   assert.doesNotMatch(controller, /sdk\.scdn\.co\/iframe-api\/spotify-iframe-api\.js/)
   assert.doesNotMatch(controller, /frame\.remove\(\)/)
   assert.doesNotMatch(controller, /command\('seek'/)
-  assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
+  assert.match(music, /<div data-player-mount><\/div>/)
+  assert.doesNotMatch(music, /<iframe/)
+  assert.doesNotMatch(music, /loading='lazy'/)
+  assert.match(controller, /controller\.addListener\('ready'/)
+  assert.match(controller, /uri: initialUri/)
+  assert.match(controller, /uri === loadedUri/)
 })
 
 test('no custom seek slider or tonearm drag interaction', () => {

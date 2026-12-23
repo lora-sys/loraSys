@@ -161,14 +161,8 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     </div>
   </div>
 
-  <div class='player-host' id='music-embed-panel' data-player-host hidden>
-    <iframe
-      src={first.embedHref}
-      title={`Spotify · ${first.name}`}
-      allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock'
-      loading='lazy'
-      referrerpolicy='strict-origin-when-cross-origin'
-    ></iframe>
+  <div class='player-host' id='music-embed-panel' data-player-host data-expanded='false' aria-hidden='true'>
+    <div data-player-mount></div>
   </div>
 </section>
 
@@ -305,6 +299,13 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     border: 1px solid #5d5649;
     border-radius: 14px;
     background: hsl(var(--card));
+  }
+  .player-host[data-expanded='false'] {
+    height: 0;
+    margin-top: -12px;
+    border-width: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
   .player-host iframe {
     display: block;

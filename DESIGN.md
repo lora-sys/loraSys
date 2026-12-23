@@ -52,7 +52,7 @@
 
 全站图标统一由 `src/components/ui/Icon.astro` 从共享 lora-icons `sprite.svg` 渲染；品牌标用 `brand-github` 等 `brand-*` 墨黑细线字形，按 16/20/24px 三档使用。装饰箭头只用 `arrow-ne`（↗）与 `arrow-right`（→）；`arrow-left`、`arrow-up`、`arrow-down` 仅用于有方向语义的功能控件（返回、上一页、返回顶部等），且全部通过 `Icon.astro` 渲染。深色表面与文章目录滚动条使用主题令牌，不保留厚重的默认滚动条。
 
-首页音乐卡按需创建 Spotify iframe，默认列出 `Alone Again` 与原书架曲目，可切换、关闭并由键盘操作；不自动播放，不预加载第三方 iframe，显式曲目标注 `Explicit`。曲目名称、艺人和发行信息由 `data-tracks` 单一数据源驱动，但卡片内不重复一份可见文字：`.track-note` 保持隐藏，`iframe` 的 `title` 与曲目切换按钮的屏幕阅读器名称承载可访问标签，封面图保留。
+首页音乐卡在进入视口或用户触发控制时创建一个常驻 Spotify iframe 挂载（折叠时仅隐藏视觉，不卸载也不延迟加载），等待 Embed 发出 `ready` 后再下发播放指令；默认列出 `Alone Again` 与原书架曲目，可切换、关闭并由键盘操作；不自动播放，显式曲目标注 `Explicit`。曲目名称、艺人和发行信息由 `data-tracks` 单一数据源驱动，但卡片内不重复一份可见文字：`.track-note` 保持隐藏，`iframe` 的 `title` 与曲目切换按钮的屏幕阅读器名称承载可访问标签，封面图保留。
 
 地图坐标以 `src/data/travel-places.ts` 为唯一来源（西安 `34.3416, 108.9398`，鹿儿岛 `31.5966, 130.5571`），首页紧凑地图与 `/map` 页面共享同一份地点数据、标记和坐标显示；`TravelMap.astro` 不内置另一套坐标。地标灯光与材质沿用 `phase2-common.ts` 的共享舞台曝光和 `landmarkStone`/`landmarkVermilion` 材质，浅色下西安塔保留细节与奶油/朱红分离，深色下同样可读。首页与关于页的紧凑地图带 `data-pagefind-ignore="all"`，只有 `/map` 页面进入搜索索引，避免「鹿儿岛」等地点词返回多份重复结果。
 
