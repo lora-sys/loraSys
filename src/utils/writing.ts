@@ -17,5 +17,3 @@ export const writingLabel = (kind: WritingKind, id: string, locale: SiteLocale =
   const labels = writingGroups[kind] as Record<string, Record<SiteLocale, string>>
   return labels[id]?.[locale] ?? id
 }
-export const writingPath = (kind: WritingKind, id: string, locale: SiteLocale = 'zh-CN') =>
-  `${locale === 'en-US' ? '/en/writing' : '/blog'}/${kind}/${id}`

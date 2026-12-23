@@ -15,8 +15,7 @@ Build systems that learn.
 The current representative work is **Glassbox**, **AgentArena**, **Lora Skills**, and **Zhihu Threads**. Project facts come from verified GitHub snapshots; editorial ranking and copy are recorded explicitly in the repository so the homepage does not drift when new repositories appear.
 
 ```bash
-git clone https://github.com/lora-sys/loraSys.git
-cd loraSys
+git clone https://github.com/lora-sys/loraSys.git && cd loraSys
 bun install --frozen-lockfile
 bun dev
 ```

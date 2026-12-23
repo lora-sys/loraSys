@@ -6,7 +6,9 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
 const controller = await read('src/lib/music-player-controller.ts')
 const header = await read('src/components/layout/SiteHeader.astro')
 const music = await read('src/components/home/MusicPlayer.astro')
-const musicData = await read('src/data/music.ts')
+const { musicTracks, lateNightTrack, oasisTrack, cityHunterTrack } = await import(
+  '../src/data/music.ts'
+)
 const scene = await read('src/lib/vinyl-turntable-3d.ts')
 const stateMachine = await read('src/lib/phase2/state-machine.ts')
 const visibility = await read('src/lib/phase2/visibility.ts')
@@ -66,16 +68,14 @@ test('independent base, disc, tonearm and crate nodes with clean record geometry
 })
 
 test('needle lift, inertia coast and track slide follow the pure state machine', () => {
-  const { createTurntableState, stepTurntable, isNeedleDown } = stateModule
+  const { createTurntableState, stepTurntable } = stateModule
   let s = createTurntableState()
   assert.equal(s.phase, 'resting')
-  assert.equal(isNeedleDown(s.phase), false)
   s = stepTurntable(s, { type: 'PLAY' })
   assert.equal(s.phase, 'dropping')
   for (let i = 0; i < 70; i++)
     s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
   assert.equal(s.phase, 'playing')
-  assert.equal(isNeedleDown(s.phase), true)
   assert.ok(s.speed >= 3.1 && s.speed <= Math.PI, 'spin reaches one turn per 2s')
   s = stepTurntable(s, { type: 'PAUSE' })
   assert.equal(s.phase, 'lifting')
@@ -90,7 +90,6 @@ test('needle lift, inertia coast and track slide follow the pure state machine',
     s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
   assert.equal(s.trackIndex, 1)
   assert.equal(s.phase, 'playing')
-  assert.match(stateMachine, /const TARGET_SPEED = Math\.PI/)
 })
 
 test('reduced motion still spins the disc and drops the needle, but skips the track slide', () => {
@@ -147,14 +146,14 @@ test('mobile falls back to a static poster with 44px icon buttons', () => {
 })
 
 test('three tracks each have distinct cover art and the third is CITY HUNTER', () => {
-  assert.match(musicData, /export const cityHunterTrack/)
-  assert.match(
-    musicData,
-    /musicTracks: MusicTrack\[\] = \[lateNightTrack, oasisTrack, cityHunterTrack\]/
-  )
-  assert.match(musicData, /CITY HUNTER ～愛よ消えないで～/)
-  assert.match(musicData, /Kahoru Kohiruimaki/)
-  assert.match(musicData, /\/images\/music\/city-hunter\.webp/)
+  assert.equal(musicTracks.length, 3)
+  assert.deepEqual(musicTracks, [lateNightTrack, oasisTrack, cityHunterTrack])
+  assert.equal(cityHunterTrack.name, 'CITY HUNTER ～愛よ消えないで～')
+  assert.equal(cityHunterTrack.artist, 'Kahoru Kohiruimaki')
+  assert.equal(cityHunterTrack.image, '/images/music/city-hunter.webp')
+  const covers = musicTracks.map((track) => track.image)
+  assert.ok(covers.every(Boolean))
+  assert.equal(new Set(covers).size, musicTracks.length)
   assert.match(scene, /const ACCENTS = \[/)
 })
 

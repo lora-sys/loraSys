@@ -15,8 +15,7 @@ Build systems that learn.
 代表作品池包括 **Glassbox**、**AgentArena**、**Lora Skills** 和 **Zhihu Threads**，首页展示其中三个。项目事实来自经过验证的 GitHub 快照；首页排序和展示文案单独策展，避免新增仓库后代表作品被自动排序带偏。
 
 ```bash
-git clone https://github.com/lora-sys/loraSys.git
-cd loraSys
+git clone https://github.com/lora-sys/loraSys.git && cd loraSys
 bun install --frozen-lockfile
 bun dev
 ```

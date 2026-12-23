@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
+import { SOFTWARE_RENDERER, detectRendererProfile, makeRandom } from './three-shared'
+
 export interface Envelope3DHandle {
   dispose: () => void
 }
@@ -9,7 +11,6 @@ export interface Envelope3DOptions {
   imageUrl: string
 }
 
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
@@ -48,44 +49,6 @@ const PALETTE = {
   waxRing: '#e5763a',
   waxCore: '#7c3220'
 } as const
-
-interface RendererProfile {
-  software: boolean
-  lowPower: boolean
-  available: boolean
-}
-
-function detectRendererProfile(): RendererProfile {
-  let context: WebGL2RenderingContext | WebGLRenderingContext | null = null
-  try {
-    const probe = document.createElement('canvas')
-    context =
-      probe.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ??
-      probe.getContext('webgl', { failIfMajorPerformanceCaveat: false })
-  } catch {
-    context = null
-  }
-  if (!context) return { software: false, lowPower: true, available: false }
-  const debug = context.getExtension('WEBGL_debug_renderer_info')
-  const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = SOFTWARE_RENDERER.test(name)
-  const device = navigator as Navigator & { deviceMemory?: number }
-  const lowPower =
-    software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
-  context.getExtension('WEBGL_lose_context')?.loseContext()
-  return { software, lowPower, available: true }
-}
-
-function makeRandom(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = state
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 function drawFallbackPaper(context: CanvasRenderingContext2D, width: number, height: number): void {
   const random = makeRandom(0x51ed270b)
