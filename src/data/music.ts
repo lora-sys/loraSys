@@ -31,3 +31,16 @@ export const oasisTrack: MusicTrack = {
   description: ["九十年代的英伦摇滚，副歌里那句‘梦想会成真’。", 'A Britpop anthem whose chorus says your dreams will come true.'],
   image: '/images/music/dont-look-back-in-anger.webp'
 }
+
+export const cityHunterTrack: MusicTrack = {
+  name: 'CITY HUNTER ～愛よ消えないで～',
+  artist: 'Kahoru Kohiruimaki',
+  release: 'City Hunter ～愛よ消えないで～ · 1987',
+  embedHref:
+    'https://open.spotify.com/embed/track/6Kj4O1orJlS9RGPbDYPET5?utm_source=generator&theme=1',
+  sourceHref: 'https://open.spotify.com/track/6Kj4O1orJlS9RGPbDYPET5',
+  description: ['《城市猎人》初代片头曲，八十年代 City Pop 的夜行节拍。', 'The original City Hunter opening — a nocturnal City Pop groove from the eighties.'],
+  image: '/images/music/city-hunter.webp'
+}
+
+export const musicTracks: MusicTrack[] = [lateNightTrack, oasisTrack, cityHunterTrack]

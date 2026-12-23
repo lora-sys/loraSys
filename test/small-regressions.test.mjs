@@ -9,8 +9,10 @@ const clock = await read('src/lib/focus-clock-3d.ts')
 const travelMap = await read('src/components/map/TravelMap.astro')
 const shelf = await read('src/components/lora/ArchiveShelf.astro')
 
-test('music card keeps one visible title/artist source', () => {
-  assert.match(music, /data-track-note[^>]*aria-hidden='true'[^>]*hidden/)
+test('music section keeps one visible title/artist source', () => {
+  assert.match(music, /data-track-title/)
+  assert.match(music, /data-track-artist/)
+  assert.match(music, /data-player-host hidden/)
   assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
 })
 

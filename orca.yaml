@@ -1,0 +1,12 @@
+# loraSys Orca worktree hooks
+# setup: run when Orca creates a new worktree (--setup run)
+# archive: run before archiving or deleting a worktree (--run-hooks)
+# Rules: no credentials, no writes to the main worktree or shared deploy state.
+scripts:
+  setup: |
+    set -eu
+    bun install --frozen-lockfile
+  archive: |
+    set -eu
+    bun run clean
+    echo "[loraSys] archive cleanup done"

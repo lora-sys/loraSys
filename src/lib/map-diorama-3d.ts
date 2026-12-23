@@ -7,6 +7,7 @@ import {
   fitPhase2Model,
   loadPhase2Model,
 } from './phase2-common'
+import { createVisibilityGate } from './phase2/visibility'
 
 export interface MapDiorama3DHandle {
   setCity: (city: 'xian' | 'kagoshima') => void
@@ -59,7 +60,6 @@ export function mountMapDiorama3D(
   rig.add(rim)
 
   let disposed = false
-  let active = !document.hidden
   let contextLost = false
   let frame = 0
   let currentCity: 'xian' | 'kagoshima' = options.city
@@ -78,12 +78,12 @@ export function mountMapDiorama3D(
     moveStart = -1
   }
   const schedule = () => {
-    if (frame || disposed || !active || contextLost || !stage.resized) return
+    if (frame || disposed || contextLost || !stage.resized || !gate.active) return
     frame = requestAnimationFrame(animate)
   }
   function animate(now: number) {
     frame = 0
-    if (disposed || !active || contextLost || !stage.resized) return
+    if (disposed || !gate.active || contextLost || !stage.resized) return
     if (moveStart >= 0) {
       const progress = Math.min(1, (now - moveStart) / 360)
       const eased = 1 - Math.pow(1 - progress, 3)
@@ -119,33 +119,35 @@ export function mountMapDiorama3D(
     container.dataset.dioramaCity = city
   }
 
-  const onVisibility = () => {
-    active = !document.hidden
-    if (active) { schedule(); render() } else cancelFrame()
-  }
+  const gate = createVisibilityGate(container, {
+    threshold: 0.05,
+    onActivate: () => {
+      if (!contextLost && stage.resized) {
+        schedule()
+        render()
+      }
+    },
+    onDeactivate: () => cancelFrame(),
+    onResize: () => {
+      if (!stage.ensureSize()) return
+      const ratio = container.clientWidth / Math.max(1, container.clientHeight)
+      camera.position.z = ratio < 0.8 ? 4.6 : 3.8
+      camera.updateProjectionMatrix()
+      if (gate.active) render()
+    }
+  })
   const onContextLost = (event: Event) => {
     event.preventDefault()
     contextLost = true
     cancelFrame()
   }
-  const onContextRestored = () => { contextLost = false; render() }
-  const resizeObserver = new ResizeObserver(() => {
-    if (!stage.ensureSize()) return
-    const ratio = container.clientWidth / Math.max(1, container.clientHeight)
-    camera.position.z = ratio < 0.8 ? 4.6 : 3.8
-    camera.updateProjectionMatrix()
-    render()
-  })
-  resizeObserver.observe(container)
-  const intersectionObserver = new IntersectionObserver((entries) => {
-    active = entries.some((entry) => entry.isIntersecting) && !document.hidden
-    if (active) { schedule(); render() } else cancelFrame()
-  }, { threshold: 0.05 })
-  intersectionObserver.observe(container)
+  const onContextRestored = () => {
+    contextLost = false
+    if (gate.active) render()
+  }
   const canvas = renderer.domElement
   canvas.addEventListener('webglcontextlost', onContextLost)
   canvas.addEventListener('webglcontextrestored', onContextRestored)
-  document.addEventListener('visibilitychange', onVisibility)
 
   void Promise.all([
     loadPhase2Model(PHASE2_MODEL.xianTower, materials.landmarkStone).then((model) => {
@@ -171,9 +173,7 @@ export function mountMapDiorama3D(
       if (disposed) return
       disposed = true
       cancelFrame()
-      resizeObserver.disconnect()
-      intersectionObserver.disconnect()
-      document.removeEventListener('visibilitychange', onVisibility)
+      gate.dispose()
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
       models.forEach(disposePhase2Object)
