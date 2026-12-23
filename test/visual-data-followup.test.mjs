@@ -34,8 +34,8 @@ test('music section has one visible metadata source', () => {
   // The turntable shows track info once; the Spotify iframe stays collapsed by default.
   assert.match(music, /<strong data-track-title>\{first\.name\}<\/strong>/)
   assert.match(music, /<span data-track-artist>\{first\.artist\}<\/span>/)
-  assert.match(music, /data-player-host hidden/)
-  assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
+  assert.match(music, /data-player-host data-expanded='false'/)
+  assert.match(music, /<div data-player-mount><\/div>/)
   assert.doesNotMatch(music, /class='sr-only' aria-live='polite'/)
   assert.doesNotMatch(controller, /songNote/)
 })

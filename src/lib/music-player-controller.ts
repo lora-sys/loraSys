@@ -21,7 +21,10 @@ type AuthorityController = {
   play: () => void
   pause: () => void
   resume: () => void
-  addListener: (event: string, callback: (event: { data: PlaybackUpdate }) => void) => void
+  addListener: {
+    (event: 'playback_update', callback: (event: { data: PlaybackUpdate }) => void): void
+    (event: 'ready', callback: () => void): void
+  }
   destroy: () => void
 }
 
@@ -30,7 +33,7 @@ declare global {
     SpotifyIframeApi?: {
       createController: (
         target: HTMLElement,
-        options: { width?: string; height?: string },
+        options: { uri?: string; width?: string | number; height?: string | number; theme?: string },
         callback: (controller: AuthorityController) => void
       ) => void
     }
@@ -73,12 +76,23 @@ const trackUri = (href: string): string => {
 
 /** One live embed controller is the single audio authority for the turntable. */
 export async function createSpotifyEmbedAuthority(
-  frame: HTMLIFrameElement,
+  mount: HTMLElement,
+  initialUri: string,
   options: { onPlaybackUpdate: (event: { data: PlaybackUpdate }) => void }
 ): Promise<SpotifyEmbedBridge> {
   await loadSpotifyApi()
-  const controller = await new Promise<AuthorityController>((resolve) => {
-    window.SpotifyIframeApi!.createController(frame, {}, resolve)
+  const controller = await new Promise<AuthorityController>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('Spotify embed ready timeout')), 12000)
+    window.SpotifyIframeApi!.createController(
+      mount,
+      { uri: initialUri, width: '100%', height: 152, theme: 'dark' },
+      (controller) => {
+        controller.addListener('ready', () => {
+          window.clearTimeout(timer)
+          resolve(controller)
+        })
+      }
+    )
   })
   controller.addListener('playback_update', options.onPlaybackUpdate)
   return {
@@ -97,8 +111,8 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   if (!tracks.length) return
 
   const host = root.querySelector<HTMLElement>('[data-player-host]')
-  const frame = host?.querySelector<HTMLIFrameElement>('iframe') ?? null
-  if (!host || !frame) return
+  const mount = host?.querySelector<HTMLElement>('[data-player-mount]') ?? null
+  if (!host || !mount) return
   const label = (key: string, fallback: string) => root.dataset[key] ?? fallback
   const title = root.querySelector<HTMLElement>('[data-track-title]')!
   const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
@@ -117,6 +131,7 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
 
   let active = 0
   let playing = false
+  let loadedUri = trackUri(tracks[0].embedHref)
   let disposed = false
   let authority: SpotifyEmbedBridge | null = null
   let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
@@ -163,7 +178,8 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   const ensureAuthority = (): Promise<SpotifyEmbedBridge> => {
     if (authority) return Promise.resolve(authority)
     if (!authorityPromise) {
-      authorityPromise = bridgeFactory(frame, { onPlaybackUpdate: onPlayback })
+      const initialUri = trackUri(tracks[0].embedHref)
+      authorityPromise = bridgeFactory(mount, initialUri, { onPlaybackUpdate: onPlayback })
         .then((bridge) => {
           authorityPromise = null
           if (disposed) {
@@ -172,6 +188,11 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
           }
           authority = bridge
           root.dataset.audioAuthority = 'ready'
+          const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
+          if (embedFrame) {
+            embedFrame.title = `Spotify · ${tracks[active].name}`
+            embedFrame.tabIndex = host.dataset.expanded === 'true' ? 0 : -1
+          }
           return bridge
         })
         .catch((error) => {
@@ -195,25 +216,34 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
     title.textContent = track.name
     artist.textContent = track.artist
     link.href = track.sourceHref
-    frame.title = `Spotify · ${track.name}`
+    const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
+    if (embedFrame) embedFrame.title = `Spotify · ${track.name}`
     if (track.image) posterLabel.src = withBasePath(track.image)
     posterLabel.alt = ''
     switchButtons.forEach((button, buttonIndex) => {
       button.setAttribute('aria-pressed', String(buttonIndex === index))
     })
     const uri = trackUri(track.embedHref)
-    if (uri) {
-      void ensureAuthority()
-        .then((bridge) => {
-          bridge.loadUri(uri)
-          if (autoPlay) {
-            playing = true
-            syncUi()
-            command('play')
-          }
-        })
-        .catch(() => {})
+    if (!uri) return
+    if (uri === loadedUri) {
+      if (autoPlay) {
+        playing = true
+        syncUi()
+        command('play')
+      }
+      return
     }
+    loadedUri = uri
+    void ensureAuthority()
+      .then((bridge) => {
+        bridge.loadUri(uri)
+        if (autoPlay) {
+          playing = true
+          syncUi()
+          command('play')
+        }
+      })
+      .catch(() => {})
   }
 
   const togglePlay = (next?: boolean) => {
@@ -289,9 +319,12 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
 
   const stageObserver = new IntersectionObserver(
     (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) void ensureTurntable()
+      if (entries.some((entry) => entry.isIntersecting)) {
+        void ensureAuthority().catch(() => {})
+        void ensureTurntable()
+      }
     },
-    { threshold: 0.05 }
+    { threshold: 0.05, rootMargin: '200px 0px' }
   )
   stageObserver.observe(root.querySelector('[data-turntable-stage]') ?? root)
 
@@ -310,12 +343,16 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
 
   embedToggle.addEventListener('click', () => {
     const expanded = embedToggle.getAttribute('aria-expanded') === 'true'
-    embedToggle.setAttribute('aria-expanded', String(!expanded))
-    host.hidden = expanded
+    const nextExpanded = !expanded
+    embedToggle.setAttribute('aria-expanded', String(nextExpanded))
+    host.dataset.expanded = String(nextExpanded)
+    host.setAttribute('aria-hidden', String(!nextExpanded))
+    const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
+    if (embedFrame) embedFrame.tabIndex = nextExpanded ? 0 : -1
     embedToggle.setAttribute('aria-label', expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player'))
     const text = embedToggle.querySelector('span')
     if (text) text.textContent = expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player')
-    if (!expanded) void ensureAuthority().catch(() => {})
+    if (nextExpanded) void ensureAuthority().catch(() => {})
   })
 
   window.addEventListener('pagehide', () => {
@@ -328,5 +365,4 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
 
   syncUi()
   loadTrack(0)
-  void ensureAuthority().catch(() => {})
 }

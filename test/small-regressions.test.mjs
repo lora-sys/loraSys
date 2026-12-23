@@ -12,8 +12,9 @@ const shelf = await read('src/components/lora/ArchiveShelf.astro')
 test('music section keeps one visible title/artist source', () => {
   assert.match(music, /data-track-title/)
   assert.match(music, /data-track-artist/)
-  assert.match(music, /data-player-host hidden/)
-  assert.match(music, /<iframe[\s\S]*?title=\{`Spotify · \$\{first\.name\}`\}/)
+  assert.match(music, /data-player-host data-expanded='false'/)
+  assert.match(music, /<div data-player-mount><\/div>/)
+  assert.doesNotMatch(music, /loading='lazy'/)
 })
 
 test('focus clock face does not paint the time', () => {
