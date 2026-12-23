@@ -361,6 +361,7 @@ const zh = locale === 'zh-CN'
         if (staticResults.length) {
           results = staticResults
           resolvedQuery = query
+          busy = false
           render()
         }
         const nextResults = await searchCommandIndex(query, baseUrl, locale)

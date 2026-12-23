@@ -1,14 +1,12 @@
 import type { SerializedMusicTrack } from '@/data/music'
 import { withBasePath } from '@/i18n/site'
 
+import {
+  isPlaybackActive,
+  shouldShowEmbed,
+  type SpotifyPlaybackPayload
+} from './music-playback-state'
 import type { VinylTurntableHandle } from './vinyl-turntable-3d'
-
-type PlaybackUpdate = {
-  position: number
-  duration: number
-  isPaused?: boolean
-  playing?: boolean
-}
 
 export type SpotifyEmbedBridge = {
   command: (name: 'play' | 'resume' | 'pause', payload?: Record<string, unknown>) => void
@@ -22,7 +20,7 @@ type AuthorityController = {
   pause: () => void
   resume: () => void
   addListener: {
-    (event: 'playback_update', callback: (event: { data: PlaybackUpdate }) => void): void
+    (event: 'playback_update', callback: (event: { data: SpotifyPlaybackPayload }) => void): void
     (event: 'ready', callback: () => void): void
   }
   destroy: () => void
@@ -33,7 +31,12 @@ declare global {
     SpotifyIframeApi?: {
       createController: (
         target: HTMLElement,
-        options: { uri?: string; width?: string | number; height?: string | number; theme?: string },
+        options: {
+          uri?: string
+          width?: string | number
+          height?: string | number
+          theme?: string
+        },
         callback: (controller: AuthorityController) => void
       ) => void
     }
@@ -78,7 +81,7 @@ const trackUri = (href: string): string => {
 export async function createSpotifyEmbedAuthority(
   mount: HTMLElement,
   initialUri: string,
-  options: { onPlaybackUpdate: (event: { data: PlaybackUpdate }) => void }
+  options: { onPlaybackUpdate: (event: { data: SpotifyPlaybackPayload }) => void }
 ): Promise<SpotifyEmbedBridge> {
   await loadSpotifyApi()
   const controller = await new Promise<AuthorityController>((resolve, reject) => {
@@ -106,7 +109,10 @@ export async function createSpotifyEmbedAuthority(
   }
 }
 
-export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotifyEmbedAuthority): void {
+export function initMusicPlayer(
+  root: HTMLElement,
+  bridgeFactory = createSpotifyEmbedAuthority
+): void {
   const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
   if (!tracks.length) return
 
@@ -114,8 +120,6 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   const mount = host?.querySelector<HTMLElement>('[data-player-mount]') ?? null
   if (!host || !mount) return
   const label = (key: string, fallback: string) => root.dataset[key] ?? fallback
-  const title = root.querySelector<HTMLElement>('[data-track-title]')!
-  const artist = root.querySelector<HTMLElement>('[data-track-artist]')!
   const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
   const posterLabel = root.querySelector<HTMLImageElement>('[data-poster-label]')!
   const scene = root.querySelector<HTMLElement>('[data-turntable-scene]')!
@@ -126,23 +130,30 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   const next = root.querySelector<HTMLButtonElement>('[data-music-next]')!
   const embedToggle = root.querySelector<HTMLButtonElement>('[data-embed-toggle]')!
   const status = root.querySelector<HTMLElement>('[data-music-status]')!
+  const feedback = root.querySelector<HTMLElement>('[data-turntable-feedback]')
   const switcher = root.querySelector<HTMLElement>('.track-switcher')!
   const switchButtons = Array.from(switcher.querySelectorAll<HTMLButtonElement>('button'))
 
   let active = 0
+  // Spotify playback_update is the only writer of `playing`.
   let playing = false
-  let loadedUri = trackUri(tracks[0].embedHref)
+  let pending = false
+  let failed = false
+  let expanded = false
+  let loadedUri = ''
   let disposed = false
   let authority: SpotifyEmbedBridge | null = null
   let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
   let turntable: VinylTurntableHandle | null = null
   let turntableLoading = false
   let turntableFailed = false
+  let turntableState: 'idle' | 'loading' | 'ready' | 'error' = 'idle'
   const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)')
 
   const TOGGLE_ICON_PATHS = {
     play: 'M8 5.5L19 12L8 18.5Z',
-    pause: 'M9 5.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 9 5.5Zm6 0a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 15 5.5Z'
+    pause:
+      'M9 5.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 9 5.5Zm6 0a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 15 5.5Z'
   } as const
 
   const setToggleIcon = (name: 'play' | 'pause') => {
@@ -153,32 +164,75 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
 
   const syncUi = () => {
     root.dataset.playing = String(playing)
-    status.textContent = playing ? label('labelPlaying', 'Now spinning') : label('labelPaused', 'Needle on rest')
+    root.dataset.expanded = String(expanded)
+    const showEmbed = shouldShowEmbed(expanded, playing)
+    host.dataset.expanded = String(showEmbed)
+    host.setAttribute('aria-hidden', String(!showEmbed))
+    embedToggle.setAttribute('aria-expanded', String(expanded))
+    const expandLabel = expanded
+      ? label('labelCollapse', 'Collapse player')
+      : label('labelExpand', 'Expand player')
+    embedToggle.setAttribute('aria-label', expandLabel)
+    embedToggle.title = expandLabel
+    status.textContent = failed
+      ? label('labelPlayerError', 'Player unavailable')
+      : playing
+        ? label('labelPlaying', 'Now spinning')
+        : pending
+          ? label('labelPreparing', 'Preparing player…')
+          : label('labelPaused', 'Needle on rest')
     const playLabel = playing ? label('labelPause', 'Pause') : label('labelPlay', 'Play')
     toggle.setAttribute('aria-label', playLabel)
     toggle.title = playLabel
     hit.setAttribute('aria-label', playLabel)
     hit.title = playLabel
     setToggleIcon(playing ? 'pause' : 'play')
-  }
-
-  const onPlayback = (event: { data: PlaybackUpdate }) => {
-    if (disposed) return
-    root.dataset.audioAuthority = 'ready'
-    // Spotify is the audio authority: its playback state corrects the needle state.
-    const nextPlaying = event.data.isPaused === false || event.data.playing === true
-    if (nextPlaying !== playing) {
-      playing = nextPlaying
-      syncUi()
-      if (playing) turntable?.play()
-      else turntable?.pause()
+    const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
+    if (embedFrame) {
+      embedFrame.title = `Spotify · ${tracks[active].name}`
+      embedFrame.tabIndex = showEmbed ? 0 : -1
+    }
+    if (feedback) {
+      feedback.dataset.state = turntableState
+      feedback.textContent =
+        turntableState === 'error'
+          ? label('labelFailed', '3D turntable unavailable — showing the static poster.')
+          : turntableState === 'loading'
+            ? label('labelLoading', 'Loading 3D turntable…')
+            : ''
     }
   }
 
-  const ensureAuthority = (): Promise<SpotifyEmbedBridge> => {
+  const applyPlaying = (next: boolean) => {
+    pending = false
+    failed = false
+    if (next === playing) {
+      syncUi()
+      return
+    }
+    playing = next
+    syncUi()
+    if (playing) turntable?.play()
+    else turntable?.pause()
+  }
+
+  const onPlayback = (event: { data: SpotifyPlaybackPayload }) => {
+    if (disposed) return
+    root.dataset.audioAuthority = 'ready'
+    applyPlaying(isPlaybackActive(event.data))
+  }
+
+  const handlePlayerError = () => {
+    pending = false
+    failed = true
+    root.dataset.audioAuthority = 'error'
+    syncUi()
+  }
+
+  const ensureAuthority = () => {
     if (authority) return Promise.resolve(authority)
     if (!authorityPromise) {
-      const initialUri = trackUri(tracks[0].embedHref)
+      const initialUri = trackUri(tracks[active].embedHref)
       authorityPromise = bridgeFactory(mount, initialUri, { onPlaybackUpdate: onPlayback })
         .then((bridge) => {
           authorityPromise = null
@@ -187,12 +241,9 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
             throw new Error('Player disposed')
           }
           authority = bridge
+          loadedUri = initialUri
           root.dataset.audioAuthority = 'ready'
-          const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
-          if (embedFrame) {
-            embedFrame.title = `Spotify · ${tracks[active].name}`
-            embedFrame.tabIndex = host.dataset.expanded === 'true' ? 0 : -1
-          }
+          syncUi()
           return bridge
         })
         .catch((error) => {
@@ -205,128 +256,121 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   }
 
   const command = (name: 'play' | 'resume' | 'pause') => {
-    void ensureAuthority()
-      .then((bridge) => bridge.command(name))
-      .catch(() => {})
+    try {
+      authority?.command(name)
+    } catch {
+      handlePlayerError()
+    }
   }
 
-  const loadTrack = (index: number, autoPlay = false) => {
+  const requestPlay = (index = active) => {
+    if (disposed) return
+    failed = false
+    pending = true
+    syncUi()
+    const uri = trackUri(tracks[index].embedHref)
+    void ensureAuthority()
+      .then((bridge) => {
+        if (disposed) return
+        if (uri && loadedUri !== uri) {
+          bridge.loadUri(uri)
+          loadedUri = uri
+        }
+        command('play')
+      })
+      .catch(() => {
+        if (!disposed) handlePlayerError()
+      })
+  }
+
+  const requestPause = () => {
+    if (!authority) return
+    command('pause')
+  }
+
+  const togglePlay = () => {
+    if (playing) requestPause()
+    else requestPlay(active)
+  }
+
+  const setActiveTrack = (index: number) => {
     active = index
     const track = tracks[index]
-    title.textContent = track.name
-    artist.textContent = track.artist
     link.href = track.sourceHref
-    const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
-    if (embedFrame) embedFrame.title = `Spotify · ${track.name}`
     if (track.image) posterLabel.src = withBasePath(track.image)
     posterLabel.alt = ''
     switchButtons.forEach((button, buttonIndex) => {
-      button.setAttribute('aria-pressed', String(buttonIndex === index))
+      button.setAttribute('aria-pressed', String(buttonIndex === active))
     })
-    const uri = trackUri(track.embedHref)
-    if (!uri) return
-    if (uri === loadedUri) {
-      if (autoPlay) {
-        playing = true
-        syncUi()
-        command('play')
-      }
-      return
-    }
-    loadedUri = uri
-    void ensureAuthority()
-      .then((bridge) => {
-        bridge.loadUri(uri)
-        if (autoPlay) {
-          playing = true
-          syncUi()
-          command('play')
-        }
-      })
-      .catch(() => {})
-  }
-
-  const togglePlay = (next?: boolean) => {
-    const target = typeof next === 'boolean' ? next : !playing
-    if (target) turntable?.play()
-    else turntable?.pause()
-    // On mobile / reduced-motion / WebGL fallback the state changes immediately.
-    if (!turntable || reducedMotionQuery.matches) {
-      playing = target
-      syncUi()
-      command(target ? 'play' : 'pause')
-    } else {
-      // 3D scene triggers Spotify only after the needle lands.
-      playing = target
-      syncUi()
-    }
-  }
-
-  const selectTrack = (index: number) => {
-    const target = (index + tracks.length) % tracks.length
-    if (index !== active) loadTrack(target, playing)
-    if (turntable && !reducedMotionQuery.matches) {
-      turntable.selectTrack(target)
-      return
-    }
     syncUi()
   }
 
-  // Lazy-load WebGL only after the turntable enters the viewport on desktop.
+  const selectTrack = (index: number) => {
+    const target = ((index % tracks.length) + tracks.length) % tracks.length
+    const changed = target !== active
+    if (changed) {
+      setActiveTrack(target)
+      turntable?.selectTrack(target)
+    }
+    if (changed || !playing) requestPlay(target)
+  }
+
+  const setTurntableState = (next: 'idle' | 'loading' | 'ready' | 'error') => {
+    turntableState = next
+    syncUi()
+  }
+
+  const failTurntable = () => {
+    turntableFailed = true
+    turntableLoading = false
+    scene.dataset.webgl = 'false'
+    turntable?.dispose()
+    turntable = null
+    setTurntableState('error')
+  }
+
+  // Expanding the card explicitly starts the WebGL scene; mobile keeps the poster fallback.
   const ensureTurntable = async () => {
     if (turntable || turntableLoading || turntableFailed || disposed) return
     if (window.matchMedia('(max-width: 768px)').matches) return
     turntableLoading = true
+    setTurntableState('loading')
     try {
       const { mountVinylTurntable } = await import('./vinyl-turntable-3d')
       if (disposed) return
-      const handle = mountVinylTurntable(scene, {
+      let handle: VinylTurntableHandle | null = null
+      handle = mountVinylTurntable(scene, {
         tracks,
         reducedMotion: reducedMotionQuery.matches,
-        onNeedleDown: (index) => {
-          if (index !== active) loadTrack(index)
-          playing = true
-          syncUi()
-          command('play')
+        initialTrack: active,
+        onReady: () => {
+          if (disposed || !handle) return
+          scene.dataset.webgl = 'true'
+          setTurntableState('ready')
+          if (playing) handle.play()
         },
-        onNeedleUp: () => {
-          playing = false
-          syncUi()
-          command('pause')
-        },
-        onTrackSettled: (index) => {
-          loadTrack(index)
-        }
+        onLoadError: () => failTurntable()
       })
       if (!handle) {
-        turntableFailed = true
+        failTurntable()
         return
       }
       turntable = handle
-      scene.dataset.webgl = 'true'
-      scene.addEventListener('vinylplayercontextlost', () => {
-        scene.dataset.webgl = 'false'
-        turntable?.dispose()
-        turntable = null
-        turntableFailed = true
-      }, { once: true })
+      const canvas = scene.querySelector('canvas')
+      canvas?.addEventListener(
+        'webglcontextlost',
+        (event) => {
+          event.preventDefault()
+          failTurntable()
+        },
+        { once: true }
+      )
     } catch {
-      turntableFailed = true
+      failTurntable()
     } finally {
       turntableLoading = false
     }
   }
-
-  const stageObserver = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        void ensureAuthority().catch(() => {})
-        void ensureTurntable()
-      }
-    },
-    { threshold: 0.05, rootMargin: '200px 0px' }
-  )
-  stageObserver.observe(root.querySelector('[data-turntable-stage]') ?? root)
 
   const onReducedMotion = () => turntable?.setReducedMotion(reducedMotionQuery.matches)
   reducedMotionQuery.addEventListener('change', onReducedMotion)
@@ -336,23 +380,18 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
   prev.addEventListener('click', () => selectTrack(active - 1))
   next.addEventListener('click', () => selectTrack(active + 1))
   switchButtons.forEach((button, index) => {
-    button.addEventListener('click', () => {
-      if (index !== active) selectTrack(index)
-    })
+    button.addEventListener('click', () => selectTrack(index))
   })
 
   embedToggle.addEventListener('click', () => {
-    const expanded = embedToggle.getAttribute('aria-expanded') === 'true'
-    const nextExpanded = !expanded
-    embedToggle.setAttribute('aria-expanded', String(nextExpanded))
-    host.dataset.expanded = String(nextExpanded)
-    host.setAttribute('aria-hidden', String(!nextExpanded))
-    const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
-    if (embedFrame) embedFrame.tabIndex = nextExpanded ? 0 : -1
-    embedToggle.setAttribute('aria-label', expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player'))
-    const text = embedToggle.querySelector('span')
-    if (text) text.textContent = expanded ? label('labelExpand', 'Expand player') : label('labelCollapse', 'Collapse player')
-    if (nextExpanded) void ensureAuthority().catch(() => {})
+    expanded = !expanded
+    syncUi()
+    if (expanded) {
+      void ensureTurntable()
+      void ensureAuthority().catch(() => {
+        if (!playing) handlePlayerError()
+      })
+    }
   })
 
   window.addEventListener('pagehide', () => {
@@ -363,6 +402,5 @@ export function initMusicPlayer(root: HTMLElement, bridgeFactory = createSpotify
     turntable = null
   })
 
-  syncUi()
-  loadTrack(0)
+  setActiveTrack(0)
 }

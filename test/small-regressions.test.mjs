@@ -9,10 +9,10 @@ const clock = await read('src/lib/focus-clock-3d.ts')
 const travelMap = await read('src/components/map/TravelMap.astro')
 const shelf = await read('src/components/lora/ArchiveShelf.astro')
 
-test('music section keeps one visible title/artist source', () => {
-  assert.match(music, /data-track-title/)
-  assert.match(music, /data-track-artist/)
-  assert.match(music, /data-player-host data-expanded='false'/)
+test('music section keeps the Spotify embed as the only visible title source', () => {
+  assert.doesNotMatch(music, /data-track-title|data-track-artist/)
+  assert.match(music, /data-track-link/)
+  assert.match(music, /data-player-host[\s\S]{0,80}data-expanded='false'/)
   assert.match(music, /<div data-player-mount><\/div>/)
   assert.doesNotMatch(music, /loading='lazy'/)
 })
