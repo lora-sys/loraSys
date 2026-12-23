@@ -30,11 +30,11 @@ test('shortcut badge renders two separate keys', () => {
   assert.match(header, /shortcut\.split\(' '\)/)
 })
 
-test('music section has one visible metadata source', () => {
-  // The turntable shows track info once; the Spotify iframe stays collapsed by default.
-  assert.match(music, /<strong data-track-title>\{first\.name\}<\/strong>/)
-  assert.match(music, /<span data-track-artist>\{first\.artist\}<\/span>/)
-  assert.match(music, /data-player-host data-expanded='false'/)
+test('music section keeps the Spotify embed as the only title source', () => {
+  // The embed title is the single visible track title; the site link stays title-free.
+  assert.doesNotMatch(music, /data-track-title|data-track-artist/)
+  assert.match(music, /data-track-link/)
+  assert.match(music, /data-player-host[\s\S]{0,80}data-expanded='false'/)
   assert.match(music, /<div data-player-mount><\/div>/)
   assert.doesNotMatch(music, /class='sr-only' aria-live='polite'/)
   assert.doesNotMatch(controller, /songNote/)

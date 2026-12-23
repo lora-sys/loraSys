@@ -49,10 +49,17 @@ export function stepTurntable(state: TurntableState, event: TurntableEvent): Tur
 
   switch (event.type) {
     case 'PLAY':
-      if (next.phase === 'resting' || next.phase === 'lifting') next.phase = 'dropping'
+      if (next.phase === 'resting') next.phase = 'dropping'
+      else if (next.phase === 'lifting') next.phase = next.slide > 0 ? 'sliding-in' : 'dropping'
       return next
     case 'PAUSE':
-      if (next.phase === 'playing' || next.phase === 'dropping') next.phase = 'lifting'
+      if (
+        next.phase === 'playing' ||
+        next.phase === 'dropping' ||
+        next.phase === 'sliding-out' ||
+        next.phase === 'sliding-in'
+      )
+        next.phase = 'lifting'
       return next
     case 'SELECT_TRACK':
       if (event.index === next.trackIndex && next.phase === 'resting') return next
@@ -68,7 +75,11 @@ export function stepTurntable(state: TurntableState, event: TurntableEvent): Tur
     if (next.armDrop >= 1) next.phase = 'playing'
   } else if (next.phase === 'lifting') {
     next.armDrop = Math.max(0, next.armDrop - dt / ARM_DURATION)
-    if (next.armDrop <= 0) next.phase = 'resting'
+    next.slide = Math.max(0, next.slide - dt / SLIDE_DURATION)
+    if (next.armDrop <= 0 && next.slide <= 0) {
+      next.phase = 'resting'
+      next.trackIndex = next.pendingTrackIndex
+    }
   } else if (next.phase === 'sliding-out') {
     next.armDrop = Math.max(0, next.armDrop - dt / ARM_DURATION)
     if (next.armDrop <= 0) {

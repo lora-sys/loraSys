@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { test } from 'node:test'
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -14,6 +14,8 @@ const map3d = await read('src/lib/map-diorama-3d.ts')
 const homeCss = await read('src/assets/styles/home.css')
 const musicCss = await read('src/components/home/MusicPlayer.astro')
 const stateModule = await import('../src/lib/phase2/state-machine.ts')
+const palette = await read('src/components/search/CommandPalette.astro')
+const playback = await import('../src/lib/music-playback-state.ts')
 
 test('turntable drives one persistent Spotify iframe authority via the live API', () => {
   assert.match(controller, /createSpotifyEmbedAuthority/)
@@ -35,7 +37,7 @@ test('turntable drives one persistent Spotify iframe authority via the live API'
   assert.doesNotMatch(music, /loading='lazy'/)
   assert.match(controller, /controller\.addListener\('ready'/)
   assert.match(controller, /uri: initialUri/)
-  assert.match(controller, /uri === loadedUri/)
+  assert.match(controller, /loadedUri !== uri/)
 })
 
 test('no custom seek slider or tonearm drag interaction', () => {
@@ -47,8 +49,9 @@ test('no custom seek slider or tonearm drag interaction', () => {
 
 test('four independent Tripo model nodes, never welded to the base', () => {
   assert.equal(
-    ['turntable-base', 'turntable-disc', 'turntable-tonearm', 'turntable-crate']
-      .every((name) => scene.includes(`name = '${name}'`)),
+    ['turntable-base', 'turntable-disc', 'turntable-tonearm', 'turntable-crate'].every((name) =>
+      scene.includes(`name = '${name}'`)
+    ),
     true
   )
   assert.match(scene, /modelRoot\.add\(baseNode, discNode, tonearmNode, crateNode\)/)
@@ -65,19 +68,22 @@ test('needle lift, inertia coast and track slide follow the pure state machine',
   assert.equal(isNeedleDown(s.phase), false)
   s = stepTurntable(s, { type: 'PLAY' })
   assert.equal(s.phase, 'dropping')
-  for (let i = 0; i < 70; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  for (let i = 0; i < 70; i++)
+    s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
   assert.equal(s.phase, 'playing')
   assert.equal(isNeedleDown(s.phase), true)
   assert.ok(s.speed >= 3.1 && s.speed <= Math.PI, 'spin reaches one turn per 2s')
   s = stepTurntable(s, { type: 'PAUSE' })
   assert.equal(s.phase, 'lifting')
   assert.ok(s.speed > 0, 'disc coasts rather than stopping abruptly')
-  for (let i = 0; i < 80; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  for (let i = 0; i < 80; i++)
+    s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
   assert.equal(s.phase, 'resting')
   assert.equal(s.speed, 0)
   s = stepTurntable(s, { type: 'SELECT_TRACK', index: 1 })
   assert.equal(s.phase, 'sliding-out')
-  for (let i = 0; i < 80; i++) s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  for (let i = 0; i < 80; i++)
+    s = stepTurntable(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
   assert.equal(s.trackIndex, 1)
   assert.equal(s.phase, 'playing')
   assert.match(stateMachine, /const TARGET_SPEED = Math\.PI/)
@@ -115,22 +121,134 @@ test('mobile falls back to a static poster with 44px icon buttons', () => {
   assert.match(music, /data-turntable-poster/)
   assert.match(music, /data-poster-disc/)
   assert.match(music, /turntable-spin-badge/)
-  assert.match(music, /\.music\[data-playing='true'\] \.turntable-spin-badge__disc \{\s*animation: vinyl-mobile-spin/)
+  assert.match(
+    music,
+    /\.music\[data-playing='true'\] \.turntable-spin-badge__disc \{\s*animation: vinyl-mobile-spin/
+  )
   assert.match(controller, /withBasePath\(track\.image\)/)
   assert.match(music, /width=\{720\}/)
   assert.match(music, /height=\{480\}/)
-  assert.match(homeCss, /\.studio \.music \.music-controls button\.music-icon-btn,\s*\.studio \.music \.track-switcher button \{[\s\S]*?width: 44px;\s*height: 44px/)
+  assert.match(
+    homeCss,
+    /\.studio \.music \.music-controls button\.music-icon-btn,\s*\.studio \.music \.track-switcher button \{[\s\S]*?width: 44px;\s*height: 44px/
+  )
   assert.match(controller, /max-width: 768px/)
   assert.match(musicCss, /@keyframes vinyl-mobile-spin/)
 })
 
 test('three tracks each have distinct cover art and the third is CITY HUNTER', () => {
   assert.match(musicData, /export const cityHunterTrack/)
-  assert.match(musicData, /musicTracks: MusicTrack\[\] = \[lateNightTrack, oasisTrack, cityHunterTrack\]/)
+  assert.match(
+    musicData,
+    /musicTracks: MusicTrack\[\] = \[lateNightTrack, oasisTrack, cityHunterTrack\]/
+  )
   assert.match(musicData, /CITY HUNTER ～愛よ消えないで～/)
   assert.match(musicData, /Kahoru Kohiruimaki/)
   assert.match(musicData, /\/images\/music\/city-hunter\.webp/)
   assert.match(scene, /const ACCENTS = \[/)
+})
+
+test('Spotify playback_update is the only playback authority', () => {
+  assert.equal(
+    playback.isPlaybackActive({
+      isPaused: false,
+      isBuffering: false,
+      duration: 29713,
+      position: 0
+    }),
+    true
+  )
+  assert.equal(
+    playback.isPlaybackActive({ isPaused: true, duration: 29713, position: 3648 }),
+    false
+  )
+  assert.equal(
+    playback.isPlaybackActive({ isPaused: false, duration: 29713, position: 29713 }),
+    false,
+    'track end rests the needle'
+  )
+  assert.equal(
+    playback.isPlaybackActive({ isPaused: false, duration: 0, position: 0 }),
+    true,
+    'loadUri buffering counts as playing'
+  )
+  assert.equal(playback.isPlaybackActive({}), false)
+  assert.doesNotMatch(controller, /playing = true/)
+  assert.doesNotMatch(controller, /playing = target/)
+  assert.match(controller, /isPlaybackActive\(/)
+  assert.doesNotMatch(controller, /event\.data\.playing/)
+})
+
+test('embed shows only while expanded and Spotify is playing', () => {
+  assert.equal(playback.shouldShowEmbed(false, true), false)
+  assert.equal(playback.shouldShowEmbed(true, false), false)
+  assert.equal(playback.shouldShowEmbed(true, true), true)
+  assert.match(controller, /shouldShowEmbed\(/)
+  assert.match(music, /\.music\[data-expanded='true'\]/)
+  assert.match(music, /\.player-host\[data-expanded='false'\]/)
+})
+
+test('expand initializes the 3D turntable and failure is visible', () => {
+  assert.match(controller, /ensureTurntable\(\)/)
+  assert.match(controller, /embedToggle\.addEventListener\('click'[\s\S]{0,400}ensureTurntable/)
+  assert.match(scene, /onReady/)
+  assert.match(scene, /onLoadError/)
+  assert.match(controller, /labelFailed|label-failed/)
+  assert.match(music, /data-turntable-feedback/)
+  assert.match(controller, /webglcontextlost/)
+  assert.doesNotMatch(controller, /vinylplayercontextlost/)
+})
+
+test('3D parts sit on the desk with a framed camera', () => {
+  assert.match(scene, /baseNode\.position\.set\([^)]*DESK_TOP/)
+  assert.doesNotMatch(scene, /DESK_TOP - baseBounds\.y/)
+  assert.match(scene, /camera\.position\.set\(1\.35, 2\.25, 3\.25\)/)
+  assert.match(scene, /discNode\.position\.x = DISC_REST\.x \+ state\.slide/)
+})
+
+test('default poster stays visible until expansion shows the 3D scene', async () => {
+  assert.match(music, /\.turntable-scene\s*\{[^}]*display:\s*none/)
+  assert.match(music, /\.music\[data-expanded='true'\] \.turntable-scene\s*\{[^}]*display:\s*block/)
+  assert.match(music, /\.music\[data-expanded='true'\] \.turntable-scene\[data-webgl='true'\]/)
+  const poster = await stat(
+    new URL('../public/images/music/turntable-poster.webp', import.meta.url)
+  )
+  assert.ok(poster.size > 20000)
+})
+
+test('site copy does not duplicate the Spotify track title', () => {
+  assert.doesNotMatch(music, /data-track-title/)
+  assert.doesNotMatch(music, /data-track-artist/)
+  assert.doesNotMatch(music, /labels\.listening|正在听/)
+  assert.match(music, /data-track-link/)
+  assert.match(controller, /embedFrame\.title = `Spotify · \$\{tracks\[active\]\.name\}`/)
+})
+
+test('track switching always requests autoplay', () => {
+  assert.match(controller, /requestPlay\(target\)/)
+  assert.doesNotMatch(controller, /loadTrack\(target, playing\)/)
+  assert.match(controller, /loadUri\(uri\)[\s\S]{0,120}command\('play'\)/)
+})
+
+test('search clears loading when static results arrive', () => {
+  const block = palette.match(/if \(staticResults\.length\) \{[\s\S]*?\n\s*\}/)
+  assert.ok(block, 'static results branch missing')
+  assert.match(block[0], /busy = false/)
+  assert.match(block[0], /render\(\)/)
+})
+
+test('pause during a track slide returns the needle to rest', () => {
+  const { createTurntableState: create, stepTurntable: step } = stateModule
+  assert.match(stateMachine, /phase === 'sliding-out'/)
+  let s = create(0)
+  s = step(s, { type: 'SELECT_TRACK', index: 2 })
+  for (let i = 0; i < 5; i++) s = step(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  s = step(s, { type: 'PAUSE' })
+  for (let i = 0; i < 100; i++) s = step(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
+  assert.equal(s.phase, 'resting')
+  assert.equal(s.slide, 0)
+  assert.equal(s.armDrop, 0)
+  assert.equal(s.trackIndex, 2)
 })
 
 test('header Mochi avatar stays static', () => {

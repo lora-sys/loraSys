@@ -32,8 +32,12 @@ const labels = {
   playing: en ? 'Now spinning' : '正在播放',
   paused: en ? 'Needle on rest' : '唱针已归位',
   unavailable: en ? 'Turntable preview' : '唱机静态预览',
-  listening: en ? 'Listening to' : '正在听',
-  on: en ? 'on' : '来自',
+  loading: en ? 'Loading 3D turntable…' : '正在载入 3D 唱机…',
+  failed: en
+    ? '3D turntable unavailable — showing the static poster.'
+    : '3D 唱机加载失败，已显示静态海报。',
+  preparing: en ? 'Preparing player…' : '正在准备播放器…',
+  playerError: en ? 'Player unavailable' : '播放器不可用',
   open: en ? 'Open on Spotify' : '在 Spotify 打开'
 }
 const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceHref, image }) => ({
@@ -52,6 +56,7 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   data-music-player
   data-locale={locale}
   data-playing='false'
+  data-expanded='false'
   data-tracks={JSON.stringify(serializedTracks)}
   data-label-title={labels.title}
   data-label-expand={labels.expand}
@@ -63,6 +68,10 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   data-label-playing={labels.playing}
   data-label-paused={labels.paused}
   data-label-unavailable={labels.unavailable}
+  data-label-loading={labels.loading}
+  data-label-failed={labels.failed}
+  data-label-preparing={labels.preparing}
+  data-label-player-error={labels.playerError}
   aria-labelledby='music-player-title'
 >
   <div class='tile-head'>
@@ -104,31 +113,45 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
       </div>
     </div>
     <div class='turntable-scene' data-turntable-scene data-webgl='false'></div>
+    <p class='turntable-feedback' data-turntable-feedback data-state='idle'></p>
     <button
       type='button'
       class='turntable-hit'
       data-turntable-hit
       aria-label={labels.play}
-      title={labels.play}
-    ></button>
+      title={labels.play}></button>
   </div>
 
   <div class='music-footer'>
     <p class='track-note' data-track-note>
-      <span>{labels.listening}</span>
-      <strong data-track-title>{first.name}</strong>
-      <span>{labels.on}</span>
-      <span data-track-artist>{first.artist}</span>
-      <a class='external-song' href={first.sourceHref} target='_blank' rel='noopener noreferrer' data-track-link>
+      <a
+        class='external-song'
+        href={first.sourceHref}
+        target='_blank'
+        rel='noopener noreferrer'
+        data-track-link
+      >
         <Icon name='arrow-ne' size={12} />
         <span>{labels.open}</span>
       </a>
     </p>
     <div class='music-controls'>
-      <button type='button' class='music-icon-btn' data-music-prev aria-label={labels.prev} title={labels.prev}>
+      <button
+        type='button'
+        class='music-icon-btn'
+        data-music-prev
+        aria-label={labels.prev}
+        title={labels.prev}
+      >
         <Icon name='arrow-left' size={16} />
       </button>
-      <button type='button' class='music-icon-btn music-icon-btn--primary' data-music-toggle aria-label={labels.play} title={labels.play}>
+      <button
+        type='button'
+        class='music-icon-btn music-icon-btn--primary'
+        data-music-toggle
+        aria-label={labels.play}
+        title={labels.play}
+      >
         <svg
           class='music-toggle-icon'
           viewBox='0 0 24 24'
@@ -139,29 +162,43 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
           data-music-toggle-icon
           data-icon='play'
         >
-          <path d='M8 5.5L19 12L8 18.5Z' fill='currentColor' />
+          <path d='M8 5.5L19 12L8 18.5Z' fill='currentColor'></path>
         </svg>
       </button>
-      <button type='button' class='music-icon-btn' data-music-next aria-label={labels.next} title={labels.next}>
+      <button
+        type='button'
+        class='music-icon-btn'
+        data-music-next
+        aria-label={labels.next}
+        title={labels.next}
+      >
         <Icon name='arrow-right' size={16} />
       </button>
       <div class='track-switcher' role='group' aria-label={labels.title}>
-        {tracks.map((track, index) => (
-          <button
-            type='button'
-            data-track-index={index}
-            aria-label={`${track.name} — ${track.artist}`}
-            aria-pressed={index === 0 ? 'true' : 'false'}
-            title={`${track.name} — ${track.artist}`}
-          >
-            {index + 1}
-          </button>
-        ))}
+        {
+          tracks.map((track, index) => (
+            <button
+              type='button'
+              data-track-index={index}
+              aria-label={`${track.name} — ${track.artist}`}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+              title={`${track.name} — ${track.artist}`}
+            >
+              {index + 1}
+            </button>
+          ))
+        }
       </div>
     </div>
   </div>
 
-  <div class='player-host' id='music-embed-panel' data-player-host data-expanded='false' aria-hidden='true'>
+  <div
+    class='player-host'
+    id='music-embed-panel'
+    data-player-host
+    data-expanded='false'
+    aria-hidden='true'
+  >
     <div data-player-mount></div>
   </div>
 </section>
@@ -233,9 +270,38 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     width: 100%;
     height: 100%;
   }
-  .turntable-scene[data-webgl='true'] {
+  .turntable-scene {
+    display: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .music[data-expanded='true'] .turntable-scene {
+    display: block;
+  }
+  .music[data-expanded='true'] .turntable-scene[data-webgl='true'] {
+    opacity: 1;
     z-index: 2;
     background: #f2e8d5;
+  }
+  .turntable-feedback {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 4;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: rgb(36 36 32 / 0.88);
+    color: #fffcf4;
+    font: 500 10px/1.35 var(--mono);
+    text-align: center;
+    pointer-events: none;
+    display: none;
+  }
+  .music[data-expanded='true']
+    .turntable-feedback:not([data-state='idle']):not([data-state='ready']) {
+    display: block;
   }
   .turntable-hit {
     position: absolute;
@@ -316,8 +382,12 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     filter: saturate(0.82) sepia(0.06);
   }
   @keyframes vinyl-mobile-spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .music[data-playing='true'] .turntable-spin-badge__disc {

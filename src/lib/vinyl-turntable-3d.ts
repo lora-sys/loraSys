@@ -1,19 +1,9 @@
 import * as THREE from 'three'
 
-import {
-  PHASE2_MODEL,
-  createPhase2Stage,
-  loadPhase2Model,
-  type Phase2Stage,
-} from './phase2-common'
+import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL, type Phase2Stage } from './phase2-common'
 import { applyLabelToDiscTexture } from './phase2/label-texture'
+import { createTurntableState, stepTurntable, type TurntableState } from './phase2/state-machine'
 import { createFrameLoop, createVisibilityGate, type VisibilityGate } from './phase2/visibility'
-import {
-  createTurntableState,
-  isNeedleDown,
-  stepTurntable,
-  type TurntableState,
-} from './phase2/state-machine'
 
 export interface TurntableTrack {
   name: string
@@ -25,9 +15,9 @@ export interface TurntableTrack {
 export interface VinylTurntableOptions {
   tracks: TurntableTrack[]
   reducedMotion: boolean
-  onNeedleDown: (trackIndex: number) => void
-  onNeedleUp: () => void
-  onTrackSettled: (trackIndex: number) => void
+  initialTrack?: number
+  onReady?: () => void
+  onLoadError?: () => void
 }
 
 export interface VinylTurntableHandle {
@@ -43,6 +33,8 @@ export interface VinylTurntableHandle {
 
 const ACCENTS = ['#c73e2e', '#b63b46', '#cc5a3c']
 const DESK_TOP = 0.42
+const DISC_REST = { x: 0.36, y: DESK_TOP + 0.63, z: 0.45 }
+const DISC_SLIDE_DISTANCE = 1.15
 
 /** Mount the four independent Tripo parts as a storybook turntable object. */
 export function mountVinylTurntable(
@@ -68,8 +60,8 @@ export function mountVinylTurntable(
   const themeObserver = new MutationObserver(applyTheme)
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
-  camera.position.set(1.8, 3.1, 4.6)
-  camera.lookAt(0, 0.5, 0)
+  camera.position.set(1.35, 2.25, 3.25)
+  camera.lookAt(0, 0.95, 0.35)
 
   scene.add(new THREE.AmbientLight(0xfff6e8, 0.55))
   scene.add(new THREE.HemisphereLight(0xfff8ee, 0xbda98c, 0.62))
@@ -104,11 +96,11 @@ export function mountVinylTurntable(
   discSpinNode.name = 'turntable-disc-spin'
   discNode.add(discSpinNode)
 
-  let state = createTurntableState(0)
+  const initialTrack = options.initialTrack ?? 0
+  let state = createTurntableState(initialTrack)
   let reducedMotion = options.reducedMotion
   let disposed = false
-  let needleDownNotified = false
-  let lastNeedleDownPhase = false
+  let lastTrackIndex = initialTrack
   let hoverTilt = 0
   const destroyListeners: Array<() => void> = []
   let labelTexture: THREE.CanvasTexture | null = null
@@ -123,7 +115,9 @@ export function mountVinylTurntable(
       title: track.name,
       artist: track.artist,
       accent: track.accent ?? ACCENTS[index % ACCENTS.length],
-      coverUrl: track.image ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${track.image.replace(/^\//, '')}` : undefined
+      coverUrl: track.image
+        ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${track.image.replace(/^\//, '')}`
+        : undefined
     })
     if (!texture) return
     labelTexture?.dispose()
@@ -136,28 +130,14 @@ export function mountVinylTurntable(
     // Needle rests on the arm support at 0 and lands on the outer groove at 1.
     tonearmNode.rotation.z = -0.06 + state.armDrop * 0.34
     tonearmNode.rotation.y = -0.04 + state.armDrop * 0.2
-    discNode.position.x = state.slide * 1.15
-    discNode.position.y = DESK_TOP + 0.14 + (state.slide > 0 ? 0.12 : 0)
+    discNode.position.x = DISC_REST.x + state.slide * DISC_SLIDE_DISTANCE
+    discNode.position.y = DISC_REST.y + (state.slide > 0 ? 0.12 : 0)
     discSpinNode.rotation.y = state.spin
-    const needleDown = isNeedleDown(state.phase)
-    if (needleDown && needleDown !== lastNeedleDownPhase) {
-      if (!needleDownNotified) {
-        needleDownNotified = true
-        options.onNeedleDown(state.trackIndex)
-    options.onTrackSettled(state.trackIndex)
-      }
+    if (state.trackIndex !== lastTrackIndex) {
+      lastTrackIndex = state.trackIndex
+      setLabel(state.trackIndex)
     }
-    if (!needleDown && lastNeedleDownPhase) {
-      needleDownNotified = false
-      options.onNeedleUp()
-    }
-    if (state.phase !== 'sliding-out' && state.phase !== 'sliding-in' && state.trackIndex !== lastSettledTrack) {
-      lastSettledTrack = state.trackIndex
-      options.onTrackSettled(state.trackIndex)
-    }
-    lastNeedleDownPhase = needleDown
   }
-  let lastSettledTrack = 0
 
   const gate = createVisibilityGate(host, {
     threshold: 0.05,
@@ -241,15 +221,12 @@ export function mountVinylTurntable(
       return scaled.getSize(new THREE.Vector3())
     }
 
-    const baseBounds = centerAndScale(base, 1.55, baseNode)
-    baseNode.position.y = DESK_TOP - baseBounds.y
-    baseNode.position.z = 0.45
-    baseNode.position.x = 0.15
+    centerAndScale(base, 1.55, baseNode)
+    baseNode.position.set(0.15, DESK_TOP, 0.45)
 
     centerAndScale(disc, 0.95, discSpinNode)
     disc.rotation.set(0, 0, 0)
-    discNode.position.z = 0.45
-    discNode.position.x = 0.36
+    discNode.position.set(DISC_REST.x, DISC_REST.y, DISC_REST.z)
     disc.traverse((child) => {
       if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
         discMaterial = child.material
@@ -261,17 +238,21 @@ export function mountVinylTurntable(
     })
 
     centerAndScale(tonearm, 1.05, tonearmNode)
-    tonearmNode.position.set(0.9, DESK_TOP + 0.14, 0.4)
+    tonearmNode.position.set(0.9, DISC_REST.y, 0.4)
 
     centerAndScale(crate, 1.0, crateNode)
-    crateNode.position.set(-1.15, DESK_TOP - 0.22, -0.25)
+    crateNode.position.set(-1.35, DESK_TOP, 0.35)
     crateNode.rotation.y = 0
 
     setLabel(state.trackIndex)
     applyState()
+    renderer.render(scene, camera)
     loop.schedule()
+    options.onReady?.()
   }
-  void loadModels().catch(() => {})
+  void loadModels().catch(() => {
+    if (!disposed) options.onLoadError?.()
+  })
 
   const handle: VinylTurntableHandle = {
     get state() {
