@@ -16,7 +16,6 @@ loader.setDRACOLoader(dracoLoader)
 export const PHASE2_MODEL = {
   vinylBase: `${BASE}/lora-vinyl-base.glb`,
   vinylDisc: `${BASE}/lora-vinyl-disc.glb`,
-  vinylTonearm: `${BASE}/lora-vinyl-tonearm.glb`,
   vinylCrate: `${BASE}/lora-vinyl-crate.glb`,
   animeCard: `${BASE}/lora-anime-card.glb`,
   xianTower: `${BASE}/lora-map-xian-tower.glb`,

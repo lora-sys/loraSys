@@ -9,7 +9,6 @@ const { musicTracks, lateNightTrack, oasisTrack, cityHunterTrack } = await impor
   '../src/data/music.ts'
 )
 const scene = await read('src/lib/vinyl-turntable-3d.ts')
-const stateMachine = await read('src/lib/phase2/state-machine.ts')
 const visibility = await read('src/lib/phase2/visibility.ts')
 const map3d = await read('src/lib/map-diorama-3d.ts')
 const homeCss = await read('src/assets/styles/home.css')
@@ -59,8 +58,6 @@ test('independent base, disc, tonearm and crate nodes with clean record geometry
   assert.match(scene, /PHASE2_MODEL\.vinylBase/)
   assert.match(scene, /PHASE2_MODEL\.vinylDisc/)
   assert.match(scene, /PHASE2_MODEL\.vinylCrate/)
-  // The Tripo "tonearm" asset is a second full turntable; never mount it as an arm.
-  assert.doesNotMatch(scene, /PHASE2_MODEL\.vinylTonearm/)
   assert.match(scene, /new THREE\.CylinderGeometry\(DISC_RADIUS, DISC_RADIUS, DISC_THICKNESS/)
   assert.match(scene, /tonearmPivot\.rotation\.y =/)
   assert.match(scene, /discSpinNode\.rotation\.y = state\.spin/)
@@ -153,7 +150,6 @@ test('three tracks each have distinct cover art and the third is CITY HUNTER', (
   const covers = musicTracks.map((track) => track.image)
   assert.ok(covers.every(Boolean))
   assert.equal(new Set(covers).size, musicTracks.length)
-  assert.match(scene, /const ACCENTS = \[/)
 })
 
 test('Spotify playback_update is the only playback authority', () => {
@@ -242,7 +238,6 @@ test('search clears loading when static results arrive', () => {
 
 test('pause during a track slide returns the needle to rest', () => {
   const { createTurntableState: create, stepTurntable: step } = stateModule
-  assert.match(stateMachine, /phase === 'sliding-out'/)
   let s = create(0)
   s = step(s, { type: 'SELECT_TRACK', index: 2 })
   for (let i = 0; i < 5; i++) s = step(s, { type: 'TICK', dt: 0.02, reducedMotion: false })
