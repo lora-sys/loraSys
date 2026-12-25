@@ -1,0 +1,573 @@
+{
+  "version": 1,
+  "tool": "check_test_quality",
+  "findings": [
+    {
+      "fingerprint": "75b72f37a4ea44132c1bfb93405d186622cd82746d5f5ed170ee04675475dbd9",
+      "path": "test/icon-controls.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(icon, aliasLine, `alias for ${name} should be ${target}`)",
+      "count": 1
+    },
+    {
+      "fingerprint": "0e7a2197e837ecff4acf4e46cd9694e549c3a82379a40b3ef75bc1e2078e1bdc",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /#li-\\$\\{name\\}/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "1aef1b52cbb42bff079e9122873b64686bfd9068dd5e457737cfd59f2b081b0d",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /Spotify\\/IframeController/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "7a9846dc86ffe69e521e27fcddff32240991e9bdbd5d42149e985a68545b7c53",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /command\\('seek'/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "6ffc92007d6febe51f6bbf07653ba5a543c74a85fd04b21604fa0a276133dcee",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /event\\.data\\.playing/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e8241dbca1531ca957fc95647452d3da54b6a033417e1e557dd40547e8da6371",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /frame\\.remove\\(\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e6b640a5f0abb38d068819fb655cd7ad29e48a638c0236ab82a4a48d2eb07b04",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /loadTrack\\(target, playing\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e4563e6deddfa464e4adf3f2b75a943c01a57d66b8e3b5eeb530723e8dc416f6",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /playing = target/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "fd8bbf412659a87abe9ff6e87f6466ede7aff70673c4afbfe4d405e8903ace78",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /playing = true/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "a3dd8081013592f1f73df885487e4492119bdeb8ce83992b38c81e6c997b3186",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /sdk\\.scdn\\.co\\/iframe-api\\/spotify-iframe-api\\.js/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "91998bd5758b45b4a16ec1a27b69dd79e6c1d88381a2aaedc95c1190b4fcd9d0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /seekTo|setProgress|onSeek|pointerdown|pointerup/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "dff25be52adcc26ac81b8fc42474316026236c91f239f083adadcee53488c9ed",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(controller, /vinylplayercontextlost/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "ea1f28eb8f5fdc94e9582fb04ddf08e7ceea54b7303a9d67772286132d719894",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(map3d, /new IntersectionObserver/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "61aedf3181c4bcf16d9ff1f61046e41f8e6cce3bdb30fb564c39a7b9b77b74f3",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /<iframe/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "a3c327d161d1f5c25787623743fb0e36b1933204b1d0790116a6f3089cc24de9",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /data-track-artist/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "7132e4165b038f6eaf261ab38472911aa584cbea85c054b8a921478c66eaca68",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /data-track-title/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "80a5822ccb55596574175460ca68ccb0880d230e44b0ce955d4b1f04e5bddbe7",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /labels\\.listening|正在听/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e359880ec21f8b1887ec30b0ec18f19b65f3d08dcf7ac8a8e773163712d6f714",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /loading='lazy'/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "81fe3d946ebb99cd26f32852edc1210e01fb71ccc9afb88fd6349a631c79af24",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(music, /type='range'|vinyl-3d-controls__seek/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "6965179de0343e304d476f370161e9d46b2001060f2c4a3095a8278e749b0269",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(scene, /createVisibilityGate/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "d370820df762903450857941f32e3c95914aa6f5eebf7149fa63c31ee1b31c9d",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(scene, /new IntersectionObserver/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "9020e6d4ae6e559a3f0e4f67b9ce890cf4ac5dd6a90425d87d893f1fcaaf4d6b",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.doesNotMatch(scene, /onSeek|setProgress|seek|pointerdown/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "41f665f4147cb707a668a231b52fd9457c8d041d690e38b56e8bde11352031de",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /TOGGLE_ICON_PATHS/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "3483b971494582e892bb1da3d49936aac2bce64b0d41215975e03e283742a90e",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /bridge\\.loadUri\\(uri\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "d01a3bbe2166b135698733020971faca5ee362bf0d741fa52aa1e40b1bdf9c69",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /command\\('pause'\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "0f0094114aedf284b2fe0f96d18b1c52d6d57024eb095e755d95b0d25d43ce46",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /command\\('play'\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "3d30305ed64e9ce3d88391485dcfc38b189ed9014ba031476fcc85ce8f30f5f6",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /controller\\.addListener\\('ready'/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "1972db072eaf50099d4bbb96ea2417a2af2e87db9e8d5e86427de441c7bfe37d",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /createSpotifyEmbedAuthority/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "1fa9a0782e8151fc158bac755bf96e5f7d40770d7930670c6119ad965bcc6c0c",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /embedFrame\\.title = `Spotify · \\$\\{tracks\\[active\\]\\.name\\}`/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "a1fbf75df5753e75190746bb8441aae3b56623a39db0f9eb074ebf6433a8e568",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /embedToggle\\.addEventListener\\('click'[\\s\\S]{0,400}ensureTurntable/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "104458fe3a7be0570d95972d5078db3244917a5af59041b15ea9b04160f60cdb",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /ensureTurntable\\(\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "75f50f911e1e3463b1af2177c56f27fe18bcd34dad2e649a9513847b3207edb6",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /isPlaybackActive\\(/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "d4953ef80667f3459f983a83c37ddf4e395331cf8f05f341cb08c82e17ed49d0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /labelFailed|label-failed/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "01e08a268b684a8e3372364e716ce61d730bc1ccdea571932bc71aea392a9d5a",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /loadUri\\(uri\\)[\\s\\S]{0,120}command\\('play'\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "fcc1576a014f101fede8addf76f5f2da8b71b1bc41e64d57bcbfe939506d50e0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /loadedUri !== uri/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "4f40faeb6b98a1f6f91b16ec950c71b8ee84ba2093ccf241cb0ba0d2b2dc3fd3",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /max-width: 768px/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "920a84ffac1f0e2044e06848815c7df86af028b611811a8119068eadcd2af746",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /open\\.spotify\\.com\\/embed\\/iframe-api\\/v1/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "17b3450d1937b9d036ce2d6f77249ed06cd2cc466d5f489b0d4c26578e8f0dfd",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /reducedMotionQuery/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e6e16dd482a6df67f1785d20bb0232cb4af1cce28be2c010e229ea33c3db8bf2",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /requestPlay\\(target\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "5ee1bb6b5e52763d60d300f3d41bbdc98cc60cb28b57e9753e6140645bda7240",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /shouldShowEmbed\\(/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "6d1de90229b79669ea7221ff86fca4b177b1222c5d8fca777ee7c0746270c274",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /turntable\\?\\.setActive\\(expanded\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "07ec23e070d6d770598c4a548b9f43f5c5d3b9d30a504300c054f77e26d984b9",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /uri: initialUri/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "ec6b5112842bb86527ff503e67cea4627219036bff70ac74d7e69811a0c47521",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /webglcontextlost/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "da8ddb4aab660a9a969092d8c7daec425ed68a8335b6d296b7b4a15df016b864",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(controller, /withBasePath\\(track\\.image\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "c62855131e92ef3b71252655779049a7064dd292aba531eb6d26f61ef47e6606",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(map3d, /createVisibilityGate/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "bc9a29f84ee9b5375a528c5e2c7a5a0cd2612a31e44422e475f2440d6787ac01",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /<div data-player-mount><\\/div>/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "f864c3e97e06c1f02a2daa579e7280afd96c5b459a7a40c05bcb0baa43df6bc0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.music\\[data-expanded='true'\\] \\.turntable-scene\\[data-webgl='true'\\]/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "86f5acb47decaab17c3b87ce1edec15a2030e720d097ad4e31dec2698b60546c",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.music\\[data-expanded='true'\\] \\.turntable-scene\\s*\\{[^}]*display:\\s*block/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "f9a425e2843b7ea53a5b5a0b5c60e6d987567778d26036bea096bd347f917cd1",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.music\\[data-expanded='true'\\]/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "8328064fb8d57cc3f816811bbcf2e13f039fb3fed736b3e95f1d15519861194a",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.player-host\\[data-expanded='false'\\]/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "9f66bdd391b445b0496ac9f3b93d0ea6e9a2d8c8cf1e351797aef8509bc79ab8",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.turntable-poster\\s*\\{[^}]*object-fit:\\s*contain/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "e0c42f740bd55adb11d66875d96c888a656bc6d49b2465a5973a07bf09aee6cd",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.turntable-scene\\s*\\{[^}]*display:\\s*none/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "fae9a99eecf3968a3df5279cb90aebd50996bffd310ee7574fc4085fecde1bb6",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /\\.turntable-stage\\s*\\{[^}]*aspect-ratio:\\s*16 \\/ 9/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "185799f50899430cec4dbaf86b98c02d9db46088ccd2d1681ae3d9a5a0a4b909",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /data-music-toggle-icon/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "7e4839518e4d28c11d15aba66dc92080e6f2f13cd3db17348bab7a2f366c7bc5",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /data-poster-disc/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "66e255aab96a369e3bfd4b290de76a3084c7dae7d3ad58d6499ee03bf0582c3c",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /data-track-link/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "f1d2e782613d05d42d4a3d16975daa8ff23f20aac701e99331ce1d5ac66be486",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /data-turntable-feedback/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "68229bf096c22fc76f4e359d661d421ce328cff44e292c2943ae4277f913a682",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /data-turntable-poster/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "d67a81dd81ac6521d7983a84732c346a8fb49c413b10be843743ef0ec9b4977a",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /fill='currentColor'/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "8979474cac4cd57963af409b21ef0479b6f9c423f33f31f3224ffc4c7d0b3488",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /height=\\{480\\}/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "8a031acc16ddc1a06ad29e866f93776fff11297ab340623c68575016931271db",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /prefers-reduced-motion: reduce/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "699e963009df7bdcb18d45bd8ca6dcbf50b5d2ebd9ce1fa4fb62e7bfe4326d1e",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /turntable-spin-badge/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "c8f2d6bd9d65e38623dae4f24dae011ab919426c3f6d8842df882641d95d73a9",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(music, /width=\\{720\\}/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "f22fde767965ec14bdb35f7413c6858caca5f20d1b4e6af81f7eed3a8547ccdd",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(musicCss, /@keyframes vinyl-mobile-spin/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "1edc65e5c790d3418873c6c7ec10df3e8a21403372c2ff1918f083a215177c36",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /PHASE2_MODEL\\.vinylBase/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "a391d8eaec5ca211250817fa11f40c19c37d6aaaf69200b1ccdc48ea45682bf7",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /PHASE2_MODEL\\.vinylCrate/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "9af6bf944f5121b2cc96d11eadbd979b327536c8ef376fc38af0ea52b093d31e",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /PHASE2_MODEL\\.vinylDisc/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "ae7f4a93b392be2b35b12f68e954128a3333b386e44964f9159314c5efddcce7",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /const setActive = \\(next: boolean\\) =>/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "dcd42cd4a9b3d7e61a140f1e87072b9d57679f1c52eb0f5bba4b2a7f4fe99557",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /createFrameLoop/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "0b5c0660beca897b46347a31ea3eb486faa326f6b894c701c69f2ff41641f90d",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /discSpinNode\\.rotation\\.y = state\\.spin/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "4e6906024d73b52346faec4caf4ba999bcc88e069a1a233e7a094ae3b937d9e0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /modelRoot\\.add\\(baseNode, discNode, tonearmNode, crateNode\\)/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "b8f0d65820d4290f540bbe09675b49e08bf484d557d7a34f3f39fd00b52e16a7",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /new THREE\\.CylinderGeometry\\(DISC_RADIUS, DISC_RADIUS, DISC_THICKNESS/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "8fec1573fb8e03920a050fc036b126c592309fee8f86d20299ae2a5e8d328128",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /onLoadError/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "a045c43aed4f833579de25f834effa4f08e1338ca760171fb5b4c62fe22ad4ed",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /onReady/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "bdc70a798b20392752bc9d89a98427c5d8b3701afbcc76b2b8c810fae403f76d",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /setActive: \\(active: boolean\\) => void/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "22cd8055ef773193c4153fe38307834732add17fb47b8e9d0c328e4a9bcfe9db",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(scene, /tonearmPivot\\.rotation\\.y =/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "6c7f928dd3449ae63b091c864c68d7d616c1d9b5ce8712667b127427f4bdbee0",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(visibility, /document\\.hidden/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "884ae4f017f358de6e112f79279677443253de2bbf3494b3c977ba198811a674",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(visibility, /export function createFrameLoop/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "951aeeeb3bfdd596a57c01b34bed0e299914cc63ea327ae32a0800051d6265ce",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(visibility, /export function createVisibilityGate/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "88ff24d5abed4d453952822e4a670d2b5f1fc294cd0e84417a5ffbc982c845b9",
+      "path": "test/music-header-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(visibility, /new IntersectionObserver/)",
+      "count": 1
+    },
+    {
+      "fingerprint": "63d89ac3e3562cb1d430238655eca0c83fc877d26e9a28f18dc09c68a6b097ee",
+      "path": "test/small-regressions.test.mjs",
+      "code": "js-source-string-assertion",
+      "source": "assert.match(travelMap, /data-pagefind-ignore=\\{compact \\? 'all' : undefined\\}/)",
+      "count": 1
+    }
+  ]
+}
