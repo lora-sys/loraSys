@@ -3,13 +3,6 @@
   "tool": "check_test_quality",
   "findings": [
     {
-      "fingerprint": "75b72f37a4ea44132c1bfb93405d186622cd82746d5f5ed170ee04675475dbd9",
-      "path": "test/icon-controls.test.mjs",
-      "code": "js-source-string-assertion",
-      "source": "assert.match(icon, aliasLine, `alias for ${name} should be ${target}`)",
-      "count": 1
-    },
-    {
       "fingerprint": "0e7a2197e837ecff4acf4e46cd9694e549c3a82379a40b3ef75bc1e2078e1bdc",
       "path": "test/music-header-regressions.test.mjs",
       "code": "js-source-string-assertion",
@@ -560,13 +553,6 @@
       "path": "test/music-header-regressions.test.mjs",
       "code": "js-source-string-assertion",
       "source": "assert.match(visibility, /new IntersectionObserver/)",
-      "count": 1
-    },
-    {
-      "fingerprint": "63d89ac3e3562cb1d430238655eca0c83fc877d26e9a28f18dc09c68a6b097ee",
-      "path": "test/small-regressions.test.mjs",
-      "code": "js-source-string-assertion",
-      "source": "assert.match(travelMap, /data-pagefind-ignore=\\{compact \\? 'all' : undefined\\}/)",
       "count": 1
     }
   ]
