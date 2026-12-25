@@ -4,7 +4,7 @@
 
 `bun run check` and `bun run build` own snapshot validation, Astro diagnostics, the production build, release output checks, and the rendered SEO/GEO audit. `.github/workflows/verify.yml` runs those checks plus the static rendered-site audit. Browser regressions, reading quality, interaction accessibility, and Lighthouse remain local release checks. Do not restate script steps here; read `package.json`, the scripts, and the workflow when they change.
 
-All Node tests live in `test/`. `bun run test:unit` runs the Node suite, `bun run test:writing` runs the Bun-only taxonomy test, and `bun run test` runs both; targeted `test:*` scripts remain for single files. Contribution sync tests stay under `validate:sync`. Local browser checks that need a built `dist/` and an external browser/Playwright setup live in `scripts/test-site-regressions.mjs`, `scripts/test-reading-quality.mjs`, and `scripts/audit-lighthouse.mjs`; keep them pointed at a local build, never the deployed site.
+All Node tests live in `test/`. `bun run test` runs the Node and Bun suites; contribution sync tests stay under `validate:sync`. Local browser checks that need a built `dist/` and an external browser/Playwright setup live in `scripts/test-site-regressions.mjs`, `scripts/test-reading-quality.mjs`, and `scripts/audit-lighthouse.mjs`; keep them pointed at a local build, never the deployed site.
 
 ## What automation cannot judge
 

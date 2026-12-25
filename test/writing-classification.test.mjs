@@ -18,9 +18,19 @@ test('rejects unreviewed or malformed classification', () => {
     { ...valid, topics: [] },
     { ...valid, topics: ['AI Agent'] },
     { ...valid, topics: ['agent-harness', 'agent-harness'] },
-    { ...valid, series: 'unknown' }
+    { ...valid, series: 'unknown' },
+    { ...valid, language: 'fr-FR' }
   ])
     assert.ok(validateClassification(data).length, JSON.stringify(data))
+})
+
+test('accepts supported languages only', () => {
+  for (const language of ['zh-CN', 'en-US'])
+    assert.deepEqual(validateClassification({ ...valid, language }), [])
+  assert.match(
+    validateClassification({ ...valid, language: 'fr-FR' }).join('\n'),
+    /language must be supported \(zh-CN, en-US\)/
+  )
 })
 
 test('reads frontmatter without rewriting the article', () => {

@@ -72,6 +72,19 @@ test('rejects temporary machine paths and explicit any in tsx utilities', async 
   assert.match(result.stderr, /explicit "any"/)
 })
 
+test('rejects external _blank links without rel noopener noreferrer', async () => {
+  const bad = await check({
+    'src/components/ExternalLink.astro': `<a href="https://example.com" target="_blank">Example</a>\n`
+  })
+  assert.equal(bad.status, 1)
+  assert.match(bad.stderr, /external _blank link needs rel="noopener noreferrer"/)
+
+  const good = await check({
+    'src/components/ExternalLink.astro': `<a href='https://example.com' target='_blank' rel='noopener noreferrer'>Example</a>\n`
+  })
+  assert.equal(good.status, 0, good.stderr)
+})
+
 test('enforces the resident context budget', async () => {
   const result = await check({ 'AGENTS.md': `${'line\n'.repeat(131)}` })
   assert.equal(result.status, 1)

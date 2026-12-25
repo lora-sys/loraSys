@@ -1,3 +1,5 @@
+import { supportedLanguages } from './writing-classification.mjs'
+
 /**
  * A translation points to a published original, never to another translation.
  * The original stays untouched so upstream content synchronization remains independent.
@@ -25,8 +27,10 @@ export function validateArticleTranslations(articles) {
       errors.push(`${article.id}: translation source must be an original, not another translation`)
     const language = article.language ?? 'zh-CN'
     const sourceLanguage = source.language ?? 'zh-CN'
-    if (!['zh-CN', 'en-US'].includes(language) || !['zh-CN', 'en-US'].includes(sourceLanguage))
-      errors.push(`${article.id}: translation pairs require supported zh-CN or en-US languages`)
+    if (!supportedLanguages.has(language) || !supportedLanguages.has(sourceLanguage))
+      errors.push(
+        `${article.id}: translation pairs require supported ${[...supportedLanguages].join(', ')} languages`
+      )
     if (language === sourceLanguage)
       errors.push(`${article.id}: translation and original must use different languages`)
     if (!article.draft && source.draft)
