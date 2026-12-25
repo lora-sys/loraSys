@@ -6,18 +6,9 @@
   padding-top: 0;
 }
 .site-frame
-  :is(
-    .project-card--lead,
-    .project-card--featured,
-    .notes-grid > li > article,
-    .now-grid > section,
-    .lab-card,
-    .resume-card,
-    .record-links > a,
-    .contact-intro,
-    .now-hero,
-    .site-card
-  ):not(.project-card--compact) {
+  :is(.project-card--lead, .project-card--featured, .resume-card, .record-links > a, .contact-intro):not(
+    .project-card--compact
+  ) {
   border-radius: 0;
 }
 /* Only artwork tilts. Copy and hit targets keep their flat reading plane. */
@@ -37,15 +28,6 @@
     .project-media {
     transform: rotateX(2deg) rotateY(-1deg) translateZ(8px);
   }
-  .site-frame .notes-grid > li:hover > article {
-    transform: translateY(-3px);
-  }
-}
-.site-frame .notes-grid > li > article {
-  border-radius: 0;
-  padding-block: 1.25rem;
-  border-bottom: 1px solid hsl(var(--border));
-  transition: transform 180ms ease;
 }
 .site-frame :is(.project-card--lead, .project-card--featured):focus-within {
   outline: 1px solid hsl(var(--field-amber-strong));
@@ -89,18 +71,8 @@
   border-radius: 0.25rem;
   line-height: 1.8;
 }
-.site-frame :is(.resume-page, .policy-page) {
+.site-frame .resume-page {
   scroll-behavior: auto;
-}
-.site-frame .tag-grid a {
-  overflow-wrap: anywhere;
-}
-.site-frame .sky[data-empty='true'] {
-  min-height: 16rem;
-}
-.site-frame .sky[data-empty='true'] .empty-sky {
-  max-width: 34rem;
-  padding: 1.5rem;
 }
 .site-frame :is(button, a, input, select, summary):focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -112,46 +84,19 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-frame :is(.project-media, .notes-grid > li > article, .demo-node, .demo-chip) {
+  .site-frame :is(.project-media, .demo-node, .demo-chip) {
     transform: none !important;
     transition: none !important;
   }
 }
 @media print {
-  .site-frame
-    :is(
-      .project-card,
-      .notes-grid > li > article,
-      .now-grid > section,
-      .resume-card,
-      .record-links > a
-    ) {
+  .site-frame :is(.project-card, .resume-card, .record-links > a) {
     transform: none;
   }
 }
 
-.site-frame .lab-ledger .entries > article {
-  border-bottom: 1px solid hsl(var(--border));
-  padding-block: 1.25rem;
-  margin-block: 1rem;
-}
-.site-frame .archive-jump {
-  border-bottom: 1px solid hsl(var(--border));
-  padding-block: 0.75rem;
-}
-.site-frame .notes-grid {
-  gap: 1.25rem;
-  border-top: 0;
-}
-.site-frame .notes-grid > li {
-  border-bottom: 0;
-}
-
-/* Certificate and collection surfaces retain flat, readable source images. */
+/* Certificate surfaces retain flat, readable source images. */
 .site-frame .credential-card {
-  border: 1px solid hsl(var(--border));
-}
-.site-frame .showcase .archive-card {
   border: 1px solid hsl(var(--border));
 }
 .site-frame .notfound-copy {

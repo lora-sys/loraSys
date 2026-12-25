@@ -2,23 +2,20 @@
 /**
  * Single icon surface for the whole site. Every glyph comes from the shared
  * lora-icons pack (sprite.svg, copied verbatim from the skill). Call sites keep
- * the old Lucide/Simple-icons names so this stays a drop-in replacement; the
- * map below resolves each name to a real pack symbol id.
+ * editorial aliases; the map below resolves each name to a real pack symbol id.
  */
 type Props = {
   name: string
   label?: string
   size?: number
   class?: string
-  set?: 'lucide' | 'simple-icons'
   [key: string]: unknown
 }
 
-const { name, label, size = 16, class: className, set: _set, ...attributes } = Astro.props
+const { name, label, size = 16, class: className, ...attributes } = Astro.props
 
-// Old site name -> lora-icons sprite symbol id. Brand names are normalized here
-// too, so both `set="simple-icons" name="github"` and plain `name="github"`
-// resolve to the same thin monochrome brand mark.
+// Call-site name -> lora-icons sprite symbol id. Brand names map to the pack's
+// thin monochrome marks.
 const alias: Record<string, string> = {
   // navigation / direction
   'arrow-up-right': 'arrow-ne',

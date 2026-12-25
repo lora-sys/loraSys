@@ -23,7 +23,6 @@
   --field-amber-text: 18 70% 33%;
   --field-amber-strong: 18 77% 33%;
   --field-teal: 18 77% 33%;
-  --field-moss: 76 18% 38%;
   --field-clay: 16 38% 48%;
   --field-indigo: 219 18% 35%;
   --motion-quick: 140ms;
@@ -37,8 +36,6 @@
   --font-display:
     'Space Grotesk', ui-sans-serif, system-ui, 'PingFang SC', 'Noto Sans SC', sans-serif;
   --text-display: clamp(2.9rem, 9vw, 6.75rem);
-  --text-title-xl: clamp(2.65rem, 7vw, 6rem);
-  --text-title: clamp(1.75rem, 4vw, 3.1rem);
   --text-lead: clamp(1.05rem, 1.5vw, 1.3rem);
 
   --type-display: clamp(2.25rem, 6vw, 4rem);
@@ -47,17 +44,11 @@
   --type-body: 1rem;
   --type-meta: 0.75rem;
 
-  --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4rem;
-  --space-9: 6rem;
-  --space-10: 8rem;
-  --section-gap: clamp(4rem, 9vw, 7.5rem);
 
   --radius-sm: 0.5rem;
   --radius-md: 1rem;
@@ -68,7 +59,6 @@
   --width-article: 65rem;
   --width-regular: 55rem;
   --width-showcase: 65rem;
-  --width-visual: 70rem;
 }
 
 .dark {
@@ -195,7 +185,7 @@ html.dark .field-asset {
 }
 
 html[data-theme-transition='true']
-  :is(body, .site-header, .field-asset, .magic-card, .notes-grid > li, .lab-ledger, article) {
+  :is(body, .site-header, .field-asset, article) {
   transition: opacity var(--motion-story) ease;
 }
 
@@ -284,10 +274,6 @@ html[lang='en-US'] body :is(h1, h2, h3) {
   letter-spacing: normal !important;
 }
 
-svg[data-icon-set='lucide'] * {
-  stroke-width: 1.5;
-}
-
 :where(.prose, .about-page, .now-page, .map-page)
   :where(p, li)
   a:not(.button):not(.primary):not(.tactile-action) {
@@ -327,14 +313,6 @@ svg[data-icon-set='lucide'] * {
 
 html.dark .eyebrow {
   color: hsl(var(--field-amber-text));
-}
-
-.display-statement {
-  font-family: var(--font-display);
-  font-size: var(--text-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
 }
 
 .start-here-item[hidden] {
@@ -379,8 +357,7 @@ html.dark .eyebrow {
   a,
   .tactile-action,
   .field-asset,
-  html[data-theme-transition='true']
-    :is(body, .site-header, .field-asset, .magic-card, .notes-grid > li, .lab-ledger, article) {
+  html[data-theme-transition='true'] :is(body, .site-header, .field-asset, article) {
     transition: none;
   }
 
@@ -391,10 +368,5 @@ html.dark .eyebrow {
 
   .tactile-action:active {
     transform: none;
-  }
-
-  /* The theme Quote component pulses a status dot forever; stillness wins here. */
-  quote-component .animate-ping {
-    animation: none;
   }
 }

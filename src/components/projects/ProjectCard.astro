@@ -230,7 +230,7 @@ const filterAttributes = filterable
               data-interaction='project_source'
               data-destination={project.repository}
             >
-              <Icon name='github' set='simple-icons' size={16} />
+              <Icon name='github' size={16} />
               {compactLocale === 'zh-CN' ? '仓库' : 'Repository'}{' '}
               <Icon name='arrow-up-right' size={14} data-link-arrow />
             </a>
@@ -303,7 +303,7 @@ const filterAttributes = filterable
           <div class='github-meta' aria-label={t('GitHub 仓库信息', 'GitHub repository metadata')}>
             {project.stars > 0 && (
               <span>
-                <Icon name='github' set='simple-icons' size={14} />
+                <Icon name='github' size={14} />
                 {project.stars} {t('收藏', project.stars === 1 ? 'star' : 'stars')}
               </span>
             )}
@@ -360,7 +360,7 @@ const filterAttributes = filterable
                 data-interaction='project_source'
                 data-destination={project.repository}
               >
-                <Icon name='github' set='simple-icons' size={16} />
+                <Icon name='github' size={16} />
                 {project.source === 'External' ? t('原项目', 'Project') : t('源码', 'Source')}{' '}
                 <Icon name='arrow-up-right' size={14} data-link-arrow />
               </a>

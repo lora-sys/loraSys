@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises'
 // Functional direction controls must resolve to real symbols in the shared
 // sprite. Plain arrow-right / link / play were wrong targets for these names.
 const icon = await readFile(new URL('../src/components/ui/Icon.astro', import.meta.url), 'utf8')
-const sprite = await readFile(new URL('../public/icons/sprite.svg', import.meta.url), 'utf8')
+const sprite = await readFile(new URL('../src/assets/icons/sprite.svg', import.meta.url), 'utf8')
 const symbolIds = new Set([...sprite.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]))
 
 const expectedAliases = {

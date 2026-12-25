@@ -1,4 +1,4 @@
-export const homepageFeaturedRepositories = [
+const homepageFeaturedRepositories = [
   'Glassbox-Agent-Harness',
   'zhihu-threads',
   'skills',

@@ -56,7 +56,6 @@ const docFiles = [
   ...(await walk('docs', ['.md'])),
   ...(await walk('.agents', ['.md'])),
   ...(await walk('packages/pure', ['.md'])),
-  ...(await walk('preset', ['.md'])),
   ...(await exists('content-drafts/review/README.md')
     ? ['content-drafts/review/README.md']
     : [])

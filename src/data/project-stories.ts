@@ -12,7 +12,7 @@ export interface ProjectStoryLink {
  * already published on this site. Keep this explicit until platform APIs or
  * per-post URLs are available; never infer or fabricate social posts.
  */
-export const projectStories: Record<string, ProjectStoryLink[]> = {
+const projectStories: Record<string, ProjectStoryLink[]> = {
   'zhihu-threads': [{ kind: 'Project', label: '来源选择与学习线', href: '/projects/zhihu-threads' }],
   'skills': [
     {
