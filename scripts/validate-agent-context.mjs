@@ -1,14 +1,3 @@
-/**
- * Guards the agent-facing documentation as a maintenance contract.
- *
- * The rules that can be checked mechanically live here instead of in prose:
- * - no machine-specific absolute paths
- * - relative links and referenced repo paths must resolve
- * - `bun run <script>` references must exist in package.json
- * - only the two reviewed CI workflows may exist
- * - page code may not hardcode local origins or use `any`
- * - agent docs stay inside a context budget so duplication cannot creep back
- */
 import { access, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -229,14 +218,30 @@ const pageCode = [
   ...(await walk('src/data', ['.ts']))
 ]
 
+const forbiddenExternalOrigins = /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|:4321)\b/
 for (const file of pageCode) {
   const source = await readFile(path.join(root, file), 'utf8')
-  const localOrigin = /(?:localhost|127\.0\.0\.1|0\.0\.0\.0|:4321)\b/.exec(source)
+  const localOrigin = forbiddenExternalOrigins.exec(source)
   if (localOrigin) {
     errors.push(`${file}: hardcoded local origin "${localOrigin[0]}"`)
   }
   if (/(?::\s*any\b|\bas any\b|<any>)/.test(source)) {
     errors.push(`${file}: explicit "any" is not allowed; validate the value instead`)
+  }
+  for (const match of source.matchAll(/<a\b([^>]*)>/g)) {
+    const attrs = match[1]
+    const href = /\bhref=(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/.exec(attrs)
+    const rawHref = href?.[1] ?? href?.[2] ?? href?.[3] ?? ''
+    if (!/^https?:\/\//.test(rawHref)) continue
+    if (rawHref.includes('${') && !/^https?:\/\/(?:[^/]+)?\$\{/.test(rawHref)) continue
+    const rel = /\brel=(?:"([^"]*)"|'([^']*)')/.exec(attrs)
+    const target = /\btarget=(?:"([^"]*)"|'([^']*)')/.exec(attrs)
+    if (target?.[1] === '_blank' || target?.[2] === '_blank') {
+      const value = rel?.[1] ?? rel?.[2] ?? ''
+      if (!/\bnoopener\b/.test(value) || !/\bnoreferrer\b/.test(value)) {
+        errors.push(`${file}: external _blank link needs rel="noopener noreferrer"`)
+      }
+    }
   }
 }
 
