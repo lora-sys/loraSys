@@ -319,9 +319,6 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   themeButton?.addEventListener('click', () => {
     const root = document.documentElement
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const rect = themeButton.getBoundingClientRect()
-    root.style.setProperty('--theme-origin-x', `${rect.left + rect.width / 2}px`)
-    root.style.setProperty('--theme-origin-y', `${rect.top + rect.height / 2}px`)
 
     const applyTheme = () => {
       const current = root.classList.contains('dark') ? 'dark' : 'light'
@@ -334,8 +331,6 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     const finish = () => {
       window.setTimeout(() => {
         root.removeAttribute('data-theme-transition')
-        root.style.removeProperty('--theme-origin-x')
-        root.style.removeProperty('--theme-origin-y')
       }, 300)
     }
 
