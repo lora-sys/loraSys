@@ -1,4 +1,4 @@
-export const searchKinds = ['project', 'article', 'lab', 'page', 'archive'] as const
+const searchKinds = ['project', 'article', 'lab', 'page', 'archive'] as const
 export type SearchKind = (typeof searchKinds)[number]
 export type SearchType = SearchKind | 'all'
 export const SEARCH_KIND_FILTER = 'search-kind'

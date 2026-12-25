@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 
-import { SOFTWARE_RENDERER, detectRendererProfile } from './three-shared'
+import {
+  SOFTWARE_RENDERER,
+  detectRendererProfile,
+  disposeSceneResources
+} from './three-shared'
 
 export type FocusClockState = 'idle' | 'running' | 'paused' | 'finished'
 
@@ -44,26 +48,6 @@ const PALETTE = {
   orangeDeep: '#c55e2a',
   brass: '#b68b57'
 } as const
-
-function disposeScene(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  root.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return
-    geometries.add(child.geometry)
-    const entries = Array.isArray(child.material) ? child.material : [child.material]
-    for (const material of entries) materials.add(material)
-  })
-  const textures = new Set<THREE.Texture>()
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) textures.add(value)
-    }
-  }
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
-}
 
 interface FaceState {
   state: FocusClockState
@@ -872,7 +856,7 @@ export function mountFocusClock(
       lastTime = 0
       clearTick()
       detachListeners()
-      disposeScene(scene)
+      disposeSceneResources(scene)
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

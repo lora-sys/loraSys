@@ -17,7 +17,6 @@ export const theme: ThemeUserConfig = {
   locale: {
     lang: 'zh-CN',
     attrs: 'zh_CN',
-    // Date locale
     dateLocale: 'en-US',
     dateOptions: {
       day: 'numeric',
@@ -51,10 +50,8 @@ export const theme: ThemeUserConfig = {
 
   /** Configure the footer of your site. */
   footer: {
-    // Year format
     year: `© ${new Date().getFullYear()}`,
     links: [
-      // Privacy Policy link
       {
         title: 'Site Policy',
         link: '/terms',

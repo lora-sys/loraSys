@@ -668,7 +668,6 @@ const copy = meta[kind][locale]
         }
       }
 
-      // 1. Timeline 节点点击与悬停探索
       const nodes = demo.querySelectorAll<HTMLButtonElement>('[data-step]')
       nodes.forEach((node) => {
         const handleInspect = () => {
@@ -685,7 +684,6 @@ const copy = meta[kind][locale]
         node.addEventListener('focus', handleInspect)
       })
 
-      // 2. Pipeline 筹码点击探索
       const chips = demo.querySelectorAll<HTMLButtonElement>('[data-chip]')
       chips.forEach((chip) => {
         chip.addEventListener('click', () => {

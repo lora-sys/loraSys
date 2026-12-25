@@ -19,7 +19,7 @@ export const siteUrl = `${siteOrigin}${baseUrl}`
 export const siteRoot = `${siteOrigin}${basePath}`
 export const websiteId = `${siteRoot}#website`
 export const personId = `${siteRoot}#person`
-export const socialProfiles = socialLinks
+const socialProfiles = socialLinks
   .filter((link) => link.href.startsWith('http'))
   .map((link) => link.href)
 

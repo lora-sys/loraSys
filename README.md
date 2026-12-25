@@ -12,7 +12,7 @@ Build systems that learn.
 
 `loraSys` is the source repository for Lora's bilingual personal site and public build log. It brings representative projects, long-form writing, current focus, experiments, and public activity into one static Astro site.
 
-The current representative work is **Glassbox**, **AgentArena**, **Lora Skills**, and **Zhihu Threads**. Project facts come from verified GitHub snapshots; editorial ranking and copy are recorded explicitly in the repository so the homepage does not drift when new repositories appear.
+The current representative work is **Glassbox**, **Zhihu Threads**, **Skills**, and **AgentArena**. Project facts come from verified GitHub snapshots; editorial ranking and copy are recorded explicitly in the repository so the homepage does not drift when new repositories appear.
 
 ```bash
 git clone https://github.com/lora-sys/loraSys.git && cd loraSys

@@ -13,10 +13,10 @@ export interface NavRect {
 }
 
 /** Clearance kept between a character's center and the walls or furniture, in meters. */
-export const NAV_CHARACTER_RADIUS = 0.3
+const NAV_CHARACTER_RADIUS = 0.3
 
 /** Grid resolution in meters. Fine enough for the room, coarse enough to keep A* cheap. */
-export const NAV_CELL_SIZE = 0.25
+const NAV_CELL_SIZE = 0.25
 
 const SQRT2 = Math.SQRT2
 const COLS = Math.max(1, Math.round((ROOM_BOUNDS.maxX - ROOM_BOUNDS.minX) / NAV_CELL_SIZE))
