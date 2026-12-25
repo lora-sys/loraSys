@@ -20,7 +20,7 @@ description: 为 loraSys 撰写、导入、同步、翻译或编辑博客文章�
 
 已有文章更新前与当前 `main` 比较，保留 slug、首次发布时间、来源身份、公开链接和仍有效的阅读增强；删除或替换时说明失效原因。翻译另外遵守 `docs/article-translations.md`，不自动覆盖译文。
 
-枚举源材料中的图片、文件、视频、音频、embed 和交互 HTML，逐项记录原附件、站点文件、替代品或缺口。缺字节标 `blocked`，重建标 `reconstruction` 并说明不是原附件。图片使用现有本地路径和有意义的 alt；视频与交互 HTML 使用 contract 中的专用组件和允许路径，并保留可读回退。交互 HTML 不得加载远程资源、追踪读者、提交表单或包含凭据。原创资产遵循 AGENTS.md 的 Lora Field Notes 规则，审查材料放仓库外。
+枚举源材料中的图片、文件、视频、音频、embed 和交互 HTML，逐项记录原附件、站点文件、替代品或缺口。缺字节标 `blocked`，重建标 `reconstruction` 并说明不是原附件。图片使用现有本地路径和有意义的 alt；视频与交互 HTML 使用 contract 中的专用组件和允许路径，并保留可读回退。交互 HTML 不得加载远程资源、追踪读者、提交表单或包含凭据。原创资产与审查材料规则见 AGENTS.md 与 DESIGN.md；审查材料放仓库外。
 
 ## 验证
 

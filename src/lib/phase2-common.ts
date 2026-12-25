@@ -84,7 +84,7 @@ export interface Phase2Materials {
   glass: THREE.MeshPhysicalMaterial
 }
 
-export function createPhase2Materials(): Phase2Materials {
+function createPhase2Materials(): Phase2Materials {
   const standard = (color: string, roughness = 0.78, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, flatShading: true })
   return {

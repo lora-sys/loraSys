@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 import type { CharacterRig, SpeechBubble } from './characters'
 import { ROOM_BOUNDS } from './layout'
+import { disposeSceneResources } from '../three-shared'
 
 declare module './characters' {
   interface CharacterRig {
@@ -197,29 +198,6 @@ const emptyPose = (): RigPose => ({
   shinL: null,
   shinR: null
 })
-
-function disposeSceneResources(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  const textures = new Set<THREE.Texture>()
-  const skeletons = new Set<THREE.Skeleton>()
-  root.traverse((node) => {
-    if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton)
-    if (!(node instanceof THREE.Mesh)) return
-    geometries.add(node.geometry)
-    const list = Array.isArray(node.material) ? node.material : [node.material]
-    for (const material of list) {
-      materials.add(material)
-      for (const value of Object.values(material)) {
-        if (value instanceof THREE.Texture) textures.add(value)
-      }
-    }
-  })
-  skeletons.forEach((skeleton) => skeleton.dispose())
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
-}
 
 function matchClipName(name: string): CharacterClipName | null {
   const key = name.toLowerCase().replace(/[^a-z]/g, '')
@@ -1527,7 +1505,7 @@ function createRuntime(id: RiggedCharacterId, build: RigBuild): ReactiveCharacte
  * Builds a CharacterRig from an already loaded scene graph. Exported so the static auto-rig and
  * the animation mixer path can be exercised without a browser GLTF fetch.
  */
-export function createRiggedCharacterFromScene(
+function createRiggedCharacterFromScene(
   id: RiggedCharacterId,
   scene: THREE.Object3D,
   animations: readonly THREE.AnimationClip[] = []

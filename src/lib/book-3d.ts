@@ -1,6 +1,11 @@
 import * as THREE from 'three'
 
-import { makeRandom } from './three-shared'
+import {
+  SOFTWARE_RENDERER,
+  detectRendererProfile,
+  disposeSceneResources,
+  makeRandom
+} from './three-shared'
 
 export interface Book3DPlane {
   origin: [number, number]
@@ -39,7 +44,6 @@ export interface Book3DHandle {
   dispose: () => void
 }
 
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 
 const COVER_WIDTH = 1
@@ -96,27 +100,6 @@ function fitFont(
     context.font = `${weight} ${Math.round(current)}px ${family}`
   }
   return context.font
-}
-
-interface RendererProfile {
-  software: boolean
-  lowPower: boolean
-  available: boolean
-}
-
-function detectRendererProfile(): RendererProfile {
-  const probe = document.createElement('canvas')
-  const context = probe.getContext('webgl2', { failIfMajorPerformanceCaveat: false })
-  if (!context) return { software: false, lowPower: true, available: false }
-  const debug = context.getExtension('WEBGL_debug_renderer_info')
-  const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-
-  const software = SOFTWARE_RENDERER.test(name)
-  const device = navigator as Navigator & { deviceMemory?: number }
-  const lowPower =
-    software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
-  context.getExtension('WEBGL_lose_context')?.loseContext()
-  return { software, lowPower, available: true }
 }
 
 function drawSpacedText(
@@ -386,27 +369,6 @@ function makeContactTexture(anisotropy: number): THREE.CanvasTexture | null {
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = anisotropy
   return texture
-}
-
-function disposeScene(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  const textures = new Set<THREE.Texture>()
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh
-    if (mesh.geometry) geometries.add(mesh.geometry)
-    const material = mesh.material
-    if (!material) return
-    for (const value of Array.isArray(material) ? material : [material]) {
-      materials.add(value)
-      for (const candidate of Object.values(value)) {
-        if (candidate instanceof THREE.Texture) textures.add(candidate)
-      }
-    }
-  })
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
 }
 
 function mountFallback(container: HTMLElement): Book3DHandle {
@@ -995,7 +957,7 @@ export function mountBook3D(container: HTMLElement, options: Book3DOptions): Boo
         container.removeEventListener('pointerleave', onPointerLeave)
         pointerBound = false
       }
-      disposeScene(scene)
+      disposeSceneResources(scene)
       keyLight.shadow.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

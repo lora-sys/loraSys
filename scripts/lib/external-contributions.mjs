@@ -43,7 +43,7 @@ export function assertContributionSnapshot(snapshot) {
   }
 }
 
-export const contributionQuery = `
+const contributionQuery = `
   query($login: String!, $cursor: String) {
     user(login: $login) {
       pullRequests(first: 100, after: $cursor, states: [OPEN, CLOSED, MERGED], orderBy: { field: UPDATED_AT, direction: DESC }) {

@@ -7,7 +7,7 @@ export const withBasePath = (href: string): string => {
   return `${siteBase}${href}`
 }
 
-export const isEnglishPath = (pathname: string) => /^\/en(?:\/|$)/.test(pathname)
+const isEnglishPath = (pathname: string) => /^\/en(?:\/|$)/.test(pathname)
 export const getLocale = (pathname: string): SiteLocale =>
   isEnglishPath(pathname) ? 'en-US' : 'zh-CN'
 
@@ -17,8 +17,6 @@ export const canonicalWritingPath = (
   id: string,
   locale: SiteLocale = 'zh-CN'
 ): string => `${locale === 'en-US' ? '/en/writing' : '/writing'}/${kind}/${id}`
-export const canonicalLanguagePath = (language: SiteLocale, locale: SiteLocale = 'zh-CN'): string =>
-  `${locale === 'en-US' ? '/en/writing' : '/writing'}/language/${language}`
 
 const zhToEn: Record<string, string> = {
   '/': '/en',

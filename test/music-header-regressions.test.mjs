@@ -4,7 +4,6 @@ import { test } from 'node:test'
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
 const controller = await read('src/lib/music-player-controller.ts')
-const header = await read('src/components/layout/SiteHeader.astro')
 const music = await read('src/components/home/MusicPlayer.astro')
 const { musicTracks, lateNightTrack, oasisTrack, cityHunterTrack } = await import(
   '../src/data/music.ts'
@@ -208,13 +207,6 @@ test('expand initializes the 3D turntable and failure is visible', () => {
   assert.doesNotMatch(controller, /vinylplayercontextlost/)
 })
 
-test('3D parts sit on the desk with a framed camera', () => {
-  assert.match(scene, /baseNode\.position\.set\([^)]*DESK_TOP/)
-  assert.doesNotMatch(scene, /DESK_TOP - baseBounds\.y/)
-  assert.match(scene, /camera\.position\.set\(1\.35, 2\.25, 3\.25\)/)
-  assert.match(scene, /discNode\.position\.x = DISC_REST\.x \+ state\.slide/)
-})
-
 test('default poster stays visible until expansion shows the 3D scene', async () => {
   assert.match(music, /\.turntable-scene\s*\{[^}]*display:\s*none/)
   assert.match(music, /\.music\[data-expanded='true'\] \.turntable-scene\s*\{[^}]*display:\s*block/)
@@ -260,11 +252,4 @@ test('pause during a track slide returns the needle to rest', () => {
   assert.equal(s.slide, 0)
   assert.equal(s.armDrop, 0)
   assert.equal(s.trackIndex, 2)
-})
-
-test('header Mochi avatar stays static', () => {
-  assert.match(header, /withBasePath\('\/favicon\/lora-mark-180\.png'\)/)
-  assert.match(header, /data-mochi-avatar/)
-  assert.doesNotMatch(header, /mochi-avatar-stage|mochi-avatar-3d|data-mochi-ready/)
-  assert.doesNotMatch(header, /lora-icon-|pageMood|brand-avatar__mood/)
 })

@@ -279,7 +279,7 @@ function shadowTexture() {
   })
 }
 
-export const BOOK_TOPICS = [
+const BOOK_TOPICS = [
   { title: 'Agent Systems', titleZh: 'Agent 系统', color: '#78907c' },
   { title: 'Developer Tools', titleZh: '开发工具', color: '#b97661' },
   { title: 'Field Notes', titleZh: '构建笔记', color: '#c9a15f' },

@@ -1,7 +1,12 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-import { SOFTWARE_RENDERER, detectRendererProfile, makeRandom } from './three-shared'
+import {
+  SOFTWARE_RENDERER,
+  detectRendererProfile,
+  disposeSceneResources,
+  makeRandom
+} from './three-shared'
 
 export interface Envelope3DHandle {
   dispose: () => void
@@ -178,29 +183,6 @@ function drawImageCover(
     height
   )
   return true
-}
-
-function disposeScene(root: THREE.Object3D, extraTextures: (THREE.Texture | null)[] = []): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  root.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) return
-    geometries.add(child.geometry)
-    const entries = Array.isArray(child.material) ? child.material : [child.material]
-    for (const material of entries) materials.add(material)
-  })
-  const textures = new Set<THREE.Texture>()
-  for (const material of materials) {
-    for (const value of Object.values(material)) {
-      if (value instanceof THREE.Texture) textures.add(value)
-    }
-  }
-  for (const texture of extraTextures) {
-    if (texture) textures.add(texture)
-  }
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
 }
 
 export function mountEnvelope(
@@ -737,7 +719,9 @@ export function mountEnvelope(
         pendingImage.src = ''
         pendingImage = null
       }
-      disposeScene(scene, [letterTexture, shadowTexture])
+      disposeSceneResources(scene)
+      letterTexture?.dispose()
+      shadowTexture?.dispose()
       renderer.dispose()
       if (!lost) renderer.forceContextLoss()
       canvas.remove()

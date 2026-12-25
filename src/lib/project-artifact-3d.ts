@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 
+import { detectRendererProfile, disposeSceneResources } from './three-shared'
+
 export type ProjectArtifactKind =
   | 'terminal'
   | 'graph'
@@ -60,11 +62,6 @@ interface LabelTextureOptions {
   font?: string
 }
 
-interface RendererProfile {
-  available: boolean
-  lowPower: boolean
-}
-
 const DEFAULT_ACCENT = '#e5763a'
 const VIEW_WIDTH = 4.2
 const VIEW_HEIGHT = 3.1
@@ -77,7 +74,6 @@ const TILT_SETTLE_EPSILON = 0.0012
 const PULSE_DURATION = 460
 const MAX_FRAME_DELTA = 0.05
 const BASE_TOP = 0.04
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|lavapipe/i
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
@@ -89,27 +85,6 @@ const PALETTE = {
   ochre: '#bf9a62',
   rose: '#e7a3b4'
 } as const
-
-function detectRendererProfile(): RendererProfile {
-  let context: WebGL2RenderingContext | WebGLRenderingContext | null = null
-  try {
-    const probe = document.createElement('canvas')
-    context =
-      probe.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ??
-      probe.getContext('webgl', { failIfMajorPerformanceCaveat: false })
-  } catch {
-    context = null
-  }
-  if (!context) return { available: false, lowPower: true }
-  const debug = context.getExtension('WEBGL_debug_renderer_info')
-  const name = debug ? String(context.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = SOFTWARE_RENDERER.test(name)
-  const device = navigator as Navigator & { deviceMemory?: number }
-  const lowPower =
-    software || (navigator.hardwareConcurrency || 8) <= 4 || (device.deviceMemory || 8) <= 4
-  context.getExtension('WEBGL_lose_context')?.loseContext()
-  return { available: true, lowPower }
-}
 
 function resolveAccent(accent?: string): string {
   const value = accent?.trim()
@@ -126,27 +101,6 @@ function resolveAccent(accent?: string): string {
 
 function normalizeLabel(label?: string): string {
   return (label ?? '').replace(/\s+/g, ' ').trim().slice(0, 36)
-}
-
-function disposeScene(root: THREE.Object3D): void {
-  const geometries = new Set<THREE.BufferGeometry>()
-  const materials = new Set<THREE.Material>()
-  const textures = new Set<THREE.Texture>()
-  root.traverse((child) => {
-    const geometry = (child as { geometry?: THREE.BufferGeometry }).geometry
-    if (geometry instanceof THREE.BufferGeometry) geometries.add(geometry)
-    const materialValue = (child as { material?: THREE.Material | THREE.Material[] }).material
-    if (!materialValue) return
-    for (const material of Array.isArray(materialValue) ? materialValue : [materialValue]) {
-      materials.add(material)
-      for (const value of Object.values(material)) {
-        if (value instanceof THREE.Texture) textures.add(value)
-      }
-    }
-  })
-  geometries.forEach((geometry) => geometry.dispose())
-  materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
 }
 
 function roundedRect(
@@ -1226,7 +1180,7 @@ export function mountProjectArtifact(
       container.removeEventListener('pointerleave', onPointerLeave)
       container.removeEventListener('pointercancel', onPointerLeave)
       container.removeEventListener('click', onClick)
-      disposeScene(scene)
+      disposeSceneResources(scene)
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()
