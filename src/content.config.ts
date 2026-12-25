@@ -37,7 +37,7 @@ const blog = defineCollection({
         })
         .optional(),
       tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
-      language: z.string().optional(),
+      language: z.enum(['zh-CN', 'en-US']).optional(),
       translationOf: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
       draft: z.boolean().default(false),
       comment: z.boolean().default(true)

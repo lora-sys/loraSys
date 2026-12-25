@@ -1,5 +1,7 @@
 import taxonomy from '../../src/data/writing-taxonomy.json' with { type: 'json' }
 
+export const supportedLanguages = new Set(['zh-CN', 'en-US'])
+
 export function readFrontmatter(source) {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)
   if (!match) throw new Error('YAML frontmatter is required')
@@ -24,5 +26,7 @@ export function validateClassification(data) {
   }
   if (data.series !== undefined && !Object.hasOwn(taxonomy.series, data.series))
     errors.push(`unknown series: ${String(data.series)}`)
+  if (data.language !== undefined && !supportedLanguages.has(data.language))
+    errors.push(`language must be supported (${[...supportedLanguages].join(', ')})`)
   return errors
 }
