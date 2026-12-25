@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 import {
-  SOFTWARE_RENDERER,
+  createWebGLRenderer,
   detectRendererProfile,
   disposeSceneResources
 } from './three-shared'
@@ -175,29 +175,16 @@ export function mountBackgroundCompanion(
     return { dispose(): void {} }
   }
 
-  let renderer: THREE.WebGLRenderer
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: !profile.lowPower,
-      alpha: true,
-      powerPreference: profile.lowPower ? 'low-power' : 'high-performance'
-    })
-  } catch {
+  const created = createWebGLRenderer(profile)
+  if (!created) {
     notifyContextLost()
     return { dispose(): void {} }
   }
-
-  const gl = renderer.getContext()
-  const debug = gl.getExtension('WEBGL_debug_renderer_info')
-  const rendererName = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = profile.software || SOFTWARE_RENDERER.test(rendererName)
+  const { renderer, software } = created
   const lowPower = profile.lowPower || software
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
   const pixelRatioCap = lowPower ? 1 : coarsePointer ? 1.25 : 1.5
 
-  renderer.setClearColor(0x000000, 0)
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
 
   const canvas = renderer.domElement

@@ -10,11 +10,11 @@ a:focus-visible [data-link-arrow] { transform: translate(2px, -2px); }
 a:active [data-link-arrow] { transform: translate(1px, -1px); }
 
 :is(.directory-filters, .filter-group) button,
-:is(.search-link, .menu-toggle, .more-toggle, #toggleDarkMode) {
+:is(.search-link, .menu-toggle, #toggleDarkMode) {
   transition: transform 140ms ease;
 }
 :is(.directory-filters, .filter-group) button:active,
-:is(.search-link, .menu-toggle, .more-toggle, #toggleDarkMode):active {
+:is(.search-link, .menu-toggle, #toggleDarkMode):active {
   transform: scale(.97);
 }
 
@@ -24,14 +24,14 @@ a:active [data-link-arrow] { transform: translate(1px, -1px); }
   to { opacity:1; transform:translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is([data-work-archive], .writing-routes, .article-toc-condensed)[open] > :not(summary) {
+  :is([data-work-archive], .article-toc-condensed)[open] > :not(summary) {
     animation: disclosure-entry 180ms ease-out;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-link-arrow],
   :is(.directory-filters, .filter-group) button,
-  :is(.search-link, .menu-toggle, .more-toggle, #toggleDarkMode) {
+  :is(.search-link, .menu-toggle, #toggleDarkMode) {
     transition:none;
     transform:none !important;
   }

@@ -14,7 +14,9 @@
     "article:import": "bun scripts/import-article-html.mjs",
     "preview": "astro preview",
     "sync": "astro sync",
-    "check": "bun run content:validate && bun run test:writing && bun run test:translations && bun run test:search && bun run test:shelf && bun run test:icons && bun run test:music-header && bun run test:visual-data && bun run test:small-regressions && bun run showcase:validate && bun run docs:test && bun run docs:check && astro check",
+    "check": "bun run content:validate && bun run test:unit && bun run test:writing && bun run showcase:validate && bun run docs:check && astro check",
+    "test": "bun run test:unit && bun run test:writing",
+    "test:unit": "node --test test/agent-context-validator.test.mjs test/article-translations.test.mjs test/icon-controls.test.mjs test/music-header-regressions.test.mjs test/search-routing.test.mjs test/shelf-geometry.test.mjs test/small-regressions.test.mjs test/visual-data-followup.test.mjs",
     "docs:check": "node scripts/validate-agent-context.mjs",
     "docs:test": "node --test test/agent-context-validator.test.mjs",
     "astro": "astro",
@@ -31,7 +33,7 @@
     "test:visual-data": "node --test test/visual-data-followup.test.mjs",
     "test:small-regressions": "node --test test/small-regressions.test.mjs",
     "test:writing": "bun test test/writing-classification.test.mjs",
-    "test:translations": "node --test scripts/tests/article-translations.test.mjs",
+    "test:translations": "node --test test/article-translations.test.mjs",
     "seo:check": "node scripts/audit-seo.mjs"
   },
   "dependencies": {
@@ -44,8 +46,6 @@
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/patrick-hand": "^5.3.1",
-    "@iconify-json/lucide": "^1.2.168",
-    "@iconify-json/simple-icons": "^1.2.107",
     "@pagefind/default-ui": "^1.4.0",
     "astro": "5.17.3",
     "astro-pure": "file:packages/pure",

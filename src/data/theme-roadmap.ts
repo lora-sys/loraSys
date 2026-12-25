@@ -25,7 +25,7 @@ export interface ThemeRoadmapItem extends ThemeDefinition {
  * article tags are useful signals, but they are not consistent enough to
  * infer a durable personal-brand theme without human curation.
  */
-export const themeDefinitions: ThemeDefinition[] = [
+const themeDefinitions: ThemeDefinition[] = [
   {
     slug: 'personal-agents',
     title: '个人 Agent 与基础设施',

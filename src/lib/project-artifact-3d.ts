@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 
-import { detectRendererProfile, disposeSceneResources } from './three-shared'
+import {
+  createWebGLRenderer,
+  detectRendererProfile,
+  disposeSceneResources
+} from './three-shared'
 
 export type ProjectArtifactKind =
   | 'terminal'
@@ -881,17 +885,12 @@ export function mountProjectArtifact(
     return { dispose(): void {} }
   }
 
-  let renderer: THREE.WebGLRenderer
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: !profile.lowPower,
-      alpha: true,
-      powerPreference: profile.lowPower ? 'low-power' : 'high-performance'
-    })
-  } catch {
+  const created = createWebGLRenderer(profile)
+  if (!created) {
     notifyContextLost()
     return { dispose(): void {} }
   }
+  const { renderer } = created
 
   const accentCss = resolveAccent(options.accent)
   const accent = new THREE.Color(accentCss)
@@ -899,9 +898,6 @@ export function mountProjectArtifact(
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
   const pixelRatioCap = profile.lowPower ? 1 : coarsePointer ? 1.5 : 2
 
-  renderer.setClearColor(0x000000, 0)
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
 
   const canvas = renderer.domElement

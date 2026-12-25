@@ -67,7 +67,6 @@ html.dark .studio {
     nav,
     .tile-head,
     .stamp,
-    .song,
     .other,
     .home-about,
     .home-about div,
@@ -80,7 +79,7 @@ html.dark .studio {
   align-items: center;
   gap: 12px;
 }
-.studio :where(.tile-head, .song, .home-about, .home-intro) {
+.studio :where(.tile-head, .home-about, .home-intro) {
   justify-content: space-between;
 }
 .studio .home-intro {
@@ -639,19 +638,12 @@ html.dark .studio .project-art {
   box-shadow: 0 18px 40px -30px rgb(0 0 0 / 0.7);
 }
 .music .tile-head h2,
-.music .song strong,
 .music .external-song {
   color: #fffcf4;
 }
-.music .song p,
 .music .track-note,
 .music .external-song {
   color: #cfc8bb;
-}
-.music .record {
-  width: 128px;
-  height: 128px;
-  margin-right: 30px;
 }
 .player-host {
   overflow: hidden;
@@ -722,102 +714,11 @@ html.dark .studio .project-art {
 .local small[data-online='true']:before {
   background: #c73e2e;
 }
-.record {
-  position: relative;
-  align-self: center;
-  width: 113px;
-  height: 113px;
-  rotate: -6deg;
-  margin-right: 52px;
-}
-.record img,
-.record-sleeve {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 5px;
-  position: relative;
-  box-shadow: 0 5px 12px #0002;
-}
-.record-sleeve {
-  display: grid;
-  grid-template-rows: 1fr;
-  place-items: center;
-  padding: 0.7rem;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 78% 18%, hsl(var(--field-amber) / 0.5), transparent 42%),
-    linear-gradient(145deg, #2d2924, #121310);
-  color: #fbf3e6;
-  text-align: center;
-}
-.record-sleeve[hidden] {
-  display: none;
-}
-.record-sleeve::after {
-  position: absolute;
-  right: -22%;
-  bottom: -30%;
-  width: 76%;
-  aspect-ratio: 1;
-  border: 1px solid #ffffff24;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 8px #ffffff08,
-    0 0 0 16px #ffffff08,
-    0 0 0 24px #ffffff08;
-  content: '';
-}
-.record-sleeve > * {
-  position: relative;
-  z-index: 1;
-}
-.record:before {
-  position: absolute;
-  inset: 0;
-  left: 49%;
-  width: 100%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, #fff 2%, #eb602b 3% 21%, transparent 22%),
-    repeating-radial-gradient(circle, #151514 0 2px, #292928 2px 3px);
-  content: '';
-  box-shadow: 1px 3px 9px #0002;
-  transition: transform 0.4s ease;
-}
-.studio .song strong {
-  display: block;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-}
-.song-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-left: auto;
-}
-.studio .song p,
 .studio .other p {
   font-size: 13px;
   color: var(--quiet);
   line-height: 1.55;
   margin-top: 4px;
-}
-.studio .song .track-note {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0;
-  max-width: 28ch;
-  font-size: 11px;
-  line-height: 1.45;
-}
-.studio .song .track-note span + span::before {
-  margin-inline: 0.35rem;
-  content: '·';
-}
-.studio .song .track-note [data-track-title] {
-  color: #fffcf4;
-  font-weight: 600;
 }
 .studio .other {
   gap: 10px;
@@ -1164,9 +1065,6 @@ html.dark .studio .project-art {
     translate: 0 -4px;
     box-shadow: 0 10px 22px -11px #33271826;
   }
-  .music:hover .record:before {
-    transform: translateX(17%);
-  }
   .studio .other:hover,
   .studio a:not(.hello):hover {
     color: hsl(var(--primary));
@@ -1182,8 +1080,7 @@ html.dark .studio .project-art {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .studio *,
-  .record:before {
+  .studio * {
     transition: none;
   }
 }
@@ -1235,7 +1132,6 @@ html.dark .studio .spotlight .go a:focus-visible {
   color: #fffcf4;
 }
 .studio .music .tile-head h2,
-.studio .music .song strong,
 .studio .music .external-song {
   color: #fffcf4;
 }
@@ -1254,7 +1150,6 @@ html.dark .studio .spotlight .go a:focus-visible {
 .studio .music .turntable-scene[data-webgl='true'] {
   background: #e4d8c2;
 }
-.studio .music .song p,
 .studio .music .track-note,
 .studio .music .external-song {
   color: #cfc8bb;

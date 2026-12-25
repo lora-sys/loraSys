@@ -157,7 +157,7 @@ const alternatePath =
             })
             document
               .querySelectorAll(
-                '.post-card, .social-ledger li, .lab-card, .archive-section, .project-section, .site-footer .panels'
+                '.post-card, .social-ledger li, .project-section, .site-footer .panels'
               )
               .forEach((node) => {
                 if (node.getBoundingClientRect().top >= innerHeight) reveal.observe(node)
@@ -174,11 +174,6 @@ const alternatePath =
     {/* Set highlight color */}
     <style define:vars={{ highlightColor }}>
       :global(.highlight) {
-        --highlight-fg: color-mix(
-          in srgb,
-          var(--highlightColor) 40%,
-          hsl(var(--foreground)/var(--un-text-opacity, 1))
-        );
         color: hsl(var(--foreground)) !important;
       }
       :global(.highlight-bg) {
@@ -220,11 +215,6 @@ const alternatePath =
         max-width: var(--width-showcase);
       }
 
-      :global(.wide-visual) {
-        width: min(calc(100% + 4rem), var(--width-visual));
-        max-width: var(--width-visual);
-        margin-inline: auto;
-      }
       .site-footer {
         width: 100%;
         max-width: var(--width-showcase);
@@ -267,12 +257,6 @@ const alternatePath =
       @media (prefers-reduced-motion: reduce) {
         .skip-link {
           transition: none;
-        }
-      }
-
-      @media (max-width: 640px) {
-        :global(.wide-visual) {
-          width: 100%;
         }
       }
 

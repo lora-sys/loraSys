@@ -17,7 +17,7 @@ export interface NowTimelineEntry {
 
 export const nowUpdatedAt = '2026-12-22'
 
-export const nowTimeline: NowTimelineEntry[] = [
+const nowTimeline: NowTimelineEntry[] = [
   {
     date: '2026-12-22',
     title: {

@@ -3,7 +3,6 @@
     &
       :is(
         .search-heading,
-        .archive-heading,
         .about-page,
         .contact-page,
         .now-page,
@@ -84,10 +83,7 @@
 
     &
       :is(
-        .archive-year h3,
         .archive-list time,
-        .lab-ledger .index,
-        .note-number,
         .ledger-index,
         .resume-meta time,
         .writing-page .curated-number,
@@ -101,10 +97,8 @@
       :is(
         .work-page .supporting-work > .project-card,
         .about-page .capabilities article,
-        .now-page .now-grid article,
         .resume-grid .resume-card,
         .writing-page .curated-card,
-        .notes-grid > li > article,
         .search-page .search-shell
       ) {
       min-width: 0;
@@ -115,31 +109,19 @@
     }
 
     &
-      :is(
-        .capability-list,
-        .now-grid:has(> section),
-        .primary-channels,
-        .contact-page .email-copy
-      ) {
+      :is(.capability-list, .primary-channels, .contact-page .email-copy) {
       padding-inline: clamp(0.875rem, 2vw, 1.5rem);
       background-color: hsl(var(--card));
       border-radius: 0;
     }
 
-    &
-      :is(
-        .notes-grid > li:target > article,
-        .now-grid > section:target,
-        .archive-section:target > header,
-        .search-shell:focus-within
-      ) {
+    & .search-shell:focus-within {
       box-shadow: inset 3px 0 hsl(var(--primary));
     }
 
     &
       :is(
         .archive-list li,
-        .lab-ledger .entries > article,
         .social-ledger li,
         .writing-page .article-card,
         .article-adjacent-link

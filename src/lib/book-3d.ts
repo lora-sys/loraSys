@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 import {
-  SOFTWARE_RENDERER,
+  createWebGLRenderer,
   detectRendererProfile,
   disposeSceneResources,
   makeRandom
@@ -387,32 +387,15 @@ function mountFallback(container: HTMLElement): Book3DHandle {
 export function mountBook3D(container: HTMLElement, options: Book3DOptions): Book3DHandle {
   const profile = detectRendererProfile()
   if (!profile.available) throw new Error('WebGL unavailable')
-  let lowPower = profile.lowPower
-
-  let renderer: THREE.WebGLRenderer
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: !lowPower,
-      alpha: true,
-      powerPreference: lowPower ? 'low-power' : 'high-performance'
-    })
-  } catch {
-    return mountFallback(container)
-  }
-
-  const gl = renderer.getContext()
-  const debug = gl.getExtension('WEBGL_debug_renderer_info')
-  const rendererName = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  const software = profile.software || SOFTWARE_RENDERER.test(rendererName)
-  if (software) lowPower = true
+  const created = createWebGLRenderer(profile)
+  if (!created) return mountFallback(container)
+  const { renderer, software } = created
+  const lowPower = profile.lowPower || software
 
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
   const pixelRatioCap = software || lowPower ? 1 : coarsePointer ? 1.5 : 2
   const anisotropy = software ? 1 : lowPower ? 2 : 4
 
-  renderer.setClearColor(0x000000, 0)
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.04
   renderer.shadowMap.enabled = !lowPower
   renderer.shadowMap.type = THREE.PCFShadowMap

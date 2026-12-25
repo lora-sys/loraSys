@@ -51,7 +51,6 @@ export default defineConfig({
   // https://astro-pure.js.org/docs/setup/deployment#platform-with-base-path
   base,
   trailingSlash: 'never',
-  // root: './my-project-directory',
   server: { host: true, allowedHosts: ['.manus.computer'] },
 
   // [Adapter]
@@ -61,21 +60,11 @@ export default defineConfig({
   build: { inlineStylesheets: 'always' },
   // Prefetch internal links on hover/focus so MPA navigation starts from a warm cache.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
-  // Local (standalone)
-  // adapter: node({ mode: 'standalone' }),
-  // output: 'server',
 
   // [Assets]
   image: {
     responsiveStyles: true,
-    service: { entrypoint: 'astro/assets/services/sharp' },
-    remotePatterns: [
-      // Allow improve Github activity chart
-      {
-        protocol: 'https',
-        hostname: '**.rshah.org'
-      }
-    ]
+    service: { entrypoint: 'astro/assets/services/sharp' }
   },
 
   // [Markdown]

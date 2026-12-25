@@ -8,7 +8,8 @@ const SOURCE_IMAGE = process.argv[2]
 const OUTPUT_DIR = resolve(
   process.argv[3] ?? fileURLToPath(new URL('../public/favicon/', import.meta.url))
 )
-const SIZES = [16, 32, 48, 180, 192, 512]
+const PNG_SIZES = [16, 32, 180, 192, 512]
+const ICO_SIZES = [16, 32, 48]
 
 const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -52,18 +53,18 @@ function createIco(images) {
 await mkdir(OUTPUT_DIR, { recursive: true })
 
 const pngs = new Map()
-for (const size of SIZES) {
+for (const size of new Set([...PNG_SIZES, ...ICO_SIZES])) {
   const input = SOURCE_IMAGE ? SOURCE_IMAGE : Buffer.from(svg)
   const data = await sharp(input)
     .resize(size, size, { fit: 'contain', background: '#171511' })
     .png({ compressionLevel: 9 })
     .toBuffer()
   pngs.set(size, data)
-  await writeFile(`${OUTPUT_DIR}/lora-mark-${size}.png`, data)
+  if (PNG_SIZES.includes(size)) await writeFile(`${OUTPUT_DIR}/lora-mark-${size}.png`, data)
 }
 
 const ico = createIco(
-  [16, 32, 48].map((size) => ({
+  ICO_SIZES.map((size) => ({
     size,
     data: pngs.get(size)
   }))

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { validateArticleTranslations } from '../lib/article-translations.mjs'
+import { validateArticleTranslations } from '../scripts/lib/article-translations.mjs'
 import {
   adjacentPublishedArticles,
   alternateArticle,
   articleLanguage,
   originalArticleId
-} from '../../src/utils/article-translations.ts'
+} from '../src/utils/article-translations.ts'
 
 const original = { id: 'source', language: 'zh-CN', draft: false }
 const translation = { id: 'source-en', language: 'en-US', translationOf: 'source', draft: false }

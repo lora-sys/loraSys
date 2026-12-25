@@ -29,6 +29,37 @@ export function detectRendererProfile(): RendererProfile {
   return { software, lowPower, available: true }
 }
 
+export interface WebGLRendererStage {
+  renderer: THREE.WebGLRenderer
+  software: boolean
+}
+
+/**
+ * Creates the transparent ACES renderer every 3D surface shares, including the
+ * software-rasterizer check. Callers own exposure, shadow, camera and cleanup policy.
+ */
+export function createWebGLRenderer(profile: RendererProfile): WebGLRendererStage | null {
+  let renderer: THREE.WebGLRenderer
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !profile.lowPower,
+      alpha: true,
+      powerPreference: profile.lowPower ? 'low-power' : 'high-performance'
+    })
+  } catch {
+    return null
+  }
+
+  const gl = renderer.getContext()
+  const debug = gl.getExtension('WEBGL_debug_renderer_info')
+  const rendererName = debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
+  const software = profile.software || SOFTWARE_RENDERER.test(rendererName)
+  renderer.setClearColor(0x000000, 0)
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  return { renderer, software }
+}
+
 export function disposeSceneResources(root: THREE.Object3D): void {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()

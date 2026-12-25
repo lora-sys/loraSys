@@ -314,22 +314,6 @@ try {
         assert.ok(await page.locator('h1').count(), 'Search destination should contain a heading')
       })
 
-      if (viewport.width >= 900) {
-        await check(`${label}: an open header menu survives wheel input`, async () => {
-          await open()
-          const toggle = page.locator('[data-more-toggle]')
-          const menu = page.locator('[data-more-nav]')
-          await toggle.press('Enter')
-          await menu.waitFor({ state: 'visible' })
-          const box = await menu.boundingBox()
-          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-          await page.mouse.wheel(0, 240)
-          assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Wheel input keeps the header menu open')
-          await page.keyboard.press('Escape')
-          await menu.waitFor({ state: 'hidden' })
-        })
-      }
-
       await check(`${label}: the introduction states who Lora is and offers destinations`, async () => {
         await open()
         const intro = page.locator('.home-intro')

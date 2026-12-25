@@ -5,8 +5,7 @@ import { test } from 'node:test'
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
 
-const sprite = await read('public/icons/sprite.svg')
-const appSprite = await read('src/assets/icons/sprite.svg')
+const sprite = await read('src/assets/icons/sprite.svg')
 
 const CANONICAL_BRAND_GITHUB_SHA256 =
   'd141608e6b67885b8f1b179acccea19a5674616d642b30bea4637f7ead0469c2'
@@ -32,6 +31,5 @@ const checkBrandGithub = (sprite, label) => {
 }
 
 test('brand github glyph is intact', () => {
-  checkBrandGithub(sprite, 'public/icons/sprite.svg')
-  checkBrandGithub(appSprite, 'src/assets/icons/sprite.svg')
+  checkBrandGithub(sprite, 'src/assets/icons/sprite.svg')
 })

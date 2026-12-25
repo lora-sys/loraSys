@@ -45,8 +45,7 @@ body #library.shelf-type-ready {
 #main-container .primary-nav {
   gap: clamp(0.25rem, 1.25vw, 1.25rem);
 }
-#main-container .primary-nav > :is(a, div > button),
-#main-container .more-toggle {
+#main-container .primary-nav > :is(a, div > button) {
   font-size: 14px;
   font-weight: 550;
 }
@@ -88,7 +87,7 @@ body #library.shelf-type-ready {
   .studio .tile:last-child {
     animation-delay: 130ms;
   }
-  #main-content :is(.prose, .article-body) :is(h2, h3):target {
+  #main-content .prose :is(h2, h3):target {
     animation: arrive 0.28s ease-out;
   }
   #main-container :is(.site-header, .site-footer) a {
