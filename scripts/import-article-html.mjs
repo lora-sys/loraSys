@@ -30,7 +30,7 @@ Required:
 Options:
   --source-url <url>       Original public URL, if available
   --format <md|mdx>        Output extension (default: md)
-  --output <path>          Override local candidate path
+  --output <path>          Override candidate path inside content-drafts/review/ (relative to repo root)
   --ownership <value>      Default: lora-sys
   --content-type <value>   Default: blog
   --project <name>         Related project or series
@@ -51,6 +51,22 @@ const slugify = (value) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\u4e00-\u9fff]+/g, '-')
     .replace(/^-|-$/g, '') || 'article-candidate'
+
+const repoRoot = path.resolve(import.meta.dirname, '..')
+const reviewRoot = path.join(repoRoot, 'content-drafts', 'review')
+const resolveDestination = () => {
+  if (!outputPath) return path.join(reviewRoot, `${slugify(title)}-candidate.${format}`)
+  const destination = path.resolve(repoRoot, outputPath)
+  const relative = path.relative(reviewRoot, destination)
+  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw new Error(`--output must stay inside content-drafts/review/ (got: ${outputPath})`)
+  }
+  if (!['.md', '.mdx'].includes(path.extname(destination))) {
+    throw new Error('--output must use a .md or .mdx extension')
+  }
+  return destination
+}
+const destination = resolveDestination()
 
 const html = await readFile(inputPath, 'utf8')
 const turndown = new TurndownService({
@@ -99,7 +115,6 @@ if (!markdown) {
 }
 
 const now = new Date().toISOString()
-const destination = outputPath ?? path.join('content-drafts', 'review', `${slugify(title)}-candidate.${format}`)
 const frontmatter = [
   '---',
   `title: "${escapeYaml(title)}"`,

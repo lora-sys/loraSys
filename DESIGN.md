@@ -77,10 +77,10 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 
 动漫与收藏的下列文件默认锁定：`PersonalShowcase.astro`、`ArchiveShelf.astro`、`src/data/showcase.ts`、`public/images/anime/`、`public/images/favorites/`。
 
-锁定区保持原样，仅外层观察边界可调整；数据、ArchiveShelf、图片、布局几何不动。当前允许的例外只有：`ArchiveShelf.astro` 的 timeline 刻度、标签尺寸与可读性，时间轴区域隐藏自定义光标并恢复原生指针，以及深色 `--shelf-halftone` 与 `.shelf-floor` 暖色纸阶；`PersonalShowcase.astro` 中 modal 的 flex、scroll、focus 行为与来源标签归一化。书架数据、几何、内容、来源数据和其余交互仍全部锁定。外层 `#library` 使用不透明纸张并遮盖背景，梅枝不能穿透。
+锁定区保持原样，仅外层观察边界可调整；数据、ArchiveShelf、图片、布局几何不动。当前允许的例外只有：`ArchiveShelf.astro` 的 timeline 刻度、标签尺寸与可读性，时间轴区域隐藏自定义光标并恢复原生指针，以及深色 `--shelf-halftone` 与 `.shelf-floor` 暖色纸阶；`PersonalShowcase.astro` 中 modal 的 flex、scroll、focus 行为与来源标签归一化；`src/assets/styles/app.css` 中 `[data-personal-showcase]` 的局部纸张色阶与组件状态令牌覆盖（`background-color`、`color`、`border-color` 与 `--ring`、`--foreground`、`--muted-foreground`、`--border`、`--un-default-border-color` 的浅色/深色取值）。书架数据、几何、内容、来源数据和其余交互仍全部锁定。外层 `#library` 使用不透明纸张并遮盖背景，梅枝不能穿透。
 
 依赖的全局令牌名字和取值保持原样。`--font-display` 在书架内显式回退到系统无衬线，不随全站标题字体变化。验收使用 `.oil-ui/lockzone/baseline` 的像素对比；工具若仍等待已删除的旧舞台，先把工具复制到临时目录再修正等待对象，不能修改锁定区来适配工具。
 
 ## 验证
 
-页面、共享样式、路由或内容改动后运行 `bun run check`、`bun run build`，再按任务范围运行双语、微交互、回归、阅读质量和 Lighthouse 审计。UI 截图、录屏和像素报告只放仓库外。`docs/interaction-matrix.md` 记录动作、停止条件和异常状态。`bun run docs:check` 校验文档链接、脚本引用、页面地址、工作流、显式 `any` 和上下文预算。
+页面、共享样式、路由或内容改动后运行 `bun run check`、`bun run build`，再按任务范围运行双语、微交互、回归、阅读质量和 Lighthouse 审计。需要真实交互时在桌面、移动、键盘和减少动态四类条件下验收，等待真实 DOM 状态。UI 改动的前后截图放仓库外；动效、时序或自动交互变化另附短录屏，同样只放仓库外；像素报告只放仓库外。`docs/interaction-matrix.md` 记录动作、停止条件和异常状态。`bun run docs:check` 校验文档链接、脚本引用、页面地址、工作流、显式 `any` 和上下文预算。

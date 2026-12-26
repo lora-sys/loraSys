@@ -2,8 +2,9 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { siteBase as base } from './lib/site.mjs'
+
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
-const base = '/loraSys'
 const textExtensions = new Set(['.html', '.xml', '.txt', '.webmanifest', '.css', '.js'])
 
 async function visit(directory) {

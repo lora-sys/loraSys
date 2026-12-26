@@ -35,6 +35,7 @@ const activePlace = places[0]
   <div
     class='travel-map__map'
     data-map
+    data-pagefind-ignore='all'
     data-zoom-in={en ? 'Zoom in' : '放大'}
     data-zoom-out={en ? 'Zoom out' : '缩小'}
     role='region'
@@ -42,11 +43,11 @@ const activePlace = places[0]
   >
   </div>
   <aside class='travel-map__panel'>
-    <p class='travel-map__eyebrow'>{en ? 'PLACES & PLANS' : '地点与计划'}</p>
+    <p class='travel-map__eyebrow' data-pagefind-ignore='all'>{en ? 'PLACES & PLANS' : '地点与计划'}</p>
     <h2 id='travel-map-title' data-map-title>{places[0].name}</h2>
     <p class='travel-map__label' data-map-label>{places[0].label}</p>
     <p class='travel-map__copy' data-map-copy>{places[0].copy}</p>
-    <div class='travel-map__places'>
+    <div class='travel-map__places' data-pagefind-ignore='all'>
       {
         places.map((place) => (
           <button type='button' data-place={place.id} aria-pressed={place.id === 'xian'}>
@@ -56,17 +57,17 @@ const activePlace = places[0]
         ))
       }
     </div>
-    <button class='travel-map__overview' type='button' data-map-overview>
+    <button class='travel-map__overview' type='button' data-map-overview data-pagefind-ignore='all'>
       {en ? 'View the whole route' : '查看两地连线'}
     </button>
-    <div class='travel-map__landmark' data-map-landmark aria-hidden='true'>
+    <div class='travel-map__landmark' data-map-landmark aria-hidden='true' data-pagefind-ignore='all'>
       <div class='travel-map__landmark-fallback' data-map-landmark-fallback>
         <span>{places[0].id === 'xian' ? '雁塔' : '鳥居'}</span>
       </div>
       <div class='travel-map__landmark-stage' data-map-landmark-stage></div>
     </div>
-    <p class='travel-map__coordinates' data-map-coordinates>{formatCoordinates(activePlace.coordinates)}</p>
-    <p class='travel-map__hint'>
+    <p class='travel-map__coordinates' data-map-coordinates data-pagefind-ignore='all'>{formatCoordinates(activePlace.coordinates)}</p>
+    <p class='travel-map__hint' data-pagefind-ignore='all'>
       {en ? 'Drag to explore · pinch or use + / − to zoom' : '拖拽探索 · 双指或 + / − 缩放'}
     </p>
   </aside>

@@ -181,11 +181,16 @@ export function initMusicPlayer(
         : pending
           ? label('labelPreparing', 'Preparing player…')
           : label('labelPaused', 'Needle on rest')
-    const playLabel = playing ? label('labelPause', 'Pause') : label('labelPlay', 'Play')
-    toggle.setAttribute('aria-label', playLabel)
-    toggle.title = playLabel
-    hit.setAttribute('aria-label', playLabel)
-    hit.title = playLabel
+    const toggleLabel = playing
+      ? label('labelTogglePause', 'Pause music')
+      : label('labelTogglePlay', 'Play music')
+    const hitLabel = playing
+      ? label('labelHitPause', 'Pause turntable')
+      : label('labelHitPlay', 'Play turntable')
+    toggle.setAttribute('aria-label', toggleLabel)
+    toggle.title = toggleLabel
+    hit.setAttribute('aria-label', hitLabel)
+    hit.title = hitLabel
     setToggleIcon(playing ? 'pause' : 'play')
     const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
     if (embedFrame) {

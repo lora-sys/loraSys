@@ -24,9 +24,7 @@ import {
   transformerRemoveNotationEscape
 } from './src/plugins/shiki-official/transformers.ts'
 import config from './src/site.config.ts'
-
-const site = 'https://lora-sys.github.io'
-const base = '/loraSys'
+import { siteBase as base, siteOrigin as site } from './scripts/lib/site.mjs'
 const sitemapPathname = (link: string) => new URL(link).pathname.replace(/\/$/, '')
 const legacyBlogList = new RegExp(
   `^${base}/blog/(?:\\d+|(?:type|topic|series)/[^/]+(?:/\\d+)?|language/[^/]+(?:/\\d+)?)$`

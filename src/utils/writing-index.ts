@@ -1,7 +1,7 @@
 import type { CollectionEntry } from 'astro:content'
 
-import { featuredPostIds } from '@/data/featured-posts'
-import { startHereEntries } from '@/components/blog/start-here'
+import { featuredPostIds } from '../data/featured-posts'
+import { startHereEntries } from '../components/blog/start-here'
 import { articleLanguage, compareArticlesByPublication, originalArticleId } from './article-translations'
 import { writingGroups, type WritingKind } from './writing'
 
@@ -13,7 +13,7 @@ export interface WritingRouteOptions {
   value?: string
 }
 
-const publishedPosts = (posts: WritingPost[]) =>
+export const publishedPosts = (posts: WritingPost[]) =>
   posts.filter((post) => !post.data.draft).sort(compareArticlesByPublication)
 
 const matchesKind = (post: WritingPost, kind: WritingKind, value: string) => {

@@ -1,6 +1,7 @@
 import type { SiteLocale } from '@/i18n/site'
 
 import { searchKindForPath } from '@/utils/search'
+import { completePagefindResult, type PagefindResultData } from '@/utils/search-excerpt'
 
 export type CommandResultKind = 'project' | 'article' | 'lab' | 'page'
 
@@ -33,12 +34,6 @@ interface StaticCommandEntry {
   keywords: string
   url: string
   urlEn?: string
-}
-
-interface PagefindResultData {
-  url: string
-  excerpt?: string
-  meta?: { title?: string }
 }
 
 interface PagefindResultHandle {
@@ -281,7 +276,7 @@ async function searchPagefind(
     response.results
       .slice(0, limit * 2)
       .map(async (result): Promise<CommandSearchResult | undefined> => {
-        const data = await result.data()
+        const data = completePagefindResult(await result.data())
         const url = canonicalResultUrl(data.url, baseUrl)
         if (!url) return undefined
         const kind = searchKindForPath(url.pathname, baseUrl)

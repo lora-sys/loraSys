@@ -4,13 +4,15 @@ import { readFile, mkdir, writeFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { siteBase, siteOrigin } from './lib/site.mjs'
+
 const dist = path.resolve(process.argv[2] || 'dist')
 const output = path.resolve(process.env.SITE_TEST_OUTPUT || '/tmp/lorasys-locale-audit')
 await mkdir(output, { recursive: true })
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright')
 const report = { startedAt: new Date().toISOString(), thresholds: { performance: 0.98, 'total-blocking-time': 100, 'cumulative-layout-shift': 0.03 }, checks: [], routes: [], screenshots: [], accessibility: [], network: [], languageCandidates: [], failures: [], warnings: [] }
 let server
-const canonical = process.env.SITE_TEST_URL || 'https://lora-sys.github.io/loraSys/'
+const canonical = process.env.SITE_TEST_URL || `${siteOrigin}${siteBase}/`
 const deployment = new URL(canonical)
 const base = `${deployment.pathname.replace(/\/$/, '')}/`
 let site = deployment.href

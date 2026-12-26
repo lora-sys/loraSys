@@ -79,7 +79,8 @@ const finished = en ? 'Focus complete' : '专注完成'
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    width: clamp(7rem, 18vw, 10rem);
+    width: 100%;
+    max-width: 14rem;
     border-radius: 1.4rem;
     color: hsl(var(--foreground));
     isolation: isolate;
@@ -95,7 +96,9 @@ const finished = en ? 'Focus complete' : '专注完成'
   .focus-clock__stage {
     position: relative;
     grid-area: 1 / 1;
-    width: 100%;
+    justify-self: center;
+    width: clamp(7rem, 18vw, 10rem);
+    max-width: 100%;
     aspect-ratio: 1;
   }
 
@@ -202,7 +205,7 @@ const finished = en ? 'Focus complete' : '专注完成'
     grid-area: 2 / 1;
     display: grid;
     width: max-content;
-    max-width: 14rem;
+    max-width: 100%;
     justify-self: center;
     margin-top: 0.35rem;
     text-align: center;
@@ -223,6 +226,7 @@ const finished = en ? 'Focus complete' : '专注完成'
     grid-area: 3 / 1;
     display: grid;
     width: max-content;
+    max-width: 100%;
     justify-self: center;
     justify-items: center;
     gap: 0.45rem;
@@ -235,15 +239,20 @@ const finished = en ? 'Focus complete' : '专注完成'
   }
   .focus-clock__timer > div {
     display: flex;
-    gap: 0.35rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
   }
   .focus-clock__timer button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.3rem;
+    min-width: 44px;
+    min-height: 44px;
     border: 1px solid hsl(var(--border));
     border-radius: 999px;
-    padding: 0.3rem 0.55rem;
+    padding: 0 0.65rem;
     background: hsl(var(--card));
     color: hsl(var(--foreground));
     font: 600 0.64rem/1 var(--mono);

@@ -39,6 +39,7 @@ const { locale } = Astro.props
     type SearchKind,
     type SearchState
   } from '@/utils/search'
+  import { completePagefindResult, type PagefindResultData } from '@/utils/search-excerpt'
 
   interface SearchUI {
     triggerFilters(filters: Record<string, string[]>): void
@@ -200,13 +201,14 @@ const { locale } = Astro.props
           bundlePath,
           showImages: false,
           showSubResults: true,
-          processResult: (result: { url: string; sub_results: Array<{ url: string }> }) => {
-            result.url = formatURL(result.url)
-            result.sub_results = result.sub_results.map((item) => ({
+          processResult: (result: PagefindResultData) => {
+            const completed = completePagefindResult(result)
+            completed.url = formatURL(completed.url)
+            completed.sub_results = completed.sub_results?.map((item) => ({
               ...item,
               url: formatURL(item.url)
             }))
-            return result
+            return completed
           }
         })
         buttons.forEach((button) => {
