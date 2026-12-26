@@ -16,7 +16,7 @@
     "sync": "astro sync",
     "check": "bun run content:validate && bun run test:unit && bun run test:writing && bun run test:behavior && bun run showcase:validate && bun run docs:check && astro check",
     "test": "bun run test:unit && bun run test:writing && bun run test:behavior",
-    "test:unit": "node --test test/agent-context-validator.test.mjs test/article-translations.test.mjs test/import-article-html.test.mjs test/music-header-regressions.test.mjs test/search-excerpt.test.mjs test/search-routing.test.mjs test/shelf-geometry.test.mjs test/site-audit.test.mjs test/visual-data-followup.test.mjs",
+    "test:unit": "node --test test/agent-context-validator.test.mjs test/article-translations.test.mjs test/import-article-html.test.mjs test/music-header-regressions.test.mjs test/search-excerpt.test.mjs test/search-routing.test.mjs test/shelf-geometry.test.mjs test/lora-lab-entry.test.mjs test/site-audit.test.mjs test/visual-data-followup.test.mjs",
     "docs:check": "node scripts/validate-agent-context.mjs",
     "astro": "astro",
     "pure": "astro-pure",

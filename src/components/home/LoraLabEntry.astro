@@ -9,167 +9,594 @@ interface Props {
 
 const { locale } = Astro.props
 const en = locale === 'en-US'
+const asset = (name: string) => withBasePath(`/room/lab/${name}`)
+const roomHref = withBasePath(en ? '/en/room' : '/room')
+const maskDesktop = asset('desktop-mask.png')
+const maskMobile = asset('mobile-mask.png')
+const sceneLabel = en
+  ? 'Lora Lab on a wooden desk: Lora and Mochi stand in the foreground beside a retro CRT, with a studio of shelves, corkboard and window behind it. Scrolling pushes the camera toward the CRT screen until the studio inside fills the view.'
+  : '木桌上的 Lora Lab：Lora 和 Mochi 站在前景，中景是复古 CRT 电脑，屏幕后是带书架、软木板和窗户的工作室。向下滚动时镜头推进 CRT 屏幕，露出屏幕里的工作室。'
+const themes = [
+  { key: 'day', active: true },
+  { key: 'night', active: false }
+]
 ---
 
-<a class='lora-lab-entry' href={withBasePath(en ? '/en/room' : '/room')}>
-  <span class='room-icon' aria-hidden='true'>
-    <span class='room-roof'></span>
-    <span class='room-window'></span>
-    <span class='room-door'></span>
-  </span>
-  <span class='room-copy'>
-    <strong>Lora Lab</strong>
-    <span
-      >{
-        en ? 'Come sit in my room and see what I am reading.' : '来坐坐，看看我最近在读什么。'
-      }</span
+<section
+  class='lora-lab'
+  data-lora-lab
+  style={`--lab-mask-desktop: url('${maskDesktop}'); --lab-mask-mobile: url('${maskMobile}');`}
+>
+  <div class='lora-lab__track' data-lora-lab-track>
+    <a
+      class='lora-lab__entry'
+      href={roomHref}
+      data-lora-lab-entry
+      aria-label={en
+        ? 'Lora Lab — enter the room'
+        : 'Lora Lab — 走进房间'}
     >
-  </span>
-  <Icon class='room-arrow' name='arrow-up-right' size={20} />
-</a>
+      <span class='lora-lab__stage' role='img' aria-label={sceneLabel} data-lora-lab-stage>
+        {
+          themes.map((theme) => (
+            <span
+              class:list={['lab-scene', `lab-scene--${theme.key}`]}
+              data-theme-group={theme.key}
+              aria-hidden='true'
+            >
+              <picture class='lab-layer lab-layer--bg'>
+                <source
+                  media='(max-width: 640px)'
+                  srcset={theme.active ? asset(`mobile-${theme.key}-bg.webp`) : undefined}
+                  data-srcset={asset(`mobile-${theme.key}-bg.webp`)}
+                  width='960'
+                  height='1200'
+                />
+                <img
+                  src={theme.active ? asset(`desktop-${theme.key}-bg.webp`) : undefined}
+                  data-src={asset(`desktop-${theme.key}-bg.webp`)}
+                  width='1920'
+                  height='1200'
+                  alt=''
+                  loading='lazy'
+                  decoding='async'
+                />
+              </picture>
+              <picture class='lab-layer lab-layer--mid'>
+                <source
+                  media='(max-width: 640px)'
+                  srcset={theme.active ? asset(`mobile-${theme.key}-mid.webp`) : undefined}
+                  data-srcset={asset(`mobile-${theme.key}-mid.webp`)}
+                  width='960'
+                  height='1200'
+                />
+                <img
+                  src={theme.active ? asset(`desktop-${theme.key}-mid.webp`) : undefined}
+                  data-src={asset(`desktop-${theme.key}-mid.webp`)}
+                  width='1920'
+                  height='1200'
+                  alt=''
+                  loading='lazy'
+                  decoding='async'
+                />
+              </picture>
+              <span class='lab-screen'>
+                <picture class='lab-screen__frame'>
+                  <source
+                    media='(max-width: 640px)'
+                    srcset={theme.active ? asset(`mobile-${theme.key}-screen.webp`) : undefined}
+                    data-srcset={asset(`mobile-${theme.key}-screen.webp`)}
+                    width='960'
+                    height='1200'
+                  />
+                  <img
+                    class='lab-screen__img'
+                    src={theme.active ? asset(`desktop-${theme.key}-screen.webp`) : undefined}
+                    data-src={asset(`desktop-${theme.key}-screen.webp`)}
+                    width='1920'
+                    height='1200'
+                    alt=''
+                    loading='lazy'
+                    decoding='async'
+                  />
+                </picture>
+              </span>
+              <picture class='lab-layer lab-layer--glow'>
+                <source
+                  media='(max-width: 640px)'
+                  srcset={theme.active ? asset(`mobile-${theme.key}-glow.webp`) : undefined}
+                  data-srcset={asset(`mobile-${theme.key}-glow.webp`)}
+                  width='240'
+                  height='300'
+                />
+                <img
+                  src={theme.active ? asset(`desktop-${theme.key}-glow.webp`) : undefined}
+                  data-src={asset(`desktop-${theme.key}-glow.webp`)}
+                  width='480'
+                  height='300'
+                  alt=''
+                  loading='lazy'
+                  decoding='async'
+                />
+              </picture>
+              <picture class='lab-layer lab-layer--fg'>
+                <source
+                  media='(max-width: 640px)'
+                  srcset={theme.active ? asset(`mobile-${theme.key}-fg.webp`) : undefined}
+                  data-srcset={asset(`mobile-${theme.key}-fg.webp`)}
+                  width='960'
+                  height='1200'
+                />
+                <img
+                  src={theme.active ? asset(`desktop-${theme.key}-fg.webp`) : undefined}
+                  data-src={asset(`desktop-${theme.key}-fg.webp`)}
+                  width='1920'
+                  height='1200'
+                  alt=''
+                  loading='lazy'
+                  decoding='async'
+                />
+              </picture>
+              <span class='lab-vignette'></span>
+            </span>
+          ))
+        }
+        <span class='lab-hint' data-lora-lab-hint aria-hidden='true'>
+          <Icon name='arrow-down' size={13} />
+          {en ? 'Scroll into the screen' : '向下滚动，走进屏幕'}
+        </span>
+      </span>
+      <span class='lora-lab__copy'>
+        <span class='lora-lab__title'><strong>Lora Lab</strong></span>
+        <span class='lora-lab__text'>
+          {en
+            ? 'The desk is still warm, and there is a studio inside the screen.'
+            : '桌上还留着温度，屏幕里还有一间工作室。'}
+        </span>
+        <span class='lora-lab__cta'>
+          {en ? 'Enter the room' : '走进房间'}
+          <Icon class='lora-lab__arrow' name='arrow-up-right' size={16} />
+        </span>
+      </span>
+    </a>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-lora-lab]')
+  if (root) {
+    const track = root.querySelector<HTMLElement>('[data-lora-lab-track]')
+    const entry = root.querySelector<HTMLElement>('[data-lora-lab-entry]')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const narrow = window.matchMedia('(max-width: 640px)')
+    let frame = 0
+    let near = true
+
+    const clamp = (value: number) => Math.min(1, Math.max(0, value))
+    const smooth = (from: number, to: number, value: number) => {
+      const t = clamp((value - from) / (to - from))
+      return t * t * (3 - 2 * t)
+    }
+
+    const setTheme = (theme: 'day' | 'night') => {
+      for (const group of root.querySelectorAll<HTMLElement>('[data-theme-group]')) {
+        const active = group.dataset.themeGroup === theme
+        for (const source of group.querySelectorAll<HTMLSourceElement>('source[data-srcset]')) {
+          if (active) {
+            if (!source.getAttribute('srcset')) source.srcset = source.dataset.srcset ?? ''
+          } else if (source.getAttribute('srcset')) {
+            source.removeAttribute('srcset')
+          }
+        }
+        for (const img of group.querySelectorAll<HTMLImageElement>('img[data-src]')) {
+          if (active) {
+            if (!img.getAttribute('src')) img.src = img.dataset.src ?? ''
+          } else if (img.getAttribute('src')) {
+            img.removeAttribute('src')
+          }
+        }
+      }
+    }
+
+    const readTheme = () =>
+      document.documentElement.classList.contains('dark') ? 'night' : 'day'
+    setTheme(readTheme())
+    new MutationObserver(() => setTheme(readTheme())).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    })
+
+    const reset = () => {
+      for (const name of [
+        '--zoom',
+        '--k',
+        '--fg-x',
+        '--fg-y',
+        '--fg-s',
+        '--fg-o',
+        '--bg-s',
+        '--bg-y',
+        '--glow-o',
+        '--hint-o'
+      ]) {
+        root.style.removeProperty(name)
+      }
+    }
+
+    const metrics = { base: 0, distance: 0 }
+    const measure = () => {
+      if (!track || !entry) return
+      const rect = track.getBoundingClientRect()
+      const stickyTop = parseFloat(getComputedStyle(entry).top) || 0
+      metrics.base = window.scrollY + rect.top - stickyTop
+      metrics.distance = track.offsetHeight - entry.offsetHeight
+    }
+
+    const update = () => {
+      frame = 0
+      if (!root.classList.contains('is-scroll-ready')) return
+      const p = clamp(metrics.distance > 0 ? (window.scrollY - metrics.base) / metrics.distance : 0)
+      const zoomMax = narrow.matches ? 5.1 : 5.35
+      const baseK = narrow.matches ? 0.307 : 0.2664
+      const zoomEase = smooth(0.05, 0.97, p)
+      const zoom = 1 + (zoomMax - 1) * zoomEase
+      const innerScale = Math.min(baseK, 1 / zoom)
+      const fgEase = smooth(0, 0.58, p)
+      const bgEase = smooth(0, 1, p)
+      const style = root.style
+      style.setProperty('--zoom', zoom.toFixed(4))
+      style.setProperty('--k', innerScale.toFixed(5))
+      style.setProperty('--fg-x', (-24 * fgEase).toFixed(2))
+      style.setProperty('--fg-y', (30 * fgEase).toFixed(2))
+      style.setProperty('--fg-s', (1 + 0.12 * fgEase).toFixed(4))
+      style.setProperty('--fg-o', (1 - smooth(0.3, 0.56, p)).toFixed(3))
+      style.setProperty('--bg-s', (1 + 0.12 * bgEase).toFixed(4))
+      style.setProperty('--bg-y', (-2 * bgEase).toFixed(3))
+      style.setProperty('--glow-o', (1 - smooth(0.06, 0.36, p)).toFixed(3))
+      style.setProperty('--hint-o', (1 - smooth(0.02, 0.12, p)).toFixed(3))
+    }
+
+    const request = () => {
+      if (!frame && near) frame = requestAnimationFrame(update)
+    }
+
+    const remeasure = () => {
+      measure()
+      request()
+    }
+
+    const syncMode = () => {
+      if (reduced.matches) {
+        root.classList.remove('is-scroll-ready')
+        reset()
+        return
+      }
+      root.classList.add('is-scroll-ready')
+      measure()
+      update()
+    }
+
+    if (track && entry && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          near = entries[0]?.isIntersecting ?? true
+          if (near) request()
+        },
+        { rootMargin: '30% 0px' }
+      )
+      observer.observe(track)
+    }
+
+    if (track && entry && 'ResizeObserver' in window) {
+      const resizeObserver = new ResizeObserver(remeasure)
+      resizeObserver.observe(track)
+      resizeObserver.observe(entry)
+    }
+
+    syncMode()
+    window.addEventListener('scroll', request, { passive: true })
+    window.addEventListener('resize', remeasure, { passive: true })
+    window.addEventListener('pageshow', remeasure)
+    reduced.addEventListener('change', syncMode)
+  }
+</script>
 
 <style>
-  .lora-lab-entry {
+  .lora-lab {
     --lab-ink: hsl(var(--foreground));
     --lab-quiet: hsl(var(--muted-foreground));
     --lab-surface: hsl(var(--card));
     --lab-accent: var(--signal);
-    display: flex;
-    align-items: center;
-    gap: 16px;
+    --lab-warm: #ff9d4d;
+    --cx: 65.42;
+    --cy: 58.88;
+    --tx: -15.42%;
+    --ty: -8.88%;
+    --itx: 15.42%;
+    --ity: 8.88%;
+    --k: 0.2664;
+    --zoom: 1;
+    --fg-x: 0;
+    --fg-y: 0;
+    --fg-s: 1;
+    --fg-o: 1;
+    --bg-s: 1;
+    --bg-y: 0;
+    --glow-o: 1;
+    --hint-o: 0;
     width: min(100% - 32px, 1120px);
     margin: 8px auto clamp(2.5rem, 7vw, 5rem);
-    padding: 16px 20px;
+  }
+
+  .lora-lab__track {
+    position: relative;
+  }
+
+  .lora-lab__entry {
+    display: block;
+    width: min(100%, calc((100dvh - 9.5rem) * 1.6));
+    margin-inline: auto;
+    overflow: hidden;
     border: 1px solid hsl(var(--border));
     border-radius: 18px;
     background: var(--lab-surface);
     color: var(--lab-ink);
     text-decoration: none;
     transition:
-      border-color 180ms ease,
-      translate 180ms ease;
+      border-color 200ms ease,
+      box-shadow 200ms ease;
   }
 
-  .lora-lab-entry:hover {
-    border-color: color-mix(in srgb, var(--lab-accent) 55%, var(--lab-surface));
-    translate: 0 -2px;
+  .lora-lab.is-scroll-ready .lora-lab__track {
+    height: 250vh;
   }
 
-  .lora-lab-entry:focus-visible {
+  .lora-lab.is-scroll-ready .lora-lab__entry {
+    position: sticky;
+    top: 4.4rem;
+  }
+
+  .lora-lab__entry:hover,
+  .lora-lab__entry:focus-visible {
+    border-color: color-mix(in srgb, var(--lab-warm) 55%, var(--lab-surface));
+    box-shadow: 0 16px 38px -24px color-mix(in srgb, var(--lab-warm) 70%, transparent);
+  }
+
+  .lora-lab__entry:focus-visible {
     outline: 2px solid var(--lab-accent);
     outline-offset: 4px;
   }
 
-  .room-icon {
+  .lora-lab__stage {
     position: relative;
     display: block;
-    flex: none;
-    width: 58px;
-    height: 52px;
-    perspective: 180px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: #1c2434;
+    isolation: isolate;
+    user-select: none;
   }
 
-  .room-roof {
+  .lab-scene {
     position: absolute;
-    top: 3px;
-    left: 7px;
-    width: 42px;
-    height: 30px;
-    border: 1.5px solid var(--lab-ink);
-    border-bottom: 0;
-    border-radius: 3px 3px 0 0;
-    background: color-mix(in srgb, var(--lab-accent) 16%, var(--lab-surface));
-    transform: rotateX(24deg) rotateZ(-2deg);
-    box-shadow: 5px -4px 0 color-mix(in srgb, var(--lab-accent) 28%, var(--lab-surface));
+    inset: 0;
+    display: block;
+    pointer-events: none;
   }
 
-  .room-roof::before {
+  .lab-scene--night {
+    display: none;
+  }
+
+  :global(html.dark) .lab-scene--day {
+    display: none;
+  }
+
+  :global(html.dark) .lab-scene--night {
+    display: block;
+  }
+
+  .lab-layer {
     position: absolute;
-    top: -8px;
-    left: -5px;
-    width: 48px;
-    height: 2px;
-    background: var(--lab-ink);
-    content: '';
-    transform: rotate(-5deg);
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
   }
 
-  .room-window {
+  .lab-layer img,
+  .lab-screen__frame img {
     position: absolute;
-    top: 12px;
-    left: 18px;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--lab-ink);
-    background: var(--lab-accent);
-    box-shadow: 3px 2px 0 color-mix(in srgb, var(--lab-accent) 30%, var(--lab-surface));
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-user-drag: none;
   }
 
-  .room-door {
+  .lab-layer--bg img {
+    transform: translateY(calc(var(--bg-y) * 1%)) scale(var(--bg-s));
+    transform-origin: 50% 50%;
+  }
+
+  .lab-layer--mid img {
+    transform-origin: calc(var(--cx) * 1%) calc(var(--cy) * 1%);
+    transform: translate(var(--tx), var(--ty)) scale(var(--zoom));
+  }
+
+  .lab-screen {
     position: absolute;
-    right: 12px;
-    bottom: 2px;
-    width: 12px;
-    height: 23px;
-    border: 1.5px solid var(--lab-ink);
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
-    background: var(--lab-surface);
+    inset: 0;
+    display: block;
+    -webkit-mask-image: var(--lab-mask-desktop);
+    mask-image: var(--lab-mask-desktop);
+    -webkit-mask-mode: alpha;
+    mask-mode: alpha;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    transform-origin: calc(var(--cx) * 1%) calc(var(--cy) * 1%);
+    transform: translate(var(--tx), var(--ty)) scale(var(--zoom));
   }
 
-  .room-copy {
-    display: grid;
-    flex: 1;
-    gap: 1px;
-    min-width: 0;
+  .lab-screen__frame {
+    position: absolute;
+    inset: 0;
+    display: block;
   }
 
-  .room-copy strong {
-    font-family: var(--font-display);
-    font-size: 17px;
-    line-height: 1.3;
+  .lab-screen__img {
+    transform-origin: 50% 50%;
+    transform: translate(var(--itx), var(--ity)) scale(var(--k));
   }
 
-  .room-copy > span {
+  .lab-layer--glow {
+    mix-blend-mode: screen;
+    opacity: var(--glow-o);
+  }
+
+  .lab-layer--fg img {
+    transform-origin: 50% 72%;
+    transform: translate(calc(var(--fg-x) * 1%), calc(var(--fg-y) * 1%)) scale(var(--fg-s));
+    opacity: var(--fg-o);
+  }
+
+  .lab-vignette {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 95% at 50% 44%, transparent 58%, rgb(18 11 7 / 0.26) 100%),
+      linear-gradient(to bottom, rgb(18 11 7 / 0.1), transparent 20%, transparent 82%, rgb(18 11 7 / 0.16));
+  }
+
+  .lab-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid rgb(255 244 224 / 0.18);
+    border-radius: 999px;
+    background: rgb(22 15 10 / 0.58);
+    color: #fbf1de;
+    font: 600 0.72rem/1.2 var(--mono);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    opacity: var(--hint-o);
+    pointer-events: none;
+    transform: translateX(-50%);
+    backdrop-filter: blur(6px);
+  }
+
+  .lora-lab__copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 13px 20px 14px;
+  }
+
+  .lora-lab__title {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 1.02rem;
+    letter-spacing: 0.01em;
+  }
+
+  .lora-lab__title strong {
+    font-weight: 700;
+  }
+
+  .lora-lab__text {
+    flex: 1 1 240px;
     color: var(--lab-quiet);
-    font-size: 14px;
+    font-size: 0.86rem;
     line-height: 1.5;
   }
 
-  .room-arrow {
-    flex: none;
+  .lora-lab__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    color: var(--lab-accent);
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lora-lab__arrow {
     transition: translate 180ms ease;
   }
 
-  .lora-lab-entry:hover .room-arrow {
+  .lora-lab__entry:hover .lora-lab__arrow,
+  .lora-lab__entry:focus-visible .lora-lab__arrow {
     translate: 2px -2px;
   }
 
-  @media (max-width: 520px) {
-    .lora-lab-entry {
-      gap: 14px;
-      padding: 16px;
+  @media (max-width: 640px) {
+    .lora-lab {
+      --cx: 57.75;
+      --cy: 56.64;
+      --tx: -7.75%;
+      --ty: -6.64%;
+      --itx: 7.75%;
+      --ity: 6.64%;
+      --k: 0.307;
+      width: min(100% - 24px, 1120px);
     }
 
-    .room-icon {
-      width: 48px;
-      scale: 0.86;
-      transform-origin: left center;
+    .lora-lab__entry {
+      width: 100%;
     }
 
-    .room-copy > span {
-      text-wrap: pretty;
+    .lora-lab__stage {
+      aspect-ratio: 4 / 5;
+    }
+
+    .lab-screen {
+      -webkit-mask-image: var(--lab-mask-mobile);
+      mask-image: var(--lab-mask-mobile);
+    }
+
+    .lora-lab.is-scroll-ready .lora-lab__track {
+      height: 185vh;
+    }
+
+    .lora-lab.is-scroll-ready .lora-lab__entry {
+      top: 3.9rem;
+    }
+
+    .lora-lab__copy {
+      padding: 11px 14px 12px;
+    }
+
+    .lora-lab__text {
+      order: 3;
+      flex-basis: 100%;
+      font-size: 0.82rem;
+    }
+
+    .lora-lab__cta {
+      margin-left: auto;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .lora-lab-entry,
-    .room-arrow {
+    .lora-lab__entry,
+    .lora-lab__arrow {
       transition: none;
     }
 
-    .lora-lab-entry:hover,
-    .lora-lab-entry:hover .room-arrow {
+    .lora-lab__entry:hover .lora-lab__arrow,
+    .lora-lab__entry:focus-visible .lora-lab__arrow {
       translate: none;
     }
   }

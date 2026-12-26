@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 import { disposeSceneResources } from '../three-shared'
 
-export type CompanionId = 'robot' | 'cat'
+export type CompanionId = 'robot' | 'cat' | 'lora' | 'mochi'
 
 export interface CompanionRig {
   object: THREE.Group
@@ -18,7 +18,7 @@ type CompanionReaction = 'wave' | 'dance' | 'walk' | 'pet'
 type CompanionClipName = 'idle' | CompanionReaction
 type ProceduralReaction = Exclude<CompanionReaction, 'walk'>
 
-const TARGET_HEIGHT: Record<CompanionId, number> = { robot: 1.25, cat: 0.65 }
+const TARGET_HEIGHT: Record<CompanionId, number> = { robot: 1.25, cat: 0.65, lora: 1.95, mochi: 0.56 }
 const SPEECH_ANCHOR_HEADROOM = 0.1
 const CLIP_FADE = 0.25
 const FADE_SETTLE = 0.05
@@ -371,6 +371,10 @@ function createCompanion(
         Math.sin(swing * 0.8) * 0.04
       )
     }
+    if (id === 'lora' || id === 'mochi') {
+      motion.rotation.y += Math.sin(phase * 0.5) * 0.014
+      motion.position.y += Math.sin(phase * 1.45) * targetHeight * 0.003
+    }
   }
 
   const applyProceduralAction = (
@@ -405,6 +409,10 @@ function createCompanion(
     if (kind === 'wave') {
       const sway = Math.sin(elapsed * 2.6)
       motion.rotation.z += sway * 0.04 * envelope
+      if (id === 'lora' || id === 'mochi') {
+        motion.position.y += Math.abs(Math.sin(elapsed * 3.2)) * targetHeight * 0.014 * envelope
+        motion.rotation.y += Math.sin(elapsed * 1.6) * 0.07 * envelope
+      }
       rotate(pose.spine, 0.03, sway * 0.07, Math.sin(elapsed * 2.6 + 0.4) * 0.04, envelope)
       rotate(pose.head, 0.02, sway * 0.12, 0.16 + Math.sin(elapsed * 6) * 0.12, envelope)
       for (let index = 0; index < pose.tail.length; index += 1) {

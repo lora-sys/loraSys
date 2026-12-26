@@ -19,12 +19,14 @@ const MODEL_IDS = [
   'new-boy',
   'robot',
   'cat',
-  'computer',
+  'atelier-crt',
   'stool',
   'rug',
   'tree',
   'sofa',
-  'lamp-yellow'
+  'lamp-yellow',
+  'lora',
+  'mochi'
 ] as const
 
 const CORE_MODEL_IDS: ReadonlySet<string> = new Set()
@@ -37,16 +39,23 @@ const LOAD_ORDER: readonly (typeof MODEL_IDS)[number][] = [
   'new-boy',
   'robot',
   'cat',
-  'computer',
+  'atelier-crt',
   'sofa',
   'tree',
   'stool',
   'rug',
-  'lamp-yellow'
+  'lamp-yellow',
+  'lora',
+  'mochi'
 ]
 
 const HOME_POSITION = new THREE.Vector3(4.8, 6.4, 13.2)
 const HOME_TARGET = new THREE.Vector3(0, 1.35, 0)
+// Frame the desk around the retro CRT so its shell, glass, wood, and red switch read at close range.
+const DESK_TARGET = new THREE.Vector3(-2.18, 1.72, -1.48)
+// Keep the home-preview hero angle mostly frontal so the desk sits at the frame edge.
+const LORA_DIRECTION = new THREE.Vector3(0.15, 0.28, 1).normalize()
+const LORA_TARGET = new THREE.Vector3(-1.65, 1.2, -0.35)
 const FOCUS_IDS = [
   'boy',
   'mai',
@@ -60,18 +69,22 @@ const FOCUS_IDS = [
   'whiteboard',
   'tree',
   'robot',
-  'cat'
+  'cat',
+  'lora',
+  'mochi'
 ] as const
 type FocusId = (typeof FOCUS_IDS)[number]
 const CHARACTER_IDS = new Set<CharacterId>(['boy', 'mai', 'girl', 'new-boy'])
-const COMPANION_IDS = new Set<CompanionId>(['robot', 'cat'])
+const COMPANION_IDS = new Set<CompanionId>(['robot', 'cat', 'lora', 'mochi'])
+const FIGURINE_IDS = new Set<string>(['lora', 'mochi'])
 type ActorId = CharacterId | CompanionId
 const NAV_OBSTACLES: readonly NavRect[] = [
   { minX: -4.05, maxX: -0.85, minZ: -2.3, maxZ: -0.8 },
   { minX: 1.55, maxX: 4.35, minZ: -1.1, maxZ: 0.55 },
   { minX: 3.5, maxX: 4.55, minZ: -2.7, maxZ: -1.55 },
   { minX: -5.25, maxX: -4.28, minZ: -3.05, maxZ: -1.72 },
-  { minX: 3.35, maxX: 4.05, minZ: 1.55, maxZ: 2.05 }
+  { minX: 3.35, maxX: 4.05, minZ: 1.55, maxZ: 2.05 },
+  { minX: -1.95, maxX: -0.55, minZ: -0.25, maxZ: 0.8 }
 ]
 
 function detectLowPowerRenderer(): { software: boolean; lowPower: boolean } {
@@ -157,7 +170,9 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
       whiteboard: lang === 'en' ? 'Whiteboard' : '小白板',
       tree: lang === 'en' ? 'Plum tree' : '梅树',
       robot: lang === 'en' ? 'Robot companion' : '桌面机器人',
-      cat: lang === 'en' ? 'Sleepy cat' : '打盹的猫'
+      cat: lang === 'en' ? 'Sleepy cat' : '打盹的猫',
+      lora: 'Lora',
+      mochi: 'Mochi'
     } as Record<FocusId, string>
   }
 
@@ -239,10 +254,10 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     pmrem.dispose()
   }
 
-  const daylight = lowPower ? 0.9 : 0.78
+  const daylight = lowPower ? 0.74 : 0.5
   const hemisphere = new THREE.HemisphereLight(0xdce8ff, 0x8d6b4f, daylight)
   scene.add(hemisphere)
-  const sun = new THREE.DirectionalLight(0xffd7ad, 1.8)
+  const sun = new THREE.DirectionalLight(0xffd7ad, 2.75)
   sun.position.set(-5, 8, 7)
   sun.castShadow = !lowPower
   const shadowSize = coarsePointer ? 512 : 1024
@@ -257,10 +272,10 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   sun.shadow.bias = -0.0001
   sun.shadow.radius = 3
   scene.add(sun)
-  const fill = new THREE.DirectionalLight(0xb9d4ff, 0.35)
+  const fill = new THREE.DirectionalLight(0xb9d4ff, 0.24)
   fill.position.set(7, 4, -6)
   scene.add(fill)
-  const rim = new THREE.DirectionalLight(0xffb7c8, 0.18)
+  const rim = new THREE.DirectionalLight(0xffb7c8, 0.2)
   rim.position.set(2, 5, -7)
   rim.visible = !lowPower
   scene.add(rim)
@@ -270,6 +285,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   scene.add(roomProps.object)
 
   const objects = new Map<string, RoomObject>()
+  const crtMaterials: THREE.MeshStandardMaterial[] = []
   const highlights = new Map<
     THREE.MeshStandardMaterial,
     { color: THREE.Color; intensity: number }
@@ -294,7 +310,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   let lastRenderTelemetry = 0
   let needsRender = true
   let settling = true
-  let animation: { position: THREE.Vector3; target: THREE.Vector3; zoom: number } | null = null
+  let animation: { position: THREE.Vector3; target: THREE.Vector3; zoom: number; snap?: boolean } | null = null
 
   const hotspots = new Map<string, RoomObject>()
   scene.getObjectByName('room-props')?.traverse((node) => {
@@ -357,7 +373,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   const bubbleElements = new Map<ActorId, HTMLElement>()
   const bubbleTimers = new Map<ActorId, number>()
   const actionTimers = new Set<number>()
-  for (const id of ['boy', 'mai', 'girl', 'new-boy', 'robot', 'cat'] as const) {
+  for (const id of ['boy', 'mai', 'girl', 'new-boy', 'robot', 'cat', 'lora', 'mochi'] as const) {
     const bubble = root.querySelector<HTMLElement>(
       `[data-character-bubble="${id}"], [data-companion-bubble="${id}"]`
     )
@@ -435,17 +451,23 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     light.position.set(x, y, z)
     lamps.add(light)
   }
+  // Cool CRT phosphor glow balances the amber desk lamp and rims Lora and Mochi.
+  const crtGlow = new THREE.PointLight(0x7fe8dc, 0.7, 2.8)
+  crtGlow.position.set(-1.86, 1.84, -1.1)
+  scene.add(crtGlow)
   const toggleLighting = () => {
     const night = !lamps.visible
     lamps.visible = night
     root.dataset.light = night ? 'night' : 'day'
     lighting.setAttribute('aria-pressed', String(night))
-    hemisphere.intensity = night ? 0.35 : daylight
+    hemisphere.intensity = night ? 0.28 : daylight
     sun.color.setHex(night ? 0x92aeff : 0xffd7ad)
-    sun.intensity = night ? 0.68 : 2.65
-    fill.intensity = night ? 0.32 : 0.58
-    rim.intensity = night ? 0.7 : 0.32
-    scene.environmentIntensity = night ? 0.09 : 0.3
+    sun.intensity = night ? 0.62 : 2.75
+    fill.intensity = night ? 0.26 : 0.24
+    rim.intensity = night ? 0.62 : 0.2
+    scene.environmentIntensity = night ? 0.08 : 0.2
+    crtGlow.intensity = night ? 1.7 : 0.75
+    for (const material of crtMaterials) material.emissiveIntensity = night ? 1.1 : 0.32
     if (night) triggerPetals(9)
     invalidate(false)
   }
@@ -478,7 +500,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
       if (!original) continue
       material.emissive.copy(active ? new THREE.Color(0xffa35c) : original.color)
       material.emissiveIntensity = active
-        ? CHARACTER_IDS.has(object.id as CharacterId)
+        ? CHARACTER_IDS.has(object.id as CharacterId) || FIGURINE_IDS.has(object.id)
           ? 0.035
           : Math.max(original.intensity, 0.16)
         : original.intensity
@@ -496,8 +518,13 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         originals.add(original)
         if (!(original instanceof THREE.MeshStandardMaterial)) return original
         const material = original.clone()
-        material.envMapIntensity = CHARACTER_IDS.has(id as CharacterId) ? 0.24 : 0.48
+        material.envMapIntensity = CHARACTER_IDS.has(id as CharacterId) || FIGURINE_IDS.has(id) ? 0.24 : 0.48
         material.side = THREE.FrontSide
+        if (id === 'atelier-crt') {
+          material.envMapIntensity = 0.72
+          material.emissiveIntensity = 0.3
+          crtMaterials.push(material)
+        }
         if (CHARACTER_IDS.has(id as CharacterId))
           material.roughness = Math.max(material.roughness, 0.9)
         if (id === 'tree') material.color.lerp(new THREE.Color('#ffd9e4'), 0.12)
@@ -643,6 +670,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   }
   const markLoaded = () => {
     loaded += 1
+    renderer.domElement.dataset.loaded = String(loaded)
     if (loaded === MODEL_IDS.length) {
       renderer.domElement.dataset.streamMs = String(Math.round(performance.now() - startedAt))
     }
@@ -664,9 +692,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
           failed++
         }
         renderer.domElement.dataset.companions = [...companions.keys()].join(',')
-        return
-      }
-      if (CHARACTER_IDS.has(id as CharacterId)) {
+      } else if (CHARACTER_IDS.has(id as CharacterId)) {
         const characterId = id as CharacterId
         let rig: CharacterRig
         try {
@@ -913,6 +939,18 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         dance: ['The cat declines.', '猫选择拒绝。'],
         walk: ['Stretch mode.', '伸个懒腰。'],
         pet: ['Purr...', '呼噜……']
+      },
+      lora: {
+        wave: ['Hi, come sit by the desk!', '嗨，来桌边坐坐！'],
+        dance: ['Lora twirls once.', 'Lora 转了个圈。'],
+        walk: ['Lora steps closer.', 'Lora 往前走了两步。'],
+        pet: ['Lora smiles back.', 'Lora 笑着回应。']
+      },
+      mochi: {
+        wave: ['Woof!', '汪！'],
+        dance: ['Mochi spins on the spot.', 'Mochi 原地转了个圈。'],
+        walk: ['Mochi pads forward.', 'Mochi 小跑两步。'],
+        pet: ['Mochi leans into the pat.', 'Mochi 凑过来蹭了蹭。']
       }
     }
     const line = lines[id][action]
@@ -958,6 +996,8 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     }
     if (object.id === 'robot') reactCompanion('robot', 'wave')
     if (object.id === 'cat') reactCompanion('cat', 'pet')
+    if (object.id === 'lora') reactCompanion('lora', 'wave')
+    if (object.id === 'mochi') reactCompanion('mochi', 'pet')
     if (object.id === 'tree') {
       triggerPetals(7)
       reactCharacter('girl', 'look')
@@ -990,22 +1030,30 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
   const focus = (id: FocusId) => {
     const object = objects.get(id) ?? hotspots.get(id)
     const target =
-      object?.bounds.getCenter(new THREE.Vector3()) ?? new THREE.Vector3(2.7, 1.35, 0.2)
+      id === 'desk'
+        ? DESK_TARGET.clone()
+        : id === 'lora'
+          ? LORA_TARGET.clone()
+          : (object?.bounds.getCenter(new THREE.Vector3()) ?? new THREE.Vector3(2.7, 1.35, 0.2))
     if (object) target.y = Math.max(0.8, target.y)
-    const direction = camera.position.clone().sub(controls.target).normalize()
+    const direction =
+      id === 'lora' || id === 'mochi'
+        ? LORA_DIRECTION.clone()
+        : camera.position.clone().sub(controls.target).normalize()
     const position = target
       .clone()
       .add(direction.multiplyScalar(HOME_POSITION.distanceTo(HOME_TARGET)))
-    const zoom = CHARACTER_IDS.has(id as CharacterId) ? 1.9 : 1.55
-    if (reducedMotion.matches) {
-      camera.position.copy(position)
-      controls.target.copy(target)
-      camera.zoom = zoom
-      camera.updateProjectionMatrix()
-      controls.update()
-    } else {
-      animation = { position, target, zoom }
-    }
+    const zoom =
+      CHARACTER_IDS.has(id as CharacterId)
+        ? 1.9
+        : id === 'desk'
+          ? 2.6
+          : id === 'lora'
+            ? 1.9
+            : id === 'mochi'
+              ? 2.6
+              : 1.55
+    animation = { position, target, zoom, snap: reducedMotion.matches }
     if (selected && selected !== object) setHighlight(selected, false)
     selected = object ?? null
     if (selected) setHighlight(selected, true)
@@ -1036,14 +1084,11 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
       `${lang === 'en' ? 'Interactive 3D room' : '互动三维房间'}. ${copy.keyboardHint}`
     )
     renderer.domElement.style.cursor = 'grab'
-    if (reducedMotion.matches) {
-      camera.position.copy(HOME_POSITION)
-      controls.target.copy(HOME_TARGET)
-      camera.zoom = 1
-      camera.updateProjectionMatrix()
-      controls.update()
-    } else {
-      animation = { position: HOME_POSITION.clone(), target: HOME_TARGET.clone(), zoom: 1 }
+    animation = {
+      position: HOME_POSITION.clone(),
+      target: HOME_TARGET.clone(),
+      zoom: 1,
+      snap: reducedMotion.matches
     }
     useActivePixelRatio()
     invalidate()
@@ -1089,7 +1134,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
     if ((event.target as Element).closest('[data-reset]')) reset()
   }
   const onZoom = (event: Event) => {
-    const button = (event.target as Element).closest<HTMLElement>('[data-zoom]')
+    const button = (event.target as Element).closest<HTMLElement>('button[data-zoom]')
     if (!button) return
     animation = null
     camera.zoom = THREE.MathUtils.clamp(
@@ -1302,6 +1347,15 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
 
     if (animation) {
       active = true
+      if (animation.snap) {
+        camera.position.copy(animation.position)
+        controls.target.copy(animation.target)
+        camera.zoom = animation.zoom
+        camera.updateProjectionMatrix()
+        animation = null
+      }
+    }
+    if (animation) {
       const amount = 1 - Math.exp(-(now - (previousTime || now)) / 130)
       camera.position.lerp(animation.position, Math.max(amount, 0.12))
       controls.target.lerp(animation.target, Math.max(amount, 0.12))
@@ -1448,7 +1502,7 @@ export async function mountRoom(root: HTMLElement): Promise<() => void> {
         renderer.domElement.dataset.loaded = String(loaded)
         renderer.domElement.dataset.calls = String(renderer.info.render.calls)
         renderer.domElement.dataset.triangles = String(renderer.info.render.triangles)
-        renderer.domElement.dataset.zoom = camera.zoom.toFixed(3)
+        renderer.domElement.dataset.cameraZoom = camera.zoom.toFixed(3)
         renderer.domElement.dataset.cameraPosition = camera.position
           .toArray()
           .map((value) => value.toFixed(3))
