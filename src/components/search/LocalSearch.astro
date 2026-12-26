@@ -39,16 +39,12 @@ const { locale } = Astro.props
     type SearchKind,
     type SearchState
   } from '@/utils/search'
+  import { PagefindUI } from '@pagefind/default-ui'
   import { completePagefindResult, type PagefindResultData } from '@/utils/search-excerpt'
-
-  interface SearchUI {
-    triggerFilters(filters: Record<string, string[]>): void
-    triggerSearch(query: string): void
-    destroy(): void
-  }
+  import { mountSiteSearch, type SearchUiHandle } from './search-mount'
 
   class SiteSearch extends HTMLElement {
-    private ui?: SearchUI
+    private ui?: SearchUiHandle
     private observer?: MutationObserver
     private events?: AbortController
 
@@ -167,57 +163,7 @@ const { locale } = Astro.props
         }
       }
 
-      updateControls()
-      try {
-        // Check the generated index here so a missing bundle has a recoverable message.
-        const pagefind = await import(/* @vite-ignore */ `${bundlePath}pagefind.js`)
-        await pagefind.options({ baseUrl })
-        await pagefind.filters()
-        if (signal.aborted) return
-        // @ts-expect-error Missing declarations in @pagefind/default-ui.
-        const { PagefindUI } = await import('@pagefind/default-ui')
-        if (signal.aborted) return
-        this.ui = new PagefindUI({
-          element: '#site-search',
-          translations: isEnglish
-            ? {
-                placeholder: 'Search articles and projects',
-                zero_results:
-                  'No results for [SEARCH_TERM]. Try another term or clear the filters.',
-                clear_search: 'Clear',
-                searching: 'Searching…',
-                one_result: '[COUNT] matching result for [SEARCH_TERM]',
-                many_results: '[COUNT] matching results for [SEARCH_TERM]'
-              }
-            : {
-                placeholder: '搜索文章与项目',
-                zero_results: '没有找到 [SEARCH_TERM]，请更换关键词或清除筛选。',
-                clear_search: '清除',
-                searching: '正在搜索…',
-                one_result: '找到 [COUNT] 条与 [SEARCH_TERM] 匹配的结果',
-                many_results: '找到 [COUNT] 条与 [SEARCH_TERM] 匹配的结果'
-              },
-          baseUrl,
-          bundlePath,
-          showImages: false,
-          showSubResults: true,
-          processResult: (result: PagefindResultData) => {
-            const completed = completePagefindResult(result)
-            completed.url = formatURL(completed.url)
-            completed.sub_results = completed.sub_results?.map((item) => ({
-              ...item,
-              url: formatURL(item.url)
-            }))
-            return completed
-          }
-        })
-        buttons.forEach((button) => {
-          button.disabled = false
-        })
-        if (reset) reset.disabled = false
-        applyFilters()
-        if (state.query) this.ui?.triggerSearch(state.query)
-
+      const bindSearchControls = () => {
         buttons.forEach((button) =>
           button.addEventListener(
             'click',
@@ -313,15 +259,84 @@ const { locale } = Astro.props
         )
         this.observer = new MutationObserver(updateResults)
         this.observer.observe(this, { childList: true, subtree: true, characterData: true })
-      } catch {
-        const error = this.querySelector<HTMLElement>('[data-search-load-error]')
-        if (error) {
-          error.hidden = false
-          error.textContent = isEnglish
-            ? 'Search could not load. Refresh or browse the links below.'
-            : '搜索暂时无法加载，请刷新页面或浏览下方链接。'
+      }
+
+      const mountSearchUi = () => {
+        const showLoadError = () => {
+          const error = this.querySelector<HTMLElement>('[data-search-load-error]')
+          if (error) {
+            error.hidden = false
+            error.textContent = isEnglish
+              ? 'Search could not load. Refresh or browse the links below.'
+              : '搜索暂时无法加载，请刷新页面或浏览下方链接。'
+          }
+        }
+
+        try {
+          const mounted = mountSiteSearch({
+            PagefindUI,
+            options: {
+              element: '#site-search',
+              translations: isEnglish
+                ? {
+                    placeholder: 'Search articles and projects',
+                    zero_results:
+                      'No results for [SEARCH_TERM]. Try another term or clear the filters.',
+                    clear_search: 'Clear',
+                    searching: 'Searching…',
+                    one_result: '[COUNT] matching result for [SEARCH_TERM]',
+                    many_results: '[COUNT] matching results for [SEARCH_TERM]'
+                  }
+                : {
+                    placeholder: '搜索文章与项目',
+                    zero_results: '没有找到 [SEARCH_TERM]，请更换关键词或清除筛选。',
+                    clear_search: '清除',
+                    searching: '正在搜索…',
+                    one_result: '找到 [COUNT] 条与 [SEARCH_TERM] 匹配的结果',
+                    many_results: '找到 [COUNT] 条与 [SEARCH_TERM] 匹配的结果'
+                  },
+              baseUrl,
+              bundlePath,
+              showImages: false,
+              showSubResults: true,
+              processResult: (result: PagefindResultData) => {
+                const completed = completePagefindResult(result)
+                completed.url = formatURL(completed.url)
+                completed.sub_results = completed.sub_results?.map((item) => ({
+                  ...item,
+                  url: formatURL(item.url)
+                }))
+                return completed
+              }
+            },
+            baseUrl,
+            loadIndex: () => import(/* @vite-ignore */ `${bundlePath}pagefind.js`)
+          })
+          this.ui = mounted.ui
+          void mounted.ready
+            .then(() => {
+              if (signal.aborted) return
+              buttons.forEach((button) => {
+                button.disabled = false
+              })
+              if (reset) reset.disabled = false
+              applyFilters()
+              if (state.query) this.ui?.triggerSearch(state.query)
+            })
+            .catch(() => {
+              if (signal.aborted) return
+              this.ui?.destroy()
+              this.ui = undefined
+              showLoadError()
+            })
+        } catch {
+          showLoadError()
         }
       }
+
+      updateControls()
+      bindSearchControls()
+      mountSearchUi()
     }
   }
   if (!customElements.get('localized-site-search'))
