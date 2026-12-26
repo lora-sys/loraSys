@@ -198,6 +198,8 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   .now-clock {
     grid-area: 1 / 2 / 3 / 3;
     align-self: center;
+    width: 12rem;
+    max-width: 100%;
     margin-block: 1.4rem 0.8rem;
   }
 
@@ -447,10 +449,13 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
 
   @media (max-width: 760px) {
     .now-meta {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr);
     }
     .now-clock {
-      grid-area: 1 / 2 / 3 / 3;
+      grid-area: auto;
+      justify-self: center;
+      width: min(100%, 14rem);
+      margin-block: 0.5rem 0;
     }
     .now-art {
       display: none;

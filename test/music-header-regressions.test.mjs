@@ -17,31 +17,16 @@ const stateModule = await import('../src/lib/phase2/state-machine.ts')
 const palette = await read('src/components/search/CommandPalette.astro')
 const playback = await import('../src/lib/music-playback-state.ts')
 
-test('turntable drives one persistent Spotify iframe authority via the live API', () => {
-  assert.match(controller, /createSpotifyEmbedAuthority/)
-  assert.match(controller, /open\.spotify\.com\/embed\/iframe-api\/v1/)
-  assert.match(controller, /command\('play'\)/)
-  assert.doesNotMatch(controller, /#li-\$\{name\}/)
-  assert.match(controller, /TOGGLE_ICON_PATHS/)
+test('music markup mounts one player host without a static iframe', () => {
   assert.match(music, /data-music-toggle-icon/)
   assert.match(music, /fill='currentColor'/)
   assert.match(homeCss, /button\[data-embed-toggle\]\[aria-expanded='true'\]/)
-  assert.match(controller, /command\('pause'\)/)
-  assert.match(controller, /bridge\.loadUri\(uri\)/)
-  assert.doesNotMatch(controller, /Spotify\/IframeController/)
-  assert.doesNotMatch(controller, /sdk\.scdn\.co\/iframe-api\/spotify-iframe-api\.js/)
-  assert.doesNotMatch(controller, /frame\.remove\(\)/)
-  assert.doesNotMatch(controller, /command\('seek'/)
   assert.match(music, /<div data-player-mount><\/div>/)
   assert.doesNotMatch(music, /<iframe/)
   assert.doesNotMatch(music, /loading='lazy'/)
-  assert.match(controller, /controller\.addListener\('ready'/)
-  assert.match(controller, /uri: initialUri/)
-  assert.match(controller, /loadedUri !== uri/)
 })
 
 test('no custom seek slider or tonearm drag interaction', () => {
-  assert.doesNotMatch(controller, /seekTo|setProgress|onSeek|pointerdown|pointerup/)
   assert.doesNotMatch(scene, /onSeek|setProgress|seek|pointerdown/)
   assert.doesNotMatch(music, /type='range'|vinyl-3d-controls__seek/)
   assert.doesNotMatch(homeCss, /vinyl-3d-controls__seek/)
@@ -130,7 +115,6 @@ test('mobile falls back to a static poster with 44px icon buttons', () => {
     music,
     /\.music\[data-playing='true'\] \.turntable-spin-badge__disc \{\s*animation: vinyl-mobile-spin/
   )
-  assert.match(controller, /withBasePath\(track\.image\)/)
   assert.match(music, /width=\{720\}/)
   assert.match(music, /height=\{480\}/)
   assert.match(
@@ -177,17 +161,12 @@ test('Spotify playback_update is the only playback authority', () => {
     'loadUri buffering counts as playing'
   )
   assert.equal(playback.isPlaybackActive({}), false)
-  assert.doesNotMatch(controller, /playing = true/)
-  assert.doesNotMatch(controller, /playing = target/)
-  assert.match(controller, /isPlaybackActive\(/)
-  assert.doesNotMatch(controller, /event\.data\.playing/)
 })
 
 test('embed shows only while expanded and Spotify is playing', () => {
   assert.equal(playback.shouldShowEmbed(false, true), false)
   assert.equal(playback.shouldShowEmbed(true, false), false)
   assert.equal(playback.shouldShowEmbed(true, true), true)
-  assert.match(controller, /shouldShowEmbed\(/)
   assert.match(music, /\.music\[data-expanded='true'\]/)
   assert.match(music, /\.player-host\[data-expanded='false'\]/)
 })
@@ -220,13 +199,6 @@ test('site copy does not duplicate the Spotify track title', () => {
   assert.doesNotMatch(music, /data-track-artist/)
   assert.doesNotMatch(music, /labels\.listening|正在听/)
   assert.match(music, /data-track-link/)
-  assert.match(controller, /embedFrame\.title = `Spotify · \$\{tracks\[active\]\.name\}`/)
-})
-
-test('track switching always requests autoplay', () => {
-  assert.match(controller, /requestPlay\(target\)/)
-  assert.doesNotMatch(controller, /loadTrack\(target, playing\)/)
-  assert.match(controller, /loadUri\(uri\)[\s\S]{0,120}command\('play'\)/)
 })
 
 test('search clears loading when static results arrive', () => {

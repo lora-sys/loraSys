@@ -34,7 +34,7 @@ async function walk(directory, extensions) {
   return files
 }
 
-const rootDocs = ['AGENTS.md', 'README.md', 'README-zh-CN.md', 'UPSTREAM.md']
+const rootDocs = ['AGENTS.md', 'README.md', 'UPSTREAM.md']
 if (!(await exists('AGENTS.md'))) errors.push('AGENTS.md: required file is missing')
 const docFiles = [
   ...(

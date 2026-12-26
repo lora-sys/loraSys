@@ -25,8 +25,10 @@ const labels = {
   title: en ? 'Music' : '音乐',
   expand: en ? 'Expand player' : '展开播放器',
   collapse: en ? 'Collapse player' : '收起播放器',
-  play: en ? 'Play' : '播放',
-  pause: en ? 'Pause' : '暂停',
+  hitPlay: en ? 'Play turntable' : '播放唱机',
+  hitPause: en ? 'Pause turntable' : '暂停唱机',
+  togglePlay: en ? 'Play music' : '播放音乐',
+  togglePause: en ? 'Pause music' : '暂停音乐',
   prev: en ? 'Previous record' : '上一张唱片',
   next: en ? 'Next record' : '下一张唱片',
   playing: en ? 'Now spinning' : '正在播放',
@@ -61,8 +63,10 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   data-label-title={labels.title}
   data-label-expand={labels.expand}
   data-label-collapse={labels.collapse}
-  data-label-play={labels.play}
-  data-label-pause={labels.pause}
+  data-label-hit-play={labels.hitPlay}
+  data-label-hit-pause={labels.hitPause}
+  data-label-toggle-play={labels.togglePlay}
+  data-label-toggle-pause={labels.togglePause}
   data-label-prev={labels.prev}
   data-label-next={labels.next}
   data-label-playing={labels.playing}
@@ -118,8 +122,8 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
       type='button'
       class='turntable-hit'
       data-turntable-hit
-      aria-label={labels.play}
-      title={labels.play}></button>
+      aria-label={labels.hitPlay}
+      title={labels.hitPlay}></button>
   </div>
 
   <div class='music-footer'>
@@ -149,8 +153,8 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
         type='button'
         class='music-icon-btn music-icon-btn--primary'
         data-music-toggle
-        aria-label={labels.play}
-        title={labels.play}
+        aria-label={labels.togglePlay}
+        title={labels.togglePlay}
       >
         <svg
           class='music-toggle-icon'

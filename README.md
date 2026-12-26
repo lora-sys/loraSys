@@ -1,18 +1,18 @@
 <p align="center">
   <a href="https://lora-sys.github.io/loraSys/">
-    <img src="./assets/readme/hero.svg" width="100%" alt="Lora personal site, projects, writing, current work, and experiments">
+    <img src="./public/images/lora-social-card.webp" width="100%" alt="lora 个人网站：做会学习的系统">
   </a>
 </p>
 
 # Lora.
 
-Build systems that learn.
+做会学习的系统。
 
-[Live site](https://lora-sys.github.io/loraSys/) · [Projects](https://lora-sys.github.io/loraSys/work) · [Writing](https://lora-sys.github.io/loraSys/writing) · [GitHub](https://github.com/lora-sys) · [简体中文](./README-zh-CN.md)
+[在线网站](https://lora-sys.github.io/loraSys/) · [作品](https://lora-sys.github.io/loraSys/work) · [写作](https://lora-sys.github.io/loraSys/writing) · [GitHub](https://github.com/lora-sys)
 
-`loraSys` is the source repository for Lora's bilingual personal site and public build log. It brings representative projects, long-form writing, current focus, experiments, and public activity into one static Astro site.
+这里是我个人网站的源码，作品、文章、近况和地图都放在一起。
 
-The current representative work is **Glassbox**, **Zhihu Threads**, **Skills**, and **AgentArena**. Project facts come from verified GitHub snapshots; editorial ranking and copy are recorded explicitly in the repository so the homepage does not drift when new repositories appear.
+内容会持续更新，中文和英文各有自己的页面。
 
 ```bash
 git clone https://github.com/lora-sys/loraSys.git && cd loraSys
@@ -20,6 +20,6 @@ bun install --frozen-lockfile
 bun dev
 ```
 
-## License
+## 许可证
 
-The repository and the pinned Pure theme foundation are distributed under [Apache-2.0](./LICENSE). Individual articles, project screenshots, logos, generated illustrations, and third-party media may include their own attribution or license terms.
+仓库基于 [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure)，与锁定的主题基础一起按 [Apache-2.0](./LICENSE) 分发，上游信息见 [UPSTREAM.md](./UPSTREAM.md)。文章、项目截图、Logo、生成插画和第三方媒体可能有各自的署名或许可证要求。

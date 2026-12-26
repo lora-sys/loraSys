@@ -16,7 +16,7 @@ bun run article:import --input /absolute/path/to/article.html --title "文章标
 bun run article:import --input /absolute/path/to/article.html --title "文章标题" --format mdx
 ```
 
-可选参数还包括 `--ownership`、`--content-type`、`--project` 与 `--output`。运行 `bun run article:import --help` 查看完整说明。
+可选参数还包括 `--ownership`、`--content-type`、`--project` 与 `--output`。`--output` 必须落在 `content-drafts/review/` 内并使用 `.md` 或 `.mdx` 扩展名；相对路径按仓库根解析，不随当前工作目录变化，越界路径会直接报错退出。运行 `bun run article:import --help` 查看完整说明。
 
 ## 人工审核门槛
 

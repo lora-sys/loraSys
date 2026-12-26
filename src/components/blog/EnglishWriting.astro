@@ -4,7 +4,6 @@ import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
 import { getBlogCollection } from 'astro-pure/server'
-import { compareArticlesByPublication } from '@/utils/article-translations'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleClassification from '@/components/blog/ArticleClassification.astro'
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'
@@ -13,7 +12,7 @@ import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
 import { articleLanguage, originalArticleId } from '@/utils/article-translations'
-import { summarizeWriting } from '@/utils/writing-index'
+import { publishedPosts, summarizeWriting } from '@/utils/writing-index'
 import { writingLabel, type WritingKind } from '@/utils/writing'
 
 import { startHereEntries } from './start-here'
@@ -25,19 +24,17 @@ interface Props {
 }
 const { activeKind, activeValue, activeLanguage } = Astro.props
 const languageOf = articleLanguage
-const allPosts = await getBlogCollection()
-const posts = allPosts
-  .filter(
-    (post) =>
-      (!activeLanguage || languageOf(post) === activeLanguage) &&
-      (!activeKind ||
-        (activeKind === 'type'
-          ? post.data.contentType === activeValue
-          : activeKind === 'topic'
-            ? post.data.topics.some((topic) => topic === activeValue)
-            : post.data.series === activeValue))
-  )
-  .sort(compareArticlesByPublication)
+const allPosts = publishedPosts(await getBlogCollection())
+const posts = allPosts.filter(
+  (post) =>
+    (!activeLanguage || languageOf(post) === activeLanguage) &&
+    (!activeKind ||
+      (activeKind === 'type'
+        ? post.data.contentType === activeValue
+        : activeKind === 'topic'
+          ? post.data.topics.some((topic) => topic === activeValue)
+          : post.data.series === activeValue))
+)
 const summary = summarizeWriting(posts)
 const englishCount = summary.byLanguage['en-US']
 const chineseCount = summary.byLanguage['zh-CN']

@@ -28,7 +28,7 @@ Do not add awards, citations, employers, or facts that are not present in the re
 
 ## Release audit
 
-`bun run seo:check` runs after the production build. It checks rendered HTML metadata, canonical origins, structured-data parsing, core-route coverage, LLM files, robots, and sitemap entries. `scripts/audit-release.mjs` remains the broader route and asset audit.
+`bun run build` runs the release audit, which includes the rendered SEO/GEO checks. `bun run seo:check` runs the same rendered HTML metadata, canonical origins, structured-data parsing, core-route coverage, LLM files, robots, and sitemap checks independently against an existing build; `scripts/audit-release.mjs` also covers the broader route and asset audit.
 
 ## Font assets
 

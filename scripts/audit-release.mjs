@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
 
+import { auditSeoPages, collectHtmlPages } from './lib/seo-audit.mjs'
+import { isWithinBase, siteBase as base, siteOrigin as configuredOrigin } from './lib/site.mjs'
+
 const root = resolve(import.meta.dirname, '..')
-const dist = join(root, 'dist')
-const base = '/loraSys'
+const dist = resolve(process.argv[2] || join(root, 'dist'))
 const failures = []
 const labSource = readFileSync(join(root, 'src/data/lab.ts'), 'utf8')
 const labSlugs = [...labSource.matchAll(/slug:\s*'([^']+)'/g)].map((match) => match[1])
@@ -66,14 +68,16 @@ const walk = (directory) => {
 
 if (existsSync(dist)) walk(dist)
 
+const htmlPages = existsSync(dist) ? collectHtmlPages(dist) : []
+const htmlByFile = new Map(htmlPages.map((page) => [page.file, page]))
+
 const textExtensions = new Set(['.html', '.xml', '.txt', '.webmanifest', '.css', '.js'])
 const assetPattern = /(?:href|src|content)=["']([^"']+)["']/g
-const htmlTagText = (value = '') => value.replace(/<[^>]*>/g, '').trim()
 const attributeValue = (tag, name) =>
   tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1]?.trim() ?? ''
 
 for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
-  const source = readFileSync(file, 'utf8')
+  const source = htmlByFile.get(file)?.source ?? readFileSync(file, 'utf8')
   const label = relative(dist, file)
 
   if (source.includes(`${base}${base}`)) failures.push(`${label}: duplicated Pages base path`)
@@ -84,16 +88,6 @@ for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
     failures.push(`${label}: undefined HTML attribute`)
 
   if (extname(file) !== '.html') continue
-
-  const title = source.match(/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i)?.[1]
-  if (!htmlTagText(title)) failures.push(`${label}: missing document title`)
-
-  const descriptionTag = [...source.matchAll(/<meta\b[^>]*>/gi)]
-    .map(([tag]) => tag)
-    .find((tag) => attributeValue(tag, 'name').toLowerCase() === 'description')
-  if (!descriptionTag || !attributeValue(descriptionTag, 'content')) {
-    failures.push(`${label}: missing meta description`)
-  }
 
   const h1Count = [...source.matchAll(/<h1\b/gi)].length
   if (h1Count !== 1) failures.push(`${label}: expected exactly one h1, found ${h1Count}`)
@@ -144,12 +138,12 @@ if (existsSync(dist)) {
       failures.push(`${file}: missing required new feature evidence ${requiredText}`)
     }
   }
-  for (const file of files.filter((file) => file.endsWith('.html'))) {
-    const body = readFileSync(file, 'utf8')
+  for (const page of htmlPages) {
+    const body = page.source
     if (
       /href=["'](?:\/loraSys)?\/(?:archives(?:\/|["'#?])|lab\/index\.html(?:["'#?]))/.test(body)
     ) {
-      failures.push(`${relative(dist, file)}: retired list link remains`)
+      failures.push(`${page.label}: retired list link remains`)
     }
   }
   const legacyProjects = readFileSync(join(dist, 'projects/index.html'), 'utf8')
@@ -220,9 +214,13 @@ if (existsSync(dist)) {
   }
   console.log(`Canonical sitemap articles: ${actualBlogPaths.size}/${articleIds.length}`)
 
-  const siteOrigin = sitemapDocuments.length
+  const sitemapOrigin = sitemapDocuments.length
     ? new URL(sitemapDocuments[0]).origin
-    : 'https://lora-sys.github.io'
+    : configuredOrigin
+  if (sitemapOrigin !== configuredOrigin) {
+    failures.push(`sitemap: unexpected origin ${sitemapOrigin}`)
+  }
+  const siteOrigin = configuredOrigin
   const normalizePathname = (pathname) => pathname.replace(/\/$/, '') || '/'
   const urlPathname = (href) => {
     try {
@@ -259,21 +257,6 @@ if (existsSync(dist)) {
       .find((tag) => attributeValue(tag, 'name').toLowerCase() === 'robots')
   const pageIsNoindex = (source) =>
     /noindex/i.test(attributeValue(robotsMetaTag(source) ?? '', 'content'))
-  const parseJsonLd = (source, label) => {
-    const nodes = []
-    for (const match of source.matchAll(
-      /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
-    )) {
-      try {
-        const parsed = JSON.parse(match[1])
-        if (Array.isArray(parsed)) nodes.push(...parsed)
-        else nodes.push(parsed)
-      } catch {
-        failures.push(`${label}: invalid JSON-LD block`)
-      }
-    }
-    return nodes.filter((node) => node && typeof node === 'object')
-  }
   const nodeTypes = (nodes) =>
     new Set(
       nodes.flatMap((node) =>
@@ -282,15 +265,14 @@ if (existsSync(dist)) {
     )
 
   const seoPages = new Map()
-  for (const file of files.filter((path) => extname(path) === '.html')) {
-    const label = relative(dist, file)
-    const source = readFileSync(file, 'utf8')
-    const pathname = normalizePathname(pagePathname(file))
+  for (const page of htmlPages) {
+    const { label, source, jsonLd } = page
+    const pathname = normalizePathname(pagePathname(page.file))
     const links = parseLinkTags(source)
     const canonicals = links.filter((link) => link.rel.includes('canonical'))
     const hreflangs = links.filter((link) => link.hreflang)
     const noindex = pageIsNoindex(source)
-    const jsonLd = parseJsonLd(source, label)
+    if (page.jsonLdInvalid) failures.push(`${label}: invalid JSON-LD block`)
     const htmlLang = attributeValue(source.match(/<html\b[^>]*>/i)?.[0] ?? '', 'lang')
     seoPages.set(pathname, {
       label,
@@ -314,12 +296,12 @@ if (existsSync(dist)) {
           failures.push(`${label}: canonical must use ${siteOrigin}: ${canonical}`)
         }
         const canonicalPath = normalizePathname(canonicalUrl.pathname)
-        if (!noindex && canonicalUrl.pathname !== pagePathname(file)) {
+        if (!noindex && canonicalUrl.pathname !== pagePathname(page.file)) {
           failures.push(
             `${label}: indexable page canonical must point to itself: ${canonicalUrl.pathname}`
           )
         }
-        if (noindex && !canonicalPath.startsWith(base)) {
+        if (noindex && !isWithinBase(canonicalPath)) {
           failures.push(`${label}: canonical must stay inside ${base}: ${canonicalPath}`)
         }
       }
@@ -491,9 +473,6 @@ if (existsSync(dist)) {
     if (!llms.includes(`(${siteOrigin}${base}/en)`)) {
       failures.push('llms.txt: English home link must match canonical URL')
     }
-    for (const route of ['about', 'work', 'writing', 'en/about', 'en/work', 'en/writing']) {
-      if (!llms.includes(`${base}/${route}`)) failures.push(`llms.txt: missing core route ${route}`)
-    }
     const llmsBlogPaths = new Set(
       [...llms.matchAll(/\((https?:\/\/[^)]+\/blog\/[^)]+)\)/g)].map((match) =>
         urlPathname(match[1])
@@ -523,6 +502,9 @@ if (existsSync(dist)) {
       `robots.txt is generated at ${base}/robots.txt; crawlers read /robots.txt only at the host root (${siteOrigin}/robots.txt).`
     )
   }
+
+  const seoAudit = auditSeoPages(htmlPages, dist)
+  failures.push(...seoAudit.failures)
 }
 
 if (failures.length) {
