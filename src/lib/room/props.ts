@@ -180,7 +180,8 @@ export function createRoomProps(lang: 'zh' | 'en' = 'zh'): RoomProps {
   const clock = new THREE.Group()
   clock.name = 'prop-alarm'
   clock.userData.propId = 'alarm'
-  clock.position.set(-2.0, 1.55, -1.25)
+  // Rest on the desk's left-front corner so the alarm clears the CRT glass and keyboard.
+  clock.position.set(-3.62, 1.38, -1.02)
   const clockBody = new THREE.Group()
   clock.add(clockBody)
   const caseCenterY = 0.116

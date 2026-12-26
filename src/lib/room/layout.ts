@@ -17,13 +17,13 @@ export interface RoomPlacement {
 
 export const placements: RoomPlacement[] = [
   {
-    id: 'computer',
-    x: -1.28,
-    y: 1.22,
-    z: -1.2,
-    size: 0.55,
-    axis: 'x',
-    yaw: 0,
+    id: 'atelier-crt',
+    x: -1.97,
+    y: 1.38,
+    z: -1.62,
+    size: 0.66,
+    axis: 'z',
+    yaw: -1.42,
     hotspot: 'desk'
   },
   { id: 'stool', x: -3.55, y: 0, z: -0.1, size: 0.7, axis: 'y', yaw: 0 },
@@ -36,12 +36,14 @@ export const placements: RoomPlacement[] = [
   { id: 'sofa', x: 2.95, y: 0, z: -0.25, size: 1.5, axis: 'y', yaw: -0.04, hotspot: 'sofa' },
   { id: 'mai', x: 3.1, y: 0.03, z: 1.55, size: 2.05, axis: 'y', yaw: -1.48, hotspot: 'mai' },
   { id: 'girl', x: 1.55, y: 0.02, z: 2.75, size: 1.95, axis: 'y', yaw: -0.35, hotspot: 'girl' },
+  { id: 'lora', x: -1.45, y: 0.044, z: 0.25, size: 1.95, axis: 'y', yaw: -1.12, hotspot: 'lora' },
+  { id: 'mochi', x: -0.981, y: 0.044, z: 0.123, size: 0.557, axis: 'y', yaw: -1.12, hotspot: 'mochi' },
   {
     id: 'new-boy',
-    x: -1.9,
+    x: 3.95,
     y: 0.02,
-    z: 2.85,
-    size: 2.05,
+    z: 2.65,
+    size: 1.2,
     axis: 'y',
     yaw: 0.55,
     hotspot: 'new-boy'
@@ -196,52 +198,6 @@ function codeTexture() {
         x += ctx.measureText(part).width
       })
     })
-  })
-}
-
-function sunsetTexture() {
-  return canvasTexture(1024, 576, (ctx) => {
-    const sky = ctx.createLinearGradient(0, 0, 0, 576)
-    sky.addColorStop(0, '#706b9e')
-    sky.addColorStop(0.46, '#e6a0a0')
-    sky.addColorStop(0.72, '#f6c88d')
-    sky.addColorStop(1, '#596b79')
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, 1024, 576)
-    ctx.fillStyle = '#ffe2a2'
-    ctx.beginPath()
-    ctx.arc(710, 310, 72, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#59627f'
-    ctx.beginPath()
-    ctx.moveTo(0, 460)
-    ctx.lineTo(240, 210)
-    ctx.lineTo(470, 460)
-    ctx.lineTo(690, 250)
-    ctx.lineTo(1024, 460)
-    ctx.lineTo(1024, 576)
-    ctx.lineTo(0, 576)
-    ctx.closePath()
-    ctx.fill()
-    ctx.fillStyle = '#e9e4ec'
-    ctx.beginPath()
-    ctx.moveTo(130, 300)
-    ctx.lineTo(240, 210)
-    ctx.lineTo(350, 300)
-    ctx.lineTo(280, 282)
-    ctx.lineTo(238, 305)
-    ctx.lineTo(200, 280)
-    ctx.closePath()
-    ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(575, 338)
-    ctx.lineTo(690, 250)
-    ctx.lineTo(805, 338)
-    ctx.lineTo(730, 318)
-    ctx.lineTo(687, 342)
-    ctx.lineTo(645, 316)
-    ctx.closePath()
-    ctx.fill()
   })
 }
 
@@ -525,26 +481,22 @@ export function buildRoom(scene: THREE.Scene, lang: 'zh' | 'en' = 'zh'): void {
       box(0.14, 1.24, 0.14, palette.woodDark, x, 0.62, z, 0.025)
     }
   }
-  for (const [x, map] of [
-    [-3.13, codeTexture()],
-    [-1.97, sunsetTexture()]
-  ] as const) {
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.94, 0.53),
-      new THREE.MeshStandardMaterial({
-        map,
-        roughness: 0.38,
-        emissive: '#ffffff',
-        emissiveMap: map,
-        emissiveIntensity: 0.12
-      })
-    )
-    screen.position.set(x, 1.69, -1.78)
-    deskHotspot.add(screen)
-    box(1.01, 0.6, 0.055, palette.charcoal, x, 1.69, -1.81, 0.025)
-    box(0.08, 0.28, 0.07, palette.charcoal, x, 1.4, -1.83, 0.015)
-    box(0.38, 0.035, 0.2, palette.charcoal, x, 1.375, -1.81, 0.015)
-  }
+  const screenMap = codeTexture()
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.94, 0.53),
+    new THREE.MeshStandardMaterial({
+      map: screenMap,
+      roughness: 0.38,
+      emissive: '#ffffff',
+      emissiveMap: screenMap,
+      emissiveIntensity: 0.12
+    })
+  )
+  screen.position.set(-3.13, 1.69, -1.78)
+  deskHotspot.add(screen)
+  box(1.01, 0.6, 0.055, palette.charcoal, -3.13, 1.69, -1.81, 0.025)
+  box(0.08, 0.28, 0.07, palette.charcoal, -3.13, 1.4, -1.83, 0.015)
+  box(0.38, 0.035, 0.2, palette.charcoal, -3.13, 1.375, -1.81, 0.015)
   scene.add(deskHotspot)
 
   box(1.12, 0.055, 0.36, '#e8e1d5', -2.75, 1.39, -0.96, 0.025)
@@ -781,6 +733,8 @@ export function buildRoom(scene: THREE.Scene, lang: 'zh' | 'en' = 'zh'): void {
   ] as const) {
     addShadow(x, 0.058, z, w, d, opacity, shadowGeometry)
   }
+  addShadow(-1.28, 0.042, 0.19, 1.35, 0.95, 0.72, shadowGeometry)
+  addShadow(-1.97, 1.384, -1.62, 1.0, 0.95, 0.55, shadowGeometry)
   const shadows = new THREE.Mesh(
     mergeGeometries(shadowGeometry),
     new THREE.MeshBasicMaterial({

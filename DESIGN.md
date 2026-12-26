@@ -44,7 +44,7 @@
 
 页头、页脚、写作列表、近况与关于页的头像和插画统一使用原创 Mochi 标识 `public/favicon/lora-mark-180.png`。搜索快捷键徽标以两个独立按键元素显示 `⌘ K` / `Ctrl K`；收藏数量不补零（如 `/ 5`），列表项序号保持两位补零（如 `01`）。
 
-收藏区同时提供 `#library` 与 `#collection` 两个原生锚点：`#library` 是真实 section，`#collection` 是它内部的零高度 alias，两者共用同一滚动位置；`html` 的 `scroll-padding-top: 6.5rem` 与两个锚点的 `scroll-margin-top: 5.5rem` 让标题停在固定页头下方。作品页大面板与房间场景在深色模式下使用深色表面与弱化画布，不改变房间 3D 几何；写作页、书脊与档案色带用奶油、朱红和墨黑令牌。
+收藏区同时提供 `#library` 与 `#collection` 两个原生锚点：`#library` 是真实 section，`#collection` 是它内部的零高度 alias，两者共用同一滚动位置；`html` 的 `scroll-padding-top: 6.5rem` 与两个锚点的 `scroll-margin-top: 5.5rem` 让标题停在固定页头下方。作品页大面板与房间场景在深色模式下使用深色表面与弱化画布；房间 3D 几何默认锁定，本轮按「3D 资产与房间实装」的 `/room` 锁定例外开放指定模型、材质、光照、取景与必要交互适配；写作页、书脊与档案色带用奶油、朱红和墨黑令牌。
 
 ## 构图
 
@@ -80,6 +80,40 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 锁定区保持原样，仅外层观察边界可调整；数据、ArchiveShelf、图片、布局几何不动。当前允许的例外只有：`ArchiveShelf.astro` 的 timeline 刻度、标签尺寸与可读性，时间轴区域隐藏自定义光标并恢复原生指针，以及深色 `--shelf-halftone` 与 `.shelf-floor` 暖色纸阶；`PersonalShowcase.astro` 中 modal 的 flex、scroll、focus 行为与来源标签归一化；`src/assets/styles/app.css` 中 `[data-personal-showcase]` 的局部纸张色阶与组件状态令牌覆盖（`background-color`、`color`、`border-color` 与 `--ring`、`--foreground`、`--muted-foreground`、`--border`、`--un-default-border-color` 的浅色/深色取值）。书架数据、几何、内容、来源数据和其余交互仍全部锁定。外层 `#library` 使用不透明纸张并遮盖背景，梅枝不能穿透。
 
 依赖的全局令牌名字和取值保持原样。`--font-display` 在书架内显式回退到系统无衬线，不随全站标题字体变化。验收使用 `.oil-ui/lockzone/baseline` 的像素对比；工具若仍等待已删除的旧舞台，先把工具复制到临时目录再修正等待对象，不能修改锁定区来适配工具。
+
+## 3D 资产与房间实装
+
+本轮经批准开放 `/room` 的模型、材质、光照、取景与必要交互适配（`/room` 锁定例外）；首屏、文章排版、双页翻书与收藏锁定区保持不动。首页地图下方是 Lora Lab 分层滚动入口，不预载房间 GLB，也不初始化实时渲染器。
+
+已实装资产：
+
+| 资产 | 现状 | 处理 |
+| --- | --- | --- |
+| `public/room/atelier-crt.glb` | Tripo HD 3.5 + 2K PBR，导出 `01a2b264-3180-772a-9df7-58c90048b365`；19,044 三角面，272 KB，4 张 WebP（基础色/法线/ORM/冷青自发光），meshopt + 量化 | 替换旧 `computer.glb`；桌面位置 `(-1.97, 1.38, -1.62)`，底原点，正面 +X 经 `yaw` 朝桌面外 |
+| `public/room/lora.glb` | 由双主体公仔拆分，19,700 三角面，280 KB，3 张 WebP | 独立热点、聚焦、气泡与动作 |
+| `public/room/mochi.glb` | 由同一公仔拆分，8,986 三角面，127 KB，3 张 WebP | 独立热点、聚焦、气泡与动作 |
+| `public/room/new-boy.glb` | 845 KB，8,412 三角面，带骨架；实际内容为木桌、笔记本与凳子，不是人物 | 下一批优先重生；本轮缩小并移至右前角，避免遮挡人物主景，交互保留 |
+| `public/room/girl.glb` | 815 KB，8,412 三角面，Mixamo 67 节点，贴图合计约 64 KB；块面粗糙 | 下一批重生，参数沿用 HD 3.5 + PBR + 2K |
+| `boy.glb` / `mai.glb` | 734 KB / 38,125 面；273 KB / 13,861 面 | 保留；`boy.glb` 贴图可后续压缩 |
+| `robot`、`cat`、`sofa`、`tree`、`stool`、`rug`、`lamp-yellow` | 保留原样 | 保留；`lamp-yellow` 现有 `y=1.22` 略沉入桌面，记入下一批 |
+| `public/room/phase2/*.glb`（13 个，约 911 KB） | 书架、书脊、玻璃盒、动漫卡、地图地标、Mochi 头/身、唱机底座/唱片/收纳箱、印章 | 保留；唱机必须保持唱片与唱针独立、播放事件驱动、展开真实 3D 与显式加载错误；Mochi 保持头身分离 |
+
+房间实装契约：
+
+- 模型底原点 `y=0`，正面朝 `+X`，由 `placements` 的 `yaw` 转向；世界单位下按最大展示尺寸缩放。
+- 单件不超过 20,000 三角面、300 KB，贴图不超过 1024 px WebP；统一 `EXT_meshopt_compression` 与 `KHR_mesh_quantization`，沿用房间已有解码器，不新增 Draco 依赖。
+- 桌面与脚底保留接触影；日间用定向暖侧光，夜间用左侧琥珀台灯、CRT 冷青自发光与冷青点光，背景退暗。
+- 新增或调整资产不得移除已有相机操作、夜灯、热点、角色动作、小世界、返回、加载失败与重试；首页不预载房间 GLB。
+- 下一批 Tripo 建议参数：HD v3.5、PBR、2048 贴图、GLB 导出（meshopt）；基础积分以 Tripo 账户任务页显示为准，本轮未新增生成任务。
+
+## 首页 Lora Lab 分层滚动入口
+
+入口沿用已有 Tripo `lora.glb`、`mochi.glb`、`atelier-crt.glb` 作为美术素材，在仓库外离线重新布景、打光并分层出图，不使用模型查看器截图，不新增生成任务，不复制外部参考站素材。木桌、工作室陈设、贴纸、书脊、便签与屏幕边框在离线舞台内程序化搭建。
+
+- 图层（`public/room/lab/`）：`bg` 工作室背景、`mid` 木桌与 CRT（含深色屏幕边框）、`screen` 屏幕内工作室、`glow` 光晕（`mix-blend-mode: screen`）、`mask` CRT 屏幕开口遮罩、`fg` 前景 Lora、Mochi 与接触影。桌面 16:10，`bg`/`fg`/`screen` 1920×1200、`mid` 与遮罩 3840×2400；移动 4:5 独立构图，`bg`/`fg`/`screen` 960×1200、`mid` 与遮罩 1920×2400；日夜各一套。WebP 加小尺寸 PNG 遮罩，全部主题与断点合计约 1.2 MB，单一主题桌面约 0.44 MB、移动约 0.22 MB。
+- 滚动：入口在自身轨道内 sticky（桌面 250vh、移动 185vh）。脚本只读取原生滚动位置并用 rAF 写入 CSS 变量，不拦截滚轮或触摸。前景以更快速度向左下移出；中景与遮罩绕 CRT 屏幕中心推进，屏幕内工作室从贴合屏幕的缩小画面长大到 1:1 露出；反向滚动原路复位，轨道结束后释放给下一节。
+- 主题与降级：`html.dark` 显示夜景、否则显示日景，仅当前主题图层加载；默认标记只带日景 `src`，脚本按主题激活对应图层。无 JS 或 `prefers-reduced-motion: reduce` 时保留完整静帧与链接，轨道与滚动提示关闭。图片声明尺寸并使用 `loading="lazy"`；入口不含 canvas、不请求房间 GLB。
+- 旧入口静态预览 `public/room/preview-*.webp` 已移除。
 
 ## 验证
 
