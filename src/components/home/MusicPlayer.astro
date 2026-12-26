@@ -379,6 +379,11 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     overflow: hidden;
     pointer-events: none;
   }
+  .player-host[data-expanded='false'] iframe {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
   .player-host iframe {
     display: block;
     border: 0;

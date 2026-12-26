@@ -11,6 +11,7 @@ class FakeElement {
   constructor() {
     this.dataset = {}
     this.attributes = {}
+    this.style = {}
     this.listeners = new Map()
     this.children = new Map()
     this.textContent = ''
@@ -44,13 +45,13 @@ class FakeElement {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 const trackUri = (href) => `spotify:track:${href.match(/track\/([^/?#]+)/)[1]}`
 
-function createDom() {
+function createDom({ includeIframe = true } = {}) {
   const root = new FakeElement()
   const host = new FakeElement()
   const mount = new FakeElement()
   const iframe = new FakeElement()
   host.children.set('[data-player-mount]', mount)
-  host.children.set('iframe', iframe)
+  if (includeIframe) host.children.set('iframe', iframe)
   const toggleIcon = new FakeElement()
   const iconPath = new FakeElement()
   toggleIcon.children.set('path', iconPath)
@@ -282,4 +283,57 @@ test('bridge failure marks the player unavailable', async () => {
   await tick()
   assert.equal(dom.root.dataset.audioAuthority, 'error')
   assert.equal(dom.status.textContent, 'Player unavailable')
+})
+
+test('paused playback hides the embed iframe and resuming shows it again', async () => {
+  const dom = createDom()
+  let onPlaybackUpdate
+  initMusicPlayer(dom.root, (_mount, _uri, options) => {
+    onPlaybackUpdate = options.onPlaybackUpdate
+    return Promise.resolve({ command: () => {}, loadUri: () => {}, destroy: () => {} })
+  })
+  dom.embedToggle.dispatch('click')
+  assert.equal(dom.iframe.style.visibility, 'hidden')
+  onPlaybackUpdate({ data: { isPaused: false, isBuffering: false, duration: 100, position: 10 } })
+  assert.equal(dom.root.dataset.playing, 'true')
+  assert.equal(dom.host.dataset.expanded, 'true')
+  assert.equal(dom.iframe.style.visibility, 'visible')
+  onPlaybackUpdate({ data: { isPaused: true, duration: 100, position: 10 } })
+  assert.equal(dom.root.dataset.playing, 'false')
+  assert.equal(dom.host.dataset.expanded, 'false')
+  assert.equal(dom.iframe.style.visibility, 'hidden')
+  onPlaybackUpdate({ data: { isPaused: false, isBuffering: false, duration: 100, position: 10 } })
+  assert.equal(dom.iframe.style.visibility, 'visible')
+  dom.windowListeners.pagehide()
+})
+
+test('Spotify iframe gets its accessible title as soon as it enters the host', async () => {
+  const observers = []
+  globalThis.MutationObserver = class {
+    constructor(callback) {
+      this.callback = callback
+      observers.push(this)
+    }
+    observe() {}
+    disconnect() {}
+  }
+  try {
+    const dom = createDom({ includeIframe: false })
+    initMusicPlayer(dom.root, () =>
+      Promise.resolve({ command: () => {}, loadUri: () => {}, destroy: () => {} })
+    )
+    dom.embedToggle.dispatch('click')
+    await tick()
+    assert.equal(observers.length, 1)
+    // Spotify replaces the mount node with its iframe after the controller is ready.
+    dom.host.children.delete('[data-player-mount]')
+    dom.host.children.set('iframe', dom.iframe)
+    observers[0].callback([])
+    assert.equal(dom.iframe.title, `Spotify · ${musicTracks[0].name}`)
+    assert.equal(dom.iframe.tabIndex, -1)
+    assert.equal(dom.iframe.style.visibility, 'hidden')
+    dom.windowListeners.pagehide()
+  } finally {
+    delete globalThis.MutationObserver
+  }
 })

@@ -111,6 +111,7 @@ const zh = locale === 'zh-CN'
     type CommandAction,
     type CommandSearchResult
   } from './command-search'
+  import { resolvePaletteShortcut } from './palette-shortcuts'
 
   type PaletteOption =
     | { type: 'action'; value: CommandAction }
@@ -505,11 +506,19 @@ const zh = locale === 'zh-CN'
     })
 
     document.addEventListener('keydown', (event) => {
-      if (event.defaultPrevented || event.isComposing || event.key.toLowerCase() !== 'k') return
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
-      if (isEditable(event.target) && !dialog.open) return
-      if (document.querySelector('dialog[open]') && !dialog.open) return
+      const searchInput = document.querySelector<HTMLInputElement>('.pagefind-ui__search-input')
+      const action = resolvePaletteShortcut(event, {
+        editable: isEditable(event.target),
+        paletteOpen: dialog.open,
+        otherDialogOpen: Boolean(document.querySelector('dialog[open]')) && !dialog.open,
+        hasVisibleSearchInput: Boolean(searchInput?.getClientRects().length)
+      })
+      if (!action) return
       event.preventDefault()
+      if (action === 'focus-search' && searchInput) {
+        searchInput.focus()
+        return
+      }
       if (dialog.open) dialog.close()
       else open()
     })

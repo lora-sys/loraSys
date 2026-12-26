@@ -196,6 +196,10 @@ export function initMusicPlayer(
     if (embedFrame) {
       embedFrame.title = `Spotify · ${tracks[active].name}`
       embedFrame.tabIndex = showEmbed ? 0 : -1
+      // Spotify cannot start playback in a display:none iframe; hide it visually instead.
+      embedFrame.style.visibility = showEmbed ? 'visible' : 'hidden'
+      embedFrame.style.opacity = showEmbed ? '1' : '0'
+      embedFrame.style.pointerEvents = showEmbed ? '' : 'none'
     }
     if (feedback) {
       feedback.dataset.state = turntableState
@@ -207,6 +211,11 @@ export function initMusicPlayer(
             : ''
     }
   }
+
+  // Spotify replaces the mount node with its iframe after the API is ready.
+  const embedObserver =
+    typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => syncUi())
+  embedObserver?.observe(host, { childList: true, subtree: true })
 
   const applyPlaying = (next: boolean) => {
     pending = false
@@ -403,6 +412,7 @@ export function initMusicPlayer(
 
   window.addEventListener('pagehide', () => {
     disposed = true
+    embedObserver?.disconnect()
     authority?.destroy()
     authority = null
     turntable?.dispose()
