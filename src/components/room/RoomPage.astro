@@ -1,7 +1,12 @@
 ---
 import type { SiteLocale } from '@/i18n/site'
-
+import { withBasePath } from '@/i18n/site'
+import { localizeProject } from '@/i18n/project-copy'
+import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getCurrentFocusSummary } from '@/data/current-focus'
+import { projects } from '@/data/projects'
 import Icon from '@/components/ui/Icon.astro'
+import DioramaRoom from '@/components/room/DioramaRoom.astro'
 
 interface Props {
   locale: SiteLocale
@@ -11,1400 +16,1167 @@ const { locale } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const poster = `${base}/room/poster.webp`
+const sceneSrc = `${base}/room/night-studio.webp`
 
-const details = [
-  {
-    id: 'boy',
-    title: t('桌子旁', 'Beside the desk'),
-    body: t(
-      '他站在凳子边，侧身朝茶几另一头说话。',
-      'He stands beside the stool, turned slightly toward the other side of the table.'
-    ),
-    actions: [
-      { kind: 'character' as const, id: 'boy', action: 'wave', label: t('打招呼', 'Say hello') },
-      { kind: 'character' as const, id: 'boy', action: 'walk', label: t('走两步', 'Take a walk') },
-      { kind: 'character' as const, id: 'boy', action: 'jump', label: t('跳一下', 'Jump') },
-      {
-        kind: 'character' as const,
-        id: 'boy',
-        action: 'sit',
-        label: t('坐下／起身', 'Sit / stand')
-      },
-      { kind: 'character' as const, id: 'boy', action: 'talk', label: t('聊两句', 'Chat') },
-      { kind: 'character' as const, id: 'boy', action: 'laugh', label: t('笑一下', 'Laugh') },
-      { kind: 'character' as const, id: 'boy', action: 'look', label: t('看看四周', 'Look around') }
-    ]
-  },
-  {
-    id: 'mai',
-    title: t('沙发前', 'In front of the sofa'),
-    body: t(
-      '她站在沙发前，侧身看向桌子旁。',
-      'She stands in front of the sofa, looking back toward the desk.'
-    ),
-    actions: [
-      { kind: 'character' as const, id: 'mai', action: 'wave', label: t('打招呼', 'Say hello') },
-      { kind: 'character' as const, id: 'mai', action: 'walk', label: t('走两步', 'Take a walk') },
-      { kind: 'character' as const, id: 'mai', action: 'jump', label: t('跳一下', 'Jump') },
-      {
-        kind: 'character' as const,
-        id: 'mai',
-        action: 'sit',
-        label: t('坐下／起身', 'Sit / stand')
-      },
-      { kind: 'character' as const, id: 'mai', action: 'talk', label: t('聊两句', 'Chat') },
-      { kind: 'character' as const, id: 'mai', action: 'laugh', label: t('笑一下', 'Laugh') },
-      { kind: 'character' as const, id: 'mai', action: 'look', label: t('看看四周', 'Look around') }
-    ]
-  },
-  {
-    id: 'girl',
-    title: t('窗边的新朋友', 'The new friend by the window'),
-    body: t(
-      '她刚从参考图里走进房间，正在熟悉这张书桌。',
-      'She just stepped out of the reference image and is getting to know the desk.'
-    ),
-    actions: [
-      { kind: 'character' as const, id: 'girl', action: 'wave', label: t('打招呼', 'Say hello') },
-      { kind: 'character' as const, id: 'girl', action: 'walk', label: t('走两步', 'Take a walk') },
-      { kind: 'character' as const, id: 'girl', action: 'jump', label: t('跳一下', 'Jump') },
-      {
-        kind: 'character' as const,
-        id: 'girl',
-        action: 'sit',
-        label: t('坐下／起身', 'Sit / stand')
-      },
-      { kind: 'character' as const, id: 'girl', action: 'talk', label: t('聊两句', 'Chat') },
-      { kind: 'character' as const, id: 'girl', action: 'laugh', label: t('笑一下', 'Laugh') },
-      {
-        kind: 'character' as const,
-        id: 'girl',
-        action: 'look',
-        label: t('看看四周', 'Look around')
-      }
-    ]
-  },
-  {
-    id: 'lora',
-    title: 'Lora',
-    body: t(
-      '住在房间里的原创公仔，站在地毯边，旁边就是亮着灯的书桌。',
-      'An original figurine who lives here, standing by the rug next to the lamp-lit desk.'
-    ),
-    actions: [
-      {
-        kind: 'companion' as const,
-        id: 'lora',
-        action: 'wave',
-        label: t('打招呼', 'Say hello')
-      },
-      { kind: 'companion' as const, id: 'lora', action: 'dance', label: t('转个圈', 'Spin') },
-      { kind: 'companion' as const, id: 'lora', action: 'pet', label: t('摸摸头', 'Pat') }
-    ]
-  },
-  {
-    id: 'mochi',
-    title: 'Mochi',
-    body: t(
-      'Lora 的奶油色小狗，乖乖坐在她身边。',
-      'Lora’s cream-colored dog, sitting neatly beside her.'
-    ),
-    actions: [
-      {
-        kind: 'companion' as const,
-        id: 'mochi',
-        action: 'wave',
-        label: t('汪一声', 'Say woof')
-      },
-      { kind: 'companion' as const, id: 'mochi', action: 'dance', label: t('转个圈', 'Spin') },
-      { kind: 'companion' as const, id: 'mochi', action: 'pet', label: t('摸摸它', 'Pet Mochi') }
-    ]
-  },
-  {
-    id: 'new-boy',
-    title: t('刚进门的同学', 'The new classmate'),
-    body: t(
-      '他带着帽子，准备看看大家的实验记录。',
-      'He brought a cap and wants to see what everyone is building.'
-    ),
-    actions: [
-      {
-        kind: 'character' as const,
-        id: 'new-boy',
-        action: 'wave',
-        label: t('打招呼', 'Say hello')
-      },
-      {
-        kind: 'character' as const,
-        id: 'new-boy',
-        action: 'walk',
-        label: t('走两步', 'Take a walk')
-      },
-      { kind: 'character' as const, id: 'new-boy', action: 'jump', label: t('跳一下', 'Jump') },
-      {
-        kind: 'character' as const,
-        id: 'new-boy',
-        action: 'sit',
-        label: t('坐下／起身', 'Sit / stand')
-      },
-      { kind: 'character' as const, id: 'new-boy', action: 'talk', label: t('聊两句', 'Chat') },
-      { kind: 'character' as const, id: 'new-boy', action: 'laugh', label: t('笑一下', 'Laugh') },
-      {
-        kind: 'character' as const,
-        id: 'new-boy',
-        action: 'look',
-        label: t('看看四周', 'Look around')
-      }
-    ]
-  },
-  {
-    id: 'tree',
-    title: t('窗边的梅树', 'Plum tree'),
-    body: t(
-      '碰一碰梅树，让花瓣落进房间。',
-      'Touch the plum tree and let petals drift into the room.'
-    ),
-    actions: [
-      { kind: 'prop' as const, id: 'tree', action: 'petals', label: t('落一阵花瓣', 'Drop petals') }
-    ]
-  },
-  {
-    id: 'robot',
-    title: t('桌面机器人', 'Robot companion'),
-    body: t(
-      '它守着桌面，也会跟着音乐点头。',
-      'It watches over the desk and nods along to the music.'
-    ),
-    actions: [
-      { kind: 'companion' as const, id: 'robot', action: 'wave', label: t('打招呼', 'Say hello') },
-      { kind: 'companion' as const, id: 'robot', action: 'dance', label: t('跳支舞', 'Dance') },
-      { kind: 'companion' as const, id: 'robot', action: 'walk', label: t('走两步', 'Take a walk') }
-    ]
-  },
-  {
-    id: 'cat',
-    title: t('沙发上的猫', 'Sleepy cat'),
-    body: t('摸摸它，或者让它起来伸个懒腰。', 'Pet it, or ask it to get up and stretch.'),
-    actions: [
-      { kind: 'companion' as const, id: 'cat', action: 'pet', label: t('摸摸', 'Pet') },
-      { kind: 'companion' as const, id: 'cat', action: 'walk', label: t('走两步', 'Take a walk') }
-    ]
-  },
-  {
-    id: 'desk',
-    title: t('工作台', 'Workbench'),
-    body: t(
-      '键盘、杯子，还有一盆小植物，留在日常伸手可及的位置。旁边是一台暖象牙色的复古 CRT，深烟色玻璃映着桌面的光。',
-      'A keyboard, a mug, and a small plant stay within easy reach. Beside them sits a warm-ivory retro CRT whose smoked glass catches the desk light.'
-    ),
-    actions: []
-  },
-  {
-    id: 'books',
-    title: t('书架', 'Bookshelf'),
-    body: t(
-      '书不算多，每一本都放在容易拿到的位置。抽一本看看今天读什么。',
-      'There are not many books, and each one is easy to reach. Pull one out to see what is on the reading list.'
-    ),
-    actions: [
-      { kind: 'book' as const, action: 'next', label: t('抽一本书', 'Pull a book') },
-      { kind: 'book' as const, action: 'previous', label: t('上一本', 'Previous') }
-    ]
-  },
-  {
-    id: 'alarm',
-    title: t('桌上的闹钟', 'Desk alarm'),
-    body: t(
-      '按下闹钟，让指针和铃铛一起动起来。',
-      'Ring the alarm and set the hands and bells in motion.'
-    ),
-    actions: [
-      { kind: 'prop' as const, id: 'alarm', action: 'toggle', label: t('响铃', 'Ring alarm') }
-    ]
-  },
-  {
-    id: 'radio',
-    title: t('旧收音机', 'Retro radio'),
-    body: t(
-      '打开收音机，给房间加一点背景节奏。',
-      'Turn on the radio and give the room a little background rhythm.'
-    ),
-    actions: [
-      {
-        kind: 'prop' as const,
-        id: 'radio',
-        action: 'toggle',
-        label: t('切换收音机', 'Toggle radio')
-      }
-    ]
-  },
-  {
-    id: 'beanbag',
-    title: t('软软的豆袋', 'Soft beanbag'),
-    body: t(
-      '让女孩走到豆袋旁坐下，休息一会儿。',
-      'Let the girl walk over and take a seat on the beanbag.'
-    ),
-    actions: [
-      { kind: 'prop' as const, id: 'beanbag', action: 'sit', label: t('请她坐下', 'Take a seat') }
-    ]
-  },
-  {
-    id: 'whiteboard',
-    title: t('小白板', 'Whiteboard'),
-    body: t('上面写着今天要解决的三件工程小事。', 'Three small engineering tasks for today.'),
-    actions: [
-      {
-        kind: 'prop' as const,
-        id: 'whiteboard',
-        action: 'note',
-        label: t('换一条笔记', 'Next note')
-      }
-    ]
-  }
+const homeHref = withBasePath(en ? '/en' : '/')
+const altHref = withBasePath(en ? '/room' : '/en/room')
+const workIndex = withBasePath(en ? '/en/work' : '/work')
+const writingIndex = withBasePath(en ? '/en/writing' : '/writing')
+
+const curatedRepos = [
+  'Glassbox-Agent-Harness',
+  'zhihu-threads',
+  'skills',
+  'AgentArena',
+  'trustops',
+  'mossguard'
 ]
+const works = curatedRepos.flatMap((repo) => {
+  const project = projects.find((item) => item.repository === repo)
+  if (!project) return []
+  const copy = localizeProject(project, locale)
+  const website = project.homepage ?? project.links.find((link) => link.type === 'website')?.href ?? ''
+  const source = project.links.find((link) => link.type === 'source')?.href ?? ''
+  return [
+    {
+      repo: project.repository,
+      name: copy.title,
+      description: copy.description,
+      language: project.language ?? '',
+      stars: project.stars,
+      tech: project.technologies.slice(0, 3),
+      href: `${workIndex}#${project.repository}`,
+      website,
+      source
+    }
+  ]
+})
+
+const recentPosts = sortMDByDate(await getBlogCollection())
+  .filter((post) => post.data.language === locale)
+  .slice(0, 4)
+  .map((post) => ({ title: post.data.title, href: withBasePath(`/blog/${post.id}`) }))
+
+const notes = getCurrentFocusSummary(locale).map((note) => ({
+  title: note.title,
+  description: note.description,
+  href: note.href ? withBasePath(note.href) : ''
+}))
+
+const dirSections = [
+  { label: t('作品', 'Work'), href: workIndex, icon: 'folder-open' },
+  { label: t('写作', 'Writing'), href: writingIndex, icon: 'book-open' },
+  { label: t('现在', 'Now'), href: withBasePath(en ? '/en/now' : '/now'), icon: 'clock-3' },
+  { label: t('关于', 'About'), href: withBasePath(en ? '/en/about' : '/about'), icon: 'person-standing' },
+  { label: t('地图', 'Map'), href: withBasePath(en ? '/en/map' : '/map'), icon: 'map-pin' },
+  { label: t('首页', 'Home'), href: homeHref, icon: 'arrow-left' }
+]
+
+const feedback = {
+  lora: t(
+    '「桌上有点乱，不过我找得到每一样东西。」',
+    '“The desk looks busy, but I know where everything is.”'
+  ),
+  mochi: t(
+    '「汪。」Mochi 把下巴搁在稿纸上，不肯挪开。',
+    '“Woof.” Mochi rests his chin on the notes and will not move.'
+  ),
+  lamp: t('台灯亮了一点，木桌的颜色暖起来。', 'The lamp brightens and the walnut desk warms up.'),
+  lampOff: t('台灯调暗了一点，屋子安静下来。', 'The lamp dims and the room goes quiet.')
+}
 ---
 
-<main class='room-page' data-room data-lang={en ? 'en' : 'zh'} data-state='idle'>
-  <section class='room-shell' aria-labelledby='room-title'>
-    <header class='room-head'>
-      <div class='room-head__copy'>
-        <p class='room-eyebrow'>
-          <span class='room-eyebrow__lamp' aria-hidden='true'></span>
-          {t('Lora Lab · 微缩场景', 'Lora Lab · Miniature scene')}
+<main class='studio' data-studio>
+  <h1 class='sr-only' id='studio-h1'>{t('Lora Lab · 深夜工作室', 'Lora Lab · Deep-night studio')}</h1>
+
+  <div class='studio__viewport'>
+    <div class='studio__pan' data-pan>
+      <div class='studio__canvas' data-canvas>
+        <img
+          class='studio__img'
+          src={sceneSrc}
+          width='1312'
+          height='736'
+          alt={t(
+            '深夜的书桌：暖黄台灯、亮着青色屏幕的复古电脑、坐在桌前的 Lora、趴在稿纸上的 Mochi、一叠手稿，右侧玻璃罩里亮着灯的小房间。窗外在下雨。',
+            'A late-night desk: a warm brass lamp, a retro computer with a glowing cyan screen, Lora sitting at the desk, Mochi resting on the notes, a stack of manuscripts, and a small lit room under a glass dome on the right. It is raining outside.'
+          )}
+          fetchpriority='high'
+          decoding='async'
+        />
+        <span class='studio__glow studio__glow--lamp' data-lamp-glow aria-hidden='true'></span>
+        <span class='studio__glow studio__glow--screen' aria-hidden='true'></span>
+        <span class='studio__glow studio__glow--dome' aria-hidden='true'></span>
+        <span class='studio__vignette' aria-hidden='true'></span>
+
+        <button
+          type='button'
+          class='hotspot hotspot--lamp'
+          data-hotspot='lamp'
+          aria-pressed='false'
+          data-lamp-on={feedback.lamp}
+          data-lamp-off={feedback.lampOff}
+          aria-label={t('台灯：切换亮度', 'Lamp: toggle brightness')}
+          style='--i:0'
+        >
+          <span class='hotspot__spot' aria-hidden='true'></span>
+          <span class='hotspot__label'>{t('台灯', 'Lamp')}</span>
+        </button>
+
+        <button
+          type='button'
+          class='hotspot hotspot--lora'
+          data-hotspot='lora'
+          aria-label={t('和 Lora 打个招呼', 'Say hi to Lora')}
+          style='--i:1'
+        >
+          <span class='hotspot__spot' aria-hidden='true'></span>
+          <span class='hotspot__label'>Lora</span>
+        </button>
+
+        <button
+          type='button'
+          class='hotspot hotspot--crt'
+          data-hotspot='crt'
+          aria-label={t('打开复古电脑，浏览真实作品', 'Open the retro computer to browse real work')}
+          style='--i:2'
+        >
+          <span class='hotspot__spot' aria-hidden='true'></span>
+          <span class='hotspot__label'>{t('作品', 'Work')}</span>
+        </button>
+
+        <button
+          type='button'
+          class='hotspot hotspot--mochi'
+          data-hotspot='mochi'
+          aria-label={t('摸摸 Mochi', 'Pat Mochi')}
+          style='--i:3'
+        >
+          <span class='hotspot__spot' aria-hidden='true'></span>
+          <span class='hotspot__label'>Mochi</span>
+        </button>
+
+        <button
+          type='button'
+          class='hotspot hotspot--manuscript'
+          data-hotspot='manuscript'
+          aria-label={t('读一读桌上的手稿', 'Read the manuscript on the desk')}
+          style='--i:4'
+        >
+          <span class='hotspot__spot' aria-hidden='true'></span>
+          <span class='hotspot__label'>{t('手稿', 'Notes')}</span>
+        </button>
+
+        <button
+          type='button'
+          class='hotspot hotspot--dome'
+          data-hotspot='dome'
+          aria-label={t('走进玻璃罩里的小房间', 'Step into the room under the glass dome')}
+          style='--i:5'
+        >
+          <span class='hotspot__spot hotspot__spot--dome' aria-hidden='true'></span>
+          <span class='hotspot__label'>{t('小房间', 'Tiny room')}</span>
+        </button>
+
+        <p class='studio__bubble studio__bubble--lora' data-bubble='lora' role='status' hidden>
+          {feedback.lora}
         </p>
-        <h1 class='room-title' id='room-title'>Lora Lab</h1>
-        <p class='room-lead'>
-          {
-            t(
-              '转一转视角，看看桌上的小物件。和角色打招呼，或打开夜灯。',
-              'Look around the desk, greet the characters, or turn on the night lights.'
-            )
-          }
+        <p class='studio__bubble studio__bubble--mochi' data-bubble='mochi' role='status' hidden>
+          {feedback.mochi}
         </p>
       </div>
-    </header>
+    </div>
+  </div>
 
-    <div class='room-mat'>
-      <div class='room-viewport'>
-        <div class='room-stage' data-stage>
-          <img
-            class='room-poster'
-            src={poster}
-            alt={t(
-              '微缩立体房间封面：一个男生站在书桌旁，一个女生站在沙发前，旁边有书架、小树、植物和暖色灯光。',
-              'Miniature diorama cover: a boy beside a desk and a girl in front of a sofa, with a bookshelf, a small tree, plants, and warm light.'
-            )}
-            width='1400'
-            height='876'
-            fetchpriority='high'
-            decoding='async'
-          />
-          <div class='room-stage__grain' aria-hidden='true'></div>
-          <p class='room-progress' data-progress role='status' aria-live='polite'></p>
-          <div
-            class='room-bubbles'
-            role='group'
-            aria-label={t('角色消息', 'Character speech')}
-            aria-live='polite'
-          >
-            <div class='room-bubble' data-character-bubble='boy' hidden></div>
-            <div class='room-bubble' data-character-bubble='mai' hidden></div>
-            <div class='room-bubble' data-character-bubble='girl' hidden></div>
-            <div class='room-bubble' data-character-bubble='new-boy' hidden></div>
-            <div class='room-bubble' data-companion-bubble='robot' hidden></div>
-            <div class='room-bubble' data-companion-bubble='cat' hidden></div>
-            <div class='room-bubble' data-companion-bubble='lora' hidden></div>
-            <div class='room-bubble' data-companion-bubble='mochi' hidden></div>
-          </div>
+  <header class='studio__top'>
+    <p class='studio__eyebrow'>
+      <span class='studio__eyebrow-dot' aria-hidden='true'></span>
+      {t('Lora Lab · 深夜工作室', 'Lora Lab · Deep-night studio')}
+    </p>
+    <nav class='studio__nav' aria-label={t('房间控制', 'Room controls')}>
+      <button type='button' class='pill' data-open='catalog'>
+        <Icon name='folder-open' size={15} />
+        {t('目录', 'Index')}
+      </button>
+      <a class='pill' href={homeHref}>
+        <Icon name='arrow-left' size={15} />
+        {t('离开', 'Leave')}
+      </a>
+      <a class='pill pill--lang' href={altHref} hreflang={en ? 'zh-CN' : 'en-US'} lang={en ? 'zh-CN' : 'en-US'}>
+        {en ? '中文' : 'EN'}
+      </a>
+    </nav>
+  </header>
 
-          <div class='room-entry'>
-            <div class='room-invite'>
-              <span class='room-invite__lamp' aria-hidden='true'>
-                <svg viewBox='0 0 40 40' fill='none' aria-hidden='true'>
-                  <path
-                    d='M14 31h12M20 31v-9'
-                    stroke='hsl(var(--field-amber-text))'
-                    stroke-width='2'
-                    stroke-linecap='round'></path>
-                  <path
-                    d='M13 22l4-10h6l4 10z'
-                    fill='hsl(var(--field-amber))'
-                    stroke='hsl(var(--field-amber-text))'
-                    stroke-width='1.8'
-                    stroke-linejoin='round'></path>
-                </svg>
-              </span>
-              <div class='room-invite__text'>
-                <p class='room-invite__title'>{t('推门进去看看', 'Step inside')}</p>
-              </div>
-              <button class='room-enter tactile-action' type='button' data-room-enter>
-                <span data-room-enter-label>{t('走进房间', 'Enter the room')}</span>
-                <Icon name='arrow-up-right' size={16} />
-              </button>
-            </div>
-          </div>
+  <p class='studio__hint'>
+    <span class='hint-desktop'>{t('轻触桌上的物件探索', 'Tap the objects on the desk to explore')}</span>
+    <span class='hint-touch'>{t('左右轻扫探索 · 轻触物件打开', 'Swipe to explore · tap an object to open')}</span>
+  </p>
 
-          <div class='room-loading' aria-hidden='true'>
-            <div class='room-loading__card'>
-              <span class='room-loading__lamp'></span>
-              <p class='room-loading__title'>{t('正在点亮房间…', 'Lighting the room…')}</p>
-              <p class='room-loading__hint'>
-                {t('把灯光、桌椅和小物件摆到位', 'Setting out the lamp, desk, and small things')}
-              </p>
-              <span class='room-loading__dots' aria-hidden='true'>
-                <span></span><span></span><span></span>
-              </span>
-            </div>
-          </div>
+  <p class='sr-only' role='status' aria-live='polite' data-live></p>
 
-          <div class='room-error' data-room-error hidden>
-            <div class='room-error__card'>
-              <span class='room-error__lamp' aria-hidden='true'>
-                <svg viewBox='0 0 40 40' fill='none' aria-hidden='true'>
-                  <path
-                    d='M14 31h12M20 31v-9'
-                    stroke='hsl(var(--field-ink) / 0.7)'
-                    stroke-width='2'
-                    stroke-linecap='round'></path>
-                  <path
-                    d='M13 22l4-10h6l4 10z'
-                    fill='hsl(var(--field-ink) / 0.1)'
-                    stroke='hsl(var(--field-ink) / 0.7)'
-                    stroke-width='1.8'
-                    stroke-linejoin='round'></path>
-                  <path
-                    d='M20 9.5c-1.5-2 .8-3 .2-5'
-                    stroke='hsl(var(--field-ink) / 0.45)'
-                    stroke-width='1.6'
-                    stroke-linecap='round'></path>
-                </svg>
-              </span>
-              <p class='room-error__title'>{t('灯没有亮起来', 'The lamp did not light')}</p>
-              <p class='room-error__body'>
-                {
-                  t(
-                    '房间暂时没有加载成功。可以再试一次。',
-                    'The room could not load. You can try again.'
-                  )
-                }
-              </p>
-              <button class='room-retry tactile-action' type='button' data-room-retry disabled>
-                <Icon name='rotate-ccw' size={15} />
-                {t('重新加载', 'Retry')}
-              </button>
-            </div>
-          </div>
+  <noscript>
+    <div class='studio__noscript'>
+      <p>{t('互动需要 JavaScript。你仍可以直接前往：', 'Interactions need JavaScript. You can still go straight to:')}</p>
+      <ul>
+        <li><a href={workIndex}>{t('作品', 'Work')}</a></li>
+        <li><a href={writingIndex}>{t('写作', 'Writing')}</a></li>
+        <li><a href={withBasePath(en ? '/en/now' : '/now')}>{t('现在', 'Now')}</a></li>
+        <li><a href={homeHref}>{t('首页', 'Home')}</a></li>
+      </ul>
+    </div>
+  </noscript>
 
-          <noscript>
-            <style is:inline>
-              .room-page .room-entry,
-              .room-page .room-controls {
-                display: none !important;
-              }
-            </style>
-            <p class='room-noscript'>
-              {t('这个房间需要 JavaScript 才能进入。', 'This room needs JavaScript to open.')}
-            </p>
-          </noscript>
-        </div>
-
-        <div class='room-details' aria-live='polite'>
+  <dialog class='panel desk-dialog' data-dialog='crt' aria-labelledby='crt-title'>
+    <div class='desk'>
+      <div class='desk__chrome'>
+        <span class='desk__dots' aria-hidden='true'><i></i><i></i><i></i></span>
+        <span class='desk__title' id='crt-title'>{t('Lora OS · 作品', 'Lora OS · Work')}</span>
+        <form method='dialog'>
+          <button type='submit' class='desk__close' data-close aria-label={t('关闭', 'Close')}>×</button>
+        </form>
+      </div>
+      <div class='desk__screen'>
+        <ul class='desk__files' role='tablist' aria-label={t('作品文件', 'Work files')} aria-orientation='vertical'>
           {
-            details.map((detail, index) => (
-              <article class='room-detail' data-detail={detail.id} hidden>
-                <span class='room-detail__no' aria-hidden='true'>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div class='room-detail__copy'>
-                  <h2>{detail.title}</h2>
-                  <p>{detail.body}</p>
-                  {detail.id === 'books' && (
-                    <p class='room-book-topic' data-book-topic>
-                      {t('Agent 系统', 'Agent Systems')}
-                    </p>
+            works.map((work, index) => (
+              <li>
+                <button
+                  type='button'
+                  class='desk__file'
+                  role='tab'
+                  data-work={index}
+                  id={`work-tab-${index}`}
+                  aria-controls={`work-pane-${index}`}
+                  aria-selected={index === 0 ? 'true' : 'false'}
+                  tabindex={index === 0 ? 0 : -1}
+                >
+                  <span class='desk__file-icon' aria-hidden='true'>
+                    <Icon name='file-text' size={22} />
+                  </span>
+                  <span class='desk__file-name'>{work.name}</span>
+                  <span class='desk__file-meta'>{work.language}</span>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+        <div class='desk__panes'>
+          {
+            works.map((work, index) => (
+              <article
+                class='desk__pane'
+                role='tabpanel'
+                data-work-pane={index}
+                id={`work-pane-${index}`}
+                aria-labelledby={`work-tab-${index}`}
+                hidden={index !== 0}
+              >
+                <h3>{work.name}</h3>
+                <p>{work.description}</p>
+                {work.tech.length > 0 && (
+                  <p class='desk__tech'>{work.tech.map((tech) => `#${tech}`).join(' ')}</p>
+                )}
+                <div class='desk__links'>
+                  <a class='desk__link' href={work.href}>
+                    {t('在作品页查看', 'View on the work page')}
+                    <Icon name='arrow-up-right' size={14} />
+                  </a>
+                  {work.website && (
+                    <a class='desk__link' href={work.website} target='_blank' rel='noopener noreferrer'>
+                      {t('打开网站', 'Open site')}
+                      <Icon name='arrow-up-right' size={14} />
+                    </a>
                   )}
-                  {detail.actions.some((action) => action.kind === 'prop') && (
-                    <p class='room-prop-status' data-prop-status={detail.id} role='status' />
-                  )}
-                  {detail.actions.length > 0 && (
-                    <div class='room-detail__actions'>
-                      {detail.actions.map((action) =>
-                        action.kind === 'character' ? (
-                          <button
-                            type='button'
-                            data-character-id={action.id}
-                            data-character-action={action.action}
-                          >
-                            <Icon
-                              name={
-                                action.action === 'walk'
-                                  ? 'footprints'
-                                  : action.action === 'jump'
-                                    ? 'person-standing'
-                                    : action.action === 'sit'
-                                      ? 'armchair'
-                                      : action.action === 'talk'
-                                        ? 'messages-square'
-                                        : action.action === 'dance'
-                                          ? 'music-2'
-                                          : action.action === 'laugh'
-                                            ? 'smile'
-                                            : action.action === 'look'
-                                              ? 'scan-eye'
-                                              : 'hand'
-                              }
-                              size={14}
-                            />
-                            {action.label}
-                          </button>
-                        ) : action.kind === 'companion' ? (
-                          <button
-                            type='button'
-                            data-companion-id={action.id}
-                            data-companion-action={action.action}
-                          >
-                            <Icon
-                              name={
-                                action.action === 'dance'
-                                  ? 'music-2'
-                                  : action.action === 'walk'
-                                    ? 'footprints'
-                                    : action.action === 'pet'
-                                      ? 'heart'
-                                      : 'hand'
-                              }
-                              size={14}
-                            />
-                            {action.label}
-                          </button>
-                        ) : action.kind === 'book' ? (
-                          <button type='button' data-book-action={action.action}>
-                            <Icon name='book-open' size={14} />
-                            {action.label}
-                          </button>
-                        ) : (
-                          <button
-                            type='button'
-                            data-prop-id={action.id}
-                            data-prop-action={action.action}
-                            aria-pressed={
-                              action.action === 'toggle' || action.action === 'sit'
-                                ? 'false'
-                                : undefined
-                            }
-                          >
-                            <Icon
-                              name={
-                                action.id === 'alarm'
-                                  ? 'alarm-clock'
-                                  : action.id === 'radio'
-                                    ? 'radio'
-                                    : action.id === 'beanbag'
-                                      ? 'armchair'
-                                      : action.id === 'tree'
-                                        ? 'flower-2'
-                                        : 'notebook-pen'
-                              }
-                              size={14}
-                            />
-                            {action.label}
-                          </button>
-                        )
-                      )}
-                    </div>
+                  {work.source && (
+                    <a class='desk__link' href={work.source} target='_blank' rel='noopener noreferrer'>
+                      {t('源代码', 'Source')}
+                      <Icon name='brand-github' size={14} />
+                    </a>
                   )}
                 </div>
               </article>
             ))
           }
         </div>
-
-        <div
-          class='room-controls'
-          role='group'
-          aria-label={t('房间视角控制', 'Room view controls')}
-        >
-          <div class='room-zoom' role='group' aria-label={t('缩放', 'Zoom')}>
-            <button type='button' data-zoom='out' aria-label={t('缩小', 'Zoom out')} disabled>
-              <Icon name='minus' size={16} />
-            </button>
-            <button type='button' data-zoom='in' aria-label={t('放大', 'Zoom in')} disabled>
-              <Icon name='plus' size={16} />
-            </button>
-          </div>
-          <button class='room-reset' type='button' data-reset disabled>
-            <Icon name='rotate-ccw' size={15} />
-            {t('返回全景', 'Full room')}
-          </button>
-          <button class='room-light' type='button' data-lighting aria-pressed='false'>
-            <Icon name='lamp' size={16} />
-            {t('夜灯', 'Night light')}
-          </button>
-          <button class='room-light' type='button' data-ambient aria-pressed='true'>
-            <Icon name='sparkles' size={16} />
-            {t('小世界', 'Living world')}
-          </button>
-        </div>
+      </div>
+      <div class='desk__taskbar'>
+        <span>{t('点击文件查看', 'Open a file to read')}</span>
+        <a class='desk__all' href={workIndex}>{t('全部作品', 'All work')} →</a>
       </div>
     </div>
+  </dialog>
 
-    <footer class='room-plinth'>
-      <p class='room-plinth__note'>
+  <dialog class='panel paper-dialog' data-dialog='manuscript' aria-labelledby='paper-title'>
+    <article class='paper'>
+      <header class='paper__head'>
+        <p class='paper__kicker'>{t('手稿 · 正在做的事', 'Manuscript · What I am doing')}</p>
+        <h2 class='paper__title' id='paper-title'>{t('桌上的手稿', 'The notes on the desk')}</h2>
+      </header>
+      <div class='paper__pages'>
         {
-          t(
-            '拖拽旋转视角，双指或滚轮缩放；进入后可用方向键切换物件，Esc 返回全景。',
-            'Drag to turn the view, pinch or scroll to zoom. Inside, arrow keys move between objects and Esc returns to the full room.'
-          )
+          notes.map((note, index) => (
+            <section class='paper__page' data-note-page={index} hidden={index !== 0}>
+              <h3>{note.title}</h3>
+              <p>{note.description}</p>
+              {note.href && (
+                <a class='paper__link' href={note.href}>
+                  {t('继续这条线', 'Follow this line')}
+                  <Icon name='arrow-up-right' size={14} />
+                </a>
+              )}
+            </section>
+          ))
         }
+      </div>
+      <footer class='paper__foot'>
+        {notes.length > 1 && (
+          <button type='button' class='paper__next' data-note-next>
+            {t('下一页', 'Next page')}
+            <Icon name='chevron-right' size={14} />
+          </button>
+        )}
+        <span class='paper__counter' data-note-counter aria-hidden='true'>
+          1 / {notes.length}
+        </span>
+      </footer>
+      <form method='dialog'>
+        <button type='submit' class='paper__close' data-close aria-label={t('关闭', 'Close')}>×</button>
+      </form>
+    </article>
+  </dialog>
+
+  <dialog class='panel catalog-dialog' data-dialog='catalog' aria-labelledby='catalog-title'>
+    <div class='catalog'>
+      <header class='catalog__head'>
+        <h2 id='catalog-title'>{t('房间目录', 'Room directory')}</h2>
+        <form method='dialog'>
+          <button type='submit' class='catalog__close' data-close aria-label={t('关闭', 'Close')}>×</button>
+        </form>
+      </header>
+      <div class='catalog__cols'>
+        <section class='catalog__col'>
+          <h3>{t('去别处', 'Go elsewhere')}</h3>
+          <ul>
+            {
+              dirSections.map((section) => (
+                <li>
+                  <a href={section.href}>
+                    <Icon name={section.icon} size={15} />
+                    {section.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <section class='catalog__col'>
+          <h3>{t('精选作品', 'Selected work')}</h3>
+          <ul>
+            {
+              works.map((work) => (
+                <li>
+                  <a href={work.href}>{work.name}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <section class='catalog__col'>
+          <h3>{t('近期文章', 'Recent writing')}</h3>
+          <ul>
+            {
+              recentPosts.map((post) => (
+                <li>
+                  <a href={post.href}>{post.title}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class='panel dome-dialog' data-dialog='dome' aria-labelledby='dome-title'>
+    <div class='dome'>
+      <header class='dome__head'>
+        <div>
+          <p class='dome__kicker'>{t('玻璃罩里', 'Inside the glass dome')}</p>
+          <h2 id='dome-title'>{t('一个可以走进的小房间', 'A tiny room you can step into')}</h2>
+        </div>
+        <form method='dialog'>
+          <button type='submit' class='dome__close' data-close aria-label={t('关闭', 'Close')}>×</button>
+        </form>
+      </header>
+      <div class='dome__stage'>
+        <DioramaRoom locale={locale} embedded />
+      </div>
+      <p class='dome__hint'>
+        {t(
+          '拖拽旋转，滚轮或双指缩放；「返回全景」回到全景，「关闭」回到书桌。',
+          'Drag to rotate, scroll or pinch to zoom. “Full room” resets the view; “Close” returns to the desk.'
+        )}
       </p>
-    </footer>
-  </section>
+    </div>
+  </dialog>
 </main>
 
+<script>
+  const initStudio = () => {
+    document.querySelectorAll<HTMLElement>('[data-studio]').forEach((root) => {
+      if (root.dataset.ready === 'true') return
+      root.dataset.ready = 'true'
+
+      const pan = root.querySelector<HTMLElement>('[data-pan]')
+      const canvas = root.querySelector<HTMLElement>('[data-canvas]')
+      const live = root.querySelector<HTMLElement>('[data-live]')
+      const bubbles: Record<'lora' | 'mochi', HTMLElement | null> = {
+        lora: root.querySelector<HTMLElement>('[data-bubble="lora"]'),
+        mochi: root.querySelector<HTMLElement>('[data-bubble="mochi"]')
+      }
+      let bubbleTimer = 0
+
+      const say = (text: string) => {
+        if (!live) return
+        live.textContent = ''
+        window.setTimeout(() => {
+          live.textContent = text
+        }, 20)
+      }
+
+      const PHONE_PAN_MAX_WIDTH = 520
+      const PHONE_PAN_FOCUS = 0.42
+      const WIDE_PAN_FOCUS = 0.5
+      const PAN_MEDIA_QUERY = '(max-aspect-ratio: 3 / 2)'
+
+      const centerPan = () => {
+        if (!pan || !canvas) return
+        if (!window.matchMedia(PAN_MEDIA_QUERY).matches) {
+          pan.scrollLeft = 0
+          return
+        }
+        const max = pan.scrollWidth - pan.clientWidth
+        if (max <= 4) return
+        const focus = pan.clientWidth < PHONE_PAN_MAX_WIDTH ? PHONE_PAN_FOCUS : WIDE_PAN_FOCUS
+        const target = focus * canvas.offsetWidth - pan.clientWidth / 2
+        pan.scrollLeft = Math.max(0, Math.min(max, target))
+      }
+      requestAnimationFrame(() => requestAnimationFrame(centerPan))
+
+      let resizeTimer = 0
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer)
+        resizeTimer = window.setTimeout(centerPan, 150)
+      })
+
+      const hideBubbles = () => {
+        if (bubbleTimer) {
+          window.clearTimeout(bubbleTimer)
+          bubbleTimer = 0
+        }
+        if (bubbles.lora) bubbles.lora.hidden = true
+        if (bubbles.mochi) bubbles.mochi.hidden = true
+      }
+
+      const openDialog = (name: string) => {
+        hideBubbles()
+        const dialog = root.querySelector<HTMLDialogElement>(`dialog[data-dialog="${name}"]`)
+        if (!dialog) return
+        if (typeof dialog.showModal === 'function') dialog.showModal()
+        else dialog.setAttribute('open', '')
+        if (name === 'dome') {
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (dialog.open) dialog.querySelector<HTMLElement>('[data-room]')?.dispatchEvent(new Event('room:open'))
+            })
+          )
+        }
+      }
+
+      const showBubble = (key: 'lora' | 'mochi') => {
+        const target = bubbles[key]
+        if (!target) return
+        hideBubbles()
+        target.hidden = false
+        bubbleTimer = window.setTimeout(hideBubbles, 5200)
+      }
+
+      const activateWork = (tab: HTMLElement) => {
+        const index = tab.dataset.work
+        root.querySelectorAll<HTMLElement>('[data-work]').forEach((item) => {
+          const on = item.dataset.work === index
+          item.setAttribute('aria-selected', on ? 'true' : 'false')
+          item.tabIndex = on ? 0 : -1
+        })
+        root.querySelectorAll<HTMLElement>('[data-work-pane]').forEach((pane) => {
+          pane.hidden = pane.dataset.workPane !== index
+        })
+      }
+
+      let noteIndex = 0
+      const notePages = () => [...root.querySelectorAll<HTMLElement>('[data-note-page]')]
+      const showNote = (next: number) => {
+        const pages = notePages()
+        if (!pages.length) return
+        noteIndex = (next + pages.length) % pages.length
+        pages.forEach((page, index) => {
+          page.hidden = index !== noteIndex
+        })
+        const counter = root.querySelector<HTMLElement>('[data-note-counter]')
+        if (counter) counter.textContent = `${noteIndex + 1} / ${pages.length}`
+      }
+
+      const setFocus = (kind: string | undefined) => {
+        if (!canvas) return
+        if (kind) canvas.dataset.focus = kind
+        else delete canvas.dataset.focus
+      }
+      root.querySelectorAll<HTMLElement>('[data-hotspot]').forEach((spot) => {
+        const kind = spot.dataset.hotspot
+        spot.addEventListener('pointerenter', () => setFocus(kind))
+        spot.addEventListener('pointerleave', () => setFocus(undefined))
+        spot.addEventListener('focus', () => setFocus(kind))
+        spot.addEventListener('blur', () => setFocus(undefined))
+      })
+
+      const onHotspot = (trigger: HTMLElement) => {
+        const kind = trigger.dataset.hotspot
+        if (kind === 'crt' || kind === 'manuscript' || kind === 'catalog' || kind === 'dome') {
+          openDialog(kind)
+        } else if (kind === 'lamp') {
+          const bright = canvas?.classList.toggle('is-lamp-bright') ?? false
+          trigger.setAttribute('aria-pressed', bright ? 'true' : 'false')
+          const message = bright ? trigger.dataset.lampOn : trigger.dataset.lampOff
+          if (message) say(message)
+        } else if (kind === 'lora') {
+          showBubble('lora')
+        } else if (kind === 'mochi') {
+          showBubble('mochi')
+        }
+      }
+
+      root.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement
+
+        const hotspot = target.closest<HTMLElement>('[data-hotspot]')
+        if (hotspot) {
+          onHotspot(hotspot)
+          return
+        }
+
+        const opener = target.closest<HTMLElement>('[data-open]')
+        if (opener) {
+          const name = opener.dataset.open
+          if (name) openDialog(name)
+          return
+        }
+
+        const workTab = target.closest<HTMLElement>('[data-work]')
+        if (workTab) {
+          activateWork(workTab)
+          return
+        }
+
+        if (target.closest('[data-note-next]')) {
+          showNote(noteIndex + 1)
+        }
+      })
+
+      const files = root.querySelector<HTMLElement>('.desk__files')
+      files?.addEventListener('keydown', (event) => {
+        const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        if (!forward && !backward) return
+        const tabs = [...files.querySelectorAll<HTMLElement>('[data-work]')]
+        const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true')
+        if (current < 0) return
+        const step = forward ? 1 : -1
+        const next = (current + step + tabs.length) % tabs.length
+        tabs[next].focus()
+        activateWork(tabs[next])
+        event.preventDefault()
+      })
+
+      root.querySelectorAll<HTMLDialogElement>('dialog[data-dialog]').forEach((dialog) => {
+        dialog.addEventListener('click', (event) => {
+          if (event.target === dialog) dialog.close()
+        })
+        dialog.addEventListener('close', () => {
+          if (dialog.dataset.dialog === 'dome') {
+            dialog.querySelector<HTMLElement>('[data-room]')?.dispatchEvent(new Event('room:close'))
+          }
+        })
+      })
+    })
+  }
+
+  const bootStudio = () => initStudio()
+  document.addEventListener('astro:page-load', bootStudio)
+  if (document.readyState !== 'loading') bootStudio()
+  else document.addEventListener('DOMContentLoaded', bootStudio, { once: true })
+</script>
+
 <style>
-  :global(#main-container:has(.room-page) .site-header) {
-    margin-bottom: 1.25rem;
-  }
-
-  .room-page {
-    width: 100%;
-    margin-inline: 0;
-    color: hsl(var(--foreground));
-  }
-
-  .room-controls button,
-  .room-retry {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-  }
-
-  :global(html.dark) .room-shell {
-    background-color: hsl(var(--field-paper));
-    background-image:
-      radial-gradient(hsl(var(--field-ink) / 0.06) 1px, transparent 1.4px),
-      linear-gradient(160deg, hsl(var(--field-paper)), hsl(var(--field-warm) / 0.55));
-    box-shadow:
-      0 1px 0 hsl(var(--field-ink) / 0.08) inset,
-      0 24px 60px -44px hsl(0 0% 0% / 0.7);
-  }
-  :global(html.dark) .room-mat {
-    background: linear-gradient(150deg, hsl(var(--field-warm) / 0.6), hsl(var(--field-paper)));
-    box-shadow: inset 0 1px 0 hsl(var(--field-ink) / 0.06);
-  }
-  .room-shell {
-    position: relative;
-    display: grid;
-    gap: clamp(0.85rem, 1.8vw, 1.25rem);
-    padding: clamp(0.85rem, 2.2vw, 1.5rem);
-    overflow: hidden;
-    border: 1px solid hsl(var(--field-ink) / 0.16);
-    border-radius: var(--radius-lg);
-    background-color: hsl(var(--field-paper));
-    background-image:
-      radial-gradient(hsl(var(--field-ink) / 0.045) 1px, transparent 1.4px),
-      linear-gradient(160deg, hsl(var(--field-paper)), hsl(var(--field-warm) / 0.55));
-    background-size:
-      15px 15px,
-      100% 100%;
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.55) inset,
-      0 24px 60px -44px hsl(var(--field-ink) / 0.55);
-  }
-
-  .room-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem 1.5rem;
-    padding: clamp(0.25rem, 1vw, 0.6rem) clamp(0.15rem, 0.8vw, 0.5rem) 0;
-  }
-
-  .room-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin: 0 0 0.45rem;
-    color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: var(--type-meta);
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .room-eyebrow__lamp {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: hsl(var(--field-amber));
-    box-shadow:
-      0 0 0 3px hsl(var(--field-amber) / 0.22),
-      0 0 12px 2px hsl(var(--field-amber) / 0.55);
-  }
-
-  .room-title {
-    margin: 0;
-    color: hsl(var(--field-ink));
-    font-family: var(--font-display);
-    font-size: clamp(1.65rem, 3.4vw, 2.5rem);
-    font-weight: 750;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-
-  .room-lead {
-    max-width: 62ch;
-    margin: 0.55rem 0 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.95rem;
-    line-height: 1.65;
-  }
-
-  .room-mat {
-    position: relative;
-    padding: clamp(0.5rem, 1.3vw, 0.85rem);
-    border: 1px solid hsl(var(--field-ink) / 0.14);
-    border-radius: calc(var(--radius-lg) - 0.35rem);
-    background: linear-gradient(150deg, hsl(var(--field-warm) / 0.7), hsl(var(--field-paper)));
-    box-shadow: inset 0 1px 0 hsl(40 40% 99% / 0.6);
-  }
-
-  .room-mat::before {
-    position: absolute;
-    inset: clamp(0.2rem, 0.55vw, 0.34rem);
-    z-index: 0;
-    border: 1px dashed hsl(var(--field-ink) / 0.16);
-    border-radius: calc(var(--radius-lg) - 0.7rem);
-    content: '';
-    pointer-events: none;
-  }
-
-  .room-viewport {
-    position: relative;
-    z-index: 1;
-    border-radius: calc(var(--radius-lg) - 0.7rem);
-  }
-
-  .room-stage {
-    position: relative;
-    isolation: isolate;
-    aspect-ratio: 1400 / 876;
-    overflow: hidden;
-    border: 1px solid hsl(var(--field-ink) / 0.22);
-    border-radius: calc(var(--radius-lg) - 0.7rem);
-    background:
-      radial-gradient(circle at 50% 42%, hsl(38 52% 92% / 0.9), transparent 62%),
-      linear-gradient(145deg, hsl(42 38% 90%), hsl(30 24% 82%));
-    box-shadow:
-      inset 0 0 0 1px hsl(40 40% 99% / 0.45),
-      inset 0 22px 42px -34px hsl(28 18% 14% / 0.55),
-      0 12px 26px -22px hsl(var(--field-ink) / 0.6);
-  }
-
-  :global(html.dark) .room-stage {
-    background:
-      radial-gradient(circle at 50% 42%, hsl(38 28% 18% / 0.9), transparent 62%),
-      linear-gradient(145deg, hsl(30 16% 14%), hsl(28 14% 10%));
-    box-shadow:
-      inset 0 0 0 1px hsl(var(--field-ink) / 0.12),
-      inset 0 22px 42px -34px hsl(0 0% 0% / 0.7),
-      0 12px 26px -22px hsl(0 0% 0% / 0.8);
-  }
-  :global(html.dark) .room-stage :global(.room-poster) {
-    filter: brightness(0.78) saturate(0.92);
-  }
-  :global(html.dark) .room-stage :global(canvas) {
-    filter: brightness(0.78) saturate(0.92);
-  }
-  .room-page[data-light='night'] .room-stage {
-    background: radial-gradient(ellipse at 50% 92%, #544054, #21273b 62%, #111525);
-  }
-
-  .room-page[data-light='night'] .room-stage::after {
-    background: radial-gradient(ellipse, transparent 60%, #0b102544);
-  }
-
-  .room-stage::after {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    background:
-      radial-gradient(circle at 74% 22%, hsl(var(--field-amber) / 0.16), transparent 42%),
-      radial-gradient(circle at 50% 50%, transparent 58%, hsl(28 22% 16% / 0.14) 100%);
-    box-shadow: inset 0 0 0 1px hsl(28 12% 14% / 0.1);
-    content: '';
-    pointer-events: none;
-  }
-
-  .room-poster,
-  .room-stage :global(canvas) {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
+  :global(html:has(.studio)),
+  :global(body:has(.studio)) {
     height: 100%;
+    overflow: hidden;
+    background-color: hsl(24 32% 5%);
+  }
+  :global(body:has(.studio) .site-header),
+  :global(body:has(.studio) .site-footer),
+  :global(body:has(.studio) .plum-branch),
+  :global(body:has(.studio) #highlight-gradient) {
+    display: none !important;
+  }
+  :global(#main-container:has(.studio)) {
+    min-height: 100dvh;
+    background: hsl(24 32% 5%);
+  }
+  :global(#main-content:has(.studio)) {
+    max-width: none;
+    padding: 0;
+  }
+  :global(#main-content:has(.studio) > .studio) {
+    animation: none;
   }
 
-  .room-poster {
-    z-index: 0;
-    object-fit: contain;
-    transition:
-      opacity var(--motion-story) ease,
-      visibility var(--motion-story) ease;
-  }
-
-  .room-poster[hidden] {
-    display: none;
-  }
-
-  .room-stage :global(canvas) {
-    z-index: 1;
-    cursor: grab;
-    touch-action: none;
-  }
-
-  .room-stage :global(canvas):active {
-    cursor: grabbing;
-  }
-
-  .room-stage :global(canvas):focus-visible {
-    outline: 3px solid hsl(var(--field-amber-strong));
-    outline-offset: -5px;
-  }
-
-  .room-stage__grain {
-    position: absolute;
+  .studio {
+    --studio-edge: hsl(24 32% 5%);
+    --scene-w: 1312;
+    --scene-h: 736;
+    position: fixed;
     inset: 0;
-    z-index: 2;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-    opacity: 0.1;
-    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--studio-edge);
+    color: #f4e8d6;
+    isolation: isolate;
   }
 
-  .room-progress {
+  .sr-only {
     position: absolute;
     width: 1px;
     height: 1px;
+    padding: 0;
+    margin: -1px;
     overflow: hidden;
-    clip-path: inset(50%);
+    clip: rect(0, 0, 0, 0);
     white-space: nowrap;
-  }
-
-  .room-entry {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    display: grid;
-    align-content: end;
-    justify-items: center;
-    padding: clamp(0.85rem, 3vw, 2rem);
-    background: linear-gradient(180deg, transparent 55%, hsl(28 22% 14% / 0.34));
-    transition:
-      opacity var(--motion-base) ease,
-      visibility var(--motion-base) ease;
-  }
-
-  .room-invite {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    max-width: min(100%, 34rem);
-    padding: 0.55rem 0.6rem 0.55rem 0.75rem;
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 1.15rem;
-    background: hsl(var(--field-paper) / 0.94);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 18px 34px -20px hsl(28 18% 12% / 0.72);
-    backdrop-filter: blur(10px);
-  }
-
-  .room-invite__lamp {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 0.85rem;
-    background: radial-gradient(
-      circle at 50% 45%,
-      hsl(var(--field-amber) / 0.38),
-      hsl(var(--field-amber) / 0.12)
-    );
-    box-shadow: 0 0 18px -4px hsl(var(--field-amber) / 0.55);
-  }
-
-  .room-invite__lamp svg {
-    display: block;
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .room-invite__text {
-    min-width: 0;
-    margin-right: 0.15rem;
-  }
-
-  .room-invite__title {
-    margin: 0;
-    color: hsl(var(--field-ink));
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-  }
-
-  .room-enter,
-  .room-retry {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.85rem;
-    border: 1px solid hsl(18 70% 26% / 0.55);
-    border-radius: 0.85rem;
-    padding: 0.6rem 1rem;
-    background: linear-gradient(180deg, hsl(18 77% 62%), hsl(18 77% 52%));
-    box-shadow:
-      0 1px 0 hsl(40 60% 88% / 0.65) inset,
-      0 3px 0 hsl(18 70% 30%),
-      0 14px 22px -14px hsl(28 18% 12% / 0.7);
-    color: hsl(28 22% 14%);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: -0.005em;
-    cursor: pointer;
-    transition:
-      transform var(--motion-quick) var(--motion-spring),
-      box-shadow var(--motion-quick) ease,
-      filter var(--motion-base) ease;
-  }
-
-  .room-enter > :last-child {
-    transition: transform var(--motion-quick) var(--motion-spring);
-  }
-
-  @media (hover: hover) {
-    .room-enter:not(:disabled):hover,
-    .room-retry:not(:disabled):hover {
-      box-shadow:
-        0 1px 0 hsl(40 60% 88% / 0.65) inset,
-        0 4px 0 hsl(18 70% 30%),
-        0 18px 26px -14px hsl(28 18% 12% / 0.7);
-      filter: saturate(1.05) brightness(1.02);
-      transform: translateY(-1px);
-    }
-
-    .room-enter:not(:disabled):hover > :last-child {
-      transform: translate(2px, -2px);
-    }
-  }
-
-  .room-enter:active,
-  .room-retry:active {
-    box-shadow:
-      0 1px 0 hsl(40 60% 88% / 0.55) inset,
-      0 1px 0 hsl(18 70% 30%),
-      0 8px 14px -12px hsl(28 18% 12% / 0.6);
-    transform: translateY(2px) scale(0.985);
-  }
-
-  .room-enter:disabled,
-  .room-retry:disabled {
-    cursor: wait;
-    filter: saturate(0.8);
-    opacity: 0.68;
-  }
-
-  .room-enter:focus-visible,
-  .room-retry:focus-visible,
-  .room-zoom button:focus-visible,
-  .room-reset:focus-visible,
-  .room-light:focus-visible {
-    outline: 2px solid hsl(var(--field-amber-strong));
-    outline-offset: 2px;
-  }
-
-  .room-loading {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: none;
-    place-items: center;
-    padding: 1rem;
-    background: hsl(40 30% 90% / 0.5);
-    backdrop-filter: blur(4px);
-  }
-
-  .room-page[data-state='loading'] .room-loading {
-    display: grid;
-  }
-
-  .room-loading__card {
-    display: grid;
-    justify-items: center;
-    gap: 0.4rem;
-    padding: clamp(0.95rem, 3vw, 1.5rem) clamp(1.1rem, 4vw, 1.9rem);
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 1.1rem;
-    background: hsl(var(--field-paper) / 0.96);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 22px 44px -26px hsl(28 18% 12% / 0.7);
-    text-align: center;
-  }
-
-  .room-loading__lamp {
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 999px;
-    background: radial-gradient(
-      circle at 50% 45%,
-      hsl(18 85% 72%),
-      hsl(var(--field-amber)) 62%,
-      hsl(18 77% 33%)
-    );
-    animation: room-lamp-breathe 1.8s ease-in-out infinite;
-  }
-
-  @keyframes room-lamp-breathe {
-    0%,
-    100% {
-      box-shadow:
-        0 0 0 0 hsl(var(--field-amber) / 0.42),
-        0 0 16px 2px hsl(var(--field-amber) / 0.4);
-      transform: scale(0.96);
-    }
-    50% {
-      box-shadow:
-        0 0 0 10px hsl(var(--field-amber) / 0),
-        0 0 30px 8px hsl(var(--field-amber) / 0.65);
-      transform: scale(1.04);
-    }
-  }
-
-  .room-loading__title {
-    margin: 0.35rem 0 0;
-    color: hsl(var(--field-ink));
-    font-family: var(--font-display);
-    font-size: 1.02rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-  }
-
-  .room-loading__hint {
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-
-  .room-loading__dots {
-    display: inline-flex;
-    gap: 0.3rem;
-    margin-top: 0.35rem;
-  }
-
-  .room-loading__dots span {
-    width: 0.38rem;
-    height: 0.38rem;
-    border-radius: 999px;
-    background: hsl(var(--field-amber-strong));
-    animation: room-dot 1.1s ease-in-out infinite;
-  }
-
-  .room-loading__dots span:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-
-  .room-loading__dots span:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-
-  @keyframes room-dot {
-    0%,
-    100% {
-      opacity: 0.3;
-      transform: translateY(0);
-    }
-    50% {
-      opacity: 1;
-      transform: translateY(-2px);
-    }
-  }
-
-  .room-error {
-    position: absolute;
-    inset: 0;
-    z-index: 6;
-    display: grid;
-    place-items: center;
-    padding: clamp(0.85rem, 4vw, 2.5rem);
-    background: hsl(40 30% 90% / 0.55);
-    backdrop-filter: blur(5px);
-  }
-
-  .room-error[hidden] {
-    display: none;
-  }
-
-  .room-error__card {
-    display: grid;
-    justify-items: center;
-    gap: 0.45rem;
-    max-width: min(100%, 24rem);
-    padding: clamp(1rem, 3vw, 1.5rem) clamp(1.1rem, 4vw, 1.75rem);
-    border: 1px solid hsl(var(--field-ink) / 0.22);
-    border-radius: 1.1rem;
-    background: hsl(var(--field-paper) / 0.96);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 22px 44px -26px hsl(28 18% 12% / 0.7);
-    color: hsl(var(--field-ink));
-    text-align: center;
-  }
-
-  .room-error__lamp {
-    display: grid;
-    place-items: center;
-    width: 3.2rem;
-    height: 3.2rem;
-    border: 1px dashed hsl(var(--field-ink) / 0.3);
-    border-radius: 999px;
-    background: hsl(var(--field-ink) / 0.07);
-  }
-
-  .room-error__lamp svg {
-    display: block;
-    width: 2.1rem;
-    height: 2.1rem;
-  }
-
-  .room-error__title {
-    margin: 0.35rem 0 0;
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-  }
-
-  .room-error__body {
-    max-width: 30ch;
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.88rem;
-    line-height: 1.6;
-  }
-
-  .room-error .room-retry {
-    min-height: 2.75rem;
-    margin-top: 0.5rem;
-  }
-
-  .room-page[data-state='ready'] .room-poster,
-  .room-page[data-state='ready'] .room-entry,
-  .room-page[data-state='loading'] .room-entry,
-  .room-page[data-state='error'] .room-entry {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .room-page:not([data-state='ready']) .room-controls {
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .room-details {
-    position: absolute;
-    bottom: clamp(0.85rem, 2vw, 1.35rem);
-    left: clamp(0.85rem, 2vw, 1.35rem);
-    z-index: 4;
-    width: min(23rem, calc(100% - 12rem));
-    pointer-events: none;
-  }
-
-  .room-detail {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0.85rem 1rem 0.9rem 0.9rem;
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 1rem;
-    background: hsl(var(--field-paper) / 0.95);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 16px 34px -22px hsl(28 18% 12% / 0.72);
-    color: hsl(var(--field-ink));
-    backdrop-filter: blur(10px);
-    animation: room-detail-in var(--motion-story) var(--motion-spring);
-  }
-
-  .room-detail[hidden] {
-    display: none;
-  }
-
-  .room-detail__no {
-    display: grid;
-    flex: none;
-    place-items: center;
-    min-width: 2rem;
-    height: 2rem;
-    border: 1px solid hsl(var(--field-amber-strong) / 0.35);
-    border-radius: 0.65rem;
-    background: hsl(var(--field-amber) / 0.22);
-    color: hsl(var(--field-amber-text));
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-  }
-
-  .room-detail h2 {
-    margin: 0;
-    color: hsl(var(--field-ink));
-    font-family: var(--font-display);
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-  }
-
-  .room-detail p {
-    margin: 0.3rem 0 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.86rem;
-    line-height: 1.6;
-  }
-  .room-detail .room-book-topic {
-    color: hsl(var(--field-amber-text));
-    font: 600 0.72rem/1.4 var(--mono);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .room-detail .room-prop-status {
-    color: hsl(var(--field-amber-text));
-    font: 500 0.68rem/1.45 var(--mono);
-  }
-  .room-detail__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.7rem;
-    pointer-events: auto;
-  }
-  .room-detail__actions button {
-    display: inline-flex;
-    min-height: 2.25rem;
-    align-items: center;
-    gap: 0.35rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.5rem;
-    padding: 0.35rem 0.55rem;
-    background: hsl(var(--card) / 0.78);
-    color: hsl(var(--field-ink));
-    font: inherit;
-    font-size: 0.74rem;
-    cursor: pointer;
-    transition:
-      background var(--motion-quick) ease,
-      transform var(--motion-quick) ease;
-  }
-  .room-detail__actions button:hover {
-    background: hsl(var(--card));
-    transform: translateY(-1px);
-  }
-  .room-detail__actions button:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-  }
-
-  .room-bubbles {
-    position: absolute;
-    z-index: 5;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .room-bubble {
-    position: absolute;
-    width: max-content;
-    max-width: 12rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.75rem;
-    padding: 0.45rem 0.6rem;
-    background: hsl(var(--card) / 0.96);
-    box-shadow: 0 12px 26px -18px hsl(var(--field-ink) / 0.62);
-    color: hsl(var(--foreground));
-    font-size: 0.72rem;
-    line-height: 1.45;
-    text-align: center;
-    transform: translate(-50%, -100%);
-  }
-  .room-bubble::after {
-    position: absolute;
-    bottom: -0.3rem;
-    left: 50%;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-right: 1px solid hsl(var(--border));
-    border-bottom: 1px solid hsl(var(--border));
-    background: hsl(var(--card));
-    content: '';
-    transform: translateX(-50%) rotate(45deg);
-  }
-
-  .room-controls {
-    position: absolute;
-    right: clamp(0.85rem, 2vw, 1.35rem);
-    top: clamp(0.85rem, 2vw, 1.35rem);
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    scale: 0.88;
-    transform-origin: top right;
-    transition:
-      opacity var(--motion-base) ease,
-      visibility var(--motion-base) ease;
-  }
-
-  .room-zoom {
-    display: flex;
-    overflow: hidden;
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 0.9rem;
-    background: hsl(var(--field-paper) / 0.94);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 12px 26px -20px hsl(28 18% 12% / 0.7);
-    backdrop-filter: blur(10px);
-  }
-
-  .room-zoom button,
-  .room-reset,
-  .room-light {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
     border: 0;
-    background: transparent;
-    color: hsl(var(--field-ink));
-    font-size: 1.1rem;
-    font-weight: 650;
-    line-height: 1;
-    cursor: pointer;
-    transition:
-      background var(--motion-quick) ease,
-      color var(--motion-quick) ease,
-      box-shadow var(--motion-quick) ease,
-      transform var(--motion-quick) var(--motion-spring);
   }
 
-  .room-zoom button + button {
-    border-left: 1px solid hsl(var(--field-ink) / 0.16);
-  }
-
-  .room-reset {
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 0.9rem;
-    padding-inline: 0.95rem;
-    background: hsl(var(--field-paper) / 0.94);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 12px 26px -20px hsl(28 18% 12% / 0.7);
-    font-family: var(--font-display);
-    font-size: var(--type-meta);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    backdrop-filter: blur(10px);
-  }
-
-  .room-light {
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 0.9rem;
-    padding-inline: 0.95rem;
-    background: hsl(var(--field-paper) / 0.94);
-    box-shadow:
-      0 1px 0 hsl(40 40% 99% / 0.7) inset,
-      0 12px 26px -20px hsl(28 18% 12% / 0.7);
-    font-family: var(--font-display);
-    font-size: var(--type-meta);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    backdrop-filter: blur(10px);
-  }
-
-  .room-light[aria-pressed='true'] {
-    border-color: hsl(var(--field-amber-strong) / 0.55);
-    background: #c73e2e;
-    box-shadow:
-      0 0 0 3px hsl(var(--field-amber) / 0.18),
-      0 0 20px -4px hsl(var(--field-amber) / 0.7);
-    color: #fffcf4;
-  }
-
-  @media (hover: hover) {
-    .room-zoom button:not(:disabled):hover,
-    .room-reset:not(:disabled):hover,
-    .room-light:hover {
-      background: #ed602a;
-      color: #fffcf4;
-    }
-  }
-
-  .room-zoom button:not(:disabled):active,
-  .room-reset:not(:disabled):active,
-  .room-light:active {
-    transform: scale(0.95);
-  }
-
-  .room-zoom button:disabled,
-  .room-reset:disabled {
-    cursor: default;
-    opacity: 0.42;
-  }
-
-  .room-plinth {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    padding: 0 clamp(0.15rem, 0.8vw, 0.5rem);
-  }
-
-  .room-plinth__note {
-    max-width: 62ch;
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-size: 0.78rem;
-    line-height: 1.6;
-  }
-
-  .room-noscript {
+  .studio__viewport {
     position: absolute;
-    right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    z-index: 4;
-    margin: 0;
-    padding: 0.85rem 1rem;
-    border: 1px solid hsl(var(--field-ink) / 0.2);
-    border-radius: 0.9rem;
-    background: hsl(var(--field-paper) / 0.95);
-    color: hsl(var(--field-ink));
-    text-align: center;
+    inset: 0;
+    overflow: hidden;
+    animation: scene-in 0.5s ease both;
   }
 
-  @keyframes room-detail-in {
+  @keyframes scene-in {
     from {
       opacity: 0;
-      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .studio__pan {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .studio__canvas {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: max(100vw, calc(100dvh * var(--scene-w) / var(--scene-h)));
+    height: max(100dvh, calc(100vw * var(--scene-h) / var(--scene-w)));
+    isolation: isolate;
+    background: var(--studio-edge);
+  }
+
+  .studio__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .studio__glow {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    border-radius: 50%;
+  }
+
+  .studio__glow--lamp {
+    left: 2%;
+    top: 18%;
+    width: 34%;
+    height: 52%;
+    background: radial-gradient(ellipse at 40% 44%, hsl(38 92% 64% / 0.42), transparent 62%);
+    opacity: 0.55;
+    transition: opacity 0.6s ease;
+    animation: lamp-breathe 5.5s ease-in-out infinite alternate;
+  }
+
+  .studio__canvas.is-lamp-bright .studio__glow--lamp {
+    opacity: 1;
+  }
+
+  .studio__canvas[data-focus='lamp'] .studio__glow--lamp {
+    opacity: 0.92;
+  }
+
+  .studio__glow--screen {
+    left: 47%;
+    top: 28%;
+    width: 24%;
+    height: 36%;
+    background: radial-gradient(ellipse at 50% 50%, hsl(176 74% 56% / 0.4), transparent 64%);
+    opacity: 0.48;
+    transition: opacity 0.5s ease;
+    animation: screen-breathe 4.4s ease-in-out infinite alternate;
+  }
+
+  .studio__canvas[data-focus='crt'] .studio__glow--screen {
+    opacity: 0.95;
+  }
+
+  .studio__glow--dome {
+    left: 74%;
+    top: 24%;
+    width: 26%;
+    height: 46%;
+    background: radial-gradient(ellipse at 50% 50%, hsl(34 80% 60% / 0.3), transparent 66%);
+    opacity: 0.34;
+    transition: opacity 0.5s ease;
+    animation: dome-breathe 6.4s ease-in-out infinite alternate;
+  }
+
+  .studio__canvas[data-focus='dome'] .studio__glow--dome {
+    opacity: 0.85;
+  }
+
+  @keyframes lamp-breathe {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 0.64;
+    }
+  }
+
+  @keyframes screen-breathe {
+    from {
+      opacity: 0.44;
+    }
+    to {
+      opacity: 0.56;
+    }
+  }
+
+  @keyframes dome-breathe {
+    from {
+      opacity: 0.3;
+    }
+    to {
+      opacity: 0.42;
+    }
+  }
+
+  .studio__vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(125% 95% at 50% 42%, transparent 56%, hsl(20 34% 4% / 0.55) 100%);
+  }
+
+  .hotspot {
+    position: absolute;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    border-radius: 1.1rem;
+    background: none;
+    cursor: pointer;
+    color: #fdf5e8;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hotspot__spot {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    background: radial-gradient(closest-side, hsl(38 90% 72% / 0.12), transparent 78%);
+    box-shadow:
+      inset 0 0 0 1.5px hsl(38 74% 74% / 0.55),
+      0 0 26px 3px hsl(38 80% 60% / 0.22);
+    animation: discover 1.5s ease-out backwards;
+    animation-delay: calc(0.35s + var(--i, 0) * 0.16s);
+  }
+
+  .hotspot__spot--dome {
+    background: radial-gradient(closest-side, hsl(186 70% 70% / 0.12), transparent 78%);
+    box-shadow:
+      inset 0 0 0 1.5px hsl(186 70% 72% / 0.55),
+      0 0 26px 3px hsl(186 70% 60% / 0.22);
+  }
+
+  @keyframes discover {
+    0% {
+      opacity: 0;
+    }
+    32% {
+      opacity: 0.6;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .hotspot__label {
+    position: absolute;
+    left: 50%;
+    bottom: 0.35rem;
+    transform: translate(-50%, 4px);
+    z-index: 1;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #f8eedd;
+    background: hsl(24 32% 7% / 0.72);
+    padding: 0.16rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+
+  .hotspot--mochi .hotspot__label,
+  .hotspot--manuscript .hotspot__label {
+    top: 0.35rem;
+    bottom: auto;
+    transform: translate(-50%, -4px);
+  }
+
+  .hotspot:focus-visible {
+    outline: none;
+  }
+
+  .hotspot:focus-visible .hotspot__spot {
+    opacity: 1;
+    transition: none;
+    animation: none;
+  }
+
+  .hotspot:focus-visible .hotspot__label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition: none;
+    box-shadow: 0 0 0 2px hsl(var(--field-amber));
+  }
+
+  @media (hover: hover) {
+    .hotspot:hover .hotspot__spot {
+      opacity: 1;
+    }
+    .hotspot:hover .hotspot__label {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  .hotspot--lamp {
+    left: 3%;
+    top: 20%;
+    width: 21%;
+    height: 52%;
+  }
+  .hotspot--lora {
+    left: 24%;
+    top: 6%;
+    width: 20%;
+    height: 66%;
+  }
+  .hotspot--crt {
+    left: 48%;
+    top: 28%;
+    width: 21%;
+    height: 36%;
+  }
+  .hotspot--mochi {
+    left: 57%;
+    top: 64%;
+    width: 18%;
+    height: 26%;
+  }
+  .hotspot--manuscript {
+    left: 75%;
+    top: 72%;
+    width: 21%;
+    height: 24%;
+  }
+  .hotspot--dome {
+    left: 75%;
+    top: 22%;
+    width: 21%;
+    height: 49%;
+  }
+
+  .studio__bubble {
+    position: absolute;
+    z-index: 7;
+    max-width: min(15rem, 78vw);
+    margin: 0;
+    padding: 0.55rem 0.72rem;
+    border-radius: 0.9rem;
+    background: #fbf3e3;
+    color: #2a2018;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    box-shadow:
+      0 14px 34px -16px hsl(24 40% 4% / 0.8),
+      0 0 0 1px hsl(var(--field-ink) / 0.12);
+    pointer-events: none;
+  }
+
+  .studio__bubble[hidden] {
+    display: none;
+  }
+
+  .studio__bubble--lora {
+    left: 34%;
+    top: 5%;
+    transform: translateX(-50%);
+  }
+
+  .studio__bubble--mochi {
+    left: 66%;
+    top: 62%;
+    transform: translate(-50%, -100%);
+  }
+
+  .studio__top {
+    position: absolute;
+    z-index: 20;
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: max(0.9rem, env(safe-area-inset-left));
+    right: max(0.9rem, env(safe-area-inset-right));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    pointer-events: none;
+  }
+
+  .studio__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.36rem 0.72rem;
+    border-radius: 999px;
+    background: hsl(24 30% 7% / 0.62);
+    color: #f3e7d6;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    pointer-events: auto;
+  }
+
+  .studio__eyebrow-dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: hsl(var(--field-amber));
+    box-shadow: 0 0 8px 2px hsl(var(--field-amber) / 0.7);
+  }
+
+  .studio__nav {
+    display: inline-flex;
+    gap: 0.4rem;
+    pointer-events: auto;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    min-height: 2.4rem;
+    padding: 0 0.78rem;
+    border-radius: 999px;
+    border: 1px solid hsl(38 42% 72% / 0.34);
+    background: hsl(24 30% 7% / 0.62);
+    color: #f6ead8;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .pill--lang {
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+
+  .pill:focus-visible {
+    outline: 2px solid hsl(var(--field-amber));
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .pill:hover {
+      background: hsl(38 40% 88% / 0.16);
+      border-color: hsl(38 54% 80% / 0.7);
+    }
+  }
+
+  .studio__hint {
+    position: absolute;
+    z-index: 20;
+    left: 50%;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    margin: 0;
+    max-width: min(92vw, 30rem);
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    background: hsl(24 30% 7% / 0.56);
+    color: hsl(38 34% 86% / 0.92);
+    font-size: 0.76rem;
+    line-height: 1.4;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hint-touch {
+    display: none;
+  }
+
+  .studio__noscript {
+    position: absolute;
+    z-index: 30;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    max-width: min(90vw, 30rem);
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background: hsl(var(--field-warm) / 0.92);
+    color: hsl(var(--field-ink));
+  }
+
+  .studio__noscript p {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .studio__noscript ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .studio__noscript a {
+    color: hsl(var(--field-amber-text));
+    font-weight: 600;
+  }
+
+  @media (max-aspect-ratio: 3 / 2) {
+    .studio__pan {
+      display: flex;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+
+    .studio__canvas {
+      position: relative;
+      flex: none;
+      inset: auto;
+      margin: 0;
+      transform: none;
+      width: auto;
+      height: 100dvh;
+      aspect-ratio: var(--scene-w) / var(--scene-h);
+    }
+
+    .studio__bubble,
+    .studio__bubble--lora,
+    .studio__bubble--mochi {
+      position: fixed;
+      top: auto;
+      left: 50%;
+      right: auto;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 3.4rem);
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 2.5rem);
+      box-sizing: border-box;
+      text-align: left;
+    }
+
+    .hint-desktop {
+      display: none;
+    }
+
+    .hint-touch {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 759px) and (orientation: portrait) {
+    .studio__canvas {
+      height: 66dvh;
+    }
+  }
+
+  .panel {
+    width: min(92vw, 60rem);
+    max-width: min(92vw, 60rem);
+    max-height: 90vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+
+  .panel::backdrop {
+    background: hsl(24 34% 4% / 0.72);
+  }
+
+  .panel[open] {
+    animation: panel-in var(--motion-base) var(--motion-spring) both;
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.99);
     }
     to {
       opacity: 1;
@@ -1412,400 +1184,505 @@ const details = [
     }
   }
 
-  @media (min-width: 640px) {
-    .room-page {
-      width: calc(100% + 3.5rem);
-      margin-inline: -1.75rem;
+  .desk-dialog {
+    width: min(94vw, 56rem);
+    max-width: min(94vw, 56rem);
+  }
+
+  .desk {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    max-height: 90vh;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    background: #e9e0cc;
+    color: #2c241a;
+    box-shadow:
+      0 0 0 2px #2c241a,
+      0 30px 80px -40px hsl(24 50% 4% / 0.9);
+    font-family: var(--mono);
+  }
+
+  .desk__chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.7rem;
+    background: linear-gradient(#f4eddd, #ddd2bb);
+    border-bottom: 2px solid #2c241a;
+  }
+
+  .desk__dots {
+    display: inline-flex;
+    gap: 0.3rem;
+  }
+
+  .desk__dots i {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: #b9ac90;
+    box-shadow: inset 0 0 0 1px #8a7d63;
+  }
+
+  .desk__title {
+    flex: 1;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .desk__close,
+  .paper__close,
+  .catalog__close,
+  .dome__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 1px solid currentColor;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: inherit;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .desk__screen {
+    display: grid;
+    grid-template-columns: minmax(9rem, 12rem) 1fr;
+    gap: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .desk__files {
+    margin: 0;
+    padding: 0.65rem;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    overflow-y: auto;
+    background: #ded2b8;
+    border-right: 2px solid #2c241a;
+  }
+
+  .desk__file {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 0.5rem;
+    align-items: center;
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.35rem;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .desk__file[aria-selected='true'] {
+    background: #2c241a;
+    color: #f4eddd;
+  }
+
+  @media (hover: hover) {
+    .desk__file:hover {
+      background: #efe7d4;
+    }
+    .desk__file[aria-selected='true']:hover {
+      background: #2c241a;
     }
   }
 
-  @media (min-width: 1024px) {
-    .room-page {
-      width: calc(100% + 5rem);
-      margin-inline: -2.5rem;
-    }
+  .desk__file-icon {
+    grid-row: span 2;
+    display: inline-flex;
+    color: inherit;
   }
 
-  @media (max-width: 639px) {
-    .room-shell {
-      gap: 0.75rem;
-      padding: 0.75rem 0;
-      border: 0;
-      background: transparent;
-      box-shadow: none;
-    }
+  .desk__file-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
 
-    .room-head {
-      align-items: flex-start;
-      padding: 0.25rem 0.25rem 0;
-    }
+  .desk__file-meta {
+    font-size: 0.68rem;
+    opacity: 0.7;
+  }
 
-    .room-lead {
-      margin-top: 0.4rem;
-      font-size: 0.88rem;
-    }
+  .desk__panes {
+    overflow-y: auto;
+    padding: clamp(0.85rem, 2vw, 1.35rem);
+    background: #f6efe0;
+  }
 
-    .room-stage {
-      aspect-ratio: 1 / 0.88;
-    }
+  .desk__pane[hidden] {
+    display: none;
+  }
 
-    .room-poster {
-      object-position: top;
-    }
+  .desk__pane h3 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
 
-    .room-stage__grain {
-      display: none;
-    }
+  .desk__pane p {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-sans, system-ui);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #4a3f30;
+  }
 
-    .room-entry {
-      padding: 0.6rem;
-      background: linear-gradient(180deg, transparent 66%, hsl(28 22% 14% / 0.24));
-    }
+  .desk__tech {
+    font-family: var(--mono);
+    font-size: 0.74rem !important;
+    color: #7a6a52 !important;
+  }
 
-    .room-invite {
-      gap: 0.45rem;
-      padding: 0.4rem 0.45rem 0.4rem 0.5rem;
-      border-radius: 0.95rem;
-    }
+  .desk__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+  }
 
-    .room-invite__lamp {
-      width: 2.15rem;
-      height: 2.15rem;
-      border-radius: 0.7rem;
-    }
+  .desk__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #2c241a;
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+  }
 
-    .room-invite__lamp svg {
-      width: 1.6rem;
-      height: 1.6rem;
-    }
+  .desk__taskbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0.8rem;
+    background: linear-gradient(#ddd2bb, #cec1a4);
+    border-top: 2px solid #2c241a;
+    font-size: 0.72rem;
+  }
 
-    .room-invite__text {
-      display: none;
-    }
+  .desk__all {
+    color: #2c241a;
+    font-weight: 700;
+    text-decoration: none;
+  }
 
-    .room-enter {
-      min-height: 2.65rem;
-      border-radius: 0.75rem;
-      padding: 0.5rem 0.85rem;
-      font-size: 0.88rem;
-    }
+  .paper-dialog {
+    width: min(92vw, 34rem);
+    max-width: min(92vw, 34rem);
+  }
 
-    .room-error,
-    .room-loading {
-      padding: 0.6rem;
-    }
+  .paper {
+    position: relative;
+    padding: clamp(1.4rem, 4vw, 2.2rem);
+    border-radius: 0.5rem;
+    color: #2c241a;
+    background-color: #f7f0da;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 1.85rem,
+      hsl(30 40% 60% / 0.22) 1.85rem,
+      hsl(30 40% 60% / 0.22) calc(1.85rem + 1px)
+    );
+    box-shadow:
+      0 0 0 1px hsl(30 30% 60% / 0.5),
+      0 30px 70px -40px hsl(24 50% 4% / 0.85);
+  }
 
-    .room-error__card,
-    .room-loading__card {
-      gap: 0.3rem;
-      border-radius: 0.9rem;
-      padding: 0.75rem 0.9rem;
-    }
+  .paper__kicker {
+    margin: 0 0 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9a6a2a;
+  }
 
-    .room-error__lamp {
-      width: 2.3rem;
-      height: 2.3rem;
-    }
+  .paper__title {
+    margin: 0 0 1rem;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: -0.01em;
+  }
 
-    .room-error__lamp svg {
-      width: 1.5rem;
-      height: 1.5rem;
-    }
+  .paper__page[hidden] {
+    display: none;
+  }
 
-    .room-error__title,
-    .room-loading__title {
-      font-size: 0.92rem;
-    }
+  .paper__page h3 {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+  }
 
-    .room-error__body,
-    .room-loading__hint {
-      font-size: 0.76rem;
-    }
+  .paper__page p {
+    margin: 0 0 0.9rem;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #40372a;
+  }
 
-    .room-error .room-retry {
-      min-height: 2.5rem;
-      padding: 0.45rem 0.9rem;
-      font-size: 0.86rem;
-    }
+  .paper__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #8a5a1e;
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+  }
 
-    .room-details {
-      position: static;
-      width: auto;
-      padding: 0.6rem 0.5rem 0;
-    }
+  .paper__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
 
-    .room-detail {
-      gap: 0.6rem;
-      border-radius: 0.85rem;
-      padding: 0.7rem 0.8rem;
-    }
+  .paper__next {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2.4rem;
+    padding: 0 0.8rem;
+    border: 1px solid #9a6a2a;
+    border-radius: 999px;
+    background: hsl(38 60% 90% / 0.6);
+    color: #6e4712;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-    .room-controls {
-      position: static;
-      display: none;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      border-top: 1px dashed hsl(var(--field-ink) / 0.18);
-      padding: 0.6rem 0.5rem 0.15rem;
-    }
+  .paper__counter {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: #8a7a5f;
+  }
 
-    .room-page[data-state='ready'] .room-controls {
-      display: flex;
-    }
+  .paper__close {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    color: #6e5a3a;
+  }
 
-    .room-zoom button,
-    .room-reset,
-    .room-light {
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-    }
+  .catalog-dialog {
+    width: min(92vw, 46rem);
+    max-width: min(92vw, 46rem);
+  }
 
-    .room-reset,
-    .room-light {
-      padding-inline: 0.55rem;
-    }
+  .catalog {
+    padding: clamp(1.1rem, 3vw, 1.75rem);
+    border-radius: var(--radius-lg);
+    background: hsl(var(--field-paper));
+    color: hsl(var(--field-ink));
+    box-shadow:
+      0 0 0 1px hsl(var(--field-ink) / 0.16),
+      0 30px 70px -40px hsl(24 50% 4% / 0.85);
+  }
 
-    .room-zoom,
-    .room-reset,
-    .room-light {
-      backdrop-filter: none;
-    }
+  .catalog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
 
-    .room-plinth {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.45rem;
-      padding: 0 0.25rem;
-    }
+  .catalog__head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+  }
 
-    .room-plinth__note {
-      font-size: 0.74rem;
-    }
+  .catalog__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1.25rem 1.75rem;
+  }
+
+  .catalog__col h3 {
+    margin: 0 0 0.6rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--field-amber-text));
+  }
+
+  .catalog__col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .catalog__col a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    color: hsl(var(--field-ink));
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  .dome-dialog {
+    width: min(96vw, 68rem);
+    max-width: min(96vw, 68rem);
+  }
+
+  .dome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    max-height: 92vh;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: hsl(24 30% 8%);
+    color: #f2e6d4;
+    box-shadow:
+      0 0 0 1px hsl(38 40% 60% / 0.24),
+      0 34px 80px -44px hsl(24 50% 3% / 0.95);
+  }
+
+  .dome__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem clamp(0.9rem, 2vw, 1.25rem);
+    border-bottom: 1px solid hsl(38 30% 60% / 0.2);
+  }
+
+  .dome__kicker {
+    margin: 0 0 0.2rem;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--field-amber));
+  }
+
+  .dome__head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+  }
+
+  .dome__close {
+    color: #e7d8c2;
+  }
+
+  .dome__stage {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    background: #0d0a07;
+  }
+
+  .dome__stage :global(.room-page) {
+    margin: 0 auto;
+  }
+
+  .dome__hint {
+    margin: 0;
+    padding: 0.65rem clamp(0.9rem, 2vw, 1.25rem);
+    border-top: 1px solid hsl(38 30% 60% / 0.2);
+    color: hsl(38 30% 82% / 0.82);
+    font-size: 0.76rem;
+    line-height: 1.5;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .room-poster,
-    .room-entry,
-    .room-controls,
-    .room-enter,
-    .room-enter > :last-child,
-    .room-zoom button,
-    .room-reset,
-    .room-light,
-    .room-retry {
-      transition: none;
+    .studio__viewport,
+    .studio__glow,
+    .hotspot__spot,
+    .hotspot__label,
+    .pill,
+    .panel[open] {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .studio__top {
+      align-items: flex-start;
     }
 
-    .room-detail {
-      animation: none;
-    }
-    .room-detail__actions button {
-      transition: none;
-    }
-    .room-detail__actions button:hover {
-      transform: none;
+    .studio__eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
     }
 
-    .room-enter,
-    .room-retry,
-    .room-zoom button,
-    .room-reset,
-    .room-light {
-      transform: none !important;
+    .pill {
+      min-height: 2.75rem;
+      padding: 0 0.7rem;
+      font-size: 0.76rem;
     }
 
-    .room-loading__lamp,
-    .room-loading__dots span {
-      animation: none;
+    .studio__hint {
+      font-size: 0.72rem;
+    }
+
+    .desk__screen {
+      grid-template-columns: 1fr;
+    }
+
+    .desk__files {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.3rem;
+      overflow: visible;
+      max-height: 10.5rem;
+      overflow-y: auto;
+      border-right: 0;
+      border-bottom: 2px solid #2c241a;
+    }
+
+    .desk__file {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      min-width: 0;
+    }
+
+    .desk__file-icon {
+      grid-row: span 2;
+    }
+
+    .desk__file-name {
+      overflow-wrap: anywhere;
+      font-size: 0.76rem;
+    }
+
+    .desk__file-meta {
+      font-size: 0.62rem;
     }
   }
 </style>
-
-<script>
-  const cleanups = new Map<HTMLElement, () => void>()
-
-  const setupRoom = (root: HTMLElement) => {
-    if (cleanups.has(root)) return
-
-    const stage = root.querySelector<HTMLElement>('[data-stage]')
-    const progress = root.querySelector<HTMLElement>('[data-progress]')
-    const enter = root.querySelector<HTMLButtonElement>('[data-room-enter]')
-    const enterLabel = root.querySelector<HTMLElement>('[data-room-enter-label]')
-    const retry = root.querySelector<HTMLButtonElement>('[data-room-retry]')
-    const errorPanel = root.querySelector<HTMLElement>('[data-room-error]')
-    const reset = root.querySelector<HTMLButtonElement>('[data-reset]')
-    const controls = [...root.querySelectorAll<HTMLButtonElement>('button[data-zoom], button[data-reset]')]
-
-    if (!stage || !progress || !enter || !retry || !errorPanel) return
-
-    const poster = stage.querySelector<HTMLImageElement>('.room-poster')
-    const lang = root.dataset.lang === 'en' ? 'en' : 'zh'
-    const copy =
-      lang === 'en'
-        ? {
-            loading: 'Loading the 3D viewer…',
-            loadingAction: 'Preparing…',
-            failed: 'The room could not load. Retry to try again.'
-          }
-        : {
-            loading: '正在加载三维房间…',
-            loadingAction: '正在准备…',
-            failed: '房间加载失败。可以重新加载。'
-          }
-
-    let disposed = false
-    let pending: Promise<void> | null = null
-    let cleanup: (() => void) | null = null
-    let viewerImport: Promise<typeof import('../../lib/room/viewer')> | null = null
-    const loadViewer = () => {
-      if (!viewerImport) {
-        viewerImport = import('../../lib/room/viewer').catch((error) => {
-          viewerImport = null
-          throw error
-        })
-      }
-      return viewerImport
-    }
-    const warmViewer = () => void loadViewer().catch(() => {})
-
-    const setState = (state: 'idle' | 'loading' | 'ready' | 'error') => {
-      root.dataset.state = state
-      if (poster) poster.hidden = state === 'ready'
-    }
-
-    const setControls = (enabled: boolean) => {
-      for (const control of controls) control.disabled = !enabled
-    }
-
-    const enterRoom = async () => {
-      if (pending || root.dataset.state === 'ready') return
-
-      disposed = false
-      errorPanel.hidden = true
-      setState('loading')
-      setControls(false)
-      enter.disabled = true
-      retry.disabled = true
-      progress.textContent = copy.loading
-      progress.dataset.state = 'loading'
-      if (enterLabel) enterLabel.textContent = copy.loadingAction
-
-      pending = (async () => {
-        const { mountRoom } = await loadViewer()
-        if (disposed) return
-
-        const stop = await mountRoom(root)
-        if (disposed) {
-          stop()
-          return
-        }
-
-        cleanup = stop
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-        if (disposed) return
-        setState('ready')
-        setControls(true)
-      })()
-
-      try {
-        await pending
-      } catch (error) {
-        if (disposed) return
-        console.warn('[room] Could not mount the 3D room', error)
-        stage.querySelector('canvas')?.remove()
-        setState('error')
-        setControls(false)
-        progress.textContent = copy.failed
-        progress.dataset.state = 'error'
-        errorPanel.hidden = false
-        retry.disabled = false
-        enter.disabled = false
-        if (enterLabel) enterLabel.textContent = lang === 'en' ? 'Enter the room' : '走进房间'
-      } finally {
-        pending = null
-      }
-    }
-
-    const onEnter = () => void enterRoom()
-    // A failed module fetch stays cached until this document is replaced.
-    const onRetry = () => {
-      history.replaceState({ ...history.state, retryRoom: true }, '')
-      window.location.reload()
-    }
-    const onKeydown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || root.dataset.state !== 'ready') return
-      event.preventDefault()
-      reset?.click()
-    }
-    const onContextLost = () => {
-      setState('error')
-      setControls(false)
-      progress.textContent = copy.failed
-      progress.dataset.state = 'error'
-      errorPanel.hidden = false
-      retry.disabled = false
-      enter.disabled = false
-      cleanup?.()
-      cleanup = null
-      disposed = true
-      stage.querySelector('canvas')?.remove()
-      retry.focus({ preventScroll: true })
-      if (enterLabel) enterLabel.textContent = lang === 'en' ? 'Enter the room' : '走进房间'
-    }
-
-    enter.addEventListener('click', onEnter)
-    enter.addEventListener('pointerenter', warmViewer, { once: true })
-    enter.addEventListener('focus', warmViewer, { once: true })
-    enter.addEventListener('touchstart', warmViewer, { once: true, passive: true })
-    retry.addEventListener('click', onRetry)
-    root.addEventListener('keydown', onKeydown)
-    stage.addEventListener('roomcontextlost', onContextLost)
-
-    const stop = () => {
-      disposed = true
-      cleanup?.()
-      cleanup = null
-      stage.querySelector('canvas')?.remove()
-      setState('idle')
-      setControls(false)
-      progress.textContent = ''
-      progress.dataset.state = 'idle'
-      errorPanel.hidden = true
-      enter.disabled = false
-      retry.disabled = true
-      if (enterLabel) enterLabel.textContent = lang === 'en' ? 'Enter the room' : '走进房间'
-      enter.removeEventListener('click', onEnter)
-      enter.removeEventListener('pointerenter', warmViewer)
-      enter.removeEventListener('focus', warmViewer)
-      enter.removeEventListener('touchstart', warmViewer)
-      retry.removeEventListener('click', onRetry)
-      root.removeEventListener('keydown', onKeydown)
-      stage.removeEventListener('roomcontextlost', onContextLost)
-      cleanups.delete(root)
-    }
-
-    cleanups.set(root, stop)
-    if (history.state?.retryRoom) {
-      history.replaceState({ ...history.state, retryRoom: false }, '')
-      onEnter()
-    }
-  }
-
-  const setupRooms = () => {
-    document.querySelectorAll<HTMLElement>('[data-room]').forEach(setupRoom)
-  }
-
-  const stopRooms = () => {
-    for (const cleanup of cleanups.values()) cleanup()
-    cleanups.clear()
-  }
-
-  setupRooms()
-  document.addEventListener('astro:page-load', setupRooms)
-  document.addEventListener('astro:before-preparation', stopRooms)
-  window.addEventListener('pagehide', stopRooms)
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) setupRooms()
-  })
-</script>
