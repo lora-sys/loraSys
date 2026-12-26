@@ -1,6 +1,7 @@
-// test-quality: allow text-artifact - Lora Lab entry is an Astro markup/style artifact whose lazy image, theme, and fallback contract is checked from source plus the built layer assets
+// test-quality: allow text-artifact - Lora Lab entry and the /room scene are Astro markup/style/script artifacts whose contracts are checked from source, a transpiled script harness, and built layer assets
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import test from 'node:test'
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -54,4 +55,241 @@ test('Lora Lab layer assets exist at desktop and mobile sizes within budget', as
   for (const old of ['preview-day.webp', 'preview-night.webp', 'preview-mobile-day.webp', 'preview-mobile-night.webp']) {
     await assert.rejects(stat(new URL(`../public/room/${old}`, import.meta.url)))
   }
+})
+
+const room = await read('src/components/room/RoomPage.astro')
+const diorama = await read('src/components/room/DioramaRoom.astro')
+
+test('room night studio renders the approved scene with discoverable object hotspots', async () => {
+  const scene = await stat(new URL('../public/room/night-studio.webp', import.meta.url))
+  assert.ok(scene.size > 50_000 && scene.size < 300_000, `scene asset ${scene.size} bytes`)
+  assert.match(room, /room\/night-studio\.webp/)
+  for (const hotspot of ['lamp', 'lora', 'crt', 'mochi', 'manuscript', 'dome']) {
+    assert.match(room, new RegExp(`data-hotspot='${hotspot}'`))
+  }
+  assert.match(room, /from '@\/data\/projects'/)
+  assert.match(room, /getCurrentFocusSummary/)
+  assert.match(room, /getBlogCollection/)
+})
+
+test('glass dome mounts the existing 3D room on demand and keeps its recovery UI', () => {
+  assert.match(room, /<DioramaRoom locale=\{locale\} embedded \/>/)
+  assert.match(diorama, /data-embedded=\{embedded \? 'true' : 'false'\}/)
+  assert.match(diorama, /if \(embedded\) \{\s*root\.addEventListener\('room:open', onOpen\)/)
+  assert.match(diorama, /root\.addEventListener\('room:close', onClose\)/)
+  assert.match(diorama, /import\('\.\.\/\.\.\/lib\/room\/viewer'\)/)
+  assert.match(diorama, /data-room-retry/)
+  assert.match(diorama, /data-room-error/)
+})
+
+test('room scene keeps bilingual, keyboard, reduced-motion, and safe-link contracts', async () => {
+  assert.match(room, /const t = \(zh: string, english: string\)/)
+  assert.match(room, /prefers-reduced-motion: reduce/)
+  assert.match(room, /aria-label=/)
+  assert.match(room, /<noscript>/)
+  const blank = room.match(/target='_blank'[^>]*>/g) ?? []
+  assert.ok(blank.length > 0, 'expected external links in work panes')
+  for (const tag of blank) assert.match(tag, /rel='noopener noreferrer'/)
+  assert.match(await read('DESIGN.md'), /public\/room\/night-studio\.webp/)
+  assert.match(await read('docs/interaction-matrix.md'), /Room entrance scene/)
+})
+
+test('room immersive shell hides site chrome only for the room and keeps fixed controls', () => {
+  assert.match(room, /:global\(html:has\(\.studio\)\)/)
+  assert.match(room, /:global\(body:has\(\.studio\) \.site-header\)/)
+  assert.match(room, /:global\(body:has\(\.studio\) \.site-footer\)/)
+  assert.match(room, /:global\(body:has\(\.studio\) \.plum-branch\)/)
+  assert.match(room, /\.studio \{\s*--studio-edge:[^}]*position: fixed;/)
+  assert.match(room, /max-aspect-ratio: 3 \/ 2/)
+  assert.match(room, /centerPan/)
+  assert.match(room, /repeat\(2, minmax\(0, 1fr\)\)/)
+})
+
+test('room feedback bubble shows one character at a time and clears when any panel opens', async () => {
+  const script = room.match(/<script>([\s\S]*?)<\/script>/)?.[1]
+  assert.ok(script, 'room page keeps its inline controller script')
+  const require = createRequire(import.meta.url)
+  const ts = require('typescript')
+  const transpiled = ts.transpileModule(script, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
+  }).outputText
+
+  const makeBubble = () => ({ hidden: true, textContent: '' })
+  const bubbles = { lora: makeBubble(), mochi: makeBubble() }
+  const addListener = (store, type, handler) => {
+    if (!store.has(type)) store.set(type, [])
+    store.get(type).push(handler)
+  }
+  const hotspots = ['lamp', 'lora', 'crt', 'mochi', 'manuscript', 'dome'].map((kind) => ({
+    dataset: { hotspot: kind },
+    listeners: new Map(),
+    setAttribute() {},
+    addEventListener(type, handler) {
+      addListener(this.listeners, type, handler)
+    }
+  }))
+  const roomEvents = []
+  const roomStub = { dispatchEvent(event) { roomEvents.push(event.type) } }
+  const makeDialog = (name) => ({
+    dataset: { dialog: name },
+    opened: false,
+    open: false,
+    listeners: new Map(),
+    showModal() {
+      this.opened = true
+      this.open = true
+    },
+    close() {
+      this.opened = false
+      this.open = false
+    },
+    setAttribute() {},
+    addEventListener(type, handler) {
+      addListener(this.listeners, type, handler)
+    },
+    querySelector(selector) {
+      return selector === '[data-room]' ? roomStub : null
+    }
+  })
+  const dialogs = {
+    crt: makeDialog('crt'),
+    manuscript: makeDialog('manuscript'),
+    catalog: makeDialog('catalog'),
+    dome: makeDialog('dome')
+  }
+  const root = {
+    dataset: {},
+    listeners: new Map(),
+    addEventListener(type, handler) {
+      addListener(this.listeners, type, handler)
+    },
+    emit(type, event) {
+      for (const handler of this.listeners.get(type) ?? []) handler(event)
+    },
+    querySelector(selector) {
+      if (selector === '[data-bubble="lora"]') return bubbles.lora
+      if (selector === '[data-bubble="mochi"]') return bubbles.mochi
+      const dialogMatch = selector.match(/^dialog\[data-dialog="(.+)"\]$/)
+      if (dialogMatch) return dialogs[dialogMatch[1]] ?? null
+      return null
+    },
+    querySelectorAll(selector) {
+      if (selector === '[data-hotspot]') return hotspots
+      if (selector === 'dialog[data-dialog]') return Object.values(dialogs)
+      return []
+    }
+  }
+
+  const timers = new Map()
+  const cleared = []
+  let nextTimer = 1
+  const fakeWindow = {
+    setTimeout(fn, ms) {
+      const id = nextTimer++
+      timers.set(id, { fn, ms })
+      return id
+    },
+    clearTimeout(id) {
+      cleared.push(id)
+      timers.delete(id)
+    },
+    addEventListener() {}
+  }
+  const fakeDocument = {
+    readyState: 'complete',
+    querySelectorAll(selector) {
+      return selector === '[data-studio]' ? [root] : []
+    },
+    addEventListener() {}
+  }
+  const restore = (key, value) => {
+    if (value === undefined) delete globalThis[key]
+    else globalThis[key] = value
+  }
+  const previous = {
+    document: globalThis.document,
+    window: globalThis.window,
+    requestAnimationFrame: globalThis.requestAnimationFrame
+  }
+  globalThis.document = fakeDocument
+  globalThis.window = fakeWindow
+  globalThis.requestAnimationFrame = (callback) => {
+    callback()
+    return 1
+  }
+
+  try {
+    await import(`data:text/javascript;base64,${Buffer.from(transpiled).toString('base64')}`)
+
+    const clickHotspot = (kind) => {
+    const hotspot = hotspots.find((item) => item.dataset.hotspot === kind)
+    root.emit('click', { target: { closest: (selector) => (selector === '[data-hotspot]' ? hotspot : null) } })
+  }
+  const clickOpener = (name) => {
+    const opener = { dataset: { open: name } }
+    root.emit('click', { target: { closest: (selector) => (selector === '[data-open]' ? opener : null) } })
+  }
+  const bubbleTimers = () => [...timers.entries()].filter(([, timer]) => timer.ms === 5200)
+
+  assert.equal(bubbles.lora.hidden, true)
+  assert.equal(bubbles.mochi.hidden, true)
+
+  clickHotspot('lora')
+  assert.equal(bubbles.lora.hidden, false)
+  assert.equal(bubbles.mochi.hidden, true)
+  const [loraTimerId] = bubbleTimers()[0]
+  assert.equal(bubbleTimers().length, 1)
+
+  clickHotspot('mochi')
+  assert.equal(bubbles.lora.hidden, true)
+  assert.equal(bubbles.mochi.hidden, false)
+  assert.ok(cleared.includes(loraTimerId), 'switching character clears the previous timer')
+  const [mochiTimerId] = bubbleTimers()[0]
+
+  clickHotspot('lora')
+  assert.equal(bubbles.lora.hidden, false)
+  assert.equal(bubbles.mochi.hidden, true)
+  assert.ok(cleared.includes(mochiTimerId), 'switching back clears the other timer')
+
+  for (const panel of ['manuscript', 'crt', 'dome']) {
+    clickHotspot('lora')
+    assert.equal(bubbles.lora.hidden, false)
+    clickHotspot(panel)
+    assert.equal(dialogs[panel].opened, true, `${panel} panel opens`)
+    assert.equal(bubbles.lora.hidden, true, `${panel} dismisses the Lora bubble`)
+    assert.equal(bubbles.mochi.hidden, true, `${panel} dismisses the Mochi bubble`)
+    assert.equal(bubbleTimers().length, 0, `${panel} clears the bubble timer`)
+  }
+  assert.ok(roomEvents.includes('room:open'), 'dome still requests the 3D room on open')
+
+  clickHotspot('mochi')
+  clickOpener('catalog')
+  assert.equal(dialogs.catalog.opened, true)
+  assert.equal(bubbles.mochi.hidden, true)
+  assert.equal(bubbleTimers().length, 0)
+
+  clickHotspot('lora')
+  const [, expiryTimer] = bubbleTimers()[0]
+  expiryTimer.fn()
+  assert.equal(bubbles.lora.hidden, true, 'bubble expires after its timeout')
+  assert.equal(bubbleTimers().length, 0)
+  } finally {
+    restore('document', previous.document)
+    restore('window', previous.window)
+    restore('requestAnimationFrame', previous.requestAnimationFrame)
+  }
+})
+
+test('room pan-mode feedback bubble is fixed in the viewport with safe side margins', () => {
+  const style = room.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? ''
+  const css = style.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+  const baseRule = css.match(/\.studio__bubble \{([^}]*)\}/)?.[1] ?? ''
+  assert.match(baseRule, /position:\s*absolute;/)
+  const panStart = css.search(/@media\s*\(max-aspect-ratio:\s*3\s*\/\s*2\)/)
+  assert.ok(panStart >= 0, 'room defines a pan-mode media query')
+  const panBubbleRule = css.slice(panStart).match(/\.studio__bubble[^{]*\{([^}]*)\}/)?.[1] ?? ''
+  assert.match(panBubbleRule, /position:\s*fixed;/)
+  assert.match(panBubbleRule, /left:\s*50%;/)
+  assert.match(panBubbleRule, /transform:\s*translateX\(-50%\);/)
+  assert.match(panBubbleRule, /max-width:\s*calc\(100vw\s*-\s*2\.5rem\);/)
 })

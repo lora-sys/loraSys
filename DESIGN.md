@@ -84,11 +84,13 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 ## 3D 资产与房间实装
 
 本轮经批准开放 `/room` 的模型、材质、光照、取景与必要交互适配（`/room` 锁定例外）；首屏、文章排版、双页翻书与收藏锁定区保持不动。首页地图下方是 Lora Lab 分层滚动入口，不预载房间 GLB，也不初始化实时渲染器。
+`/room` 首屏是一幅深夜工作室场景（`public/room/night-studio.webp`，由已批准的 A 概念图离线导出为 WebP）。中英文独立 `/room` 只对自身隐藏站点页头、页脚与花枝纸面，正常进站即全视口沉浸：桌面按比例 cover 铺满，窄屏或竖屏只平移场景且目录、离开、语言固定在视口安全区。台灯、Lora、Mochi、手稿、复古 CRT 与玻璃罩是覆盖实物本体的透明区域热点，不常驻圆点遮挡主体，悬停或聚焦时高亮并显示标签；首次有一次轻微发现提示，台灯、屏幕与玻璃罩带克制的局部光影呼吸，`prefers-reduced-motion` 下关闭。电脑打开真实项目的复古桌面，手稿读取真实 current-focus 笔记，玻璃罩只在点击时挂载并初始化下面的房间渲染器。
 
 已实装资产：
 
 | 资产 | 现状 | 处理 |
 | --- | --- | --- |
+| `public/room/night-studio.webp` | `/room` 首屏深夜工作室场景，1312×736，约 85 KB WebP；由已批准概念图离线导出，热区按画面百分比定位 | 作为首屏背景与视觉基准，不承载 3D；3D 仅在玻璃罩按需加载 |
 | `public/room/atelier-crt.glb` | Tripo HD 3.5 + 2K PBR，导出 `01a2b264-3180-772a-9df7-58c90048b365`；19,044 三角面，272 KB，4 张 WebP（基础色/法线/ORM/冷青自发光），meshopt + 量化 | 替换旧 `computer.glb`；桌面位置 `(-1.97, 1.38, -1.62)`，底原点，正面 +X 经 `yaw` 朝桌面外 |
 | `public/room/lora.glb` | 由双主体公仔拆分，19,700 三角面，280 KB，3 张 WebP | 独立热点、聚焦、气泡与动作 |
 | `public/room/mochi.glb` | 由同一公仔拆分，8,986 三角面，127 KB，3 张 WebP | 独立热点、聚焦、气泡与动作 |
