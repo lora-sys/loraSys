@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>超载外卖小哥</title>
+<meta name="claude:search" content="一款 3D 网页小游戏：骑电动车送外卖，车后叠着高高的餐盒，要在车流、行人和减速带之间保持平衡。用键盘驾驶，连过三单难度递增的订单。">
+<style>
+:root{color-scheme:light;--ink:#1d2340;--paper:#fffdf3;--hi:#ffcf1f;--red:#e8432e}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#f6a46b;color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+canvas{display:block}
+#hud{position:fixed;left:12px;top:12px;width:230px;background:var(--paper);padding:12px 14px 16px;font-size:14px;line-height:1.7;border-top:8px solid var(--hi);display:none}
+#hud b{float:right;font-variant-numeric:tabular-nums}
+#bar{height:12px;border:2px solid var(--ink);margin-top:4px}
+#bar i{display:block;height:100%;width:0;background:var(--red)}
+#say{position:fixed;left:0;right:0;top:18%;text-align:center;font-size:clamp(22px,4vw,40px);font-weight:900;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1d234066;padding:16px}
+#card{background:var(--paper);width:min(440px,100%);max-height:100%;overflow:auto;padding:24px 28px;border-top:14px solid var(--hi);line-height:1.8;transform:rotate(-1deg)}
+h1{font-size:34px;font-weight:900;line-height:1.2;margin-bottom:8px}
+button{font:900 18px system-ui,sans-serif;width:100%;margin-top:16px;padding:12px;border:3px solid var(--ink);background:var(--hi);color:var(--ink);cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+</style></head><body>
+<div id="hud"></div><div id="say"></div>
+<div id="menu"><div id="card"></div></div>
+<script src="../../../vendor/three-r128.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[R()*a.length|0];
+const ORDERS=[
+ {name:'写字楼的下午茶',d:300,time:40,need:5,base:20,dens:26},
+ {name:'网吧的十四份夜宵',d:500,time:48,need:6,base:35,dens:19},
+ {name:'婚宴加急大单',d:720,time:56,need:7,base:60,dens:15}];
+const FOOD=['麻辣烫','螺蛳粉','奶茶','黄焖鸡','小龙虾','煎饼','酸菜鱼'];
+
+const ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;document.body.prepend(ren.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf6a46b);scene.fog=new THREE.Fog(0xf6a46b,50,150);
+const cam=new THREE.PerspectiveCamera(62,1,.1,300);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+onresize=size;size();
+scene.add(new THREE.HemisphereLight(0xfff0dd,0x55557a,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.65);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25});scene.add(sun,sun.target);
+
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+function add(p,geo,c,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=true;p.add(m);return m}
+const box=(p,w,h,d,c,x,y,z)=>add(p,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+const cyl=(p,a,b,h,c,x,y,z)=>add(p,new THREE.CylinderGeometry(a,b,h,12),c,x,y,z);
+const ball=(p,r,c,x,y,z)=>add(p,new THREE.SphereGeometry(r,12,8),c,x,y,z);
+const group=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+function person(p,shirt){const g=group(p);
+ for(const s of[-1,1]){box(g,.18,.7,.2,0x333a55,s*.13,.35,0);box(g,.13,.6,.15,shirt,s*.38,1.05,0).rotation.z=s*.3}
+ box(g,.55,.7,.32,shirt,0,1.05,0);ball(g,.26,0xf2c49b,0,1.66,0);return g}
+
+/* 电动车 */
+const bike=group(scene),lean=group(bike);
+for(const z of[-.85,.85])cyl(lean,.36,.36,.22,0x222233,0,.36,z).rotation.z=Math.PI/2;
+box(lean,.5,.25,1.3,0x25a18e,0,.55,0);box(lean,.55,.9,.2,0x25a18e,0,.9,-.75).rotation.x=.25;
+box(lean,1,.08,.08,0x222233,0,1.45,-.65);box(lean,.45,.18,.7,0x222233,0,.8,.15);box(lean,.8,.1,.8,0x888899,0,.9,.95);
+ball(lean,.12,0xfff3a0,0,1.2,-.9);
+const rider=person(lean,0xffcf1f);rider.position.set(0,.45,.05);rider.rotation.x=-.15;
+ball(rider,.31,0xffcf1f,0,1.75,0);box(rider,.4,.12,.1,0x223355,0,1.7,-.28);
+const stackRoot=group(lean,0,.95,.95);
+
+/* 声音 */
+let ac,motor,mgain,noiseBuf;
+function audio(){if(ac){ac.resume();return}ac=new(window.AudioContext||window.webkitAudioContext)();
+ motor=ac.createOscillator();motor.type='sawtooth';mgain=ac.createGain();mgain.gain.value=0;
+ const f=ac.createBiquadFilter();f.frequency.value=600;motor.connect(f).connect(mgain).connect(ac.destination);motor.start();
+ noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}
+function tone(f,to,dur,type='square',vol=.12,delay=0){if(!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}
+function noise(freq,dur,vol){if(!ac)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+ s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ s.connect(f).connect(g).connect(ac.destination);s.start(t,0,dur)}
+
+/* 状态 */
+let S,level,obs=[],boxes=[],debris=[],order=0,total=0,sayT=0;
+const keys={};
+function say(t,d=1.6){$('say').textContent=t;sayT=d}
+function menu(html,label,fn){$('card').innerHTML=html+`<button>${label}</button>`;$('menu').style.display='flex';
+ const b=$('card').querySelector('button');b.onclick=()=>{audio();b.blur();fn()};b.focus()}
+
+function build(){
+ const o=ORDERS[order];
+ if(level){scene.remove(level);level.traverse(m=>m.geometry&&m.geometry.dispose())}
+ level=group(scene);obs=[];debris=[];boxes=[];
+ const len=o.d+200,mid=-o.d/2;
+ box(level,90,.1,len,0x8a9a68,0,-.12,mid).receiveShadow=true;
+ box(level,16,.1,len,0x55566a,0,-.05,mid).receiveShadow=true;
+ for(const s of[-1,1])box(level,1.6,.3,len,0xd8cfc0,s*8.8,.05,mid);
+ box(level,.2,.02,len,0xffcf1f,0,.01,mid);
+ for(let z=20;z>-o.d-60;z-=7){for(const x of[-4,4])box(level,.15,.02,3,0xffffff,x,.01,z);
+  for(const s of[-1,1]){const h=4+R()*12,bx=s*(13+R()*2);box(level,5,h,5.5,pick([0xe8765c,0xf2d0a4,0x6c8ebf,0x9d7cb5,0x5fae9b]),bx,h/2,z);
+   for(let y=2;y<h-1;y+=2.5)box(level,.1,.9,3.8,0xfff1b0,bx-s*2.5,y,z)}}
+ /* 终点 */
+ for(let i=0;i<16;i++)box(level,1,.03,1.5,i%2?0x111122:0xffffff,i-7.5,.02,-o.d);
+ for(const s of[-1,1])cyl(level,.2,.2,7,0xe8432e,s*8,3.5,-o.d);box(level,16,1.2,.3,0xe8432e,0,7,-o.d);
+ let last='';
+ for(let z=-35;z>-o.d+20;z-=o.dens*(.8+R()*.4)){
+  let t;do t=pick(['bump','car','ped','cone','banana','car','ped']);while(t===last);last=t;spawn(t,z);
+  if(order&&R()<.25*order)spawn(pick(['cone','car','banana']),z-7)}
+ for(let i=0;i<14;i++){const m=group(stackRoot);const c=pick([0xe8432e,0xffffff,0x2f80ed,0xff9f1c,0x25a18e]);
+  box(m,.72,.27,.62,c,0,.14,0);box(m,.76,.05,.66,0x1d2340,0,.29,0);
+  m.userData={off:(R()-.5)*.07,food:pick(FOOD)};boxes.push(m)}
+ S={x:4,z:0,v:0,yaw:0,st:0,ax:0,tx:0,tz:0,wx:0,wz:0,t:0,fine:0,cd:0,hop:0,vy:0,mode:'wait',end:0};
+ lean.add(rider);bike.position.set(4,0,0);bike.rotation.set(0,0,0);lean.rotation.set(0,0,0);rider.position.set(0,.45,.05);rider.rotation.set(-.15,0,0);
+ pose();
+}
+function spawn(t,z){
+ const g=group(level),o={t,g,hit:false,vx:0,vz:0,hx:.5,hz:.5};let x=pick([1.8,5.5,3.8]);
+ if(t==='bump'){x=0;o.hx=8;o.hz=.35;for(let i=0;i<16;i++)box(g,1,.18,.6,i%2?0x222233:0xffcf1f,i-7.5,.08,0)}
+ if(t==='cone'){o.hx=o.hz=.35;cyl(g,.05,.4,1,0xff6a00,0,.5,0);box(g,.8,.08,.8,0xff6a00,0,.04,0);cyl(g,.21,.25,.15,0xffffff,0,.55,0)}
+ if(t==='banana'){o.hx=.7;o.hz=.7;for(let i=0;i<3;i++){const b=box(g,.9,.07,.22,0xffe135,0,.05,0);b.rotation.y=i*2.1}}
+ if(t==='ped'){person(g,pick([0xc0392b,0x8e44ad,0x2980b9,0xffffff]));o.hx=.4;o.hz=.4;x=pick([-8,8]);o.vx=-Math.sign(x)*(1.6+R()*1.4+order*.3)}
+ if(t==='car'){const bus=R()<.25,h=bus?2.2:.8,l=bus?6:3.6,onc=R()<.3;x=onc?-pick([1.8,5.5]):pick([1.8,5.5]);
+  const c=bus?0x25a18e:pick([0xe8432e,0x2f80ed,0xffffff,0x9b59b6]);box(g,2,h,l,c,0,h/2+.4,0);if(!bus)box(g,1.8,.65,1.9,0xbfe3f0,0,1.5,.2);
+  for(const a of[-1,1])for(const b of[-1,1])cyl(g,.4,.4,.3,0x222233,a*.95,.4,b*l*.32).rotation.z=Math.PI/2;
+  o.hx=1;o.hz=l/2;o.vz=onc&&x<0?7+order:-(4+R()*3)}
+ g.position.set(x,0,z);obs.push(o)
+}
+/* 餐盒链：越高的盒子偏得越多 */
+function pose(){let x=0,y=0,z=0;const t=S.t;
+ boxes.forEach((m,i)=>{const k=.35+i/13,a=S.tx*k,b=S.tz*k;
+  x+=Math.sin(a)*.31;z+=Math.sin(b)*.31;m.position.set(x+m.userData.off,y,z);m.rotation.set(b,m.userData.off*2,-a);y+=.31*Math.cos(a)*Math.cos(b)})}
+function drop(dx,dz,power=1){const m=boxes.pop();if(!m)return;
+ const p=new THREE.Vector3(),q=new THREE.Quaternion();m.getWorldPosition(p);m.getWorldQuaternion(q);level.add(m);m.position.copy(p);m.quaternion.copy(q);
+ debris.push({m,v:new THREE.Vector3(Math.sin(S.yaw)*S.v*.6+dx*5*power+(R()-.5)*3,3+R()*3*power,-Math.cos(S.yaw)*S.v*.6+dz*5*power),r:new THREE.Vector3(R()*9-4,R()*9-4,R()*9-4),splat:false});
+ tone(500,90,.25,'triangle',.2);say(pick([`我的${m.userData.food}！`,`${m.userData.food}起飞了`,`${m.userData.food}：再见了妈妈`,`这份${m.userData.food}算我的……`]))}
+function splash(p){for(let i=0;i<6;i++){const m=ball(level,.09,pick([0xffd166,0xe8432e,0xfff3d6]),p.x,.2,p.z);
+ debris.push({m,v:new THREE.Vector3(R()*6-3,2+R()*4,R()*6-3),r:new THREE.Vector3(),splat:true})}noise(400,.2,.35)}
+
+function start(){build();const o=ORDERS[order];
+ menu(`<h1>第 ${order+1} 单</h1><p><strong>${o.name}</strong><br>路程 ${o.d} 米，限时 ${o.time} 秒<br>至少送到 ${o.need} 盒，跑腿费 ¥${o.base}</p>`,'出发（回车）',()=>{$('menu').style.display='none';$('hud').style.display='block';S.mode='run';say('稳住，别浪！')})}
+function fail(why){if(S.mode!=='run'&&S.mode!=='crash')return;S.mode='over';mgain&&(mgain.gain.value=0);tone(300,60,.9,'sawtooth',.18);
+ menu(`<h1>订单黄了</h1><p>${why}<br>顾客给了你一个一星差评。</p>`,'重送这单（R）',start)}
+function win(){const o=ORDERS[order],n=boxes.length;
+ if(n<o.need)return fail(`只剩 ${n} 盒，顾客要至少 ${o.need} 盒。`);
+ const bonus=Math.round((o.time-S.t)*2),pay=Math.max(0,o.base+n*5+bonus-S.fine);S.mode='over';S.won=true;mgain&&(mgain.gain.value=0);total+=pay;
+ [523,659,784,1047].forEach((f,i)=>tone(f,f,.2,'square',.1,i*.1));
+ const last=order===ORDERS.length-1;
+ menu(`<h1>送到啦！</h1><p>跑腿费 ¥${o.base}<br>完好餐盒 ${n} × ¥5 = ¥${n*5}<br>用时 ${S.t.toFixed(1)} 秒，准时奖 ¥${bonus}<br>罚款 −¥${S.fine}<br><strong>本单收入 ¥${pay}，累计 ¥${total}</strong></p>${last?'<p>三单全部完成，你就是今晚的单王。</p>':''}`,
+  last?'从第一单再来':'接下一单',()=>{if(last){order=0;total=0}else order++;start()})}
+function crash(why){scene.attach(rider);S.mode='crash';S.end=2.4;S.why=why;
+ while(boxes.length){const a=R()*6.3;drop(Math.cos(a),Math.sin(a),1.8)}
+ say('哎——呀——妈——呀——',2.4);noise(200,.9,.9);tone(900,80,1.2,'sawtooth',.15);S.fly=new THREE.Vector3(R()*4-2,11,-S.v*.35)}
+
+function step(dt){
+ if(S.mode==='run'){
+  const up=keys.KeyW||keys.ArrowUp,down=keys.KeyS||keys.ArrowDown,hard=keys.Space;
+  const inp=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
+  let a=hard?-22:down?-10:up?(S.v<20?8*(1-S.v/28):0):-1.5;
+  if(S.v<=0&&a<0)a=0;const pv=S.v;S.v=clamp(S.v+a*dt,0,20);
+  S.ax+=((S.v-pv)/dt-S.ax)*Math.min(1,dt*9);
+  S.st+=(inp-S.st)*Math.min(1,dt*6);
+  const py=S.yaw;S.yaw+=S.st*1.7*Math.min(1,S.v/6)*dt;if(!inp)S.yaw*=Math.exp(-2.2*dt);S.yaw=clamp(S.yaw,-.6,.6);
+  const lat=S.v*(S.yaw-py)/dt;
+  S.x+=Math.sin(S.yaw)*S.v*dt;S.z-=Math.cos(S.yaw)*S.v*dt;S.t+=dt;S.cd-=dt;
+  if(Math.abs(S.x)>7.5){S.x=Math.sign(S.x)*7.5;S.wx-=Math.sign(S.x)*S.v*.09;S.v*=.7;S.yaw*=-.4;noise(150,.2,.5);say('马路牙子：你好')}
+  /* 阻尼弹簧：盒子越多越软 */
+  const n=boxes.length,w=8.5-n*.3;
+  S.wx+=(-w*w*S.tx-.4*w*S.wx-lat*.18)*dt;S.wz+=(-w*w*S.tz-.4*w*S.wz+S.ax*.5)*dt;
+  S.tx=clamp(S.tx+S.wx*dt,-.7,.7);S.tz=clamp(S.tz+S.wz*dt,-.7,.7);
+  if(S.v===0&&Math.hypot(S.tx,S.tz,S.wx,S.wz)<.02)S.tx=S.tz=S.wx=S.wz=0;
+  S.load=Math.hypot(S.tx,S.tz)*n/14/.36;
+  if(S.load>1&&S.cd<=0){const m=Math.hypot(S.tx,S.tz);drop(S.tx/m,S.tz/m);S.cd=.3;S.wx*=.7;S.wz*=.7}
+  S.vy-=25*dt;S.hop=Math.max(0,S.hop+S.vy*dt);
+  bike.position.set(S.x,S.hop,S.z);bike.rotation.y=-S.yaw;
+  lean.rotation.z+=(-S.st*S.v*.022-lean.rotation.z)*Math.min(1,dt*8);
+  lean.rotation.x=clamp(S.ax*.006,-.12,.08);
+  if(motor){motor.frequency.value=60+S.v*14;mgain.gain.value=.015+S.v*.002}
+  if((down||hard)&&S.v>8&&R()<dt*14)noise(2600,.12,hard?.25:.08);
+  pose();
+  if(-S.z>=ORDERS[order].d)win();
+  else if(S.t>ORDERS[order].time)fail('超时了，饭都坨了。');
+  else if(boxes.length<ORDERS[order].need)fail('掉的盒子太多，剩下的不够交差。')
+ }else if(S.mode==='crash'){
+  S.fly.y-=18*dt;rider.position.addScaledVector(S.fly,dt);rider.rotation.x+=9*dt;rider.rotation.z+=5*dt;
+  if(rider.position.y<.3){rider.position.y=.3;S.fly.set(0,Math.abs(S.fly.y)>4?-S.fly.y*.45:0,S.fly.z*.6);if(!S.fly.y){rider.rotation.set(1.57,0,.4)}else noise(150,.2,.5)}
+  lean.rotation.z+=(1.5-lean.rotation.z)*dt*5;if((S.end-=dt)<0)fail(S.why)
+ }
+ for(const o of obs){const p=o.g.position;
+  if(o.fly){o.fly.y-=20*dt;p.addScaledVector(o.fly,dt);o.g.rotation.x+=11*dt;o.g.rotation.z+=7*dt;continue}
+  if(S.mode!=='run')continue;
+  if(Math.abs(p.z-S.z)<60){p.x+=o.vx*dt;p.z+=o.vz*dt}
+  if(o.t==='ped'&&Math.abs(p.x)>9){o.vx*=-1;p.x=clamp(p.x,-9,9)}
+  const dx=S.x-p.x,hit=Math.abs(dx)<o.hx+.35&&Math.abs(S.z-p.z)<o.hz+.8;
+  if(!hit||o.hit||S.mode!=='run')continue;o.hit=true;
+  if(o.t==='bump'){const k=S.v/20;S.wz-=k*k*3.2;S.wx+=(R()-.5)*k*2;S.vy=S.v*.28;tone(120,40,.2,'sine',.5);if(S.v>11)say('腰！我的腰！')}
+  if(o.t==='cone'){o.fly=new THREE.Vector3(-dx*6,7,-S.v);S.wx+=(dx<0?-1:1)*1.3;S.v*=.8;S.fine+=5;tone(700,200,.15);say('路锥 −¥5')}
+  if(o.t==='banana'){S.yaw=clamp(S.yaw+(R()<.5?-.5:.5),-.6,.6);S.wx+=(R()<.5?-1:1)*S.v*.1;tone(300,1400,.45,'sine',.2);say('香蕉皮漂移！')}
+  if(o.t==='ped'){o.fly=new THREE.Vector3(-dx*4,9,-S.v*.8);S.v*=.45;S.wz-=1.8;S.fine+=15;drop(0,-1);tone(1200,200,.6,'square',.15);say('大爷飞了！赔 ¥15')}
+  if(o.t==='car'){const rel=Math.abs(S.v*Math.cos(S.yaw)+o.vz);
+   if(rel>7)crash('你和一辆车进行了深入交流。');
+   else{o.hit=false;S.x=p.x+(dx<0?-1:1)*(o.hx+.4);S.wx+=(dx<0?-1:1)*1.2;S.v*=.8;S.yaw*=.3;tone(400,400,.35,'square',.12);say('嘀——！看路！')}}
+ }
+ for(const d of debris){const p=d.m.position;if(d.done)continue;
+  d.v.y-=18*dt;p.addScaledVector(d.v,dt);d.m.rotation.x+=d.r.x*dt;d.m.rotation.z+=d.r.z*dt;
+  if(p.y<.12){p.y=.12;if(d.splat){d.done=true;d.m.scale.set(1.8,.2,1.8)}
+   else{if(!d.hit){d.hit=true;splash(p.clone())}d.v.multiplyScalar(.5);d.v.y=Math.abs(d.v.y);d.r.multiplyScalar(.5);if(d.v.length()<.8){d.done=true;d.m.rotation.set(0,d.m.rotation.y,0)}}}}
+}
+function hud(){const o=ORDERS[order];
+ $('hud').innerHTML=`<strong>第 ${order+1} 单</strong> ${o.name}<br>剩余路程<b>${Math.max(0,o.d+S.z|0)} 米</b><br>剩余时间<b>${Math.max(0,o.time-S.t).toFixed(1)} 秒</b><br>餐盒（至少 ${o.need}）<b>${boxes.length} / 14</b><br>车速<b>${S.v*3.6|0} km/h</b><br>倒塌风险<div id="bar"><i style="width:${Math.min(100,(S.load||0)*100)}%"></i></div>`}
+let prev=0,acc=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-prev)/1000||0);prev=now;
+ const slow=S.mode==='crash'?.55:1;acc+=dt*slow;while(acc>1/120){step(1/120);acc-=1/120}
+ if((sayT-=dt)<0)$('say').textContent='';
+ hud();const n=boxes.length,back=cam.aspect<1?13:9;
+ cam.position.x+=(S.x*.85+1.3-cam.position.x)*Math.min(1,dt*6);cam.position.y=6+n*.17;cam.position.z=S.z+back;
+ cam.lookAt(cam.position.x-.8,2,S.z-7);
+ sun.position.set(S.x+12,25,S.z+10);sun.target.position.set(S.x,0,S.z-8);
+ ren.render(scene,cam)}
+onkeydown=e=>{if(/Arrow|Space/.test(e.code))e.preventDefault();keys[e.code]=true;
+ if(e.code==='KeyR'&&!e.repeat&&!S.won){audio();start()}};
+onkeyup=e=>keys[e.code]=false;
+onblur=()=>{for(const k in keys)keys[k]=false};
+build();
+menu(`<h1>超载外卖小哥</h1><p>14 盒外卖，一辆小电驴，一颗不想超时的心。<br><strong>W / ↑</strong> 加速　<strong>S / ↓</strong> 刹车　<strong>A D / ← →</strong> 转向<br><strong>空格</strong> 急刹（后果自负）　<strong>R</strong> 重开本单<br>点刹比猛刹稳，减速带前先收油。</p>`,'开始接单',start);
+requestAnimationFrame(loop);
+</script></body></html>

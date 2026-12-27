@@ -37,6 +37,8 @@ export const GET: APIRoute = async () => {
     `- [Now](${absolute('now')}): current focus, experiments, and focus timer.`,
     `- [Map](${absolute('map')}): Xi’an and Kagoshima with interactive 3D landmarks.`,
     `- [Lab](${absolute('lab')}): engineering experiments with evidence and limits.`,
+    `- [Games](${absolute('games')}): author game works with real screenshots and an on-site fullscreen player.`,
+    `- [Model evaluation](${absolute('model-eval')}): prompt-based model results with screenshots, copyable prompts, and on-site trials.`,
     `- [Contact](${absolute('contact')}): contact routes and social profiles.`,
     `- [Résumé](${absolute('resume')}): experience, education, and public contributions.`,
     '',

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>十秒分身</title>
+<meta name="claude:search" content="十秒分身是一个 3D 时间循环解谜游戏。每轮十秒，之前的自己变成幽灵重演动作，玩家与分身合作踩压力板、开门、乘移动平台过三关。">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#222a4d;color:#f2eedf;font:14px/1.6 "Noto Sans SC","PingFang SC",sans-serif}
+canvas{display:block}
+.u{position:fixed;left:12px;right:12px}
+#top{top:calc(10px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;pointer-events:none}
+#time{font:700 56px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+#bot{bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center}
+button{font:inherit;background:#f2eedf;color:#222a4d;border:0;border-radius:4px;padding:5px 10px;margin:2px;cursor:pointer;touch-action:none}
+#msg{min-height:22px}
+#tl{width:min(300px,45vw);height:64px}
+#win{position:fixed;inset:0;display:none;place-content:center;text-align:center;background:#161b36ee;padding:24px}
+#pad{display:none}@media(pointer:coarse){#pad{display:block}#pad button{width:56px;height:40px}}
+</style></head><body>
+<div class="u" id="top"><div><b id="name"></b><div id="who"></div><div id="own"></div></div><div id="time">10.0</div><canvas id="tl" width="300" height="64"></canvas></div>
+<div class="u" id="bot"><div id="msg"></div>
+<div id="pad"><button data-k="KeyA">左</button><button data-k="KeyW">上</button><button data-k="KeyS">下</button><button data-k="KeyD">右</button></div>
+<div id="btns"></div></div>
+<div id="win"><h2 id="wt"></h2><p id="wp"></p><div><button id="next"></button></div></div>
+<script src="../../../vendor/three-r128.min.js"></script>
+<script>
+const L=[
+{n:"第一关　替我踩一下",need:2,plat:[],doors:{D:"a"},
+map:["###########","#a...#....#","#....#....#","#S...D..E.#","#....#....#","###########"],
+hint:"门只在板被踩住时打开。第 1 轮走到黄板上待到结束（到位后可按空格定格）。",
+aha:"你不需要跑得更快，只需要让“刚才的你”留在原地。"},
+{n:"第二关　摆渡人",need:3,plat:[{p:"b",z:3,a:4,b:6}],doors:{D:"ab"},
+map:["####   ####","#b.#   #E##","#..#   #D##","#S..   ...#","#..#   #..#","#a.#   ####","####       "],
+hint:"蓝板让平台开过去。门上两盏灯：黄、蓝要同时亮。开船的分身记得晚点出发，或者你先上船。",
+aha:"一个你开船，一个你守门，第三个你只管往前走。"},
+{n:"第三关　过去的乘客",need:4,plat:[{p:"b",z:3,a:4,b:6}],doors:{D:"abc"},
+map:["####   #######","#b.#   #c.####","#..#   #..####","#S..   ...D.E#","#..#   #..####","#a.#   #######","####          "],
+hint:"粉板在对岸。幽灵也能坐船：先录一个开船的你，再录一个坐船过去的你。",
+aha:"过去的你不只是开关，也能是另一个过去的你的乘客。"}];
+const COL={a:0xffc43d,b:0x35d0e0,c:0xff6fae},GC=[0x9b8cff,0x7be08a,0xff8a5c],$=i=>document.getElementById(i);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,200);
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x40305a,.75));
+const sun=new THREE.DirectionalLight(0xfff0d0,.7);sun.position.set(-3,12,6);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15});scene.add(sun);
+let AC;function beep(f,d=.1,type="sine",to=f,v=.08){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+function box(w,h,d,c,x,y,z,par=world){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m}
+function actor(c,ghost,n){const g=new THREE.Group(),m=mat(c,ghost?{transparent:true,opacity:.6,emissive:c,emissiveIntensity:.35}:{});
+[[new THREE.CylinderGeometry(.2,.26,.45,16),.25],[new THREE.SphereGeometry(.21,16,12),.66]].forEach(([geo,y])=>{const k=new THREE.Mesh(geo,m);k.position.y=y;k.castShadow=!ghost;g.add(k)});
+box(.24,.08,.08,0x161b36,0,.69,.19,g);
+if(n){const cv=document.createElement("canvas");cv.width=cv.height=64;const x=cv.getContext("2d");x.fillStyle="#fff";x.font="bold 48px sans-serif";x.textAlign="center";x.fillText(n,32,50);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));s.position.y=1.15;s.scale.set(.5,.5,1);g.add(s)}
+world.add(g);return g}
+
+let li=0,lv,world,ghosts=[],rec,t,P,start,plats,doors,plates,running,won=false,routes=true,prev="",keys={};
+const cell=(x,z)=>(lv.map[Math.floor(z)]||"")[Math.floor(x)]||" ";
+const on=(p,q)=>cell(q[0],q[1])===p;
+const ownerOf=p=>ghosts.findIndex(g=>g.path.some(q=>on(p,q)));
+function load(i){li=i;lv=L[i];ghosts=[];won=false;$("win").style.display="none";round();say(`需要 ${lv.need} 个你配合。按方向键或 WASD 开始计时。`)}
+function round(){
+ if(world)scene.remove(world);world=new THREE.Group();scene.add(world);plates=[];doors=[];
+ lv.map.forEach((row,z)=>[...row].forEach((c,x)=>{const X=x+.5,Z=z+.5;
+  if(c===" ")return;
+  if(c==="#")return box(1,.8,1,0x56628f,X,.1,Z);
+  box(.97,.3,.97,c==="E"?0x7be08a:(x+z)%2?0xd8d5cc:0xcbc8c0,X,-.15,Z);
+  if(c==="S")start=[X,Z];
+  if(COL[c])plates.push({p:c,m:box(.7,.12,.7,COL[c],X,.05,Z),down:false});
+  if(c==="D"){const need=[...lv.doors.D],m=box(.96,1.2,.3,0x3a3f66,X,.6,Z);
+   const lamps=need.map((p,k)=>box(.18,.18,.05,COL[p],(k-(need.length-1)/2)*.3,.25,.17,m));doors.push({x,z,need,m,lamps,open:false})}
+  if(c==="E"){const r=new THREE.Mesh(new THREE.TorusGeometry(.35,.06,8,32),mat(0x7be08a,{emissive:0x2a7040}));r.position.set(X,.7,Z);world.add(r)}
+ }));
+ plats=lv.plat.map(d=>({...d,x:d.a,m:box(.96,.24,.96,COL[d.p],d.a+.5,-.13,d.z+.5)}));
+ ghosts.forEach((g,i)=>{g.m=actor(GC[i],true,i+1);g.m.position.set(start[0],0,start[1]);
+  const pts=g.path.map(q=>new THREE.Vector3(q[0],.06+i*.03,q[1]));g.line=new THREE.Group();
+  g.line.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:GC[i]})));
+  pts.forEach((v,k)=>{if(k%60===59){const s=box(.1,.1,.1,GC[i],v.x,v.y,v.z,g.line);s.castShadow=false}});
+  g.line.visible=routes;world.add(g.line)});
+ P={x:start[0],z:start[1],m:actor(0xfff7e0,false,0)};P.m.position.set(P.x,0,P.z);
+ rec=[];t=0;running=false;prev="";resize();hud();
+}
+function walk(x,z){return[[-.22,-.22],[.22,-.22],[-.22,.22],[.22,.22]].every(([dx,dz])=>{
+ const X=x+dx,Z=z+dz,c=cell(X,Z);
+ if(plats.some(p=>X>=p.x&&X<p.x+1&&Math.floor(Z)===p.z))return true;
+ if(c==="D"){const d=doors[0];const a=P.x-d.x-.5,b=P.z-d.z-.5;return d.open||(Math.abs(a)<.72&&Math.abs(b)<.72&&Math.hypot(x-d.x-.5,z-d.z-.5)>=Math.hypot(a,b))}
+ return c!==" "&&c!=="#"})}
+function step(){
+ const before=ghosts.map(g=>t?g.path[t-1]:start),me=[P.x,P.z],all=[...before,me];
+ plates.forEach(pl=>{const d=all.some(q=>on(pl.p,q));if(d!==pl.down){pl.down=d;beep(d?520:300,.09,"square",d?780:200,.05)}pl.m.position.y=d?0:.05});
+ plats.forEach(p=>{const o=ownerOf(p.p),drive=on(p.p,o<0?me:before[o]),goal=drive?p.b:p.a,nx=p.x+Math.max(-1/30,Math.min(1/30,goal-p.x));
+  const riding=Math.floor(P.z)===p.z&&P.x>=p.x&&P.x<p.x+1;
+  if(riding&&nx!==p.x)P.x=Math.max(nx+.23,Math.min(nx+.77,P.x+nx-p.x));
+  p.x=nx;p.m.position.x=nx+.5});
+ doors.forEach(d=>{const o=d.need.every(p=>all.some(q=>on(p,q)));if(o&&!d.open)beep(160,.35,"sawtooth",480);d.open=o;
+  d.lamps.forEach((m,k)=>m.visible=all.some(q=>on(d.need[k],q))||Math.floor(t/20)%2===0)});
+ let dx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),dz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+ if(dx||dz){const s=4/60/Math.hypot(dx,dz);if(walk(P.x+dx*s,P.z))P.x+=dx*s;if(walk(P.x,P.z+dz*s))P.z+=dz*s;P.m.rotation.y=Math.atan2(dx,dz)}
+ P.m.position.set(P.x,0,P.z);
+ ghosts.forEach(g=>{const q=g.path[t],a=g.m.position;if(q[0]!==a.x||q[1]!==a.z)g.m.rotation.y=Math.atan2(q[0]-a.x,q[1]-a.z);a.set(q[0],0,q[1])});
+ rec.push([P.x,P.z]);t++;
+ if(cell(P.x,P.z)==="E")return finish();
+ if(t<600&&t>=420&&t%60===0)beep(1200,.06);
+ if(t===600)endRound();
+}
+function endRound(){
+ beep(900,.5,"triangle",90,.12);
+ if(ghosts.length<lv.need-1){ghosts.push({path:rec});say(`第 ${ghosts.length} 个分身已留下。时间倒流！`)}
+ else say("分身名额已满，本轮未保存。按 Z 可撤销最后一个分身。");
+ round();
+}
+function finish(){won=true;running=false;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.4,"triangle"),i*110));
+ $("wt").textContent="原来如此！";$("wp").textContent=lv.aha;$("next").textContent=li<2?"进入下一关":"从第一关再玩";$("win").style.display="grid"}
+function say(s){$("msg").textContent=s}
+function act(k){
+ AC=AC||new AudioContext();AC.resume();
+ if(k==="KeyT")return load(li);
+ if(won)return;
+ if(k==="KeyR"){round();say("重录本轮")}
+ if(k==="KeyZ"){ghosts.pop();round();say("已撤销最后一个分身")}
+ if(k==="KeyG"){routes=!routes;ghosts.forEach(g=>g.line.visible=routes)}
+ if(k==="KeyH")say(lv.hint);
+ if(k==="Space"){if(!running)running=true;else{keys={};const n=ghosts.length;while(t<600&&!won&&n===ghosts.length&&t>0)step()}}
+ if(/Key[WASD]$|Arrow/.test(k))running=true;
+}
+[["重录本轮 R","KeyR"],["定格到结束 空格","Space"],["撤销分身 Z","KeyZ"],["重置本关 T","KeyT"],["路线 G","KeyG"],["提示 H","KeyH"]].forEach(([s,k])=>{const b=document.createElement("button");b.textContent=s;b.onclick=()=>{b.blur();act(k)};$("btns").append(b)});
+addEventListener("keydown",e=>{if(/Space|Arrow/.test(e.code))e.preventDefault();keys[e.code]=true;if(!e.repeat)act(e.code)});
+addEventListener("keyup",e=>keys[e.code]=false);addEventListener("blur",()=>keys={});
+document.querySelectorAll("#pad button").forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>{keys[k]=true;act(k)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[k]=false});
+$("next").onclick=()=>load((li+1)%3);
+function hud(){
+ $("name").textContent=lv.n;$("who").textContent=`第 ${ghosts.length+1} 轮，共需 ${lv.need} 个你`;
+ $("time").textContent=((600-t)/60).toFixed(1);$("time").style.color=t>=420?"#ff8a5c":"";
+ const o=plats.length?ownerOf("b"):-1;$("own").textContent=o<0?"":`平台听命于分身 ${o+1}`;
+ const c=$("tl").getContext("2d");c.clearRect(0,0,300,64);
+ [...ghosts.map(g=>g.path),rec].forEach((path,i)=>{const y=i*16+2;c.fillStyle="#ffffff22";c.fillRect(0,y,300,12);
+  path.forEach((q,k)=>{const h=cell(q[0],q[1]);if(COL[h]){c.fillStyle="#"+COL[h].toString(16).padStart(6,"0");c.fillRect(k/2,y,1,12)}});
+  c.fillStyle="#fff";c.font="10px sans-serif";c.fillText(i<ghosts.length?"分身 "+(i+1):"现在",3,y+10)});
+ c.fillStyle="#fff";c.fillRect(t/2,0,1,64);
+}
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const W=Math.max(...lv.map.map(r=>r.length)),H=lv.map.length,d=Math.max(W/2/(.364*cam.aspect),H/2/.364*1.25)*1.12;
+ cam.position.set(W/2,d*.84,H/2+d*.54);cam.lookAt(W/2,0,H/2)}
+addEventListener("resize",resize);
+load(0);
+let last=performance.now(),acc=0;
+(function loop(now=last){requestAnimationFrame(loop);acc+=Math.min(.1,(now-last)/1000);last=now;
+ while(acc>=1/60){acc-=1/60;if(running&&!won)step()}
+ doors.forEach(d=>d.m.position.y+=((d.open?-.62:.6)-d.m.position.y)*.25);
+ hud();R.render(scene,cam)})();
+</script></body></html>

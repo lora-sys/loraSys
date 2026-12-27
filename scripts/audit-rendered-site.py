@@ -38,6 +38,8 @@ class Page(HTMLParser):
 
 pages = {}
 for file in ROOT.rglob('*.html'):
+    if file.relative_to(ROOT).as_posix().startswith('games/runtime/'):
+        continue
     p = Page(file); p.feed(file.read_text()); pages[file] = p
 
 def local_file(raw_path):

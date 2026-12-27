@@ -18,6 +18,8 @@ const required = [
   'writing/index.html',
   'work/index.html',
   'lab/index.html',
+  'games/index.html',
+  'model-eval/index.html',
   'projects/index.html',
   'projects/zhihu-threads/index.html',
   'about/index.html',
@@ -29,6 +31,8 @@ const required = [
   'en/index.html',
   'en/work/index.html',
   'en/lab/index.html',
+  'en/games/index.html',
+  'en/model-eval/index.html',
   'en/writing/index.html',
   'en/writing/language/zh-CN/index.html',
   'en/writing/language/en-US/index.html',
@@ -38,6 +42,17 @@ const required = [
   'en/search/index.html',
   'en/resume/index.html',
   'en/projects/zhihu-threads/index.html',
+  'games/runtime/skybound-campaign/index.html',
+  'games/runtime/evals/overloaded-delivery/gpt-6-3-astra/index.html',
+  'games/runtime/evals/overloaded-delivery/claude-sonnet-5-6/index.html',
+  'games/runtime/evals/reverse-mini-golf/gpt-6-3-astra/index.html',
+  'games/runtime/evals/reverse-mini-golf/claude-sonnet-5-6/index.html',
+  'games/runtime/evals/ten-second-clone/gpt-6-3-astra/index.html',
+  'games/runtime/evals/ten-second-clone/claude-sonnet-5-6/index.html',
+  'games/runtime/evals/echo-field/gpt-6-3-astra/index.html',
+  'games/runtime/evals/echo-field/claude-sonnet-5-6/index.html',
+  'games/runtime/evals/obsidian/claude-sonnet-5-6/index.html',
+  'games/runtime/vendor/three-r128.min.js',
   '404.html',
   'rss.xml',
   'robots.txt',
@@ -79,6 +94,8 @@ const attributeValue = (tag, name) =>
 for (const file of files.filter((path) => textExtensions.has(extname(path)))) {
   const source = htmlByFile.get(file)?.source ?? readFileSync(file, 'utf8')
   const label = relative(dist, file)
+  // Embedded game runtimes are self-contained apps, not site pages.
+  if (label.split('\\').join('/').startsWith('games/runtime/')) continue
 
   if (source.includes(`${base}${base}`)) failures.push(`${label}: duplicated Pages base path`)
   if (
@@ -132,7 +149,11 @@ if (existsSync(dist)) {
     ['about/index.html', `${base}/resume`],
     ['about/index.html', `${base}/contact`],
     ['en/about/index.html', `${base}/en/resume`],
-    ['en/about/index.html', `${base}/en/contact`]
+    ['en/about/index.html', `${base}/en/contact`],
+    ['games/index.html', 'data-player-target'],
+    ['en/games/index.html', 'data-player-target'],
+    ['model-eval/index.html', 'data-model-tabs'],
+    ['en/model-eval/index.html', 'data-model-tabs']
   ]) {
     if (!readFileSync(join(dist, file), 'utf8').includes(requiredText)) {
       failures.push(`${file}: missing required new feature evidence ${requiredText}`)

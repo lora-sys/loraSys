@@ -14,7 +14,11 @@ export function collectHtmlPages(dist) {
     for (const entry of readdirSync(directory)) {
       const path = join(directory, entry)
       if (statSync(path).isDirectory()) walk(path)
-      else if (extname(path) === '.html') files.push(path)
+      else if (
+        extname(path) === '.html' &&
+        !relative(dist, path).split('\\').join('/').startsWith('games/runtime/')
+      )
+        files.push(path)
     }
   }
   walk(dist)
