@@ -105,7 +105,7 @@ const t = (zh: string, english: string) => (en ? english : zh)
             const iframe = document.createElement('iframe')
             iframe.className = 'player-frame'
             iframe.title = target.title
-            iframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms')
+            iframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-downloads')
             iframe.setAttribute('allow', 'fullscreen; autoplay')
             iframe.setAttribute('allowfullscreen', '')
             let loadHandler: (() => void) | null = null
@@ -219,7 +219,9 @@ const t = (zh: string, english: string) => (en ? english : zh)
         controller.handleFullscreenChange(Boolean(document.fullscreenElement))
       })
       window.addEventListener('popstate', () => controller.handleHistoryBack())
-      window.addEventListener('pagehide', () => controller.dispose())
+      window.addEventListener('pagehide', (event) => {
+        if (!event.persisted) controller.dispose()
+      })
     }
   }
 </script>
