@@ -122,9 +122,7 @@ const copy =
         dialog.close()
     })
     dialog.addEventListener('close', () => {
-      // A queued close event must not steal focus from another preview being opened.
-      const active = document.activeElement
-      if (active === document.body || (active && dialog.contains(active))) trigger.focus()
+      if (!document.querySelector('dialog[open]')) trigger.focus()
     })
   })
 </script>

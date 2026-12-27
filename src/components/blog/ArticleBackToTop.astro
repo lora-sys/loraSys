@@ -20,11 +20,15 @@ const { label } = Astro.props
   const button = actions?.querySelector<HTMLButtonElement>('#to-top-btn')
   const header = document.getElementById('content-header')
   if (!actions || !button || !header) throw new Error('Missing article navigation controls')
+  const heading = header.querySelector<HTMLElement>('h1') ?? header
   button.addEventListener('click', () => {
     window.scrollTo({
       top: 0,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     })
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1')
+    heading.focus({ preventScroll: true })
+    heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
   })
   const observer = new IntersectionObserver(([entry]) => {
     actions.classList.toggle('is-visible', !entry.isIntersecting)
@@ -82,6 +86,14 @@ const { label } = Astro.props
   }
   .top-icon {
     opacity: 1;
+  }
+  :global(#content-header h1:focus) {
+    outline: none;
+  }
+  :global(#content-header h1:focus-visible) {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 6px;
+    border-radius: 0.25rem;
   }
   @media (prefers-reduced-motion: reduce) {
     .article-actions {

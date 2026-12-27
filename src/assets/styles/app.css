@@ -221,6 +221,23 @@ html[data-theme-transition='true']
     html:not([data-theme-transition='true'])::view-transition-new(root) {
       animation: 190ms ease both vt-page-in;
     }
+
+    .site-header {
+      view-transition-name: site-header;
+    }
+
+    html[data-theme-transition='true'] .site-header {
+      view-transition-name: none;
+    }
+
+    ::view-transition-group(site-header) {
+      animation: none;
+    }
+
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header) {
+      animation-duration: var(--motion-base);
+    }
   }
 
   html[data-theme-transition='true']::view-transition-old(root) {

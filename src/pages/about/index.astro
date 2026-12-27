@@ -231,6 +231,31 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   <div class='not-prose social-wrap'><SocialGrid links={socialLinks} compact /></div>
 </PageLayout>
 
+<script>
+  const toc = document.querySelector<HTMLDetailsElement>('.about-mobile-toc')
+  toc?.addEventListener('click', (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
+    if (!link || !toc.open) return
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)))
+    if (!target) return
+    event.preventDefault()
+    toc.open = false
+    target.setAttribute('tabindex', '-1')
+    target.focus({ preventScroll: true })
+    history.replaceState(null, '', link.hash)
+    target.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
+</script>
+
 <style>
   h2 {
     display: flex;
@@ -246,11 +271,29 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     border-block: 1px solid hsl(var(--border));
   }
   .about-mobile-toc summary {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     padding-block: 0.7rem;
     color: hsl(var(--foreground));
     cursor: pointer;
     font-size: var(--type-body);
     font-weight: 560;
+    list-style: none;
+  }
+  .about-mobile-toc summary::-webkit-details-marker {
+    display: none;
+  }
+  .about-mobile-toc summary::after {
+    content: '+';
+    color: hsl(var(--muted-foreground));
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+  .about-mobile-toc[open] summary::after {
+    content: '−';
   }
   .about-mobile-toc nav {
     padding-bottom: 0.8rem;

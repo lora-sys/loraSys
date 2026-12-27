@@ -67,6 +67,7 @@ const activePlace = places[0]
       <div class='travel-map__landmark-stage' data-map-landmark-stage></div>
     </div>
     <p class='travel-map__coordinates' data-map-coordinates data-pagefind-ignore='all'>{formatCoordinates(activePlace.coordinates)}</p>
+    <p class='travel-map__status' role='status' aria-live='polite' data-map-status></p>
     <p class='travel-map__hint' data-pagefind-ignore='all'>
       {en ? 'Drag to explore · pinch or use + / − to zoom' : '拖拽探索 · 双指或 + / − 缩放'}
     </p>
@@ -294,7 +295,10 @@ const activePlace = places[0]
     font-size: 0.62rem;
   }
   .travel-map__overview {
+    display: inline-flex;
+    min-height: 2.75rem;
     align-self: start;
+    align-items: center;
     margin-top: 0.65rem;
     border: 0;
     padding: 0;
@@ -304,10 +308,19 @@ const activePlace = places[0]
     text-decoration: underline;
     text-underline-offset: 0.25rem;
     cursor: pointer;
+    touch-action: manipulation;
   }
   .travel-map__overview:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 3px;
+  }
+  .travel-map__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .travel-map__landmark {
     position: relative;
@@ -403,6 +416,7 @@ const activePlace = places[0]
       const label = root.querySelector<HTMLElement>('[data-map-label]')!
       const copy = root.querySelector<HTMLElement>('[data-map-copy]')!
       const coordinates = root.querySelector<HTMLElement>('[data-map-coordinates]')!
+      const status = root.querySelector<HTMLElement>('[data-map-status]')
       const landmark = root.querySelector<HTMLElement>('[data-map-landmark]')!
       const landmarkStage = root.querySelector<HTMLElement>('[data-map-landmark-stage]')!
       const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-place]'))
@@ -415,18 +429,23 @@ const activePlace = places[0]
         model: string
         copy: string
       }>
-      // The home tile always opens on Xi'an; only the full map page remembers the last choice.
-      const rememberPlace = !root.classList.contains('travel-map--compact')
+      const fullMap = !root.classList.contains('travel-map--compact')
       let savedPlace: string | null = null
-      if (rememberPlace) {
-        try {
-          savedPlace = sessionStorage.getItem('lora-map-place')
-        } catch {
-          savedPlace = null
-        }
+      try {
+        savedPlace = sessionStorage.getItem('lora-map-place')
+      } catch {
+        savedPlace = null
+      }
+      const requestedPlace = fullMap ? new URL(location.href).searchParams.get('place') : null
+      const urlPlace = places.some((place) => place.id === requestedPlace) ? requestedPlace : null
+      if (fullMap && requestedPlace !== null && !urlPlace) {
+        const next = new URL(location.href)
+        next.searchParams.delete('place')
+        history.replaceState(history.state, '', next)
       }
       let active =
-        places.find((place) => place.id === (savedPlace ?? root.dataset.activePlace)) ?? places[0]
+        places.find((place) => place.id === (urlPlace ?? savedPlace ?? root.dataset.activePlace)) ??
+        places[0]
       let landmark3d: MapDiorama3DHandle | null = null
       let mountedLandmarkId: string | null = null
       let landmarkRequest = 0
@@ -529,15 +548,20 @@ const activePlace = places[0]
       const selectPlace = (place: (typeof places)[number], fly = true) => {
         active = place
         root.dataset.activePlace = place.id
-        if (rememberPlace) {
-          try {
-            sessionStorage.setItem('lora-map-place', place.id)
-          } catch {}
+        try {
+          sessionStorage.setItem('lora-map-place', place.id)
+        } catch {}
+        if (fullMap && fly) {
+          const next = new URL(location.href)
+          if (place.id === places[0].id) next.searchParams.delete('place')
+          else next.searchParams.set('place', place.id)
+          history.replaceState(history.state, '', next)
         }
         title.textContent = place.name
         label.textContent = place.label
         copy.textContent = place.copy
         coordinates.textContent = formatCoordinates(place.coordinates)
+        if (status && fly) status.textContent = `${place.name} · ${place.label}`
         const fallback = landmark.querySelector<HTMLElement>('[data-map-landmark-fallback] span')
         if (fallback) fallback.textContent = place.id === 'xian' ? '雁塔' : '鳥居'
         buttons.forEach((button) =>

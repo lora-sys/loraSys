@@ -192,6 +192,30 @@ const directoryItems: DirectoryItem[] = [
     if (!archiveState || !archive) return
     archiveState.textContent = archive.open ? '目录已展开' : '目录已收起'
   }
+  const archiveParams = new URLSearchParams(location.search)
+  const hasArchiveTarget = ['type', 'owner', 'content-q'].some((key) => archiveParams.has(key))
+  let archiveHashTarget: HTMLElement | null = null
+  try {
+    archiveHashTarget = location.hash
+      ? document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      : null
+  } catch {
+    archiveHashTarget = null
+  }
+  const hasArchiveHash =
+    location.hash === '#archive' || Boolean(archiveHashTarget?.closest('[data-work-archive]'))
+  if (archive && (hasArchiveTarget || hasArchiveHash)) {
+    archive.open = true
+    if (
+      archiveHashTarget &&
+      archiveHashTarget !== archive &&
+      !archiveHashTarget.matches('[data-project-item]')
+    ) {
+      requestAnimationFrame(() =>
+        archiveHashTarget.scrollIntoView({ block: 'start', behavior: 'instant' })
+      )
+    }
+  }
   archive?.addEventListener('toggle', updateArchiveState)
   updateArchiveState()
 </script>
