@@ -332,6 +332,12 @@ test('mobile reading controls tuck clear of text while staying reachable', async
   assert.doesNotMatch(content, /#00000091;z-index:31/)
   assert.match(controls, /TUCK_DELAY = 1600/)
   assert.match(controls, /translateX\(calc\(100% - 0\.625rem\)\)/)
+  const actionsBase = controls.match(/\n  \.article-actions \{([\s\S]*?)\n  \}/)?.[1] ?? ''
+  assert.ok(actionsBase.trim().length > 0, 'article-actions base rule is present')
+  assert.doesNotMatch(actionsBase, /opacity: 0/)
+  assert.match(controls, /\.article-actions > :global\(\*:not\(#to-top-btn\)\) \{\s*pointer-events: auto;/)
+  assert.match(controls, /\.article-actions\.is-visible #to-top-btn \{\s*opacity: 1;\s*pointer-events: auto;/)
+  assert.match(controls, /#to-top-btn \{[^}]*opacity: 0;[^}]*pointer-events: none;/)
   assert.match(controls, /@media \(max-width: 767px\)/)
   assert.match(controls, /addEventListener\('focusin'/)
   assert.match(controls, /sidebar\?\.classList\.contains\('show'\)/)

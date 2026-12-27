@@ -162,12 +162,12 @@ const { label } = Astro.props
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    opacity: 0;
     pointer-events: none;
     transform: translateX(calc(-1 * var(--actions-right)));
-    transition:
-      opacity var(--motion-base) ease,
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .article-actions > :global(*:not(#to-top-btn)) {
+    pointer-events: auto;
   }
   @media (min-width: 640px) {
     .article-actions {
@@ -178,7 +178,7 @@ const { label } = Astro.props
       height: 3rem;
     }
   }
-  .article-actions.is-visible {
+  .article-actions.is-visible #to-top-btn {
     opacity: 1;
     pointer-events: auto;
   }
@@ -197,6 +197,9 @@ const { label } = Astro.props
     background: hsl(var(--card));
     color: hsl(var(--foreground));
     box-shadow: var(--field-shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) ease;
   }
   #to-top-btn svg {
     width: 1.1rem;
@@ -218,7 +221,8 @@ const { label } = Astro.props
     border-radius: 0.25rem;
   }
   @media (prefers-reduced-motion: reduce) {
-    .article-actions {
+    .article-actions,
+    #to-top-btn {
       transition: none;
     }
   }
