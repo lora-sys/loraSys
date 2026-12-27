@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
+import PostcardDestination from '@/components/experiences/PostcardDestination.astro'
 import Icon from '@/components/ui/Icon.astro'
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -25,6 +26,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
       >
     </header>
     <TravelMap locale='en-US' eager />
+    <PostcardDestination locale='en-US' />
     <footer class='map-page__footer'>
       <a href={`${base}/en/about`}>More about me <Icon name='arrow-up-right' size={14} /></a>
       <a href={`${base}/en/contact`}>Say hello <Icon name='mail' size={14} /></a>

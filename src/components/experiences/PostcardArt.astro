@@ -1,0 +1,217 @@
+---
+import {
+  developVisuals,
+  postcardPalettes,
+  type DayPeriod
+} from '../../lib/experiences/postcard'
+
+interface Props {
+  period: DayPeriod
+  idPrefix?: string
+  label?: string
+  progress?: number
+  class?: string
+}
+
+const { period, idPrefix = 'pc-', label, progress = 1, class: className } = Astro.props
+const id = (name: string) => `${idPrefix}${name}`
+const palette = postcardPalettes[period]
+const paletteStyle = Object.entries(palette)
+  .map(([key, value]) => `${key}:${value}`)
+  .join(';')
+const visuals = developVisuals(progress)
+
+let seed = 59826
+const rnd = () => {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+let town = ''
+let sea = ''
+for (let i = 0; i < 165; i++) {
+  const x = 24 + rnd() * 845
+  const w = 1 + rnd() * 6
+  const h = 1 + rnd() * 5
+  town += `<rect x="${x.toFixed(1)}" y="${(305 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${rnd() < 0.3 ? 'var(--pc-town-roof)' : 'var(--pc-town-warm)'}"/>`
+}
+for (let i = 0; i < 320; i++) {
+  const y = 312 + rnd() * 110
+  const x = rnd() * 900
+  const l = (rnd() * 76 + 5) * (0.5 + (y - 313) / 135)
+  const h = rnd() * 1.7 + 0.45
+  sea += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}l${l.toFixed(1)} ${(rnd() * 1.6 - 0.8).toFixed(1)}l${(-l * 0.72).toFixed(1)} ${h.toFixed(1)}Z" fill="${rnd() < 0.48 ? 'var(--pc-ripple-1)' : 'var(--pc-ripple-2)'}" opacity="${(rnd() * 0.48 + 0.14).toFixed(2)}"/>`
+}
+for (let i = 0; i < 70; i++) {
+  const y = rnd() * 110
+  const a = rnd() * (100 - y * 0.35)
+  const x = 665 + (rnd() - 0.5) * (80 + y * 0.9)
+  sea += `<path d="M${(x - a * 0.5).toFixed(1)} ${(y + 311).toFixed(1)}h${a.toFixed(1)}l${(-a * 0.7).toFixed(1)} ${(rnd() * 2.5 + 0.4).toFixed(1)}Z" fill="${rnd() < 0.64 ? 'var(--pc-glint-1)' : 'var(--pc-glint-2)'}" opacity="${(0.94 - y * 0.003).toFixed(2)}"/>`
+}
+const description =
+  label ??
+  '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'
+---
+
+<svg
+  class:list={['postcard-art', className]}
+  viewBox='0 0 900 495'
+  role='img'
+  aria-label={description}
+  xmlns='http://www.w3.org/2000/svg'
+  data-postcard-art
+  data-period={period}
+  style={paletteStyle}
+>
+  <defs>
+    <linearGradient id={id('sky')} x2='0' y2='1'>
+      <stop stop-color='var(--pc-sky-1)'></stop>
+      <stop offset='.63' stop-color='var(--pc-sky-2)'></stop>
+      <stop offset='1' stop-color='var(--pc-sky-3)'></stop>
+    </linearGradient>
+    <linearGradient id={id('sea')} x2='0' y2='1'>
+      <stop stop-color='var(--pc-sea-1)'></stop>
+      <stop offset='.44' stop-color='var(--pc-sea-2)'></stop>
+      <stop offset='1' stop-color='var(--pc-sea-3)'></stop>
+    </linearGradient>
+    <linearGradient id={id('rock')} x2='0.2' y2='1'>
+      <stop stop-color='var(--pc-rock-1)'></stop>
+      <stop offset='1' stop-color='var(--pc-rock-2)'></stop>
+    </linearGradient>
+    <pattern id={id('dots')} width='3' height='3' patternUnits='userSpaceOnUse' patternTransform='rotate(20)'>
+      <circle cx='1.5' cy='1.5' r='.75' fill='var(--pc-dot)' opacity='.28'></circle>
+    </pattern>
+    <pattern id={id('hatch')} width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(23)'>
+      <path d='M0 0v6' stroke='var(--pc-hatch)' stroke-width='1.5' opacity='.25'></path>
+    </pattern>
+    <filter id={id('noise')} x='0' y='0' width='100%' height='100%'>
+      <feTurbulence type='fractalNoise' baseFrequency='.66' numOctaves='3' stitchTiles='stitch'></feTurbulence>
+      <feColorMatrix type='saturate' values='0'></feColorMatrix>
+    </filter>
+    <clipPath id={id('edge')}><rect x='21' y='21' width='858' height='399' rx='1'></rect></clipPath>
+    <g id={id('boat')}>
+      <path d='M0 15H120L111 29H12Z' fill='var(--pc-boat-hull)'></path>
+      <path d='M-1 15H122L118 20H4Z' fill='var(--pc-boat-stripe)'></path>
+      <path d='M14 2H104L111 15H9ZM24-10H90L97 2H24Z' fill='var(--pc-boat-cabin)'></path>
+      <path d='M26-9H86V-4H26ZM14 4H104V9H14Z' fill='var(--pc-boat-dark)'></path>
+      <path d='M34-10V-3M44-10V-3M54-10V-3M64-10V-3M74-10V-3M84-10V-3M23 3V10M33 3V10M43 3V10M53 3V10M63 3V10M73 3V10M83 3V10M93 3V10' fill='none' stroke='var(--pc-boat-line)' stroke-width='2'></path>
+      <path d='M19-11H93M9 1H106M31-11V-25H39M70-10V-38M64-30H78M70-31L87-11H48Z' stroke='var(--pc-boat-hull)' stroke-width='1.5' fill='none'></path>
+      <path d='M33-12V-23H44V-12' fill='var(--pc-boat-stripe)'></path>
+      <path d='M32-21H45' stroke='var(--pc-boat-dark)' stroke-width='4'></path>
+      <path d='M70-37L83-33L70-30Z' fill='var(--pc-boat-stripe)'></path>
+      <path d='M-12 30L-42 27L-3 27L20 30H107L130 26L118 31H75L92 34L16 32L-88 33Z' fill='var(--pc-ripple-1)'></path>
+      <path d='M8 37H110M25 41H65M67 44H87' stroke='var(--pc-boat-dark)' stroke-width='2.6' opacity='.58'></path>
+    </g>
+    <path id={id('ridge')} d='M0 304L67 289L139 262L182 251L230 234L253 219L286 210L333 174L357 147L376 142L387 153L405 147L417 161L434 158L445 164L460 151L476 151L486 140L497 139L509 152L521 166L542 176L558 193L601 219L640 244L693 261L720 269L774 283L834 289L900 307V327H0Z'></path>
+  </defs>
+  <rect width='900' height='495' fill='var(--pc-frame)'></rect>
+  <g clip-path={`url(#${id('edge')})`}>
+    <rect x='21' y='21' width='858' height='399' fill='var(--pc-matte)'></rect>
+    <g data-pc-layer='wash' style={`opacity:${visuals.wash}`}>
+      <rect x='16' y='15' width='870' height='305' fill={`url(#${id('sky')})`}></rect>
+      <rect x='16' y='15' width='870' height='182' fill={`url(#${id('dots')})`} opacity='.5'></rect>
+      <path d='M11 136L116 132L177 136L234 138H11M891 121H742L824 115L884 116M28 193L198 187L234 193L183 195L19 196M300 110L189 113L267 115L355 111' fill='var(--pc-cloud)' opacity='.8'></path>
+      <circle cx='663' cy='180' r='97' fill='var(--pc-sun)'></circle>
+      <path d='M586 135L720 131L738 134L861 136L687 137ZM581 201L688 197L728 199L771 203L662 203L614 206ZM629 223L854 222L824 227L741 225Z' fill='var(--pc-sun-glow)' opacity='.8'></path>
+      <path d='M0 263L45 250L82 255L100 248L126 241L165 244L209 259L304 262L450 290L593 269L701 255L725 250L739 252L759 245L795 252L820 249L867 235L899 229L900 311H0Z' fill='var(--pc-haze-1)'></path>
+      <path d='M0 291L54 265L82 275L131 268L201 280L377 300L598 294L708 273L781 279L858 256L896 262V315H0Z' fill='var(--pc-haze-2)'></path>
+      <rect x='0' y='307' width='900' height='117' fill={`url(#${id('sea')})`}></rect>
+    </g>
+    <g data-pc-layer='silhouette' style={`opacity:${visuals.silhouette}`}>
+      <path d='M373 149C357 142 347 131 350 120C315 126 322 104 295 109C283 113 272 91 268 91C231 102 196 80 155 82C126 84 98 71 74 66C133 69 148 55 178 67C192 54 199 67 216 63C266 49 273 82 297 77C315 65 324 86 341 90C360 88 371 95 368 107C394 109 373 126 389 151Z' fill='var(--pc-smoke)'></path>
+      <path d='M372 143C363 119 338 137 345 114C324 117 314 111 314 102C284 111 306 88 259 94C277 91 296 86 312 92C320 100 323 101 342 102C340 113 355 107 358 117C352 126 374 128 376 142Z' fill='var(--pc-smoke-shadow)' opacity='.8'></path>
+    </g>
+    <use href={`#${id('ridge')}`} fill={`url(#${id('rock')})`}></use>
+    <use href={`#${id('ridge')}`} fill={`url(#${id('dots')})`}></use>
+    <path d='M20 302L139 259L186 249L251 220L291 204L338 166L359 144L377 141L352 168L336 185L315 202L298 210L250 249L270 242L325 218L371 180L331 219L308 239L272 252L228 278L202 283L134 286L54 305Z' fill='var(--pc-ridge-light)'></path>
+    <path d='M375 144L390 155L404 151L413 163L435 160L446 165L460 152H475L489 140H497L506 153L523 170L546 181L556 195L587 215L607 223L653 253L719 271L785 286L853 296L816 300L694 277L622 261L610 253L566 234L534 203L503 175L519 201L548 229L589 249L578 251L531 227L499 192L474 166L469 176L455 181L441 199L421 214L439 187L424 192L453 164L411 172L381 195L394 172Z' fill='var(--pc-ridge-warm)'></path>
+    <path d='M478 152L495 138L507 154L543 180L506 159L493 153L482 158L510 191L494 180L471 156L451 168L464 154ZM533 180L571 207L595 220L568 213Z' fill='var(--pc-ridge-gold)'></path>
+    <path d='M72 300L179 278L223 273L245 262L295 258L347 229L391 201L383 221L429 204L390 248L392 255L459 195L434 236L469 219L484 188L524 233L512 233L522 247L570 263L591 275L640 276L667 287L851 300V311H0Z' fill='var(--pc-town-1)'></path>
+    <path d='M125 295L247 259L283 251L357 200L315 245L366 218L290 282L228 282ZM422 277L467 218L476 195L527 241L474 223L471 251Z' fill={`url(#${id('hatch')})`}></path>
+    <path d='M0 304L63 297L100 300L143 297L158 302L226 294L253 297L273 292L302 290L333 291L380 285L437 294L459 289L493 297L530 284L563 284L598 292L640 286L681 295L700 294L739 298L764 295L793 294L824 299L900 285V311H0Z' fill='var(--pc-town-2)'></path>
+    <g data-pc-layer='detail' style={`opacity:${visuals.detail}`}>
+      <g set:html={town}></g>
+      <g set:html={sea}></g>
+      <g fill='none' stroke='var(--pc-bird)' stroke-width='2.6' stroke-linecap='round'>
+        <path d='M139 145Q149 142 156 152Q160 141 172 141M190 160Q198 159 202 165Q205 158 213 157M118 176Q125 176 129 181Q132 174 139 174M763 90Q770 91 775 96Q778 89 788 89'></path>
+      </g>
+      <g data-pc-sail transform={`translate(${visuals.boatX} 344) scale(.9)`}><use href={`#${id('boat')}`}></use></g>
+      <path d='M0 384L117 373L118 382L103 385L111 423H0Z' fill='var(--pc-dock)'></path>
+      <path d='M17 382L116 372L117 375L20 386ZM53 374L53 351L63 350V374M93 373V354L101 353V373' fill='var(--pc-dock)'></path>
+      <path d='M58 353Q84 371 98 356M98 356L149 361' stroke='var(--pc-dock)' stroke-width='2' fill='none'></path>
+      <path d='M876 317L800 322L800 325L879 330Z' fill='var(--pc-dock)'></path>
+      <path d='M843 320V293H856V320ZM834 314L850 304L870 310V320H834Z' fill='var(--pc-dock)'></path>
+      <path d='M850 299V285M846 288H854' fill='none' stroke='var(--pc-dock)' stroke-width='2'></path>
+    </g>
+    <g data-pc-layer='pencil' fill='none' stroke='var(--pc-pencil)' stroke-width='1.5' opacity={visuals.pencil}>
+      <use href={`#${id('ridge')}`}></use>
+      <circle cx='663' cy='180' r='97'></circle>
+      <path d='M0 309H900M0 313H900M0 119H900M663 0V410' stroke-width='.7' stroke-dasharray='6 5'></path>
+    </g>
+    <g transform='translate(45 47)'>
+      <rect width='43' height='96' fill='var(--pc-paper)'></rect>
+      <path d='M5 5H38V91H5Z' stroke='var(--pc-ink)' fill='none'></path>
+      <text class='arttext' x='22' y='39' font-size='24' fill='var(--pc-ink)' text-anchor='middle'>桜</text>
+      <text class='arttext' x='22' y='74' font-size='24' fill='var(--pc-ink)' text-anchor='middle'>島</text>
+    </g>
+  </g>
+  <text x='28' y='466' font-size='25' fill='var(--pc-art-text)' class='arttext' letter-spacing='3'>未抵达 · 鹿儿岛</text>
+  <text x='269' y='463' font-size='15' class='num' fill='var(--pc-art-num)'>KAGOSHIMA, JP</text>
+  <text x='856' y='463' text-anchor='end' font-size='15' class='num' fill='var(--pc-art-num)'>31.5966° N   130.5571° E</text>
+  <g
+    data-pc-postmark
+    class='seal'
+    transform='rotate(-7 804 405)'
+    fill='var(--pc-seal)'
+    stroke='var(--pc-seal)'
+    style={`opacity:${visuals.postmark ? 1 : 0}`}
+  >
+    <circle cx='804' cy='405' r='46' stroke-width='3' fill='var(--pc-seal-bg)' fill-opacity='.86'></circle>
+    <circle cx='804' cy='405' r='40' stroke-width='1.7' fill='none'></circle>
+    <path d='M767 390H841M767 419H841' fill='none' stroke-width='1.6'></path>
+    <g text-anchor='middle' font-family='monospace' font-weight='bold' stroke='none'>
+      <text x='804' y='385' font-size='12' letter-spacing='2'>LORA</text>
+      <text x='804' y='412' font-size='19'>25 MIN</text>
+      <text x='804' y='435' font-size='12'>未 寄 出</text>
+    </g>
+  </g>
+  <rect width='900' height='495' filter={`url(#${id('noise')})`} opacity='.25' style='mix-blend-mode:multiply' pointer-events='none'></rect>
+</svg>
+
+<style>
+  .postcard-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .postcard-art .arttext {
+    font-family: Georgia, 'Songti SC', 'SimSun', serif;
+  }
+  .postcard-art .num {
+    font-family: 'SFMono-Regular', Consolas, monospace;
+    letter-spacing: 1.2px;
+  }
+  .postcard-art .seal {
+    transform-origin: 804px 405px;
+  }
+  .postcard-art.is-pressing .seal {
+    animation: pc-press 0.34s ease-out both;
+  }
+  @keyframes pc-press {
+    0% {
+      transform: scale(1.32) rotate(-7deg);
+      opacity: 0;
+    }
+    58% {
+      transform: scale(0.96) rotate(-7deg);
+      opacity: 1;
+    }
+    100% {
+      transform: rotate(-7deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .postcard-art.is-pressing .seal {
+      animation: none;
+    }
+  }
+</style>

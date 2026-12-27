@@ -1,0 +1,242 @@
+---
+import { travelPlaces } from '@/data/travel-places'
+import { withBasePath } from '@/i18n/site'
+import {
+  periodCopy,
+  periodForDate,
+  type DayPeriod,
+  type PostcardLocale
+} from '../../lib/experiences/postcard'
+
+import Icon from '@/components/ui/Icon.astro'
+import PostcardArt from './PostcardArt.astro'
+
+interface Props {
+  locale: PostcardLocale
+}
+
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const kagoshima = travelPlaces.find((place) => place.id === 'kagoshima')!
+const today = periodForDate(new Date())
+const copy = en
+  ? {
+      eyebrow: 'UNARRIVED · KAGOSHIMA',
+      title: 'The next stop is still imagined.',
+      note: 'Original illustration, not a photograph. Kagoshima is a planned journey — I have not arrived yet.',
+      period: 'Your local period',
+      saved: 'Kept in this browser',
+      none: 'No postcards kept yet.',
+      cta: 'Develop one with the 25-minute focus clock on Now',
+      back: 'See the travel record'
+    }
+  : {
+      eyebrow: '未抵达 · 鹿儿岛',
+      title: '下一站，还停在想象里。',
+      note: '原创想象插画，不是实拍照片。鹿儿岛是计划中的旅程，尚未抵达。',
+      period: '你本机的时段',
+      saved: '这个浏览器里的收藏',
+      none: '还没有收藏的明信片。',
+      cta: '去近况用 25 分钟专注显影一张',
+      back: '查看旅行记录'
+    }
+const labels: Record<DayPeriod, string> = {
+  morning: periodCopy.morning[locale],
+  noon: periodCopy.noon[locale],
+  dusk: periodCopy.dusk[locale],
+  night: periodCopy.night[locale]
+}
+---
+
+<section
+  class='postcard-destination'
+  lang={locale}
+  data-postcard-destination
+  data-locale={locale}
+  data-period={today}
+  data-atmo-object='postcard'
+  data-label-morning={labels.morning}
+  data-label-noon={labels.noon}
+  data-label-dusk={labels.dusk}
+  data-label-night={labels.night}
+  data-copy-saved={copy.saved}
+  data-copy-none={copy.none}
+  aria-labelledby='postcard-destination-title'
+>
+  <div class='postcard-destination__copy'>
+    <p class='postcard-destination__eyebrow'>{copy.eyebrow}</p>
+    <h2 id='postcard-destination-title'>{copy.title}</h2>
+    <p class='postcard-destination__note'>{copy.note}</p>
+    <dl class='postcard-destination__meta'>
+      <div>
+        <dt>{kagoshima.name[locale]}</dt>
+        <dd>{kagoshima.label[locale]} · {kagoshima.coordinates[0].toFixed(4)}° N, {kagoshima.coordinates[1].toFixed(4)}° E</dd>
+      </div>
+      <div>
+        <dt>{copy.period}</dt>
+        <dd data-postcard-destination-period>{labels[today]}</dd>
+      </div>
+      <div>
+        <dt>{copy.saved}</dt>
+        <dd data-postcard-destination-saved>{copy.none}</dd>
+      </div>
+    </dl>
+    <p class='postcard-destination__copy-text'>{kagoshima.copy[locale]}</p>
+    <a class='postcard-destination__cta' href={withBasePath(en ? '/en/now' : '/now')}>
+      <Icon name='clock' size={15} />
+      {copy.cta}
+      <Icon name='arrow-right' size={14} />
+    </a>
+  </div>
+  <div class='postcard-destination__frame'>
+    <PostcardArt
+      period={today}
+      idPrefix='pcd-'
+      label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'}
+    />
+  </div>
+</section>
+
+<script>
+  import {
+    getStorage,
+    periodCopy,
+    periodForDate,
+    postcardPalettes,
+    readCollection,
+    type DayPeriod
+  } from '../../lib/experiences/postcard'
+
+  const root = document.querySelector<HTMLElement>('[data-postcard-destination]')
+  if (root) {
+    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
+    const art = root.querySelector<SVGElement>('[data-postcard-art]')
+    const periodEl = root.querySelector<HTMLElement>('[data-postcard-destination-period]')
+    const savedEl = root.querySelector<HTMLElement>('[data-postcard-destination-saved]')
+    const period: DayPeriod = periodForDate(new Date())
+    root.dataset.period = period
+    if (art) {
+      art.setAttribute('data-period', period)
+      art.setAttribute(
+        'style',
+        Object.entries(postcardPalettes[period])
+          .map(([key, value]) => `${key}:${value}`)
+          .join(';')
+      )
+    }
+    if (periodEl) periodEl.textContent = periodCopy[period][locale]
+    const { items, ok } = readCollection(getStorage(window))
+    if (savedEl) {
+      if (!ok) {
+        savedEl.textContent = locale === 'en-US' ? 'Local storage unavailable' : '本地存储不可用'
+      } else if (items.length === 0) {
+        savedEl.textContent = root.dataset.copyNone ?? ''
+      } else {
+        const latest = items[0]
+        savedEl.textContent = `${root.dataset.copySaved ?? ''} · ${items.length} · ${latest.date}${latest.note ? ` · ${latest.note}` : ''}`
+      }
+    }
+  }
+</script>
+
+<style>
+  .postcard-destination {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 3rem);
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    padding: clamp(1.1rem, 3vw, 2.25rem);
+    border-radius: 1.4rem;
+    background:
+      radial-gradient(ellipse at 60% 40%, #2d4844 0, transparent 70%),
+      linear-gradient(130deg, #162b2b, #101e20);
+    color: #efe8d7;
+  }
+  .postcard-destination__copy {
+    display: grid;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+  .postcard-destination__eyebrow {
+    margin: 0;
+    color: #f06644;
+    font: 650 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .postcard-destination h2 {
+    margin: 0;
+    font: 500 clamp(1.35rem, 3vw, 2rem) / 1.25 Georgia, 'Songti SC', serif;
+  }
+  .postcard-destination__note,
+  .postcard-destination__copy-text {
+    margin: 0;
+    color: #c6d0cb;
+    font-size: 0.86rem;
+    line-height: 1.7;
+  }
+  .postcard-destination__meta {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.25rem 0;
+    padding: 0.75rem 0;
+    border-block: 1px solid rgb(255 255 255 / 0.14);
+  }
+  .postcard-destination__meta div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .postcard-destination__meta dt {
+    color: #9fb0aa;
+    font: 500 0.68rem/1.5 var(--mono);
+    letter-spacing: 0.06em;
+  }
+  .postcard-destination__meta dd {
+    margin: 0;
+    color: #efe8d7;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .postcard-destination__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #f4e9d3;
+    color: #162929;
+    font: 600 0.8rem/1.2 var(--font-sans);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .postcard-destination__cta:hover {
+    background: #fff;
+  }
+  .postcard-destination__cta:focus-visible {
+    outline: 3px solid #efb070;
+    outline-offset: 3px;
+  }
+  .postcard-destination__frame {
+    position: relative;
+    border-radius: 3px;
+    box-shadow: 2px 13px 18px rgb(0 0 0 / 0.32);
+    overflow: hidden;
+  }
+  @media (max-width: 860px) {
+    .postcard-destination {
+      grid-template-columns: 1fr;
+    }
+    .postcard-destination__frame {
+      order: -1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .postcard-destination__cta {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,1098 @@
+---
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import {
+  companyFindings,
+  emergenceClaims,
+  experimentMeta,
+  glassboxSteps,
+  tarotDeck,
+  zhihuClues,
+  type ExperimentId
+} from '../../lib/experiences/lab-experiments'
+
+import Icon from '@/components/ui/Icon.astro'
+
+interface Props {
+  locale: SiteLocale
+  experiments: ExperimentId[]
+  heading?: string
+}
+
+const { locale, experiments, heading } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+const zhihuDisplayOrder = ['select', 'question', 'gap', 'retrieve', 'followup']
+const copy = {
+  eyebrow: '可玩实验室 / PLAYABLE LAB',
+  title: heading ?? t('把流程拆开，亲手拨一下。', 'Take the workflow apart and move it by hand.'),
+  intro: t(
+    '下面的小实验都对应站内真实项目或实验记录，用来演示其中一步怎么运作。所有数据都是清楚标注的示意，不调用模型、钱包或真实交易。',
+    'Each experiment below maps to a real project or lab record on this site and demonstrates one step. All data is clearly labelled as illustrative; nothing calls a model, wallet, or real transaction.'
+  ),
+  reset: t('复位', 'Reset'),
+  illustrative: t('示意数据 · 仅本地交互', 'Illustrative data · local interaction only'),
+  emergence: {
+    intro: t(
+      '读三条关于 Emergence 的主张，选你的立场。分歧和“证据不足”都会记下来，方便对照证据链。',
+      'Read three claims about Emergence and pick a stance. Disagreement and missing evidence are both recorded alongside the evidence chain.'
+    ),
+    agree: t('同意', 'Agree'),
+    disagree: t('分歧', 'Disagree'),
+    missing: t('证据不足', 'Missing evidence'),
+    empty: t('还没有投票。选一条主张试试。', 'No votes yet. Pick a stance on one claim.'),
+    summary: (total: number, agree: number, disagree: number, missing: number) =>
+      t(
+        `已投 ${total} 条：同意 ${agree} · 分歧 ${disagree} · 证据不足 ${missing}`,
+        `${total} voted: agree ${agree} · disagree ${disagree} · missing evidence ${missing}`
+      )
+  },
+  glassbox: {
+    intro: t(
+      '像倒带一样沿着时间轴回看每一步保留了什么证据、缺了什么。',
+      'Step along the timeline like rewinding a tape to see what evidence each step keeps and what is missing.'
+    ),
+    prev: t('上一步', 'Previous step'),
+    next: t('下一步', 'Next step'),
+    kept: t('保留的证据', 'Evidence kept'),
+    gap: t('已知缺口', 'Known gap')
+  },
+  company: {
+    intro: t(
+      '在工位上依次点“生成草稿 → 提交审查 → 按意见修订”，看同一份产物怎么被审查改写。',
+      'At the desk, click “Generate draft → Submit for review → Revise” in order and watch the artifact change.'
+    ),
+    generate: t('生成草稿', 'Generate draft'),
+    review: t('提交审查', 'Submit for review'),
+    revise: t('按意见修订', 'Apply revisions'),
+    idle: t('工位空闲。先点“生成草稿”。', 'Desk idle. Start with “Generate draft”.'),
+    artifact: t('当前产物', 'Current artifact'),
+    findings: t('审查意见', 'Review findings'),
+    log: t('执行记录', 'Run log'),
+    emptyArtifact: t('还没有产物。', 'No artifact yet.'),
+    noLog: t('还没有记录。', 'No steps yet.'),
+    status: (stage: string, version: number) => {
+      const map: Record<string, string> = {
+        empty: t('等待生成。', 'Waiting to generate.'),
+        draft: t('草稿 v1 已生成，等待审查。', 'Draft v1 ready, waiting for review.'),
+        reviewed: t('审查提出 2 条意见，等待修订。', 'Review raised 2 findings, waiting for revision.'),
+        revised: t('修订 v2 完成，可以复位重来。', 'Revision v2 done; reset to try again.')
+      }
+      return map[stage] ?? `v${version}`
+    }
+  },
+  tarot: {
+    intro: t(
+      '一套本站原创的六张牌：洗牌、抽牌、翻开看牌意。只做手感与空间演示，不做预测，也不连接钱包或交易。',
+      'An original six-card deck: shuffle, draw, and flip to read. This is a feel and spatial demo only — no prediction, wallet, or transactions.'
+    ),
+    shuffle: t('洗牌', 'Shuffle'),
+    draw: t('抽一张', 'Draw a card'),
+    simplified: t('简化视图', 'Simple view'),
+    spatial: t('空间视图', 'Spatial view'),
+    hidden: t('未翻开的牌', 'Face-down card'),
+    status: (drawn: number, total: number) =>
+      t(`已抽 ${drawn} / ${total} 张。点已抽出的牌可以再翻面。`, `Drawn ${drawn} / ${total}. Click a drawn card to flip it again.`)
+  },
+  zhihu: {
+    intro: t(
+      '把打乱的手稿线索按学习线顺序点进下方槽位：先澄清问题，再检索、选源、追问自测，最后保留未知。',
+      'Click the scrambled manuscript clues into the slots in thread order: clarify, retrieve, select sources, follow up, keep unknowns.'
+    ),
+    slots: t('已连接线索', 'Connected clues'),
+    pool: t('散落线索', 'Loose clues'),
+    emptySlot: t('空位', 'Empty'),
+    remove: t('取下', 'Remove'),
+    solved: t('线索顺序正确：来源由用户选择，证据不足保持未知。', 'Order restored: the user chooses evidence, and thin evidence stays unknown.'),
+    wrong: t('顺序还不符合来源链，取下几张再调整。', 'This order does not match the evidence chain yet. Remove a few and retry.'),
+    progress: (placed: number, total: number) =>
+      t(`已放置 ${placed} / ${total} 条。`, `${placed} / ${total} placed.`)
+  }
+}
+
+const glyph = (name: string) => {
+  const paths: Record<string, string> = {
+    plum: '<path d="M12 21c0-5 1-9 4-13M9 12c2 0 4-1 5-3M14 8c0-2 2-4 4-3M8 17c2-1 4-1 6 0"/><circle cx="18" cy="5" r="1.6"/><circle cx="13" cy="9" r="1.4"/><circle cx="7" cy="16" r="1.4"/>',
+    crane: '<path d="M3 18l9-12 3 6 6-3-4 8-7 1zM12 6l3 5M12 19v2"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2M5 5l-2 2M19 5l2 2"/>',
+    ferry: '<path d="M3 15h18l-3 4H6zM6 15V9h8v6M9 9V6h3v3M2 21c2-1 4-1 6 0s4 1 6 0 4-1 6 0"/>',
+    book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13"/>',
+    lamp: '<path d="M8 4h8l2 7H6zM12 11v7M8 21h8M4 8l-2-1M20 8l2-1"/>'
+  }
+  return paths[name] ?? paths.clock
+}
+---
+
+<section
+  class='lab-bench'
+  lang={locale}
+  data-lab-bench
+  data-locale={locale}
+  data-atmo-object='lab-bench'
+  aria-labelledby='lab-bench-title'
+>
+  <header class='lab-bench__head'>
+    <p class='lab-bench__eyebrow'>{copy.eyebrow}</p>
+    <h2 id='lab-bench-title'>{copy.title}</h2>
+    <p>{copy.intro}</p>
+  </header>
+
+  <div class='lab-bench__grid'>
+    {
+      experiments.map((id) => {
+        const meta = experimentMeta[id]
+        return (
+          <article class='exp' data-exp={id} aria-labelledby={`exp-${id}-title`}>
+            <header class='exp__head'>
+              <p class='exp__tag'>
+                {meta.index} · {meta.tag[locale]}
+              </p>
+              <h3 id={`exp-${id}-title`}>{meta.title[locale]}</h3>
+              <a class='exp__source' href={withBasePath(meta.sourceHref[locale])}>
+                {meta.sourceLabel[locale]}
+                <Icon name='arrow-right' size={13} />
+              </a>
+            </header>
+
+            {id === 'emergence' && (
+              <div class='exp__body' data-emergence>
+                <p class='exp__intro'>{copy.emergence.intro}</p>
+                {emergenceClaims.map((claim) => (
+                  <div class='claim' data-claim={claim.id}>
+                    <p class='claim__text'>{claim.text[locale]}</p>
+                    <p class='claim__evidence'>{claim.evidence[locale]}</p>
+                    <div class='claim__votes' role='group' aria-label={claim.text[locale]}>
+                      {(['agree', 'disagree', 'missing'] as const).map((vote) => (
+                        <button
+                          type='button'
+                          class='exp-btn exp-btn--vote'
+                          data-emergence-vote={vote}
+                          aria-pressed='false'
+                        >
+                          {vote === 'agree'
+                            ? copy.emergence.agree
+                            : vote === 'disagree'
+                              ? copy.emergence.disagree
+                              : copy.emergence.missing}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <p class='exp__status' data-emergence-summary aria-live='polite'>
+                  {copy.emergence.empty}
+                </p>
+                <div class='exp__actions'>
+                  <button type='button' class='exp-btn' data-exp-reset>
+                    <Icon name='reset' size={13} />
+                    {copy.reset}
+                  </button>
+                  <span class='exp__note'>{copy.illustrative}</span>
+                </div>
+              </div>
+            )}
+
+            {id === 'glassbox' && (
+              <div class='exp__body' data-glassbox>
+                <p class='exp__intro'>{copy.glassbox.intro}</p>
+                <div class='gb-track' role='group' aria-label={meta.title[locale]}>
+                  {glassboxSteps.map((step, index) => (
+                    <button
+                      type='button'
+                      class='exp-btn exp-btn--step'
+                      data-glassbox-step={index}
+                      aria-pressed={index === 0 ? 'true' : 'false'}
+                    >
+                      {String(index + 1).padStart(2, '0')} {step.title[locale]}
+                    </button>
+                  ))}
+                </div>
+                {glassboxSteps.map((step, index) => (
+                  <div class='gb-panel' data-glassbox-panel={index} hidden={index !== 0}>
+                    <h4>{step.title[locale]}</h4>
+                    <dl>
+                      <div>
+                        <dt>{copy.glassbox.kept}</dt>
+                        <dd>{step.evidence[locale]}</dd>
+                      </div>
+                      <div>
+                        <dt>{copy.glassbox.gap}</dt>
+                        <dd>{step.gap[locale]}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                ))}
+                <div class='exp__actions'>
+                  <button type='button' class='exp-btn' data-glassbox-prev disabled>
+                    <Icon name='arrow-left' size={13} />
+                    {copy.glassbox.prev}
+                  </button>
+                  <button type='button' class='exp-btn' data-glassbox-next>
+                    {copy.glassbox.next}
+                    <Icon name='arrow-right' size={13} />
+                  </button>
+                  <button type='button' class='exp-btn' data-exp-reset>
+                    <Icon name='reset' size={13} />
+                    {copy.reset}
+                  </button>
+                  <span class='exp__note'>{copy.illustrative}</span>
+                </div>
+              </div>
+            )}
+
+            {id === 'ai-company-os' && (
+              <div class='exp__body' data-company>
+                <p class='exp__intro'>{copy.company.intro}</p>
+                <div class='company-desk'>
+                  <div class='company-artifact'>
+                    <h4>{copy.company.artifact}</h4>
+                    <p data-company-artifact>{copy.company.emptyArtifact}</p>
+                    <div class='company-findings' data-company-findings hidden>
+                      <h4>{copy.company.findings}</h4>
+                      <ul>
+                        {companyFindings.map((finding) => (
+                          <li>{finding[locale]}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                  <div class='company-log'>
+                    <h4>{copy.company.log}</h4>
+                    <ol data-company-log>
+                      <li>{copy.company.noLog}</li>
+                    </ol>
+                  </div>
+                </div>
+                <p class='exp__status' data-company-status aria-live='polite'>
+                  {copy.company.status('empty', 0)}
+                </p>
+                <div class='exp__actions'>
+                  <button type='button' class='exp-btn exp-btn--primary' data-company-action='generate'>
+                    {copy.company.generate}
+                  </button>
+                  <button type='button' class='exp-btn' data-company-action='review' disabled>
+                    {copy.company.review}
+                  </button>
+                  <button type='button' class='exp-btn' data-company-action='revise' disabled>
+                    {copy.company.revise}
+                  </button>
+                  <button type='button' class='exp-btn' data-exp-reset>
+                    <Icon name='reset' size={13} />
+                    {copy.reset}
+                  </button>
+                  <span class='exp__note'>{copy.illustrative}</span>
+                </div>
+              </div>
+            )}
+
+            {id === 'tarot' && (
+              <div class='exp__body' data-tarot>
+                <p class='exp__intro'>{copy.tarot.intro}</p>
+                <div class='tarot-deck' data-tarot-deck>
+                  {tarotDeck.map((card) => (
+                    <button
+                      type='button'
+                      class='tarot-card'
+                      data-tarot-card
+                      data-card-id={card.id}
+                      aria-label={copy.tarot.hidden}
+                      disabled
+                    >
+                      <span class='tarot-card__inner'>
+                        <span class='tarot-card__face tarot-card__face--back' aria-hidden='true'>
+                          <svg viewBox='0 0 24 24' width='28' height='28' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' set:html={glyph('plum')} />
+                        </span>
+                        <span class='tarot-card__face tarot-card__face--front'>
+                          <svg viewBox='0 0 24 24' width='34' height='34' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' set:html={glyph(card.glyph)} />
+                          <strong>{card.name[locale]}</strong>
+                          <em>{card.meaning[locale]}</em>
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p class='exp__status' data-tarot-status aria-live='polite'>
+                  {copy.tarot.status(0, tarotDeck.length)}
+                </p>
+                <div class='exp__actions'>
+                  <button type='button' class='exp-btn exp-btn--primary' data-tarot-draw>
+                    {copy.tarot.draw}
+                  </button>
+                  <button type='button' class='exp-btn' data-tarot-shuffle>
+                    <Icon name='shuffle' size={13} />
+                    {copy.tarot.shuffle}
+                  </button>
+                  <button type='button' class='exp-btn' data-tarot-simple aria-pressed='false'>
+                    {copy.tarot.simplified}
+                  </button>
+                  <button type='button' class='exp-btn' data-exp-reset>
+                    <Icon name='reset' size={13} />
+                    {copy.reset}
+                  </button>
+                  <span class='exp__note'>{copy.illustrative}</span>
+                </div>
+              </div>
+            )}
+
+            {id === 'zhihu-threads' && (
+              <div class='exp__body' data-zhihu>
+                <p class='exp__intro'>{copy.zhihu.intro}</p>
+                <div class='zhihu-slots'>
+                  <h4>{copy.zhihu.slots}</h4>
+                  <ol class='zhihu-slots__list' data-zhihu-slots>
+                    {Array.from({ length: zhihuClues.length }).map((_, index) => (
+                      <li data-zhihu-slot={index}>
+                        <span>{copy.zhihu.emptySlot}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div class='zhihu-pool'>
+                  <h4>{copy.zhihu.pool}</h4>
+                  <div class='zhihu-clues' data-zhihu-clues>
+                    {zhihuDisplayOrder.map((clueId) => {
+                      const clue = zhihuClues.find((item) => item.id === clueId)!
+                      return (
+                        <button type='button' class='exp-btn zhihu-clue' data-zhihu-clue={clue.id}>
+                          {clue.text[locale]}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <p class='exp__status' data-zhihu-status aria-live='polite'>
+                  {copy.zhihu.progress(0, zhihuClues.length)}
+                </p>
+                <div class='exp__actions'>
+                  <button type='button' class='exp-btn' data-exp-reset>
+                    <Icon name='reset' size={13} />
+                    {copy.reset}
+                  </button>
+                  <span class='exp__note'>{copy.illustrative}</span>
+                </div>
+              </div>
+            )}
+          </article>
+        )
+      })
+    }
+  </div>
+</section>
+
+<script>
+  import {
+    applyCompanyAction,
+    companyDraft,
+    companyNextAction,
+    companyRevision,
+    createCompanyState,
+    createEmergenceState,
+    createGlassboxState,
+    createTarotState,
+    createZhihuState,
+    drawTarot,
+    flipTarot,
+    glassboxSteps,
+    isZhihuSolved,
+    placeZhihuClue,
+    removeZhihuClue,
+    selectGlassboxStep,
+    setTarotSimplified,
+    shuffleTarot,
+    stepGlassbox,
+    summarizeEmergence,
+    tarotCardAt,
+    voteEmergence,
+    zhihuClues,
+    type CompanyAction,
+    type EmergenceVote,
+    type TarotState,
+    type ZhihuState
+  } from '../../lib/experiences/lab-experiments'
+
+  const bench = document.querySelector<HTMLElement>('[data-lab-bench]')
+  if (bench) {
+    const en = bench.dataset.locale === 'en-US'
+    const t = (zh: string, english: string) => (en ? english : zh)
+
+    const emergenceRoot = bench.querySelector<HTMLElement>('[data-exp="emergence"]')
+    if (emergenceRoot) {
+      let state = createEmergenceState()
+      const summary = emergenceRoot.querySelector<HTMLElement>('[data-emergence-summary]')!
+      const render = () => {
+        emergenceRoot.querySelectorAll<HTMLElement>('[data-claim]').forEach((claim) => {
+          const id = claim.dataset.claim ?? ''
+          claim.querySelectorAll<HTMLButtonElement>('[data-emergence-vote]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(state.votes[id] === button.dataset.emergenceVote))
+          })
+        })
+        const s = summarizeEmergence(state)
+        summary.textContent =
+          s.total === 0
+            ? t('还没有投票。选一条主张试试。', 'No votes yet. Pick a stance on one claim.')
+            : t(
+                `已投 ${s.total} 条：同意 ${s.agree} · 分歧 ${s.disagree} · 证据不足 ${s.missing}`,
+                `${s.total} voted: agree ${s.agree} · disagree ${s.disagree} · missing evidence ${s.missing}`
+              )
+      }
+      emergenceRoot.querySelectorAll<HTMLButtonElement>('[data-emergence-vote]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const claim = button.closest<HTMLElement>('[data-claim]')
+          if (!claim?.dataset.claim) return
+          state = voteEmergence(state, claim.dataset.claim, button.dataset.emergenceVote as EmergenceVote)
+          render()
+        })
+      })
+      emergenceRoot.querySelector<HTMLButtonElement>('[data-exp-reset]')?.addEventListener('click', () => {
+        state = createEmergenceState()
+        render()
+      })
+      render()
+    }
+
+    const glassboxRoot = bench.querySelector<HTMLElement>('[data-exp="glassbox"]')
+    if (glassboxRoot) {
+      let state = createGlassboxState()
+      const stepButtons = Array.from(glassboxRoot.querySelectorAll<HTMLButtonElement>('[data-glassbox-step]'))
+      const panels = Array.from(glassboxRoot.querySelectorAll<HTMLElement>('[data-glassbox-panel]'))
+      const prev = glassboxRoot.querySelector<HTMLButtonElement>('[data-glassbox-prev]')!
+      const next = glassboxRoot.querySelector<HTMLButtonElement>('[data-glassbox-next]')!
+      const render = () => {
+        stepButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === state.index)))
+        panels.forEach((panel, i) => {
+          panel.hidden = i !== state.index
+        })
+        prev.disabled = state.index === 0
+        next.disabled = state.index === glassboxSteps.length - 1
+      }
+      stepButtons.forEach((button, i) => button.addEventListener('click', () => {
+        state = selectGlassboxStep(i)
+        render()
+      }))
+      prev.addEventListener('click', () => {
+        state = stepGlassbox(state, -1)
+        render()
+      })
+      next.addEventListener('click', () => {
+        state = stepGlassbox(state, 1)
+        render()
+      })
+      glassboxRoot.querySelector<HTMLButtonElement>('[data-exp-reset]')?.addEventListener('click', () => {
+        state = createGlassboxState()
+        render()
+      })
+      render()
+    }
+
+    const companyRoot = bench.querySelector<HTMLElement>('[data-exp="ai-company-os"]')
+    if (companyRoot) {
+      let state = createCompanyState()
+      const buttons = Array.from(companyRoot.querySelectorAll<HTMLButtonElement>('[data-company-action]'))
+      const artifact = companyRoot.querySelector<HTMLElement>('[data-company-artifact]')!
+      const findings = companyRoot.querySelector<HTMLElement>('[data-company-findings]')!
+      const log = companyRoot.querySelector<HTMLOListElement>('[data-company-log]')!
+      const status = companyRoot.querySelector<HTMLElement>('[data-company-status]')!
+      const render = () => {
+        const nextAction = companyNextAction(state.stage)
+        buttons.forEach((button) => {
+          button.disabled = button.dataset.companyAction !== nextAction
+        })
+        artifact.textContent =
+          state.stage === 'revised'
+            ? companyRevision[en ? 'en-US' : 'zh-CN']
+            : state.stage === 'empty'
+              ? t('还没有产物。', 'No artifact yet.')
+              : companyDraft[en ? 'en-US' : 'zh-CN']
+        findings.hidden = state.stage !== 'reviewed' && state.stage !== 'revised'
+        log.replaceChildren()
+        if (state.log.length === 0) {
+          const li = document.createElement('li')
+          li.textContent = t('还没有记录。', 'No steps yet.')
+          log.append(li)
+        } else {
+          for (const entry of state.log) {
+            const li = document.createElement('li')
+            li.textContent = entry
+            log.append(li)
+          }
+        }
+        const map: Record<string, string> = {
+          empty: t('等待生成。', 'Waiting to generate.'),
+          draft: t('草稿 v1 已生成，等待审查。', 'Draft v1 ready, waiting for review.'),
+          reviewed: t('审查提出 2 条意见，等待修订。', 'Review raised 2 findings, waiting for revision.'),
+          revised: t('修订 v2 完成，可以复位重来。', 'Revision v2 done; reset to try again.')
+        }
+        status.textContent = map[state.stage] ?? `v${state.version}`
+      }
+      buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+          state = applyCompanyAction(state, button.dataset.companyAction as CompanyAction)
+          render()
+        })
+      })
+      companyRoot.querySelector<HTMLButtonElement>('[data-exp-reset]')?.addEventListener('click', () => {
+        state = createCompanyState()
+        render()
+      })
+      render()
+    }
+
+    const tarotRoot = bench.querySelector<HTMLElement>('[data-exp="tarot"]')
+    if (tarotRoot) {
+      let state: TarotState = createTarotState()
+      const deck = tarotRoot.querySelector<HTMLElement>('[data-tarot-deck]')!
+      const cardNodes = new Map<string, HTMLButtonElement>()
+      tarotRoot.querySelectorAll<HTMLButtonElement>('[data-tarot-card]').forEach((node) => {
+        if (node.dataset.cardId) cardNodes.set(node.dataset.cardId, node)
+      })
+      const status = tarotRoot.querySelector<HTMLElement>('[data-tarot-status]')!
+      const drawBtn = tarotRoot.querySelector<HTMLButtonElement>('[data-tarot-draw]')!
+      const simpleBtn = tarotRoot.querySelector<HTMLButtonElement>('[data-tarot-simple]')!
+      const render = () => {
+        state.order.forEach((id, index) => {
+          const node = cardNodes.get(id)
+          if (!node) return
+          const card = tarotCardAt(state, index)
+          const isDrawn = index < state.drawn
+          const revealed = isDrawn && state.flipped[index]
+          node.style.setProperty('--i', String(index))
+          node.style.setProperty('--offset', String(index - state.drawn))
+          node.disabled = !isDrawn
+          node.classList.toggle('is-drawn', isDrawn)
+          node.classList.toggle('is-revealed', revealed)
+          node.setAttribute('aria-pressed', String(revealed))
+          node.setAttribute(
+            'aria-label',
+            revealed && card
+              ? `${card.name[en ? 'en-US' : 'zh-CN']} — ${card.meaning[en ? 'en-US' : 'zh-CN']}`
+              : t('未翻开的牌', 'Face-down card')
+          )
+          deck.append(node)
+        })
+        tarotRoot.classList.toggle('is-simplified', state.simplified)
+        simpleBtn.setAttribute('aria-pressed', String(state.simplified))
+        simpleBtn.textContent = state.simplified
+          ? t('空间视图', 'Spatial view')
+          : t('简化视图', 'Simple view')
+        drawBtn.disabled = state.drawn >= state.order.length
+        status.textContent = t(
+          `已抽 ${state.drawn} / ${state.order.length} 张。点已抽出的牌可以再翻面。`,
+          `Drawn ${state.drawn} / ${state.order.length}. Click a drawn card to flip it again.`
+        )
+      }
+      cardNodes.forEach((node) => {
+        node.addEventListener('click', () => {
+          const index = state.order.indexOf(node.dataset.cardId ?? '')
+          if (index < 0) return
+          state = flipTarot(state, index)
+          render()
+        })
+      })
+      drawBtn.addEventListener('click', () => {
+        state = drawTarot(state)
+        render()
+      })
+      tarotRoot.querySelector<HTMLButtonElement>('[data-tarot-shuffle]')?.addEventListener('click', () => {
+        state = shuffleTarot(state)
+        render()
+      })
+      simpleBtn.addEventListener('click', () => {
+        state = setTarotSimplified(state, !state.simplified)
+        render()
+      })
+      tarotRoot.querySelector<HTMLButtonElement>('[data-exp-reset]')?.addEventListener('click', () => {
+        const simplified = state.simplified
+        state = setTarotSimplified(createTarotState(), simplified)
+        render()
+      })
+      render()
+    }
+
+    const zhihuRoot = bench.querySelector<HTMLElement>('[data-exp="zhihu-threads"]')
+    if (zhihuRoot) {
+      let state: ZhihuState = createZhihuState()
+      const slots = zhihuRoot.querySelector<HTMLOListElement>('[data-zhihu-slots]')!
+      const clueButtons = Array.from(zhihuRoot.querySelectorAll<HTMLButtonElement>('[data-zhihu-clue]'))
+      const status = zhihuRoot.querySelector<HTMLElement>('[data-zhihu-status]')!
+      const render = () => {
+        const total = zhihuClues.length
+        slots.replaceChildren()
+        for (let i = 0; i < total; i++) {
+          const li = document.createElement('li')
+          const clueId = state.placed[i]
+          const clue = zhihuClues.find((item) => item.id === clueId)
+          if (clue) {
+            const text = document.createElement('span')
+            text.textContent = clue.text[en ? 'en-US' : 'zh-CN']
+            const remove = document.createElement('button')
+            remove.type = 'button'
+            remove.className = 'zhihu-remove'
+            remove.textContent = t('取下', 'Remove')
+            remove.addEventListener('click', () => {
+              state = removeZhihuClue(state, clue.id)
+              render()
+            })
+            li.append(text, remove)
+          } else {
+            const empty = document.createElement('span')
+            empty.textContent = t('空位', 'Empty')
+            li.append(empty)
+          }
+          slots.append(li)
+        }
+        clueButtons.forEach((button) => {
+          const placed = state.placed.includes(button.dataset.zhihuClue ?? '')
+          button.disabled = placed
+          button.setAttribute('aria-pressed', String(placed))
+        })
+        const solved = isZhihuSolved(state)
+        zhihuRoot.classList.toggle('is-solved', solved)
+        if (state.placed.length === 0) {
+          status.textContent = t(`已放置 0 / ${total} 条。`, `0 / ${total} placed.`)
+        } else if (state.placed.length < total) {
+          status.textContent = t(`已放置 ${state.placed.length} / ${total} 条。`, `${state.placed.length} / ${total} placed.`)
+        } else if (solved) {
+          status.textContent = t(
+            '线索顺序正确：来源由用户选择，证据不足保持未知。',
+            'Order restored: the user chooses evidence, and thin evidence stays unknown.'
+          )
+        } else {
+          status.textContent = t(
+            '顺序还不符合来源链，取下几张再调整。',
+            'This order does not match the evidence chain yet. Remove a few and retry.'
+          )
+        }
+      }
+      clueButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          state = placeZhihuClue(state, button.dataset.zhihuClue ?? '')
+          render()
+        })
+      })
+      zhihuRoot.querySelector<HTMLButtonElement>('[data-exp-reset]')?.addEventListener('click', () => {
+        state = createZhihuState()
+        render()
+      })
+      render()
+    }
+  }
+</script>
+
+<style>
+  .lab-bench {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+  }
+  .lab-bench__head {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 48rem;
+  }
+  .lab-bench__eyebrow {
+    margin: 0;
+    color: hsl(var(--field-amber-text));
+    font: 650 var(--type-meta) / 1.4 var(--mono);
+    letter-spacing: 0.12em;
+  }
+  .lab-bench__head h2 {
+    margin: 0;
+    font: 600 var(--type-title) / 1.2 var(--font-display);
+  }
+  .lab-bench__head p:last-child {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .lab-bench__grid {
+    display: grid;
+    gap: 1rem;
+  }
+  .exp {
+    display: grid;
+    gap: 0.75rem;
+    padding: clamp(1rem, 2.6vw, 1.6rem);
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.25rem;
+    background: hsl(var(--card));
+    box-shadow: var(--field-shadow);
+  }
+  .exp__head {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .exp__tag {
+    margin: 0;
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.08em;
+  }
+  .exp__head h3 {
+    margin: 0;
+    font: 600 clamp(1.05rem, 2vw, 1.3rem) / 1.3 var(--font-display);
+  }
+  .exp__source {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    justify-self: start;
+    color: #b23a2a;
+    font: 600 0.76rem/1.4 var(--font-sans);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .exp__body {
+    display: grid;
+    gap: 0.7rem;
+  }
+  .exp__intro,
+  .exp__status {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.65;
+  }
+  .exp__intro {
+    color: hsl(var(--muted-foreground));
+  }
+  .exp__status {
+    padding: 0.5rem 0.65rem;
+    border-left: 2px solid hsl(var(--field-amber));
+    background: hsl(var(--background) / 0.6);
+    color: hsl(var(--foreground));
+    font-size: 0.8rem;
+  }
+  .exp__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .exp__note {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.68rem/1.4 var(--mono);
+  }
+  .exp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0 0.8rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font: 600 0.76rem/1.2 var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      transform 0.15s;
+  }
+  .exp-btn:hover:not(:disabled) {
+    background: hsl(var(--muted));
+  }
+  .exp-btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .exp-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .exp-btn[aria-pressed='true'] {
+    background: #2b2620;
+    border-color: #2b2620;
+    color: #f7efdd;
+  }
+  .exp-btn--primary {
+    background: #c73e2e;
+    border-color: #c73e2e;
+    color: #fff7ec;
+  }
+  .exp-btn--primary:hover:not(:disabled) {
+    background: #a83225;
+  }
+  .exp-btn:focus-visible,
+  .exp__source:focus-visible,
+  .zhihu-remove:focus-visible,
+  .tarot-card:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  .claim {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.85rem;
+    background: hsl(var(--background) / 0.5);
+  }
+  .claim__text {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+  .claim__evidence {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+  .claim__votes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+  }
+  .gb-track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .exp-btn--step {
+    border-radius: 0.65rem;
+  }
+  .gb-panel {
+    padding: 0.8rem 0.9rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.85rem;
+    background: hsl(var(--background) / 0.5);
+  }
+  .gb-panel[hidden] {
+    display: none;
+  }
+  .gb-panel h4 {
+    margin: 0 0 0.4rem;
+    font: 600 0.92rem/1.3 var(--font-sans);
+  }
+  .gb-panel dl {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+  }
+  .gb-panel dt {
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1.4 var(--mono);
+  }
+  .gb-panel dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+  .company-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 0.75rem;
+  }
+  .company-artifact,
+  .company-log {
+    padding: 0.75rem 0.85rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.85rem;
+    background: hsl(var(--background) / 0.5);
+  }
+  .company-desk h4 {
+    margin: 0 0 0.35rem;
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.06em;
+  }
+  .company-artifact p {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.65;
+  }
+  .company-findings[hidden] {
+    display: none;
+  }
+  .company-findings {
+    margin-top: 0.65rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed hsl(var(--border));
+  }
+  .company-findings ul,
+  .company-log ol {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+  .tarot-deck {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 14rem;
+    padding: 1.2rem 0.5rem 1.5rem;
+    perspective: 1100px;
+    overflow: hidden;
+    border-radius: 1rem;
+    background:
+      radial-gradient(ellipse at 50% 110%, rgb(199 62 46 / 0.16), transparent 60%),
+      hsl(var(--background) / 0.6);
+  }
+  .tarot-card {
+    --i: 0;
+    --offset: 0;
+    position: relative;
+    width: clamp(5.2rem, 16vw, 6.6rem);
+    aspect-ratio: 5 / 8;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform: translateY(calc(var(--offset) * 0.55rem)) rotate(calc((var(--i) - 2.5) * 3.2deg));
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tarot-card:disabled {
+    cursor: default;
+  }
+  .tarot-card:not(:disabled):hover {
+    transform: translateY(-0.6rem) rotate(calc((var(--i) - 2.5) * 3.2deg));
+  }
+  .tarot-card__inner {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tarot-card.is-revealed .tarot-card__inner {
+    transform: rotateY(180deg);
+  }
+  .tarot-card__face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.55rem;
+    border-radius: 0.7rem;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 10px 18px -12px rgb(43 38 32 / 0.55);
+  }
+  .tarot-card__face--back {
+    background:
+      repeating-linear-gradient(45deg, rgb(247 239 221 / 0.14) 0 2px, transparent 2px 8px),
+      #2b2620;
+    color: #f0d9a8;
+    border: 1px solid #4a4034;
+  }
+  .tarot-card__face--front {
+    transform: rotateY(180deg);
+    background: #faf3e3;
+    border: 1px solid #d8c9ad;
+    color: #2b2620;
+    text-align: center;
+  }
+  .tarot-card__face--front strong {
+    font: 600 0.78rem/1.2 var(--font-display);
+  }
+  .tarot-card__face--front em {
+    font: 400 0.62rem/1.35 var(--font-sans);
+    font-style: normal;
+    color: hsl(var(--muted-foreground));
+  }
+  .tarot-deck.is-simplified {
+    perspective: none;
+  }
+  .tarot-deck.is-simplified .tarot-card {
+    transform: none;
+    transition: none;
+  }
+  .tarot-deck.is-simplified .tarot-card:not(:disabled):hover {
+    transform: none;
+  }
+  .tarot-deck.is-simplified .tarot-card__inner {
+    transform: none;
+    transition: none;
+  }
+  .tarot-deck.is-simplified .tarot-card__face--back {
+    display: none;
+  }
+  .tarot-deck.is-simplified .tarot-card__face--front {
+    transform: none;
+  }
+  .zhihu-slots h4,
+  .zhihu-pool h4 {
+    margin: 0 0 0.35rem;
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.06em;
+  }
+  .zhihu-slots__list {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: zhihu-slot;
+  }
+  .zhihu-slots__list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.6rem;
+    padding: 0.35rem 0.6rem;
+    border: 1px dashed hsl(var(--border));
+    border-radius: 0.7rem;
+    background: hsl(var(--background) / 0.5);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .zhihu-slots__list li > span:first-child {
+    color: hsl(var(--muted-foreground));
+  }
+  .zhihu-remove {
+    flex: none;
+    min-height: 2rem;
+    padding: 0 0.55rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: transparent;
+    color: hsl(var(--foreground));
+    font: 600 0.68rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .zhihu-clues {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .zhihu-clue {
+    border-radius: 0.7rem;
+    max-width: 100%;
+    white-space: normal;
+    padding: 0.5rem 0.75rem;
+    line-height: 1.45;
+  }
+  .zhihu-clue:disabled {
+    display: none;
+  }
+  .exp.is-solved .exp__status,
+  .is-solved .exp__status {
+    border-left-color: #2f7a52;
+  }
+  @media (max-width: 680px) {
+    .company-desk {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .exp-btn,
+    .tarot-card,
+    .tarot-card__inner {
+      transition: none;
+    }
+    .tarot-card:not(:disabled):hover {
+      transform: translateY(calc(var(--offset) * 0.55rem)) rotate(calc((var(--i) - 2.5) * 3.2deg));
+    }
+  }
+</style>

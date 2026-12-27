@@ -1,0 +1,728 @@
+---
+import type { TraceLocale } from '../../lib/experiences/visit-trace'
+
+interface Props {
+  locale: TraceLocale
+}
+
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const copy = en
+  ? {
+      eyebrow: 'BEFORE YOU GO',
+      title: 'Visit receipt',
+      intro:
+        'A thermal slip that prints only what really happened in this tab: pages browsed, articles read through, and music actually played. Search terms and typed text are never stored. Nothing prints until you press the button.',
+      print: 'Print this visit',
+      clear: 'Clear this tab’s trace',
+      tear: 'Drag down to tear, or press Enter / ↓',
+      torn: 'Torn off. You can save an HD image or clear the trace.',
+      exportLabel: 'Save HD receipt image',
+      statusIdle: 'Ready. Only this tab is counted, nothing is uploaded.',
+      statusPrinted: 'Printed from this tab’s real trace. Drag the perforation to tear it off.',
+      statusCleared: 'Cleared this tab’s trace.',
+      storageFail:
+        'Session storage is unavailable. Counts stay in this page’s memory only and cannot follow you across pages.',
+      exportFail: 'Could not build the receipt image here. Try another browser.',
+      exportOk: 'HD receipt image downloaded.',
+      empty: 'Nothing to print yet — browse or play something first.',
+      timeLabel: 'Local time',
+      footer: 'Per-tab aggregate only · not uploaded · no search terms or page text',
+      printAgain: 'Print again'
+    }
+  : {
+      eyebrow: '离开之前',
+      title: '访问小票机',
+      intro:
+        '只在访客主动点击后打印本标签页真实发生的痕迹：浏览过的页面、真正读完的文章和实际播放的音乐。不保存搜索词与输入内容，不上传，也不拦截离开。',
+      print: '打印本次访问',
+      clear: '清空本次痕迹',
+      tear: '向下拖动撕下，或按 Enter / ↓',
+      torn: '已撕下。可以保存高清图，或清空本次痕迹。',
+      exportLabel: '保存小票高清图',
+      statusIdle: '就绪。只统计本标签页，不上传。',
+      statusPrinted: '已按本标签页的真实痕迹打印。拖动撕口撕下。',
+      statusCleared: '已清空本标签页的痕迹。',
+      storageFail: '会话存储不可用。计数只留在当前页面内存里，无法跨页累计。',
+      exportFail: '这里无法生成小票图片，请换一个浏览器再试。',
+      exportOk: '小票高清图已下载。',
+      empty: '还没有可打印的痕迹，先浏览或播放一点内容。',
+      timeLabel: '本机时间',
+      footer: '仅本标签页聚合 · 不上传 · 不含搜索词与正文',
+      printAgain: '重新打印'
+    }
+---
+
+<section
+  class='visit-receipt'
+  lang={locale}
+  data-visit-receipt
+  data-locale={locale}
+  data-copy-idle={copy.statusIdle}
+  data-copy-printed={copy.statusPrinted}
+  data-copy-torn={copy.torn}
+  data-copy-cleared={copy.statusCleared}
+  data-copy-storage-fail={copy.storageFail}
+  data-copy-export-fail={copy.exportFail}
+  data-copy-export-ok={copy.exportOk}
+  data-copy-empty={copy.empty}
+  data-copy-print={copy.print}
+  data-copy-print-again={copy.printAgain}
+  data-copy-footer={copy.footer}
+  aria-labelledby='visit-receipt-title'
+>
+  <div class='visit-receipt__machine'>
+    <div class='visit-receipt__intro'>
+      <p class='visit-receipt__eyebrow'>{copy.eyebrow}</p>
+      <h2 id='visit-receipt-title'>{copy.title}</h2>
+      <p>{copy.intro}</p>
+    </div>
+    <div class='visit-receipt__controls'>
+      <button type='button' class='vr-btn vr-btn--primary' data-receipt-print>
+        {copy.print}
+      </button>
+      <button type='button' class='vr-btn' data-receipt-clear>
+        {copy.clear}
+      </button>
+    </div>
+  </div>
+
+  <div class='visit-receipt__slot' data-receipt-slot>
+    <span class='visit-receipt__slot-lip' aria-hidden='true'></span>
+    <div class='visit-receipt__paper-wrap' data-receipt-paper hidden>
+      <article
+        class='visit-receipt__paper'
+        data-receipt-paper-body
+        aria-label={en ? 'Visit receipt' : '访问小票'}
+      >
+        <header class='visit-receipt__paper-head'>
+          <strong>LORA</strong>
+          <span data-receipt-time></span>
+        </header>
+        <dl data-receipt-lines></dl>
+        <footer>{copy.footer}</footer>
+      </article>
+      <button
+        type='button'
+        class='visit-receipt__tear'
+        data-receipt-tear
+        aria-label={copy.tear}
+      >
+        <span aria-hidden='true'>··· ··· ···</span>
+        <em>{copy.tear}</em>
+      </button>
+    </div>
+  </div>
+
+  <div class='visit-receipt__after'>
+    <p class='visit-receipt__status' data-receipt-status aria-live='polite'>{copy.statusIdle}</p>
+    <div class='visit-receipt__after-actions'>
+      <button type='button' class='vr-btn' data-receipt-export disabled>
+        {copy.exportLabel}
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    buildReceiptLines,
+    clearTrace,
+    createTraceState,
+    getTraceStorage,
+    hasReachedReadingThreshold,
+    isArticlePath,
+    markArticleRead,
+    markTrackPlayed,
+    normalizeTracePath,
+    readTrace,
+    READING_VISIBLE_MS,
+    recordPageView,
+    statusWithStorageFailure,
+    traceSummary,
+    writeTrace,
+    type TraceState
+  } from '../../lib/experiences/visit-trace'
+
+  const root = document.querySelector<HTMLElement>('[data-visit-receipt]')
+  if (root) {
+    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
+    const printBtn = root.querySelector<HTMLButtonElement>('[data-receipt-print]')!
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-receipt-clear]')!
+    const exportBtn = root.querySelector<HTMLButtonElement>('[data-receipt-export]')!
+    const paperWrap = root.querySelector<HTMLElement>('[data-receipt-paper]')!
+    const paperBody = root.querySelector<HTMLElement>('[data-receipt-paper-body]')!
+    const linesEl = root.querySelector<HTMLElement>('[data-receipt-lines]')!
+    const timeEl = root.querySelector<HTMLElement>('[data-receipt-time]')!
+    const tearBtn = root.querySelector<HTMLButtonElement>('[data-receipt-tear]')!
+    const statusEl = root.querySelector<HTMLElement>('[data-receipt-status]')!
+
+    const storage = getTraceStorage(window)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const storageFailure = root.dataset.copyStorageFail ?? ''
+    let storageOk = true
+    let torn = false
+    let tearProgress = 0
+
+    const setStatus = (text: string) => {
+      statusEl.textContent = statusWithStorageFailure(text, storageOk, storageFailure)
+    }
+
+    const persisted = readTrace(storage)
+    let state: TraceState = persisted.state
+    if (!persisted.ok) storageOk = false
+
+    const persist = () => {
+      const ok = writeTrace(storage, state)
+      if (!ok) {
+        storageOk = false
+        setStatus(storageFailure)
+      }
+      return ok
+    }
+
+    const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+    const stripBase = (pathname: string) =>
+      basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) || '/' : pathname
+    const currentPath = normalizeTracePath(stripBase(location.pathname))
+    if (currentPath) {
+      state = recordPageView(state, currentPath, document.title)
+      persist()
+    }
+
+    if (isArticlePath(stripBase(location.pathname))) {
+      let visibleMs = 0
+      let visibleSince: number | null = null
+      let done = false
+      let readTimer = 0
+      const visibleTotal = () =>
+        visibleMs + (visibleSince !== null ? performance.now() - visibleSince : 0)
+      const pauseVisible = () => {
+        if (visibleSince === null) return
+        visibleMs += Math.max(0, performance.now() - visibleSince)
+        visibleSince = null
+        if (readTimer) {
+          window.clearTimeout(readTimer)
+          readTimer = 0
+        }
+      }
+      const checkReading = () => {
+        if (done) return
+        const doc = document.documentElement
+        const eligible =
+          document.visibilityState === 'visible' &&
+          hasReachedReadingThreshold(window.scrollY, doc.scrollHeight, window.innerHeight)
+        if (!eligible) {
+          pauseVisible()
+          return
+        }
+        if (visibleSince === null) visibleSince = performance.now()
+        const remaining = READING_VISIBLE_MS - visibleTotal()
+        if (remaining > 0) {
+          if (!readTimer) {
+            readTimer = window.setTimeout(() => {
+              readTimer = 0
+              checkReading()
+            }, remaining + 60)
+          }
+          return
+        }
+        done = true
+        window.clearTimeout(readTimer)
+        readTimer = 0
+        visibleSince = null
+        state = markArticleRead(state, stripBase(location.pathname))
+        persist()
+        window.removeEventListener('scroll', onScroll)
+        document.removeEventListener('visibilitychange', onVisibility)
+      }
+      let frame = 0
+      const onScroll = () => {
+        if (frame) return
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          checkReading()
+        })
+      }
+      const onVisibility = () => {
+        if (document.visibilityState !== 'visible') {
+          pauseVisible()
+          return
+        }
+        checkReading()
+      }
+      window.addEventListener('scroll', onScroll, { passive: true })
+      document.addEventListener('visibilitychange', onVisibility)
+      checkReading()
+    }
+
+    const musicRoot = document.querySelector<HTMLElement>('[data-music-player]')
+    if (musicRoot) {
+      const syncPlayback = () => {
+        if (musicRoot.dataset.playing !== 'true') return
+        const active = musicRoot.querySelector<HTMLElement>('.track-switcher button[aria-pressed="true"]')
+        const label = active?.getAttribute('aria-label') ?? active?.textContent ?? ''
+        const name = label.split(' — ')[0] ?? label
+        if (!name) return
+        const next = markTrackPlayed(state, name)
+        if (next === state) return
+        state = next
+        persist()
+      }
+      new MutationObserver(syncPlayback).observe(musicRoot, {
+        attributes: true,
+        attributeFilter: ['data-playing']
+      })
+      syncPlayback()
+    }
+
+    const renderLines = () => {
+      linesEl.replaceChildren()
+      for (const line of buildReceiptLines(state, locale)) {
+        const row = document.createElement('div')
+        const dt = document.createElement('dt')
+        dt.textContent = line.label
+        const dd = document.createElement('dd')
+        dd.textContent = line.value
+        row.append(dt, dd)
+        linesEl.append(row)
+      }
+      timeEl.textContent = new Intl.DateTimeFormat(locale, {
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(new Date())
+    }
+
+    const applyTear = () => {
+      paperWrap.style.setProperty('--tear', String(tearProgress))
+      paperWrap.classList.toggle('is-torn', torn)
+      paperWrap.classList.toggle('is-pulling', tearProgress > 0 && !torn)
+      exportBtn.disabled = !torn
+    }
+
+    const tearOff = () => {
+      torn = true
+      tearProgress = 1
+      applyTear()
+      setStatus(root.dataset.copyTorn ?? '')
+      paperBody.focus({ preventScroll: true })
+    }
+
+    const print = () => {
+      const summary = traceSummary(state)
+      renderLines()
+      torn = false
+      tearProgress = 0
+      paperWrap.hidden = false
+      paperWrap.classList.remove('is-feeding')
+      applyTear()
+      if (!reducedMotion.matches) {
+        void paperWrap.offsetWidth
+        paperWrap.classList.add('is-feeding')
+      }
+      printBtn.textContent = root.dataset.copyPrintAgain ?? ''
+      if (!storageOk) {
+        setStatus(root.dataset.copyStorageFail ?? '')
+      } else if (summary.pageViews + summary.articlesRead + summary.tracksPlayed === 0) {
+        setStatus(root.dataset.copyEmpty ?? '')
+      } else {
+        setStatus(root.dataset.copyPrinted ?? '')
+      }
+    }
+
+    printBtn.addEventListener('click', print)
+
+    clearBtn.addEventListener('click', () => {
+      const cleared = clearTrace(storage)
+      if (!cleared) storageOk = false
+      if (!cleared && storage) {
+        setStatus(storageFailure)
+        return
+      }
+      state = createTraceState()
+      torn = false
+      tearProgress = 0
+      paperWrap.hidden = true
+      paperWrap.classList.remove('is-torn', 'is-feeding', 'is-pulling')
+      exportBtn.disabled = true
+      printBtn.textContent = root.dataset.copyPrint ?? ''
+      setStatus(storageOk ? (root.dataset.copyCleared ?? '') : storageFailure)
+    })
+
+    tearBtn.addEventListener('click', (event) => {
+      if (event.detail === 0) tearOff()
+    })
+    tearBtn.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        tearProgress = Math.min(1, tearProgress + 0.34)
+        if (tearProgress >= 1) tearOff()
+        else applyTear()
+      } else if (event.key === 'ArrowUp' || event.key === 'Escape') {
+        event.preventDefault()
+        tearProgress = Math.max(0, tearProgress - 0.34)
+        applyTear()
+      }
+    })
+
+    let dragStartY: number | null = null
+    let dragBase = 0
+    const onPointerMove = (event: PointerEvent) => {
+      if (dragStartY === null || torn) return
+      const dy = event.clientY - dragStartY
+      tearProgress = Math.min(1, Math.max(0, dragBase + dy / 90))
+      applyTear()
+      if (tearProgress >= 1) {
+        dragStartY = null
+        tearOff()
+      }
+    }
+    const onPointerUp = () => {
+      if (dragStartY === null) return
+      dragStartY = null
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+      if (!torn && tearProgress < 0.4) {
+        tearProgress = 0
+        applyTear()
+      }
+    }
+    tearBtn.addEventListener('pointerdown', (event) => {
+      if (torn) return
+      dragStartY = event.clientY
+      dragBase = tearProgress
+      tearBtn.setPointerCapture?.(event.pointerId)
+      window.addEventListener('pointermove', onPointerMove)
+      window.addEventListener('pointerup', onPointerUp)
+      window.addEventListener('pointercancel', onPointerUp)
+    })
+
+    exportBtn.addEventListener('click', async () => {
+      try {
+        const lines = buildReceiptLines(state, locale)
+        const width = 720
+        const height = 180 + lines.length * 76 + 70
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('no canvas')
+        ctx.fillStyle = '#f7f0e0'
+        ctx.fillRect(0, 0, width, height)
+        ctx.fillStyle = '#231f1a'
+        ctx.font = "700 28px 'SFMono-Regular', Menlo, monospace"
+        ctx.fillText('LORA · VISIT RECEIPT', 48, 68)
+        ctx.font = "400 18px 'SFMono-Regular', Menlo, monospace"
+        ctx.fillStyle = '#6d6255'
+        ctx.fillText(
+          `${new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date())}`,
+          48,
+          104
+        )
+        ctx.strokeStyle = '#b8a98d'
+        ctx.setLineDash([6, 6])
+        ctx.beginPath()
+        ctx.moveTo(48, 126)
+        ctx.lineTo(width - 48, 126)
+        ctx.stroke()
+        let y = 176
+        for (const line of lines) {
+          ctx.setLineDash([])
+          ctx.fillStyle = '#6d6255'
+          ctx.font = "600 17px 'SFMono-Regular', Menlo, monospace"
+          ctx.fillText(line.label, 48, y)
+          ctx.fillStyle = '#231f1a'
+          ctx.font = "400 20px 'SFMono-Regular', Menlo, 'PingFang SC', monospace"
+          const maxWidth = width - 96
+          const words = line.value
+          let text = words
+          while (ctx.measureText(text).width > maxWidth && text.length > 1) {
+            text = text.slice(0, -2)
+          }
+          ctx.fillText(text.length < words.length ? `${text}…` : text, 48, y + 28)
+          y += 76
+        }
+        ctx.strokeStyle = '#b8a98d'
+        ctx.setLineDash([6, 6])
+        ctx.beginPath()
+        ctx.moveTo(48, height - 62)
+        ctx.lineTo(width - 48, height - 62)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.fillStyle = '#6d6255'
+        ctx.font = "400 15px 'SFMono-Regular', Menlo, 'PingFang SC', monospace"
+        ctx.fillText(root.dataset.copyFooter ?? '', 48, height - 30)
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((result) => resolve(result), 'image/png')
+        )
+        if (!blob) throw new Error('no blob')
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = 'lora-visit-receipt.png'
+        document.body.append(anchor)
+        anchor.click()
+        anchor.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+        setStatus(root.dataset.copyExportOk ?? '')
+      } catch {
+        setStatus(root.dataset.copyExportFail ?? '')
+      }
+    })
+
+    if (!storageOk) setStatus(root.dataset.copyStorageFail ?? '')
+    applyTear()
+  }
+</script>
+
+<style>
+  .visit-receipt {
+    position: relative;
+    margin-top: 1rem;
+    padding: clamp(1rem, 2.6vw, 1.75rem);
+    border-radius: 1.25rem;
+    background: #232320;
+    color: #f4ecdd;
+    display: grid;
+    gap: 1rem;
+  }
+  .visit-receipt__machine {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+  }
+  .visit-receipt__intro {
+    display: grid;
+    gap: 0.3rem;
+    max-width: 44rem;
+  }
+  .visit-receipt__eyebrow {
+    margin: 0;
+    color: #eb7a52;
+    font: 650 0.66rem/1.4 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .visit-receipt h2 {
+    margin: 0;
+    font: 600 clamp(1.05rem, 2.2vw, 1.35rem) / 1.3 var(--font-sans);
+    color: #f4ecdd;
+  }
+  .visit-receipt__intro p:last-child {
+    margin: 0;
+    color: #c8c0b2;
+    font-size: 0.82rem;
+    line-height: 1.65;
+  }
+  .visit-receipt__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .vr-btn {
+    min-height: 2.75rem;
+    padding: 0 1.05rem;
+    border: 1px solid rgb(244 236 221 / 0.3);
+    border-radius: 999px;
+    background: transparent;
+    color: #f4ecdd;
+    font: 600 0.78rem/1 var(--font-sans);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      opacity 0.15s;
+  }
+  .vr-btn:hover:not(:disabled) {
+    background: #3a3934;
+  }
+  .vr-btn--primary {
+    background: #f4ecdd;
+    border-color: transparent;
+    color: #232320;
+  }
+  .vr-btn--primary:hover:not(:disabled) {
+    background: #fff;
+  }
+  .vr-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .vr-btn:focus-visible,
+  .visit-receipt__tear:focus-visible,
+  .visit-receipt__paper:focus-visible {
+    outline: 3px solid #efb070;
+    outline-offset: 3px;
+  }
+  .visit-receipt__slot {
+    position: relative;
+    padding-top: 0.65rem;
+    min-height: 0.7rem;
+  }
+  .visit-receipt__slot-lip {
+    display: block;
+    height: 0.55rem;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #0e0e0d, #3a3833);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.8);
+  }
+  .visit-receipt__paper-wrap {
+    --tear: 0;
+    position: relative;
+    width: min(24rem, 100%);
+    margin: 0.55rem auto 0;
+    transform: translateY(calc(var(--tear, 0) * 1.15rem))
+      rotate(calc(var(--tear, 0) * 1.1deg));
+    transform-origin: top center;
+    transition:
+      transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s;
+  }
+  .visit-receipt__paper-wrap[hidden] {
+    display: none;
+  }
+  .visit-receipt__paper-wrap.is-feeding {
+    animation: vr-feed 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .visit-receipt__paper-wrap.is-pulling {
+    transition: none;
+  }
+  .visit-receipt__paper-wrap.is-torn {
+    filter: drop-shadow(0 12px 14px rgb(0 0 0 / 0.35));
+  }
+  @keyframes vr-feed {
+    0% {
+      transform: translateY(-105%);
+      opacity: 0.4;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  .visit-receipt__paper {
+    position: relative;
+    padding: 1rem 1.05rem 0.85rem;
+    border-radius: 2px 2px 0 0;
+    background:
+      repeating-linear-gradient(0deg, rgb(120 100 70 / 0.035) 0 1px, transparent 1px 4px),
+      #f8f1e0;
+    color: #2b2620;
+    font: 500 0.74rem/1.5 var(--mono);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 0.35rem),
+      96% 100%,
+      92% calc(100% - 0.35rem),
+      88% 100%,
+      84% calc(100% - 0.35rem),
+      80% 100%,
+      76% calc(100% - 0.35rem),
+      72% 100%,
+      68% calc(100% - 0.35rem),
+      64% 100%,
+      60% calc(100% - 0.35rem),
+      56% 100%,
+      52% calc(100% - 0.35rem),
+      48% 100%,
+      44% calc(100% - 0.35rem),
+      40% 100%,
+      36% calc(100% - 0.35rem),
+      32% 100%,
+      28% calc(100% - 0.35rem),
+      24% 100%,
+      20% calc(100% - 0.35rem),
+      16% 100%,
+      12% calc(100% - 0.35rem),
+      8% 100%,
+      4% calc(100% - 0.35rem),
+      0 100%
+    );
+  }
+  .visit-receipt__paper-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed #a9997e;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+  }
+  .visit-receipt__paper dl {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.6rem 0;
+  }
+  .visit-receipt__paper dl div {
+    display: grid;
+    gap: 0.1rem;
+  }
+  .visit-receipt__paper dt {
+    color: #6d6255;
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+  }
+  .visit-receipt__paper dd {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .visit-receipt__paper footer {
+    padding-top: 0.5rem;
+    border-top: 1px dashed #a9997e;
+    color: #6d6255;
+    font-size: 0.62rem;
+    line-height: 1.5;
+  }
+  .visit-receipt__tear {
+    display: grid;
+    place-items: center;
+    gap: 0.2rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.5rem 0.5rem;
+    border: 0;
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: #f8f1e0;
+    color: #6d6255;
+    cursor: grab;
+    touch-action: none;
+  }
+  .visit-receipt__tear span {
+    letter-spacing: 0.3em;
+    font-size: 0.72rem;
+  }
+  .visit-receipt__tear em {
+    font: 500 0.62rem/1.3 var(--font-sans);
+    font-style: normal;
+  }
+  .visit-receipt__after {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1rem;
+  }
+  .visit-receipt__status {
+    margin: 0;
+    color: #c8c0b2;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+  .visit-receipt__after-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .visit-receipt__paper-wrap,
+    .vr-btn {
+      transition: none;
+    }
+    .visit-receipt__paper-wrap.is-feeding {
+      animation: none;
+    }
+  }
+</style>

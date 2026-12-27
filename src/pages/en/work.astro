@@ -6,6 +6,7 @@ import { withBasePath } from '@/i18n/site'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import Experiments from '@/components/projects/Experiments.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
 import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
@@ -76,6 +77,7 @@ const pageDescription =
       )
     }
 
+    <LabPlayground locale='en-US' experiments={['glassbox']} />
     <Experiments locale='en-US' />
     <aside class='archive-link'>
       <div>
