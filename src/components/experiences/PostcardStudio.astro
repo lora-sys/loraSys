@@ -1,0 +1,1063 @@
+---
+import { POSTCARD_NOTE_LIMIT, type PostcardLocale } from '../../lib/experiences/postcard'
+
+import Icon from '@/components/ui/Icon.astro'
+import PostcardArt from './PostcardArt.astro'
+
+interface Props {
+  locale: PostcardLocale
+}
+
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const copy = en
+  ? {
+      eyebrow: 'UNARRIVED · KAGOSHIMA',
+      title: 'A postcard that develops with your focus clock',
+      intro:
+        'Start the 25-minute focus clock above. The drawing develops from line work into dusk, Sakurajima, the bay, and the ferry. Only a finished session lets you flip, write, keep, and export it.',
+      preview: 'Quick preview (not counted)',
+      previewEnd: 'End preview',
+      flip: 'Flip to the back',
+      flipBack: 'Flip to the front',
+      save: 'Keep in local collection',
+      saved: 'Saved locally',
+      remove: 'Delete',
+      exportLabel: 'Save HD image',
+      dateLabel: 'Date on the postcard',
+      noteLabel: 'One line for the back',
+      notePlaceholder: 'Wait until the ferry is real…',
+      empty: 'No postcards kept yet.',
+      collection: 'Local collection',
+      statusIdle: 'Waiting for a focus session. Quick preview is only a preview.',
+      statusPreview: 'Preview only — not counted as a completed session.',
+      statusDeveloping: 'Developing',
+      statusPaused: 'Paused',
+      statusDone: 'Focus complete. You can flip, write, keep, and export.',
+      storageFail: 'Local storage is unavailable. Nothing was saved to this browser.',
+      exportFail: 'Could not build the image here. Try another browser.',
+      exportOk: 'HD image downloaded.',
+      savedOk: 'Kept in this browser only.',
+      removed: 'Removed from this browser.',
+      letterTitle: 'To future me:',
+      letterDefault:
+        'When I really board that ferry, come back and see whether the sea looks the way I imagined today.',
+      letterFoot: 'Unsaved / LORA DARKROOM',
+      address: 'Xi’an → Kagoshima',
+      place: 'IMAGINED JOURNEYS',
+      previewNote: 'PREVIEW',
+      count: 'kept'
+    }
+  : {
+      eyebrow: '未抵达 · 鹿儿岛',
+      title: '一张跟着专注时钟显影的明信片',
+      intro:
+        '启动上方的 25 分钟专注时钟，画面会从线稿显影成夕阳、樱岛、海面和渡轮。只有真实完成一次专注，才能翻面、写日期和一句话、本地收藏并导出高清图。',
+      preview: '快速预演（不计入完成）',
+      previewEnd: '结束预演',
+      flip: '翻到背面',
+      flipBack: '翻回正面',
+      save: '收藏到本地',
+      saved: '已本地收藏',
+      remove: '删除',
+      exportLabel: '保存高清图',
+      dateLabel: '明信片上的日期',
+      noteLabel: '背面的一句话',
+      notePlaceholder: '等真的坐上那班渡轮……',
+      empty: '还没有收藏的明信片。',
+      collection: '本地收藏',
+      statusIdle: '等待一次专注开始。快速预演只作预览，不算完成。',
+      statusPreview: '快速预演中 · 不计入正式完成。',
+      statusDeveloping: '显影中',
+      statusPaused: '已暂停',
+      statusDone: '专注完成。可以翻面、写日期和一句话、收藏并导出高清图。',
+      storageFail: '浏览器本地存储不可用，这次没有保存到浏览器。',
+      exportFail: '这里无法生成图片，请换一个浏览器再试。',
+      exportOk: '高清图已下载。',
+      savedOk: '只保存在这台设备的浏览器里。',
+      removed: '已从浏览器收藏中删除。',
+      letterTitle: '给未来的我：',
+      letterDefault: '等真的坐上那班渡轮，再来看看，海的颜色，和今天想的是不是一样。',
+      letterFoot: '未寄出 / LORA DARKROOM',
+      address: '西安 → 鹿儿岛',
+      place: 'IMAGINED JOURNEYS',
+      previewNote: '预演',
+      count: '张'
+    }
+const initialPeriod = 'dusk' as const
+---
+
+<section
+  class='postcard-studio'
+  lang={locale}
+  data-postcard-studio
+  data-locale={locale}
+  data-period={initialPeriod}
+  data-phase='locked'
+  data-atmo-object='postcard'
+  data-copy-preview={copy.preview}
+  data-copy-preview-end={copy.previewEnd}
+  data-copy-status-idle={copy.statusIdle}
+  data-copy-status-preview={copy.statusPreview}
+  data-copy-status-developing={copy.statusDeveloping}
+  data-copy-status-paused={copy.statusPaused}
+  data-copy-status-done={copy.statusDone}
+  data-copy-storage-fail={copy.storageFail}
+  data-copy-export-fail={copy.exportFail}
+  data-copy-export-ok={copy.exportOk}
+  data-copy-saved-ok={copy.savedOk}
+  data-copy-removed={copy.removed}
+  data-copy-letter-default={copy.letterDefault}
+  data-copy-preview-note={copy.previewNote}
+  data-copy-saved={copy.saved}
+  aria-labelledby='postcard-title'
+>
+  <header class='postcard-studio__head'>
+    <p class='postcard-studio__eyebrow'>{copy.eyebrow}</p>
+    <h3 id='postcard-title'>{copy.title}</h3>
+    <p class='postcard-studio__intro'>{copy.intro}</p>
+  </header>
+
+  <div class='postcard-studio__stage'>
+    <div class='postcard-paper' data-postcard-paper>
+      <div class='postcard-piece' data-postcard-piece>
+        <div class='postcard-face postcard-face--front' data-postcard-front>
+          <PostcardArt period={initialPeriod} idPrefix='pcs-' label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'} />
+          <span class='postcard-badge' data-postcard-badge hidden>{copy.previewNote}</span>
+        </div>
+        <div class='postcard-face postcard-face--back' data-postcard-back aria-hidden='true'>
+          <div class='postcard-note'>
+            <h4>{copy.letterTitle}</h4>
+            <p data-postcard-note-view>{copy.letterDefault}</p>
+            <small>{copy.letterFoot}</small>
+          </div>
+          <div class='postcard-address'>
+            <div class='postcard-stamp' aria-hidden='true'>
+              <svg viewBox='0 0 80 65'>
+                <circle cx='50' cy='27' r='20' fill='#f7e3b8'></circle>
+                <path d='M1 51L19 39L34 20L42 29L48 26L59 43L77 51Z' fill='#b64532' stroke='#f7e3b8' stroke-width='2'></path>
+                <path d='M1 57H78M10 62H68' stroke='#f7e3b8' stroke-width='2'></path>
+              </svg>
+              <span>01</span>
+            </div>
+            <div class='postcard-to'>{copy.address}</div>
+            <div class='postcard-date-view' data-postcard-date-view></div>
+            <div class='postcard-place'>{copy.place}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class='postcard-studio__meter' aria-hidden='true'>
+      <span data-postcard-meter></span>
+    </div>
+  </div>
+
+  <p class='postcard-studio__status' data-postcard-status aria-live='polite'>{copy.statusIdle}</p>
+
+  <div class='postcard-studio__actions'>
+    <button type='button' class='pc-btn pc-btn--ghost' data-postcard-preview>
+      <Icon name='play' size={14} />
+      <span data-postcard-preview-label>{copy.preview}</span>
+    </button>
+    <button type='button' class='pc-btn pc-btn--ghost' data-postcard-flip aria-pressed='false' disabled>
+      <Icon name='reset' size={14} />
+      <span data-postcard-flip-label>{copy.flip}</span>
+    </button>
+    <button type='button' class='pc-btn pc-btn--primary' data-postcard-export disabled>
+      <Icon name='arrow-down' size={14} />
+      {copy.exportLabel}
+    </button>
+  </div>
+
+  <form class='postcard-studio__form' data-postcard-form novalidate>
+    <label>
+      <span>{copy.dateLabel}</span>
+      <input type='date' data-postcard-date disabled />
+    </label>
+    <label class='postcard-studio__note-field'>
+      <span>{copy.noteLabel}</span>
+      <input
+        type='text'
+        data-postcard-note
+        maxlength={POSTCARD_NOTE_LIMIT}
+        placeholder={copy.notePlaceholder}
+        disabled
+      />
+    </label>
+    <div class='postcard-studio__form-actions'>
+      <button type='button' class='pc-btn pc-btn--primary' data-postcard-save disabled>
+        {copy.save}
+      </button>
+      <button type='button' class='pc-btn pc-btn--danger' data-postcard-delete disabled hidden>
+        {copy.remove}
+      </button>
+    </div>
+  </form>
+
+  <div class='postcard-collection'>
+    <h4>
+      {copy.collection}
+      <span data-postcard-count>0</span>
+      {copy.count}
+    </h4>
+    <p class='postcard-collection__empty' data-postcard-empty>{copy.empty}</p>
+    <ul data-postcard-list></ul>
+  </div>
+</section>
+
+<script>
+  import {
+    FOCUS_DURATION_SECONDS,
+    addPostcardRecord,
+    createPostcardRecord,
+    developProgress,
+    developVisuals,
+    formatPostcardDate,
+    formatRemaining,
+    getStorage,
+    periodCopy,
+    periodForDate,
+    postcardExportNote,
+    postcardInitial,
+    postcardPalettes,
+    readCollection,
+    removePostcardRecord,
+    sanitizePostcardNote,
+    savePostcardCollection,
+    type DayPeriod,
+    type SavedPostcard
+  } from '../../lib/experiences/postcard'
+
+  const root = document.querySelector<HTMLElement>('[data-postcard-studio]')
+  if (root) {
+    const locale = (root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN') as 'zh-CN' | 'en-US'
+    const en = locale === 'en-US'
+    const art = root.querySelector<SVGElement>('[data-postcard-art]')!
+    const piece = root.querySelector<HTMLElement>('[data-postcard-piece]')!
+    const front = root.querySelector<HTMLElement>('[data-postcard-front]')!
+    const back = root.querySelector<HTMLElement>('[data-postcard-back]')!
+    const badge = root.querySelector<HTMLElement>('[data-postcard-badge]')!
+    const statusEl = root.querySelector<HTMLElement>('[data-postcard-status]')!
+    const meter = root.querySelector<HTMLElement>('[data-postcard-meter]')!
+    const previewBtn = root.querySelector<HTMLButtonElement>('[data-postcard-preview]')!
+    const previewLabel = root.querySelector<HTMLElement>('[data-postcard-preview-label]')!
+    const flipBtn = root.querySelector<HTMLButtonElement>('[data-postcard-flip]')!
+    const flipLabel = root.querySelector<HTMLElement>('[data-postcard-flip-label]')!
+    const exportBtn = root.querySelector<HTMLButtonElement>('[data-postcard-export]')!
+    const saveBtn = root.querySelector<HTMLButtonElement>('[data-postcard-save]')!
+    const deleteBtn = root.querySelector<HTMLButtonElement>('[data-postcard-delete]')!
+    const dateInput = root.querySelector<HTMLInputElement>('[data-postcard-date]')!
+    const noteInput = root.querySelector<HTMLInputElement>('[data-postcard-note]')!
+    const noteView = root.querySelector<HTMLElement>('[data-postcard-note-view]')!
+    const dateView = root.querySelector<HTMLElement>('[data-postcard-date-view]')!
+    const list = root.querySelector<HTMLUListElement>('[data-postcard-list]')!
+    const emptyEl = root.querySelector<HTMLElement>('[data-postcard-empty]')!
+    const countEl = root.querySelector<HTMLElement>('[data-postcard-count]')!
+
+    const clockRoot = document.querySelector<HTMLElement>('[data-focus-clock]')
+    const clockStage = clockRoot?.querySelector<HTMLElement>('[data-focus-clock-stage]') ?? null
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const storage = getStorage(window)
+
+    const initial = postcardInitial(new Date())
+    type Phase = 'locked' | 'developing' | 'paused' | 'developed'
+    let phase: Phase = 'locked'
+    let progress = 0
+    let period: DayPeriod = initial.period
+    let sessionPeriod: DayPeriod | null = null
+    let flipped = false
+    let previewing = false
+    let previewRaf = 0
+    let previewStart = 0
+    let pressedShown = false
+    let lastClockState = clockRoot?.dataset.state ?? 'idle'
+    let collection: SavedPostcard[] = []
+    let currentSavedId: string | null = null
+
+    const setStatus = (text: string) => {
+      statusEl.textContent = text
+    }
+
+    const setArtPeriod = (next: DayPeriod) => {
+      period = next
+      root.dataset.period = next
+      art.setAttribute('data-period', next)
+      art.setAttribute(
+        'style',
+        Object.entries(postcardPalettes[next])
+          .map(([key, value]) => `${key}:${value}`)
+          .join(';')
+      )
+    }
+
+    const applyVisuals = () => {
+      const visuals = developVisuals(progress, reducedMotion.matches)
+      const wash = art.querySelector<SVGGElement>('[data-pc-layer="wash"]')
+      const silhouette = art.querySelector<SVGGElement>('[data-pc-layer="silhouette"]')
+      const detail = art.querySelector<SVGGElement>('[data-pc-layer="detail"]')
+      const pencil = art.querySelector<SVGGElement>('[data-pc-layer="pencil"]')
+      const sail = art.querySelector<SVGGElement>('[data-pc-sail]')
+      const postmark = art.querySelector<SVGGElement>('[data-pc-postmark]')
+      if (wash) wash.style.opacity = String(visuals.wash)
+      if (silhouette) silhouette.style.opacity = String(visuals.silhouette)
+      if (detail) detail.style.opacity = String(visuals.detail)
+      if (pencil) pencil.style.opacity = String(visuals.pencil)
+      if (sail) sail.setAttribute('transform', `translate(${visuals.boatX} 344) scale(.9)`)
+      if (postmark) postmark.style.opacity = visuals.postmark ? '1' : '0'
+      art.classList.toggle('is-pressing', visuals.postmark && !pressedShown && !reducedMotion.matches)
+      if (visuals.postmark) pressedShown = true
+      else pressedShown = false
+      meter.style.setProperty('--pc-meter', `${Math.round(progress * 100)}%`)
+      root.dataset.progress = String(Math.round(progress * 100))
+    }
+
+    const phaseStatus = () => {
+      if (previewing) return root.dataset.copyStatusPreview ?? ''
+      if (phase === 'developed') return root.dataset.copyStatusDone ?? ''
+      if (phase === 'paused') return `${root.dataset.copyStatusPaused ?? ''} ${Math.round(progress * 100)}%`
+      if (phase === 'developing')
+        return `${root.dataset.copyStatusDeveloping ?? ''} ${Math.round(progress * 100)}% · ${formatRemaining(FOCUS_DURATION_SECONDS * (1 - progress))}`
+      return root.dataset.copyStatusIdle ?? ''
+    }
+
+    let storageOk = true
+
+    const renderControls = () => {
+      const developed = phase === 'developed'
+      const canFlip = developed || previewing
+      root.dataset.phase = previewing ? 'preview' : phase
+      badge.hidden = !previewing
+      flipBtn.disabled = !canFlip
+      exportBtn.disabled = !developed
+      dateInput.disabled = !developed
+      noteInput.disabled = !developed
+      saveBtn.disabled = !developed
+      deleteBtn.disabled = !developed || !currentSavedId
+      deleteBtn.hidden = !currentSavedId
+      saveBtn.textContent = currentSavedId
+        ? (root.dataset.copySaved ?? '')
+        : en
+          ? 'Keep in local collection'
+          : '收藏到本地'
+      previewLabel.textContent = previewing
+        ? (root.dataset.copyPreviewEnd ?? '')
+        : (root.dataset.copyPreview ?? '')
+      setStatus(
+        storageOk ? phaseStatus() : `${phaseStatus()} · ${root.dataset.copyStorageFail ?? ''}`
+      )
+    }
+
+    const renderBack = () => {
+      const note = sanitizePostcardNote(noteInput.value)
+      noteView.textContent = note || (root.dataset.copyLetterDefault ?? '')
+      dateView.textContent = dateInput.value || formatPostcardDate(new Date())
+    }
+
+    const renderFlip = () => {
+      piece.classList.toggle('is-flipped', flipped)
+      front.setAttribute('aria-hidden', String(flipped))
+      back.setAttribute('aria-hidden', String(!flipped))
+      flipBtn.setAttribute('aria-pressed', String(flipped))
+      flipLabel.textContent = flipped
+        ? en
+          ? 'Flip to the front'
+          : '翻回正面'
+        : en
+          ? 'Flip to the back'
+          : '翻到背面'
+    }
+
+    const renderAll = () => {
+      applyVisuals()
+      renderControls()
+      renderBack()
+      renderFlip()
+    }
+
+    const readRemaining = (): number => {
+      const raw = clockStage?.dataset.remaining
+      const value = raw === undefined ? NaN : Number(raw)
+      return Number.isFinite(value) ? value : FOCUS_DURATION_SECONDS
+    }
+
+    const syncFromClock = (state: string) => {
+      if (previewing && state !== lastClockState && state !== 'idle') endPreview(false)
+      if (state === 'running') {
+        if (lastClockState === 'idle' || lastClockState === 'finished' || phase === 'locked' || phase === 'developed') {
+          sessionPeriod = periodForDate(new Date())
+          setArtPeriod(sessionPeriod)
+          flipped = false
+          currentSavedId = null
+        }
+        phase = 'developing'
+        progress = developProgress(readRemaining())
+      } else if (state === 'paused') {
+        if (phase !== 'developing' && phase !== 'paused') {
+          sessionPeriod = periodForDate(new Date())
+          setArtPeriod(sessionPeriod)
+        }
+        phase = 'paused'
+        progress = developProgress(readRemaining())
+      } else if (state === 'finished') {
+        phase = 'developed'
+        progress = 1
+        if (sessionPeriod) setArtPeriod(sessionPeriod)
+      } else {
+        phase = 'locked'
+        progress = 0
+        sessionPeriod = null
+        flipped = false
+        currentSavedId = null
+      }
+      lastClockState = state
+      renderAll()
+    }
+
+    const endPreview = (restore = true) => {
+      if (!previewing) return
+      cancelAnimationFrame(previewRaf)
+      previewing = false
+      if (restore) {
+        flipped = false
+        syncFromClock(clockRoot?.dataset.state ?? 'idle')
+      } else {
+        renderAll()
+      }
+    }
+
+    const startPreview = () => {
+      if (previewing) {
+        endPreview(true)
+        return
+      }
+      previewing = true
+      flipped = false
+      pressedShown = false
+      if (reducedMotion.matches) {
+        progress = 1
+        renderAll()
+        return
+      }
+      progress = 0
+      previewStart = performance.now()
+      renderAll()
+      const step = (now: number) => {
+        if (!previewing) return
+        const elapsed = now - previewStart
+        progress = Math.min(1, elapsed / 2600)
+        applyVisuals()
+        if (progress < 1) {
+          previewRaf = requestAnimationFrame(step)
+        } else {
+          renderControls()
+        }
+      }
+      previewRaf = requestAnimationFrame(step)
+    }
+
+    const renderCollection = () => {
+      countEl.textContent = String(collection.length)
+      emptyEl.hidden = collection.length > 0
+      list.replaceChildren()
+      for (const item of collection) {
+        const li = document.createElement('li')
+        const info = document.createElement('div')
+        const date = document.createElement('strong')
+        date.textContent = item.date
+        const meta = document.createElement('span')
+        meta.textContent = `${periodCopy[item.period][locale]}${item.note ? ` · ${item.note}` : ''}`
+        info.append(date, meta)
+        const actions = document.createElement('div')
+        actions.className = 'postcard-collection__actions'
+        const exportOne = document.createElement('button')
+        exportOne.type = 'button'
+        exportOne.className = 'pc-mini'
+        exportOne.textContent = en ? 'HD image' : '高清图'
+        exportOne.addEventListener('click', () =>
+          void exportImage({ period: item.period, date: item.date, note: item.note })
+        )
+        const removeOne = document.createElement('button')
+        removeOne.type = 'button'
+        removeOne.className = 'pc-mini pc-mini--danger'
+        removeOne.textContent = en ? 'Delete' : '删除'
+        removeOne.addEventListener('click', () => {
+          const previousId = currentSavedId
+          const result = savePostcardCollection(
+            storage,
+            collection,
+            removePostcardRecord(collection, item.id)
+          )
+          collection = result.items
+          if (result.ok) {
+            if (currentSavedId === item.id) currentSavedId = null
+          } else {
+            storageOk = false
+            currentSavedId = previousId
+          }
+          renderCollection()
+          renderControls()
+          if (result.ok) setStatus(root.dataset.copyRemoved ?? '')
+        })
+        actions.append(exportOne, removeOne)
+        li.append(info, actions)
+        list.append(li)
+      }
+    }
+
+    const loadCollection = () => {
+      const result = readCollection(storage)
+      collection = result.items
+      storageOk = result.ok
+      renderCollection()
+    }
+
+    const exportImage = async (data: { period: DayPeriod; date: string; note: string }) => {
+      try {
+        const clone = art.cloneNode(true) as SVGElement
+        clone.setAttribute(
+          'style',
+          Object.entries(postcardPalettes[data.period])
+            .map(([key, value]) => `${key}:${value}`)
+            .join(';')
+        )
+        const wash = clone.querySelector<SVGGElement>('[data-pc-layer="wash"]')
+        const silhouette = clone.querySelector<SVGGElement>('[data-pc-layer="silhouette"]')
+        const detail = clone.querySelector<SVGGElement>('[data-pc-layer="detail"]')
+        const pencil = clone.querySelector<SVGGElement>('[data-pc-layer="pencil"]')
+        const sail = clone.querySelector<SVGGElement>('[data-pc-sail]')
+        const postmark = clone.querySelector<SVGGElement>('[data-pc-postmark]')
+        if (wash) wash.style.opacity = '1'
+        if (silhouette) silhouette.style.opacity = '1'
+        if (detail) detail.style.opacity = '1'
+        if (pencil) pencil.style.opacity = '0'
+        if (sail) sail.setAttribute('transform', 'translate(501 344) scale(.9)')
+        if (postmark) postmark.style.opacity = '1'
+        clone.classList.remove('is-pressing')
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+        const svgText = new XMLSerializer().serializeToString(clone)
+        const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' })
+        const url = URL.createObjectURL(svgBlob)
+        const image = new Image()
+        image.decoding = 'async'
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve()
+          image.onerror = () => reject(new Error('svg load failed'))
+          image.src = url
+        })
+        const width = 1800
+        const artHeight = 990
+        const captionHeight = 240
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = artHeight + captionHeight
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('no canvas')
+        ctx.fillStyle = '#f4ecd7'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(image, 0, 0, width, artHeight)
+        ctx.fillStyle = '#1b3942'
+        ctx.font = "600 44px Georgia, 'Songti SC', 'SimSun', serif"
+        ctx.fillText('未抵达 · 鹿儿岛', 64, artHeight + 86)
+        ctx.font = "500 34px Georgia, 'Songti SC', 'SimSun', serif"
+        ctx.fillStyle = '#426068'
+        ctx.fillText(`${data.date} · ${periodCopy[data.period][locale]} · 25 MIN`, 64, artHeight + 142)
+        const note = postcardExportNote(data.note)
+        if (note) {
+          ctx.fillStyle = '#1b3942'
+          const maxWidth = width - 128
+          let fontSize = 36
+          const noteFont = (size: number) => `400 ${size}px Georgia, 'Songti SC', 'SimSun', serif`
+          ctx.font = noteFont(fontSize)
+          while (fontSize > 20 && ctx.measureText(note).width > maxWidth) {
+            fontSize -= 2
+            ctx.font = noteFont(fontSize)
+          }
+          ctx.fillText(note, 64, artHeight + 200)
+        }
+        URL.revokeObjectURL(url)
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((result) => resolve(result), 'image/png')
+        )
+        if (!blob) throw new Error('no blob')
+        const downloadUrl = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = downloadUrl
+        anchor.download = `lora-postcard-${data.date}.png`
+        document.body.append(anchor)
+        anchor.click()
+        anchor.remove()
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000)
+        setStatus(root.dataset.copyExportOk ?? '')
+      } catch {
+        setStatus(root.dataset.copyExportFail ?? '')
+      }
+    }
+
+    previewBtn.addEventListener('click', startPreview)
+
+    flipBtn.addEventListener('click', () => {
+      if (flipBtn.disabled) return
+      flipped = !flipped
+      renderFlip()
+    })
+
+    dateInput.addEventListener('input', renderBack)
+    noteInput.addEventListener('input', renderBack)
+
+    saveBtn.addEventListener('click', () => {
+      if (phase !== 'developed') return
+      const previousSavedId = currentSavedId
+      const draft = createPostcardRecord(period, dateInput.value, noteInput.value)
+      const nextCollection = currentSavedId
+        ? collection.map((item) =>
+            item.id === currentSavedId
+              ? { ...item, date: draft.date, note: draft.note, period: draft.period }
+              : item
+          )
+        : addPostcardRecord(collection, draft)
+      const result = savePostcardCollection(storage, collection, nextCollection)
+      collection = result.items
+      if (result.ok) {
+        if (!currentSavedId) currentSavedId = draft.id
+      } else {
+        storageOk = false
+        currentSavedId = previousSavedId
+      }
+      renderCollection()
+      renderControls()
+      if (result.ok) setStatus(root.dataset.copySavedOk ?? '')
+    })
+
+    deleteBtn.addEventListener('click', () => {
+      if (!currentSavedId) return
+      const previousId = currentSavedId
+      const result = savePostcardCollection(
+        storage,
+        collection,
+        removePostcardRecord(collection, previousId)
+      )
+      collection = result.items
+      if (result.ok) {
+        currentSavedId = null
+      } else {
+        storageOk = false
+        currentSavedId = previousId
+      }
+      renderCollection()
+      renderControls()
+      if (result.ok) setStatus(root.dataset.copyRemoved ?? '')
+    })
+
+    exportBtn.addEventListener('click', () => {
+      if (exportBtn.disabled) return
+      void exportImage({
+        period,
+        date: dateInput.value || formatPostcardDate(new Date()),
+        note: sanitizePostcardNote(noteInput.value)
+      })
+    })
+
+    if (clockRoot) {
+      const onClockMutation = () => {
+        const state = clockRoot.dataset.state ?? 'idle'
+        if (state === lastClockState && (state === 'running' || state === 'paused')) {
+          if (!previewing) {
+            progress = developProgress(readRemaining())
+            applyVisuals()
+            setStatus(phaseStatus())
+          }
+          return
+        }
+        syncFromClock(state)
+      }
+      new MutationObserver(onClockMutation).observe(clockRoot, {
+        attributes: true,
+        attributeFilter: ['data-state']
+      })
+      if (clockStage) {
+        new MutationObserver(() => {
+          if (previewing || (phase !== 'developing' && phase !== 'paused')) return
+          progress = developProgress(readRemaining())
+          applyVisuals()
+          setStatus(phaseStatus())
+        }).observe(clockStage, { attributes: true, attributeFilter: ['data-remaining', 'data-state'] })
+      }
+      clockRoot.addEventListener('focusclockcomplete', () => {
+        if (previewing) endPreview(false)
+        phase = 'developed'
+        progress = 1
+        if (sessionPeriod) setArtPeriod(sessionPeriod)
+        lastClockState = 'finished'
+        renderAll()
+      })
+      reducedMotion.addEventListener('change', () => applyVisuals())
+    }
+
+    dateInput.value = initial.date
+    setArtPeriod(period)
+    loadCollection()
+    renderAll()
+    if (clockRoot) syncFromClock(clockRoot.dataset.state ?? 'idle')
+  }
+</script>
+
+<style>
+  .postcard-studio {
+    --pc-chalk: #efe8d7;
+    --pc-red: #f06644;
+    --pc-dim: #adb9b4;
+    position: relative;
+    isolation: isolate;
+    margin-top: 1.5rem;
+    padding: clamp(1rem, 3.5vw, 2.5rem);
+    border-radius: 1.4rem;
+    background:
+      radial-gradient(ellipse at 50% 43%, #2d4844 0, transparent 69%),
+      linear-gradient(130deg, #162b2b, #101e20);
+    color: var(--pc-chalk);
+    overflow: hidden;
+  }
+  .postcard-studio__head {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: clamp(0.9rem, 2.5vw, 1.6rem);
+  }
+  .postcard-studio__eyebrow {
+    margin: 0;
+    color: var(--pc-red);
+    font: 650 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .postcard-studio h3 {
+    margin: 0;
+    color: var(--pc-chalk);
+    font: 500 clamp(1.15rem, 2.6vw, 1.6rem) / 1.3 Georgia, 'Songti SC', serif;
+    letter-spacing: 0.01em;
+  }
+  .postcard-studio__intro {
+    margin: 0;
+    max-width: 46rem;
+    color: var(--pc-dim);
+    font-size: 0.86rem;
+    line-height: 1.65;
+  }
+  .postcard-studio__stage {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .postcard-paper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 900 / 495;
+    perspective: 1600px;
+  }
+  .postcard-piece {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 0.68s cubic-bezier(0.22, 0.8, 0.19, 1);
+  }
+  .postcard-piece.is-flipped {
+    transform: rotateY(180deg);
+  }
+  .postcard-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #f4ecd7;
+    color: #182f34;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 2px 13px 16px rgb(0 0 0 / 0.28);
+  }
+  .postcard-face--back {
+    transform: rotateY(180deg);
+    display: grid;
+    grid-template-columns: 59% 41%;
+    padding: 5%;
+    background-color: #efe6cd;
+    background-image: repeating-linear-gradient(54deg, rgb(160 137 89 / 0.025) 0 1px, transparent 1px 4px);
+    font-family: Georgia, 'Songti SC', 'SimSun', serif;
+    container-type: inline-size;
+  }
+  .postcard-badge {
+    position: absolute;
+    top: 0.7rem;
+    left: 0.7rem;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background: rgb(240 102 68 / 0.92);
+    color: #162929;
+    font: 700 0.68rem/1 var(--mono);
+    letter-spacing: 0.08em;
+  }
+  .postcard-note {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+    padding-right: 9%;
+    border-right: 1px solid #b4a786;
+  }
+  .postcard-note h4 {
+    margin: 0;
+    font-size: clamp(0.86rem, 3.6cqw, 1.5rem);
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+  .postcard-note p {
+    margin: 0;
+    font-size: clamp(0.74rem, 2.8cqw, 1.25rem);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  .postcard-note small {
+    font: clamp(0.45rem, 1.5cqw, 0.75rem) / 1.4 var(--mono);
+    color: #645c49;
+  }
+  .postcard-address {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-left: 13%;
+  }
+  .postcard-stamp {
+    width: 42%;
+    aspect-ratio: 0.85;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 4%;
+    background: #ad4736;
+    color: #f5e7c5;
+    outline: 2px dashed #ad4736;
+    outline-offset: 1px;
+    font: clamp(0.45rem, 1.5cqw, 0.9rem) / 1 var(--mono);
+    letter-spacing: 0.15em;
+  }
+  .postcard-stamp svg {
+    width: 90%;
+    height: auto;
+  }
+  .postcard-to {
+    width: 100%;
+    padding-bottom: 4%;
+    border-bottom: 1px solid #b4a786;
+    font-size: clamp(0.66rem, 2.5cqw, 1.2rem);
+    text-align: left;
+  }
+  .postcard-date-view {
+    font: clamp(0.55rem, 1.9cqw, 0.9rem) / 1.4 var(--mono);
+    color: #5b5342;
+  }
+  .postcard-place {
+    font: clamp(0.45rem, 1.4cqw, 0.72rem) / 1.4 var(--mono);
+    letter-spacing: 0.09em;
+    color: #8e593a;
+  }
+  .postcard-studio__meter {
+    position: relative;
+    height: 2px;
+    border-radius: 999px;
+    background: #566661;
+    overflow: hidden;
+  }
+  .postcard-studio__meter span {
+    display: block;
+    width: var(--pc-meter, 0%);
+    height: 100%;
+    background: #ef865d;
+    transition: width 0.24s linear;
+  }
+  .postcard-studio__status {
+    min-height: 1.4em;
+    margin: 0.7rem 0 0;
+    color: var(--pc-dim);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+  .postcard-studio__actions,
+  .postcard-studio__form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .pc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid rgb(214 223 204 / 0.35);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pc-chalk);
+    font: 500 0.8rem/1 var(--font-sans);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      opacity 0.15s;
+  }
+  .pc-btn[hidden] {
+    display: none;
+  }
+  .pc-btn:hover:not(:disabled) {
+    background: #415352;
+  }
+  .pc-btn--primary {
+    background: #f4e9d3;
+    border-color: transparent;
+    color: #162929;
+  }
+  .pc-btn--primary:hover:not(:disabled) {
+    background: #fff;
+  }
+  .pc-btn--danger {
+    border-color: rgb(240 102 68 / 0.5);
+    color: #ffc9b8;
+  }
+  .pc-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pc-btn:focus-visible,
+  .postcard-studio input:focus-visible,
+  .pc-mini:focus-visible {
+    outline: 3px solid #efb070;
+    outline-offset: 3px;
+  }
+  .postcard-studio__form {
+    display: grid;
+    grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    margin-top: 1rem;
+  }
+  .postcard-studio__form label {
+    display: grid;
+    gap: 0.35rem;
+    font: 500 0.72rem/1.3 var(--mono);
+    color: var(--pc-dim);
+  }
+  .postcard-studio input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid rgb(214 223 204 / 0.35);
+    border-radius: 0.6rem;
+    background: rgb(8 20 20 / 0.55);
+    color: var(--pc-chalk);
+    font: 400 0.9rem/1.4 var(--font-sans);
+    color-scheme: dark;
+  }
+  .postcard-studio input:disabled {
+    opacity: 0.5;
+  }
+  .postcard-studio__form-actions {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .postcard-collection {
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+  }
+  .postcard-collection h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+    color: var(--pc-chalk);
+    font: 500 0.82rem/1.4 var(--mono);
+    letter-spacing: 0.06em;
+  }
+  .postcard-collection h4 span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #415352;
+    font-size: 0.7rem;
+  }
+  .postcard-collection__empty {
+    margin: 0;
+    color: var(--pc-dim);
+    font-size: 0.8rem;
+  }
+  .postcard-collection ul {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .postcard-collection li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 0.7rem;
+    background: rgb(8 20 20 / 0.4);
+  }
+  .postcard-collection li > div:first-child {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .postcard-collection li strong {
+    font: 600 0.78rem/1.3 var(--mono);
+    color: var(--pc-chalk);
+  }
+  .postcard-collection li span {
+    color: var(--pc-dim);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+  .postcard-collection__actions {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .pc-mini {
+    min-height: 2.2rem;
+    padding: 0 0.7rem;
+    border: 1px solid rgb(214 223 204 / 0.3);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pc-chalk);
+    font: 500 0.72rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .pc-mini--danger {
+    border-color: rgb(240 102 68 / 0.5);
+    color: #ffc9b8;
+  }
+  @media (max-width: 640px) {
+    .postcard-studio__form {
+      grid-template-columns: 1fr;
+    }
+    .postcard-note p {
+      line-height: 1.6;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .postcard-piece,
+    .pc-btn,
+    .postcard-studio__meter span {
+      transition: none;
+    }
+  }
+</style>

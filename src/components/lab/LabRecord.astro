@@ -1,9 +1,11 @@
 ---
 import type { LabEntry } from '@/data/lab'
+import type { ExperimentId } from '../../lib/experiences/lab-experiments'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
 import PageLayout from '@/layouts/CommonPage.astro'
 import Icon from '@/components/ui/Icon.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 
 interface Props {
   entry: LabEntry
@@ -15,6 +17,13 @@ const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const title = en ? entry.titleEn : entry.title
 const summary = en ? entry.summaryEn : entry.summary
+const experimentBySlug: Partial<Record<string, ExperimentId>> = {
+  'emergence-collaboration-protocol': 'emergence',
+  'ai-company-os-feedback-loops': 'ai-company-os',
+  'tarot-three-dimensional-cards': 'tarot'
+}
+const experiment = experimentBySlug[entry.slug]
+const experiments = experiment ? [experiment] : []
 const headings = [
   { depth: 2, slug: 'question', text: t('问题', 'Question') },
   { depth: 2, slug: 'implementation', text: t('实现与可检查依据', 'Implementation and evidence') },
@@ -69,6 +78,8 @@ const headings = [
       )
     }
   </p>
+  {experiments.length > 0 && <LabPlayground locale={locale} experiments={experiments} />}
+
   <div class='actions'>
     <a class='primary' href={entry.source} target='_blank' rel='noopener noreferrer'>
       <Icon name='github' size={15} />

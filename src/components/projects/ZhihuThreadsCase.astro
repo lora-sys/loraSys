@@ -6,6 +6,7 @@ import { text } from '@/i18n/ui'
 
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import CopyAction from '@/components/layout/CopyAction.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import coverEn from '@/assets/projects/lora-v3-project-zhihu-threads-en.webp'
 import coverZh from '@/assets/projects/lora-v3-project-zhihu-threads-zh.webp'
 import flowEn from '@/assets/projects/lora-v3-zhihu-workflow-en.webp'
@@ -204,6 +205,7 @@ const steps = [
         >
       </p>
     </section>
+    <LabPlayground locale={locale} experiments={['zhihu-threads']} />
   </main>
 </BaseLayout>
 <script>

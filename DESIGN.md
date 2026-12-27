@@ -135,3 +135,7 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 ## 验证
 
 页面、共享样式、路由或内容改动后运行 `bun run check`、`bun run build`，再按任务范围运行双语、微交互、回归、阅读质量和 Lighthouse 审计。需要真实交互时在桌面、移动、键盘和减少动态四类条件下验收，等待真实 DOM 状态。UI 改动的前后截图放仓库外；动效、时序或自动交互变化另附短录屏，同样只放仓库外；像素报告只放仓库外。`docs/interaction-matrix.md` 记录动作、停止条件和异常状态。`bun run docs:check` 校验文档链接、脚本引用、页面地址、工作流、显式 `any` 和上下文预算。
+
+## 体验模块（2026-12）
+
+六项体验模块沿用墨黑、朱红、暖纸与留白。明信片暗房保留批准小样的深青黑与暖纸；热敏小票用暖纸与虚线撕口；X-Ray 用纸色面板与朱红标注；实验室沿用卡片纸面；时间与天气只在物件边缘叠柔光与投影；Rewind 用暖纸旋钮。模块位于 `src/components/experiences/`，逻辑在 `src/lib/experiences/`，样式局部隔离，不改锁定区。

@@ -13,6 +13,12 @@ import Icon from '@/components/ui/Icon.astro'
 
 
 import FocusClock from './FocusClock.astro'
+import PostcardStudio from '@/components/experiences/PostcardStudio.astro'
+import RewindSection from '@/components/experiences/RewindSection.astro'
+import { projects } from '@/data/projects'
+import { musicTracks } from '@/data/music'
+import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { buildRewindPeriods } from '../../lib/experiences/rewind'
 
 interface Props {
   locale: NowLocale
@@ -43,6 +49,29 @@ const copy =
       }
 
 const focusItems = getCurrentFocusSummary(locale)
+
+const rewindPosts = sortMDByDate(await getBlogCollection()).filter(({ data }) => !data.draft)
+const rewindPeriods = buildRewindPeriods({
+  timeline: getNowTimeline(),
+  articles: rewindPosts.map(({ id, data }) => ({
+    id,
+    title: data.title,
+    date: data.publishDate.toISOString().slice(0, 10),
+    language: data.language ?? 'zh-CN'
+  })),
+  projects: projects.map((project) => ({
+    repository: project.repository,
+    title: project.title,
+    pushedAt: project.pushedAt,
+    url: project.links.find((link) => link.type === 'source')?.href ?? project.links[0]?.href ?? ''
+  })),
+  locale
+})
+const rewindBook =
+  locale === 'en-US'
+    ? { title: 'The Minto Pyramid Principle', author: 'Barbara Minto' }
+    : { title: '金字塔原理', author: '芭芭拉·明托' }
+const rewindTracks = musicTracks.map(({ name, artist, release }) => ({ name, artist, release }))
 
 const grouped = new Map<string, NowTimelineEntry[]>()
 for (const entry of getNowTimeline()) {
@@ -78,10 +107,12 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
       {copy.updated}
       <time datetime={nowUpdatedAt}>{formatUpdated(nowUpdatedAt)}</time>
     </p>
-    <div class='now-clock'>
+    <div class='now-clock' data-atmo-object='focus-clock'>
       <FocusClock locale={locale} />
     </div>
   </div>
+
+  <PostcardStudio locale={locale} />
 
   <section class='now-timeline-section' aria-labelledby='timeline'>
     <h2 id='timeline'>{copy.timeline}</h2>
@@ -125,6 +156,8 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
       }
     </div>
   </section>
+
+  <RewindSection locale={locale} periods={rewindPeriods} book={rewindBook} tracks={rewindTracks} />
 
   <section class='now-focus' aria-labelledby='current-focus'>
     <h2 id='current-focus'>{copy.focus}</h2>

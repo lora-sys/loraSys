@@ -1,9 +1,11 @@
 ---
 import { labEntries } from '@/data/lab'
+import { experimentIds } from '../../lib/experiences/lab-experiments'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
 import Layout from '@/layouts/BaseLayout.astro'
 import Icon from '@/components/ui/Icon.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 
 interface Props {
   locale: SiteLocale
@@ -72,6 +74,8 @@ const lead = t(
           ))
         }
       </nav>
+
+      <LabPlayground locale={locale} experiments={experimentIds} />
 
       <a class='lab-back' href={withBasePath(en ? '/en/work' : '/work')}>
         <Icon name='arrow-left' size={15} />

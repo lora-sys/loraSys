@@ -1,0 +1,739 @@
+---
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import {
+  dayLabel,
+  knobAngle,
+  monthLabel,
+  rewindDeskNote,
+  rewindScopeNote,
+  type RewindDeskTrack,
+  type RewindPeriod
+} from '../../lib/experiences/rewind'
+
+import Icon from '@/components/ui/Icon.astro'
+
+interface Props {
+  locale: SiteLocale
+  periods: RewindPeriod[]
+  book: { title: string; author: string }
+  tracks: RewindDeskTrack[]
+}
+
+const { locale, periods, book, tracks } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+const copy = {
+  eyebrow: 'LORA REWIND',
+  title: t('倒带到那个月，看看当时留下了什么。', 'Rewind to that month and see what was actually left behind.'),
+  intro: t(
+    '转动旋钮或用方向键，选择有真实记录的年月。每个时期分开列出历史记录与桌面重构，缺口照实写明。',
+    'Turn the knob or use the arrow keys to pick a month with real records. Each period separates historical records from desk reconstruction and states its gaps.'
+  ),
+  knobLabel: t('选择年月', 'Choose a month'),
+  knobHint: t('拖动旋钮，或聚焦后按 ← → 切换', 'Drag the knob, or focus it and press ← →'),
+  older: t('更早', 'Older'),
+  newer: t('更新', 'Newer'),
+  backToNow: t('回到当下', 'Back to now'),
+  nowLink: t('看现在的时间线', 'See the current timeline'),
+  realRecords: t('真实记录', 'real records'),
+  timeline: t('近况时间线', 'Now timeline'),
+  articles: t('已发表文章', 'Published articles'),
+  projects: t('项目推送', 'Project pushes'),
+  desk: t('桌面陈设', 'Desk objects'),
+  badgeHistory: t('历史记录', 'Historical record'),
+  badgePush: t('历史记录 · GitHub 最近推送', 'Historical record · latest GitHub push'),
+  badgeDesk: t('视觉重构 · 当前物件，无历史日期', 'Visual reconstruction · current objects, no historical date'),
+  gaps: t('该时期缺口', 'Gaps for this period'),
+  noTimeline: t('该月没有近况记录。', 'No timeline entry this month.'),
+  noArticles: t('该月没有文章记录。', 'No articles this month.'),
+  noProjects: t('该月没有项目推送。', 'No project pushes this month.'),
+  bookLabel: t('当前在读', 'Current desk book'),
+  musicLabel: t('当前在听', 'Current music'),
+  status: (month: string, total: number) =>
+    t(`${month} · ${total} 条真实记录`, `${month} · ${total} real records`),
+  deskNote: rewindDeskNote[locale],
+  scopeNote: rewindScopeNote[locale],
+  readLink: t('打开内容', 'Open'),
+  sourceLink: t('源码', 'Source'),
+  current: t('当下', 'Now')
+}
+const latestMonth = periods[0]?.month ?? ''
+const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
+---
+
+<section
+  class='rewind'
+  lang={locale}
+  data-rewind
+  data-locale={locale}
+  data-atmo-object='rewind'
+  data-period-count={periods.length}
+  data-label-current={copy.current}
+  data-label-status={t('{month} · {total} 条真实记录', '{month} · {total} real records')}
+  aria-labelledby='rewind-title'
+>
+  <header class='rewind__head'>
+    <p class='rewind__eyebrow'>{copy.eyebrow}</p>
+    <h2 id='rewind-title'>{copy.title}</h2>
+    <p>{copy.intro}</p>
+  </header>
+
+  <div class='rewind__deck'>
+    <div class='rewind__knob-wrap'>
+      <div
+        class='rewind__knob'
+        data-rewind-knob
+        role='slider'
+        tabindex='0'
+        aria-label={copy.knobLabel}
+        aria-valuemin='0'
+        aria-valuemax={String(Math.max(0, periods.length - 1))}
+        aria-valuenow='0'
+        aria-valuetext={initialLabel}
+        style={`--rewind-angle:${knobAngle(0, periods.length)}deg`}
+      >
+        <span class='rewind__knob-ring' aria-hidden='true'></span>
+        <span class='rewind__knob-mark' aria-hidden='true'></span>
+      </div>
+      <p class='rewind__knob-hint'>{copy.knobHint}</p>
+      <div class='rewind__steps'>
+        <button type='button' class='rewind-btn' data-rewind-older aria-label={copy.older}>
+          <Icon name='arrow-left' size={15} />
+        </button>
+        <button type='button' class='rewind-btn' data-rewind-newer aria-label={copy.newer} disabled>
+          <Icon name='arrow-right' size={15} />
+        </button>
+      </div>
+      <button type='button' class='rewind-btn rewind-btn--now' data-rewind-now>
+        <Icon name='clock' size={14} />
+        {copy.backToNow}
+      </button>
+    </div>
+
+    <div class='rewind__side'>
+      <ol class='rewind__tabs' aria-label={copy.knobLabel}>
+        {
+          periods.map((period, index) => (
+            <li>
+              <button
+                type='button'
+                class='rewind-tab'
+                data-rewind-jump={index}
+                aria-pressed={index === 0 ? 'true' : 'false'}
+              >
+                <time datetime={period.month}>{monthLabel(period.month, locale)}</time>
+                <span>{period.total}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+      <p class='rewind__status' data-rewind-status aria-live='polite'>
+        {copy.status(initialLabel, periods[0]?.total ?? 0)}
+      </p>
+      <a class='rewind__now-link' href='#timeline'>
+        {copy.nowLink}
+        <Icon name='arrow-up' size={13} />
+      </a>
+    </div>
+  </div>
+
+  <div class='rewind__stage'>
+    {
+      periods.map((period, index) => (
+        <article
+          class='rewind__panel'
+          data-rewind-panel
+          data-month={period.month}
+          hidden={index !== 0}
+          aria-label={monthLabel(period.month, locale)}
+        >
+          <header class='rewind__panel-head'>
+            <h3>
+              <time datetime={period.month}>{monthLabel(period.month, locale)}</time>
+            </h3>
+            <span class='rewind__panel-count'>
+              {period.total} {copy.realRecords}
+            </span>
+          </header>
+
+          <div class='rewind__cols'>
+            <section class='rewind__col'>
+              <h4>
+                {copy.timeline}
+                <span class='rewind__badge'>{copy.badgeHistory}</span>
+              </h4>
+              {period.timeline.length > 0 ? (
+                <ol class='rewind__timeline'>
+                  {period.timeline.map((entry) => (
+                    <li>
+                      <time datetime={entry.date}>{dayLabel(entry.date, locale)}</time>
+                      <strong>{entry.title[locale]}</strong>
+                      <p>{entry.description[locale]}</p>
+                      {entry.links.length > 0 && (
+                        <p class='rewind__links'>
+                          {entry.links.map((link) => {
+                            const href = link.href[locale]
+                            const resolved = href.startsWith('/') ? withBasePath(href) : href
+                            return (
+                              <a
+                                href={resolved}
+                                target={link.external ? '_blank' : undefined}
+                                rel={link.external ? 'noopener noreferrer' : undefined}
+                              >
+                                {link.label[locale]}
+                                {link.external && <Icon name='arrow-ne' size={13} />}
+                              </a>
+                            )
+                          })}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p class='rewind__empty'>{copy.noTimeline}</p>
+              )}
+            </section>
+
+            <section class='rewind__col'>
+              <h4>
+                {copy.articles}
+                <span class='rewind__badge'>{copy.badgeHistory}</span>
+              </h4>
+              {period.articles.length > 0 ? (
+                <ul class='rewind__list'>
+                  {period.articles.map((article) => (
+                    <li>
+                      <time datetime={article.date}>{dayLabel(article.date, locale)}</time>
+                      <a href={withBasePath(article.href)}>
+                        {article.title}
+                        <Icon name='arrow-right' size={13} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class='rewind__empty'>{copy.noArticles}</p>
+              )}
+            </section>
+
+            <section class='rewind__col'>
+              <h4>
+                {copy.projects}
+                <span class='rewind__badge'>{copy.badgePush}</span>
+              </h4>
+              {period.projects.length > 0 ? (
+                <ul class='rewind__list'>
+                  {period.projects.map((project) => (
+                    <li>
+                      <time datetime={project.pushedAt}>{dayLabel(project.pushedAt, locale)}</time>
+                      <a href={withBasePath(project.href)}>
+                        {project.title}
+                        <Icon name='arrow-right' size={13} />
+                      </a>
+                      <a class='rewind__source' href={project.url} target='_blank' rel='noopener noreferrer'>
+                        {copy.sourceLink}
+                        <Icon name='arrow-ne' size={12} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class='rewind__empty'>{copy.noProjects}</p>
+              )}
+            </section>
+
+            <section class='rewind__col rewind__col--desk'>
+              <h4>
+                {copy.desk}
+                <span class='rewind__badge'>{copy.badgeDesk}</span>
+              </h4>
+              <dl class='rewind__desk'>
+                <div>
+                  <dt>{copy.bookLabel}</dt>
+                  <dd>{book.title} · {book.author}</dd>
+                </div>
+                <div>
+                  <dt>{copy.musicLabel}</dt>
+                  <dd>
+                    {tracks.map((track) => `${track.name} — ${track.artist}`).join(' · ')}
+                  </dd>
+                </div>
+              </dl>
+              <p class='rewind__empty'>{copy.deskNote}</p>
+            </section>
+          </div>
+
+          {period.gaps.length > 0 && (
+            <div class='rewind__gaps'>
+              <strong>{copy.gaps}</strong>
+              <ul>
+                {period.gaps.map((gap) => (
+                  <li>{gap.text[locale]}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </article>
+      ))
+    }
+  </div>
+
+  <p class='rewind__scope'>{copy.scopeNote}</p>
+</section>
+
+<script>
+  import {
+    knobAngle,
+    monthLabel,
+    stepRewindIndex,
+    type RewindLocale
+  } from '../../lib/experiences/rewind'
+
+  const root = document.querySelector<HTMLElement>('[data-rewind]')
+  if (root) {
+    const locale = (root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN') as RewindLocale
+    const total = Number(root.dataset.periodCount ?? '0')
+    const knob = root.querySelector<HTMLElement>('[data-rewind-knob]')!
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-rewind-panel]'))
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-rewind-jump]'))
+    const older = root.querySelector<HTMLButtonElement>('[data-rewind-older]')!
+    const newer = root.querySelector<HTMLButtonElement>('[data-rewind-newer]')!
+    const nowBtn = root.querySelector<HTMLButtonElement>('[data-rewind-now]')!
+    const status = root.querySelector<HTMLElement>('[data-rewind-status]')!
+    let index = 0
+
+    const render = (next: number) => {
+      index = stepRewindIndex(next, 0, total)
+      panels.forEach((panel, i) => {
+        panel.hidden = i !== index
+      })
+      tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)))
+      knob.style.setProperty('--rewind-angle', `${knobAngle(index, total)}deg`)
+      knob.setAttribute('aria-valuenow', String(index))
+      const panel = panels[index]
+      const month = panel?.dataset.month ?? ''
+      const label = month ? monthLabel(month, locale) : ''
+      knob.setAttribute('aria-valuetext', label)
+      const count = panel?.querySelector('.rewind__panel-count')?.textContent?.trim() ?? ''
+      status.textContent = `${label} · ${count}`
+      root.dataset.index = String(index)
+      root.dataset.month = month
+      older.disabled = index >= total - 1
+      newer.disabled = index <= 0
+    }
+
+    const move = (delta: number) => render(index + delta)
+
+    older.addEventListener('click', () => move(1))
+    newer.addEventListener('click', () => move(-1))
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => render(i)))
+    nowBtn.addEventListener('click', () => {
+      render(0)
+      root.scrollIntoView({ block: 'start', behavior: 'auto' })
+    })
+    knob.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        move(1)
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        move(-1)
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        render(0)
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        render(total - 1)
+      }
+    })
+
+    let dragStart: { x: number; y: number; index: number } | null = null
+    knob.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      dragStart = { x: event.clientX, y: event.clientY, index }
+      knob.setPointerCapture?.(event.pointerId)
+      knob.classList.add('is-dragging')
+    })
+    knob.addEventListener('pointermove', (event) => {
+      if (!dragStart) return
+      const delta = dragStart.x - event.clientX + (dragStart.y - event.clientY) * 0.5
+      const next = dragStart.index + Math.round(delta / 46)
+      if (next !== index) render(next)
+    })
+    const endDrag = () => {
+      dragStart = null
+      knob.classList.remove('is-dragging')
+    }
+    knob.addEventListener('pointerup', endDrag)
+    knob.addEventListener('pointercancel', endDrag)
+
+    render(0)
+  }
+</script>
+
+<style>
+  .rewind {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.25rem;
+    background:
+      radial-gradient(ellipse at 12% 0%, hsl(var(--field-amber) / 0.12), transparent 55%),
+      hsl(var(--card));
+    box-shadow: var(--field-shadow);
+  }
+  .rewind__head {
+    display: grid;
+    gap: 0.3rem;
+    max-width: 48rem;
+  }
+  .rewind__eyebrow {
+    margin: 0;
+    color: hsl(var(--field-amber-text));
+    font: 650 0.68rem/1.4 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .rewind__head h2 {
+    margin: 0;
+    font: 600 clamp(1.15rem, 2.6vw, 1.5rem) / 1.25 var(--font-display);
+  }
+  .rewind__head p:last-child {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.86rem;
+    line-height: 1.65;
+  }
+  .rewind__deck {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    background: hsl(var(--background) / 0.55);
+  }
+  .rewind__knob-wrap {
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+  }
+  .rewind__knob {
+    --rewind-angle: 0deg;
+    position: relative;
+    width: 5.6rem;
+    height: 5.6rem;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 38% 30%, #fbf2df 0, #e7d6b8 42%, #c7ae84 100%);
+    border: 1px solid #b99f73;
+    box-shadow:
+      inset 0 2px 4px rgb(255 255 255 / 0.6),
+      0 8px 16px -8px rgb(43 38 32 / 0.5);
+    cursor: grab;
+    touch-action: none;
+    transform: rotate(var(--rewind-angle));
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rewind__knob.is-dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+  .rewind__knob:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 4px;
+  }
+  .rewind__knob-ring {
+    position: absolute;
+    inset: 0.5rem;
+    border-radius: 50%;
+    border: 1px dashed rgb(43 38 32 / 0.35);
+  }
+  .rewind__knob-mark {
+    position: absolute;
+    top: 0.45rem;
+    left: 50%;
+    width: 0.22rem;
+    height: 1.3rem;
+    margin-left: -0.11rem;
+    border-radius: 999px;
+    background: #c73e2e;
+  }
+  .rewind__knob-hint {
+    margin: 0;
+    max-width: 10rem;
+    text-align: center;
+    color: hsl(var(--muted-foreground));
+    font: 500 0.64rem/1.45 var(--mono);
+  }
+  .rewind__steps {
+    display: flex;
+    gap: 0.35rem;
+  }
+  .rewind-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.7rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: 600 0.72rem/1 var(--font-sans);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .rewind-btn:hover:not(:disabled) {
+    background: hsl(var(--muted));
+  }
+  .rewind-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rewind-btn--now {
+    min-height: 2.75rem;
+    font-size: 0.7rem;
+  }
+  .rewind-btn:focus-visible,
+  .rewind-tab:focus-visible,
+  .rewind__now-link:focus-visible,
+  .rewind__col a:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  .rewind__side {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .rewind__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rewind-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: 600 0.72rem/1 var(--mono);
+    cursor: pointer;
+  }
+  .rewind-tab span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 999px;
+    background: hsl(var(--muted));
+    font-size: 0.64rem;
+  }
+  .rewind-tab[aria-pressed='true'] {
+    background: #2b2620;
+    border-color: #2b2620;
+    color: #f7efdd;
+  }
+  .rewind-tab[aria-pressed='true'] span {
+    background: rgb(247 239 221 / 0.2);
+  }
+  .rewind__status {
+    margin: 0;
+    font: 600 0.74rem/1.5 var(--mono);
+    color: hsl(var(--foreground));
+  }
+  .rewind__now-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    justify-self: start;
+    color: #b23a2a;
+    font: 600 0.76rem/1.4 var(--font-sans);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rewind__stage {
+    min-height: 16rem;
+  }
+  .rewind__panel {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .rewind__panel[hidden] {
+    display: none;
+  }
+  .rewind__panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .rewind__panel-head h3 {
+    margin: 0;
+    font: 600 clamp(1.05rem, 2.2vw, 1.3rem) / 1.25 var(--font-display);
+  }
+  .rewind__panel-count {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.72rem/1.4 var(--mono);
+  }
+  .rewind__cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .rewind__col {
+    display: grid;
+    align-content: start;
+    gap: 0.45rem;
+    padding: 0.8rem 0.85rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.9rem;
+    background: hsl(var(--background) / 0.5);
+    min-width: 0;
+  }
+  .rewind__col h4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font: 600 0.84rem/1.3 var(--font-sans);
+  }
+  .rewind__badge {
+    padding: 0.16rem 0.45rem;
+    border-radius: 999px;
+    background: hsl(var(--muted));
+    color: hsl(var(--muted-foreground));
+    font: 600 0.6rem/1.3 var(--mono);
+  }
+  .rewind__col--desk .rewind__badge {
+    background: hsl(var(--field-amber) / 0.18);
+    color: hsl(var(--field-amber-text));
+  }
+  .rewind__timeline,
+  .rewind__list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rewind__timeline li,
+  .rewind__list li {
+    display: grid;
+    gap: 0.15rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .rewind__timeline time,
+  .rewind__list time {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.66rem/1.4 var(--mono);
+  }
+  .rewind__timeline strong {
+    font-weight: 600;
+  }
+  .rewind__timeline p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.78rem;
+  }
+  .rewind__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.7rem;
+  }
+  .rewind__col a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: #b23a2a;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+  .rewind__source {
+    justify-self: start;
+    font-size: 0.7rem;
+  }
+  .rewind__empty {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+  .rewind__desk {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+  }
+  .rewind__desk dt {
+    color: hsl(var(--field-amber-text));
+    font: 600 0.64rem/1.4 var(--mono);
+  }
+  .rewind__desk dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .rewind__gaps {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px dashed hsl(var(--border));
+    border-radius: 0.8rem;
+    background: hsl(var(--background) / 0.4);
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+  .rewind__gaps strong {
+    color: hsl(var(--field-amber-text));
+    font: 600 0.68rem/1.4 var(--mono);
+  }
+  .rewind__gaps ul {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0;
+    padding-left: 1.1rem;
+    color: hsl(var(--muted-foreground));
+  }
+  .rewind__scope {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.74rem;
+    line-height: 1.6;
+  }
+  @media (max-width: 720px) {
+    .rewind__deck {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+    .rewind__cols {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rewind__knob,
+    .rewind-btn {
+      transition: none;
+    }
+  }
+</style>

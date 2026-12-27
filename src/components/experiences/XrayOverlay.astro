@@ -1,0 +1,1048 @@
+---
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import {
+  tonearmTip,
+  turntableGeometry,
+  xrayLayerBasePath,
+  xrayLayers,
+  xrayMarkers,
+  xrayTypeTokens
+} from '../../lib/experiences/xray'
+
+import Icon from '@/components/ui/Icon.astro'
+
+interface Props {
+  locale: SiteLocale
+}
+
+const { locale } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+const homeBase = withBasePath(en ? '/en' : '/').replace(/\/$/, '')
+const homeHref = `${homeBase}/`
+const mapHref = withBasePath(en ? '/en/map' : '/map')
+const copy = {
+  toggle: t('X-Ray 透视', 'X-Ray view'),
+  title: t('X-Ray 工程透视', 'X-Ray engineering view'),
+  intro: t(
+    '把页面上真实存在的图层、唱针、地图坐标和排版网格拆开看。只读取与可视化，不改动原页面。',
+    'Open up the real layers, tonearm, map coordinates, and typography grid on this site. Read-only inspection; nothing on the page is changed.'
+  ),
+  close: t('退出 X-Ray', 'Exit X-Ray'),
+  tabs: [
+    { id: 'layers', label: t('工作室图层', 'Studio layers') },
+    { id: 'needle', label: t('唱片唱针', 'Tonearm') },
+    { id: 'map', label: t('地图标记', 'Map markers') },
+    { id: 'type', label: t('排版网格', 'Type grid') }
+  ],
+  splitLabel: t('拆层程度', 'Layer split'),
+  reset: t('复位', 'Reset'),
+  sourceHome: t('回到来源：首页工作室', 'Back to source: home studio'),
+  sourceMusic: t('回到来源：首页唱片机', 'Back to source: home music player'),
+  sourceMap: t('回到来源：旅行地图', 'Back to source: travel map'),
+  layersNote: t(
+    '这五张图就是首页 Lora Lab 场景实际加载的 1920×1200 WebP 资源，按原层级叠放。拖动或滑动可以拆开，看清 CRT 屏幕开口与前景遮挡关系。',
+    'These five images are the actual 1920×1200 WebP assets loaded by the Lora Lab scene on the home page, stacked in their original order. Drag or slide to separate them and inspect how the CRT opening and foreground overlap.'
+  ),
+  needleTitle: t('唱针与唱片几何', 'Tonearm and record geometry'),
+  needleNote: t(
+    '数值来自 src/lib/vinyl-turntable-3d.ts：唱臂绕枢轴从归位角转到落针角，落针点停在唱片外圈。拖动滑块可回放这段真实转动。',
+    'Values come from src/lib/vinyl-turntable-3d.ts: the arm rotates around its pivot from rest to play, landing on the outer groove. Drag the slider to replay that real motion.'
+  ),
+  dropLabel: t('唱针位置：归位 → 播放', 'Needle position: rest → play'),
+  mapTitle: t('地图标记坐标', 'Map marker coordinates'),
+  mapNote: t(
+    '两个地点的经纬度、缩放级别和 48×60 锚点来自 src/data/travel-places.ts 与 TravelMap 的真实配置。',
+    'Coordinates, zoom levels, and the 48×60 anchor come from src/data/travel-places.ts and the real TravelMap configuration.'
+  ),
+  typeTitle: t('排版网格与尺度', 'Typography grid and scale'),
+  typeNote: t(
+    '下面的数值在打开面板时从当前页面计算样式中实时读取，用来对照真实的字号、行宽和间距。',
+    'Values below are read live from this page’s computed styles when the panel opens, showing the real type scale, measure, and spacing.'
+  ),
+  specimenDisplay: t('在地图上，看看我在哪。', 'See where I am on the map.'),
+  specimenTitle: t('近况与作品', 'Now and work'),
+  specimenBody: t(
+    '正文按阅读宽度排布，标题、元信息与间距都取自当前页面的真实 CSS 变量，而不是另写一套示意数值。',
+    'Body text follows reading width. Titles, metadata, and spacing come from this page’s real CSS variables instead of a separate demo scale.'
+  ),
+  overlayOn: t('把网格叠加到当前页面', 'Overlay grid on this page'),
+  overlayOff: t('退出网格叠加', 'Remove grid overlay'),
+  overlayChip: t('排版网格叠加中（只读辅助线）', 'Type grid overlay on (read-only guides)')
+}
+const initialTip = tonearmTip(0)
+const scale = 240
+const mapX = (x: number) => 66 + x * scale
+const mapY = (z: number) => 40 + z * 330
+const discCenter = { x: mapX(turntableGeometry.discRest.x), y: mapY(turntableGeometry.discRest.z) }
+const pivot = { x: mapX(turntableGeometry.armPivot.x), y: mapY(turntableGeometry.armPivot.z) }
+const discRadius = turntableGeometry.discRadius * scale
+const restPoint = { x: mapX(turntableGeometry.restPoint.x), y: mapY(turntableGeometry.restPoint.z) }
+const initialTipPoint = { x: mapX(initialTip.x), y: mapY(initialTip.z) }
+---
+
+<div class='xray' data-xray data-locale={locale} data-base={withBasePath('/')} data-copy-overlay-chip={copy.overlayChip}>
+  <button type='button' class='xray-toggle' data-xray-toggle aria-haspopup='dialog'>
+    <Icon name='eye' size={16} />
+    {copy.toggle}
+  </button>
+
+  <dialog class='xray-dialog' data-xray-dialog aria-labelledby='xray-title'>
+    <div class='xray-panel'>
+      <header class='xray-head'>
+        <div>
+          <p class='xray-eyebrow'>X-RAY / READ-ONLY</p>
+          <h2 id='xray-title'>{copy.title}</h2>
+          <p>{copy.intro}</p>
+        </div>
+        <button type='button' class='xray-close' data-xray-close aria-label={copy.close}>
+          <span>{copy.close}</span>
+          <Icon name='arrow-left' size={16} />
+        </button>
+      </header>
+
+      <div class='xray-tabs' role='tablist' aria-label={copy.title}>
+        {
+          copy.tabs.map((tab, index) => (
+            <button
+              type='button'
+              role='tab'
+              id={`xray-tab-${tab.id}`}
+              data-xray-tab={tab.id}
+              aria-controls={`xray-view-${tab.id}`}
+              aria-selected={index === 0 ? 'true' : 'false'}
+              tabindex={index === 0 ? 0 : -1}
+            >
+              {tab.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <div class='xray-views'>
+        <section
+          class='xray-view'
+          id='xray-view-layers'
+          role='tabpanel'
+          aria-labelledby='xray-tab-layers'
+          data-xray-view='layers'
+        >
+          <div class='xray-stage-wrap'>
+            <div
+              class='xray-stage'
+              data-xray-stage
+              role='group'
+              aria-label={copy.splitLabel}
+              tabindex='0'
+            >
+              {
+                xrayLayers.map((layer, index) => (
+                  <img
+                    class='xray-layer'
+                    data-xray-layer={index}
+                    data-src={withBasePath(`${xrayLayerBasePath}${layer.file}`)}
+                    alt=''
+                    width='1920'
+                    height='1200'
+                    loading='lazy'
+                    decoding='async'
+                  />
+                ))
+              }
+              {
+                xrayLayers.map((layer, index) => (
+                  <span class='xray-layer-tag' data-xray-layer-tag={index} style={`--tag-i:${index}`}>
+                    {index + 1} · {layer.name[locale]}
+                  </span>
+                ))
+              }
+              <span class='xray-split-guide' data-xray-split-guide aria-hidden='true'></span>
+            </div>
+          </div>
+          <div class='xray-controls'>
+            <label class='xray-range'>
+              <span>{copy.splitLabel}</span>
+              <input
+                type='range'
+                min='0'
+                max='100'
+                step='1'
+                value='0'
+                data-xray-split
+                aria-label={copy.splitLabel}
+              />
+            </label>
+            <button type='button' class='xray-btn' data-xray-reset-layers>
+              <Icon name='reset' size={14} />
+              {copy.reset}
+            </button>
+            <a class='xray-source' href={`${homeHref}#lora-lab`}>
+              {copy.sourceHome}
+              <Icon name='arrow-right' size={14} />
+            </a>
+          </div>
+          <p class='xray-note'>{copy.layersNote}</p>
+          <ol class='xray-annotations'>
+            {
+              xrayLayers.map((layer, index) => (
+                <li data-xray-annotation={index}>
+                  <strong>
+                    {index + 1} · {layer.name[locale]}
+                  </strong>
+                  <span>{layer.role[locale]}</span>
+                  <code>{xrayLayerBasePath}{layer.file}</code>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        <section
+          class='xray-view'
+          id='xray-view-needle'
+          role='tabpanel'
+          aria-labelledby='xray-tab-needle'
+          data-xray-view='needle'
+          hidden
+        >
+          <div class='xray-needle-grid'>
+            <div class='xray-needle-stage'>
+              <svg viewBox='0 0 420 400' role='img' aria-label={copy.needleTitle}>
+                <rect x='16' y='16' width='368' height='368' rx='18' fill='#f2e8d5' stroke='#c9b99a'></rect>
+                <rect x='24' y='104' width='352' height='254' rx='10' fill='#e9dcc2' stroke='#c9b99a'></rect>
+                <circle cx={discCenter.x} cy={discCenter.y} r={discRadius} fill='#2f2a24'></circle>
+                <circle cx={discCenter.x} cy={discCenter.y} r={discRadius * 0.82} fill='none' stroke='#5a5146' stroke-width='1'></circle>
+                <circle cx={discCenter.x} cy={discCenter.y} r={discRadius * 0.64} fill='none' stroke='#5a5146' stroke-width='1'></circle>
+                <circle cx={discCenter.x} cy={discCenter.y} r={discRadius * 0.46} fill='none' stroke='#5a5146' stroke-width='1'></circle>
+                <circle cx={discCenter.x} cy={discCenter.y} r={discRadius * 0.3} fill='#c73e2e' opacity='.85'></circle>
+                <circle cx={discCenter.x} cy={discCenter.y} r='5' fill='#f2e8d5'></circle>
+                <circle cx={restPoint.x} cy={restPoint.y} r='6' fill='none' stroke='#6d6255' stroke-dasharray='3 3'></circle>
+                <text x={restPoint.x + 10} y={restPoint.y - 8} class='xray-svg-label'>rest</text>
+                <circle cx={pivot.x} cy={pivot.y} r='11' fill='#3d342d'></circle>
+                <g data-xray-arm>
+                  <line
+                    x1={pivot.x}
+                    y1={pivot.y}
+                    x2={initialTipPoint.x}
+                    y2={initialTipPoint.y}
+                    stroke='#3d342d'
+                    stroke-width='5'
+                    stroke-linecap='round'
+                  ></line>
+                  <circle data-xray-tip cx={initialTipPoint.x} cy={initialTipPoint.y} r='6' fill='#c73e2e'></circle>
+                </g>
+                <text x={pivot.x - 4} y={pivot.y - 18} class='xray-svg-label' text-anchor='middle'>pivot</text>
+                <text x={discCenter.x} y={discCenter.y + discRadius + 20} class='xray-svg-label' text-anchor='middle'>disc r={turntableGeometry.discRadius}</text>
+              </svg>
+            </div>
+            <div class='xray-needle-data'>
+              <label class='xray-range'>
+                <span>{copy.dropLabel}</span>
+                <input
+                  type='range'
+                  min='0'
+                  max='100'
+                  step='1'
+                  value='0'
+                  data-xray-drop
+                  aria-label={copy.dropLabel}
+                />
+              </label>
+              <dl class='xray-readout'>
+                <div><dt>armDrop</dt><dd data-xray-readout-drop>0.00</dd></div>
+                <div><dt>angle (rad)</dt><dd data-xray-readout-angle>{turntableGeometry.restAngle.toFixed(2)}</dd></div>
+                <div><dt>lift</dt><dd data-xray-readout-lift>{turntableGeometry.armLift.toFixed(3)}</dd></div>
+                <div><dt>needle x / z</dt><dd data-xray-readout-tip>{initialTip.x.toFixed(3)} / {initialTip.z.toFixed(3)}</dd></div>
+                <div><dt>arm length</dt><dd>{turntableGeometry.armLength}</dd></div>
+                <div><dt>post height</dt><dd>{turntableGeometry.armPostHeight}</dd></div>
+              </dl>
+              <button type='button' class='xray-btn' data-xray-reset-needle>
+                <Icon name='reset' size={14} />
+                {copy.reset}
+              </button>
+            </div>
+          </div>
+          <p class='xray-note'>{copy.needleNote}</p>
+          <a class='xray-source' href={`${homeHref}#music-player-title`}>
+            {copy.sourceMusic}
+            <Icon name='arrow-right' size={14} />
+          </a>
+        </section>
+
+        <section
+          class='xray-view'
+          id='xray-view-map'
+          role='tabpanel'
+          aria-labelledby='xray-tab-map'
+          data-xray-view='map'
+          hidden
+        >
+          <p class='xray-note'>{copy.mapNote}</p>
+          <ul class='xray-markers'>
+            {
+              xrayMarkers.map((marker) => (
+                <li>
+                  <img
+                    src={withBasePath(marker.markerFile)}
+                    width='48'
+                    height='60'
+                    alt=''
+                    loading='lazy'
+                    decoding='async'
+                  />
+                  <div>
+                    <strong>{marker.name[locale]}</strong>
+                    <span>{marker.label[locale]}</span>
+                    <code>
+                      lat {marker.coordinates[0]} · lng {marker.coordinates[1]} · zoom {marker.zoom}
+                    </code>
+                    <code>
+                      icon {marker.iconSize.join('×')} · anchor [{marker.iconAnchor.join(', ')}]
+                    </code>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+          <a class='xray-source' href={mapHref}>
+            {copy.sourceMap}
+            <Icon name='arrow-right' size={14} />
+          </a>
+        </section>
+
+        <section
+          class='xray-view'
+          id='xray-view-type'
+          role='tabpanel'
+          aria-labelledby='xray-tab-type'
+          data-xray-view='type'
+          hidden
+        >
+          <p class='xray-note'>{copy.typeNote}</p>
+          <div class='xray-specimen' data-xray-specimen>
+            <span class='xray-specimen__col' aria-hidden='true'></span>
+            <p class='xray-specimen__display'>{copy.specimenDisplay}</p>
+            <p class='xray-specimen__title'>{copy.specimenTitle}</p>
+            <p class='xray-specimen__body'>{copy.specimenBody}</p>
+          </div>
+          <table class='xray-tokens'>
+            <thead>
+              <tr>
+                <th scope='col'>{t('变量', 'Token')}</th>
+                <th scope='col'>{t('用途', 'Use')}</th>
+                <th scope='col'>{t('当前值', 'Computed value')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                xrayTypeTokens.map((token) => (
+                  <tr>
+                    <td><code>{token.name}</code></td>
+                    <td>{token.label[locale]}</td>
+                    <td data-xray-token={token.name}>—</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+          <button type='button' class='xray-btn xray-btn--primary' data-xray-grid-on>
+            {copy.overlayOn}
+          </button>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <div class='xray-grid-chip' data-xray-grid-chip hidden>
+    <span>{copy.overlayChip}</span>
+    <button type='button' data-xray-grid-off>{copy.overlayOff}</button>
+  </div>
+</div>
+
+<script>
+  import {
+    clampSplit,
+    layerTransform,
+    readCssTokensFromDocument,
+    tonearmAngleAt,
+    tonearmLiftAt,
+    tonearmTip,
+    xrayLayers,
+    xrayTypeTokens
+  } from '../../lib/experiences/xray'
+
+  const root = document.querySelector<HTMLElement>('[data-xray]')
+  if (root) {
+    const dialog = root.querySelector<HTMLDialogElement>('[data-xray-dialog]')!
+    const toggle = root.querySelector<HTMLButtonElement>('[data-xray-toggle]')!
+    const closeBtn = root.querySelector<HTMLButtonElement>('[data-xray-close]')!
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-xray-tab]'))
+    const views = Array.from(root.querySelectorAll<HTMLElement>('[data-xray-view]'))
+    const stage = root.querySelector<HTMLElement>('[data-xray-stage]')!
+    const layers = Array.from(root.querySelectorAll<HTMLImageElement>('[data-xray-layer]'))
+    const tags = Array.from(root.querySelectorAll<HTMLElement>('[data-xray-layer-tag]'))
+    const splitInput = root.querySelector<HTMLInputElement>('[data-xray-split]')!
+    const guide = root.querySelector<HTMLElement>('[data-xray-split-guide]')!
+    const resetLayers = root.querySelector<HTMLButtonElement>('[data-xray-reset-layers]')!
+    const dropInput = root.querySelector<HTMLInputElement>('[data-xray-drop]')!
+    const resetNeedle = root.querySelector<HTMLButtonElement>('[data-xray-reset-needle]')!
+    const arm = root.querySelector<SVGGElement>('[data-xray-arm]')!
+    const armLine = arm.querySelector<SVGLineElement>('line')!
+    const tipDot = arm.querySelector<SVGCircleElement>('[data-xray-tip]')!
+    const readDrop = root.querySelector<HTMLElement>('[data-xray-readout-drop]')!
+    const readAngle = root.querySelector<HTMLElement>('[data-xray-readout-angle]')!
+    const readLift = root.querySelector<HTMLElement>('[data-xray-readout-lift]')!
+    const readTip = root.querySelector<HTMLElement>('[data-xray-readout-tip]')!
+    const specimen = root.querySelector<HTMLElement>('[data-xray-specimen]')!
+    const gridOn = root.querySelector<HTMLButtonElement>('[data-xray-grid-on]')!
+    const gridChip = root.querySelector<HTMLElement>('[data-xray-grid-chip]')!
+    const gridOff = root.querySelector<HTMLButtonElement>('[data-xray-grid-off]')!
+    let layersLoaded = false
+    let split = 0
+    let overlayEl: HTMLDivElement | null = null
+
+    const mapX = (x: number) => 66 + x * 240
+    const mapY = (z: number) => 40 + z * 330
+
+    const renderSplit = () => {
+      split = clampSplit(split)
+      splitInput.value = String(Math.round(split))
+      stage.style.setProperty('--xray-split', String(split))
+      guide.style.left = `${split}%`
+      stage.classList.toggle('is-exploded', split > 2)
+      layers.forEach((layer, index) => {
+        const t = layerTransform(index, split, xrayLayers.length)
+        layer.style.transform = `translate(${t.x}%, ${t.y}%) rotate(${t.rotate}deg)`
+      })
+      tags.forEach((tag) => {
+        tag.style.opacity = split > 6 ? '1' : '0'
+      })
+      root.querySelectorAll<HTMLElement>('[data-xray-annotation]').forEach((item, index) => {
+        const active = split > 6 && Math.round(split) % xrayLayers.length === index
+        item.classList.toggle('is-active', active)
+      })
+    }
+
+    const renderNeedle = () => {
+      const drop = Math.min(1, Math.max(0, Number(dropInput.value) / 100))
+      const tip = tonearmTip(drop)
+      const tipX = mapX(tip.x)
+      const tipY = mapY(tip.z)
+      armLine.setAttribute('x2', tipX.toFixed(2))
+      armLine.setAttribute('y2', tipY.toFixed(2))
+      tipDot.setAttribute('cx', tipX.toFixed(2))
+      tipDot.setAttribute('cy', tipY.toFixed(2))
+      readDrop.textContent = drop.toFixed(2)
+      readAngle.textContent = tonearmAngleAt(drop).toFixed(2)
+      readLift.textContent = tonearmLiftAt(drop).toFixed(3)
+      readTip.textContent = `${tip.x.toFixed(3)} / ${tip.z.toFixed(3)}`
+    }
+
+    const renderTokens = () => {
+      const values = readCssTokensFromDocument(
+        document,
+        window,
+        xrayTypeTokens.map((token) => token.name)
+      )
+      for (const [name, value] of Object.entries(values)) {
+        const cell = root.querySelector<HTMLElement>(`[data-xray-token="${name}"]`)
+        if (cell) cell.textContent = value || '—'
+        specimen.style.setProperty(name, value)
+      }
+    }
+
+    const loadLayers = () => {
+      if (layersLoaded) return
+      layersLoaded = true
+      layers.forEach((layer) => {
+        const src = layer.dataset.src
+        if (src) layer.src = src
+      })
+    }
+
+    const selectTab = (id: string) => {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.xrayTab === id
+        tab.setAttribute('aria-selected', String(active))
+        tab.tabIndex = active ? 0 : -1
+      })
+      views.forEach((view) => {
+        view.hidden = view.dataset.xrayView !== id
+      })
+      if (id === 'layers') loadLayers()
+      if (id === 'type') renderTokens()
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => selectTab(tab.dataset.xrayTab ?? 'layers'))
+      tab.addEventListener('keydown', (event) => {
+        const current = tabs.indexOf(tab)
+        let next = current
+        if (event.key === 'ArrowRight') next = (current + 1) % tabs.length
+        else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length
+        else if (event.key === 'Home') next = 0
+        else if (event.key === 'End') next = tabs.length - 1
+        else return
+        event.preventDefault()
+        tabs[next].focus()
+        selectTab(tabs[next].dataset.xrayTab ?? 'layers')
+      })
+    })
+
+    const open = () => {
+      if (dialog.open) return
+      renderSplit()
+      renderNeedle()
+      selectTab('layers')
+      dialog.showModal()
+      root.dataset.open = 'true'
+    }
+    const close = () => {
+      if (dialog.open) dialog.close()
+    }
+    toggle.addEventListener('click', open)
+    closeBtn.addEventListener('click', close)
+    dialog.addEventListener('close', () => {
+      delete root.dataset.open
+      toggle.focus({ preventScroll: true })
+    })
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) close()
+    })
+
+    splitInput.addEventListener('input', () => {
+      split = Number(splitInput.value)
+      renderSplit()
+    })
+    resetLayers.addEventListener('click', () => {
+      split = 0
+      renderSplit()
+    })
+
+    let dragging = false
+    const setFromPointer = (event: PointerEvent) => {
+      const rect = stage.getBoundingClientRect()
+      if (!rect.width) return
+      split = ((event.clientX - rect.left) / rect.width) * 100
+      renderSplit()
+    }
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      dragging = true
+      stage.classList.add('is-dragging')
+      stage.setPointerCapture?.(event.pointerId)
+      setFromPointer(event)
+    })
+    stage.addEventListener('pointermove', (event) => {
+      if (!dragging) return
+      setFromPointer(event)
+    })
+    const endDrag = () => {
+      dragging = false
+      stage.classList.remove('is-dragging')
+    }
+    stage.addEventListener('pointerup', endDrag)
+    stage.addEventListener('pointercancel', endDrag)
+    stage.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        split += 5
+        renderSplit()
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        split -= 5
+        renderSplit()
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        split = 0
+        renderSplit()
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        split = 100
+        renderSplit()
+      }
+    })
+
+    dropInput.addEventListener('input', renderNeedle)
+    resetNeedle.addEventListener('click', () => {
+      dropInput.value = '0'
+      renderNeedle()
+    })
+
+    const removeOverlay = () => {
+      overlayEl?.remove()
+      overlayEl = null
+      gridChip.hidden = true
+      document.documentElement.classList.remove('xray-grid-overlay')
+    }
+    const addOverlay = () => {
+      if (overlayEl) return
+      overlayEl = document.createElement('div')
+      overlayEl.className = 'xray-page-grid'
+      overlayEl.setAttribute('aria-hidden', 'true')
+      overlayEl.style.cssText = [
+        'position:fixed',
+        'inset:0',
+        'z-index:2147483000',
+        'pointer-events:none',
+        'background-image:repeating-linear-gradient(to bottom, rgb(199 62 46 / 0.16) 0 1px, transparent 1px 28px), linear-gradient(to right, transparent calc(50% - var(--width-reading, 46.25rem) / 2), rgb(199 62 46 / 0.22) calc(50% - var(--width-reading, 46.25rem) / 2), rgb(199 62 46 / 0.22) calc(50% - var(--width-reading, 46.25rem) / 2 + 1px), transparent calc(50% - var(--width-reading, 46.25rem) / 2 + 1px), transparent calc(50% + var(--width-reading, 46.25rem) / 2 - 1px), rgb(199 62 46 / 0.22) calc(50% + var(--width-reading, 46.25rem) / 2 - 1px), rgb(199 62 46 / 0.22) calc(50% + var(--width-reading, 46.25rem) / 2), transparent calc(50% + var(--width-reading, 46.25rem) / 2))'
+      ].join(';')
+      document.body.append(overlayEl)
+      gridChip.hidden = false
+      document.documentElement.classList.add('xray-grid-overlay')
+    }
+    gridOn.addEventListener('click', () => {
+      addOverlay()
+      close()
+    })
+    gridOff.addEventListener('click', removeOverlay)
+    window.addEventListener('pagehide', removeOverlay)
+  }
+</script>
+
+<style>
+  .xray {
+    position: relative;
+  }
+  .xray-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    font: 600 0.72rem/1 var(--mono);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .xray-toggle:hover {
+    background: hsl(var(--muted));
+  }
+  .xray-toggle:focus-visible,
+  .xray-close:focus-visible,
+  .xray-tabs button:focus-visible,
+  .xray-btn:focus-visible,
+  .xray-range input:focus-visible,
+  .xray-stage:focus-visible,
+  .xray-source:focus-visible,
+  .xray-grid-chip button:focus-visible {
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
+  .xray-dialog {
+    width: min(64rem, calc(100vw - 1.5rem));
+    max-height: min(90dvh, 54rem);
+    padding: 0;
+    border: 1px solid hsl(var(--border));
+    border-radius: 1.25rem;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    box-shadow: 0 24px 80px -24px rgb(43 38 32 / 0.55);
+  }
+  .xray-dialog::backdrop {
+    background: rgb(24 22 20 / 0.62);
+  }
+  .xray-panel {
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(1rem, 2.6vw, 1.75rem);
+    max-height: inherit;
+    overflow: auto;
+  }
+  .xray-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .xray-head > div {
+    display: grid;
+    gap: 0.3rem;
+    max-width: 42rem;
+  }
+  .xray-eyebrow {
+    margin: 0;
+    color: #c73e2e;
+    font: 650 0.66rem/1.4 var(--mono);
+    letter-spacing: 0.14em;
+  }
+  .xray-head h2 {
+    margin: 0;
+    font: 600 clamp(1.15rem, 2.4vw, 1.5rem) / 1.3 var(--font-display);
+  }
+  .xray-head p:last-child {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.84rem;
+    line-height: 1.65;
+  }
+  .xray-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: transparent;
+    color: hsl(var(--foreground));
+    font: 600 0.76rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .xray-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .xray-tabs button {
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    font: 600 0.76rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .xray-tabs button[aria-selected='true'] {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  .xray-view {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .xray-view[hidden] {
+    display: none;
+  }
+  .xray-stage-wrap {
+    padding: 1.4rem 1.8rem;
+    border-radius: 1rem;
+    background: #1a2321;
+    overflow: hidden;
+  }
+  .xray-stage {
+    --xray-split: 0;
+    position: relative;
+    aspect-ratio: 16 / 10;
+    max-width: 100%;
+    touch-action: none;
+    cursor: ew-resize;
+    user-select: none;
+  }
+  .xray-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    pointer-events: none;
+  }
+  .xray-stage.is-dragging .xray-layer {
+    transition: none;
+  }
+  .xray-stage.is-exploded .xray-layer {
+    outline: 1px solid rgb(239 176 112 / 0.55);
+    outline-offset: -1px;
+  }
+  .xray-layer-tag {
+    position: absolute;
+    top: calc(6% + var(--tag-i, 0) * 17%);
+    left: 0.6rem;
+    z-index: 3;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    background: rgb(18 30 28 / 0.88);
+    color: #f1e7d4;
+    font: 600 0.64rem/1.3 var(--mono);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .xray-split-guide {
+    position: absolute;
+    top: -1rem;
+    bottom: -1rem;
+    left: 0;
+    width: 2px;
+    background: rgb(239 176 112 / 0.7);
+    pointer-events: none;
+  }
+  .xray-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+  }
+  .xray-range {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font: 600 0.74rem/1.3 var(--mono);
+    color: hsl(var(--muted-foreground));
+  }
+  .xray-range input {
+    width: min(16rem, 52vw);
+    accent-color: #c73e2e;
+    min-height: 2rem;
+  }
+  .xray-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 999px;
+    background: transparent;
+    color: hsl(var(--foreground));
+    font: 600 0.76rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  .xray-btn--primary {
+    background: #2b2620;
+    border-color: transparent;
+    color: #f7efdd;
+  }
+  .xray-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #b23a2a;
+    font: 600 0.78rem/1.4 var(--font-sans);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    justify-self: start;
+  }
+  .xray-note {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.8rem;
+    line-height: 1.65;
+  }
+  .xray-annotations {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .xray-annotations li {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    background: hsl(var(--background) / 0.6);
+  }
+  .xray-annotations li.is-active {
+    border-color: #c73e2e;
+    box-shadow: 0 0 0 1px #c73e2e;
+  }
+  .xray-annotations strong {
+    font: 600 0.78rem/1.3 var(--font-sans);
+  }
+  .xray-annotations span {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.76rem;
+    line-height: 1.55;
+  }
+  .xray-annotations code,
+  .xray-markers code,
+  .xray-tokens code {
+    font: 500 0.68rem/1.4 var(--mono);
+    color: #8a4a32;
+    overflow-wrap: anywhere;
+  }
+  .xray-needle-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .xray-needle-stage {
+    border-radius: 1rem;
+    background: hsl(var(--background));
+    padding: 0.6rem;
+  }
+  .xray-needle-stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .xray-svg-label {
+    font: 500 11px/1 var(--mono);
+    fill: #4a4034;
+  }
+  .xray-needle-data {
+    display: grid;
+    gap: 0.65rem;
+    justify-items: start;
+  }
+  .xray-readout {
+    display: grid;
+    gap: 0.3rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    background: hsl(var(--background) / 0.6);
+  }
+  .xray-readout div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .xray-readout dt {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.68rem/1.5 var(--mono);
+  }
+  .xray-readout dd {
+    margin: 0;
+    font: 600 0.72rem/1.5 var(--mono);
+  }
+  .xray-markers {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .xray-markers li {
+    display: flex;
+    gap: 0.85rem;
+    align-items: center;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    background: hsl(var(--background) / 0.6);
+  }
+  .xray-markers img {
+    width: 48px;
+    height: 60px;
+    flex: none;
+  }
+  .xray-markers div {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  .xray-markers span {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.78rem;
+  }
+  .xray-specimen {
+    position: relative;
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.1rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.9rem;
+    background:
+      repeating-linear-gradient(to bottom, rgb(199 62 46 / 0.1) 0 1px, transparent 1px 1.75rem),
+      hsl(var(--background));
+    overflow: hidden;
+  }
+  .xray-specimen__col {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: var(--width-reading, 46.25rem);
+    max-width: 92%;
+    transform: translateX(-50%);
+    border-inline: 1px solid rgb(199 62 46 / 0.35);
+    pointer-events: none;
+  }
+  .xray-specimen p {
+    margin: 0;
+    max-width: var(--width-reading, 46.25rem);
+  }
+  .xray-specimen__display {
+    font: 600 var(--type-display, 2.5rem) / 1.15 var(--font-display);
+  }
+  .xray-specimen__title {
+    font: 600 var(--type-title, 1.8rem) / 1.25 var(--font-display);
+  }
+  .xray-specimen__body {
+    font-size: var(--type-body, 1rem);
+    line-height: 1.75;
+    color: hsl(var(--muted-foreground));
+  }
+  .xray-tokens {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+  }
+  .xray-tokens th,
+  .xray-tokens td {
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid hsl(var(--border));
+    text-align: left;
+    vertical-align: top;
+  }
+  .xray-tokens th {
+    color: hsl(var(--muted-foreground));
+    font: 600 0.68rem/1.4 var(--mono);
+  }
+  .xray-tokens td:last-child {
+    font: 500 0.7rem/1.5 var(--mono);
+    overflow-wrap: anywhere;
+  }
+  .xray-grid-chip {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    z-index: 2147483001;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: #2b2620;
+    color: #f7efdd;
+    font: 600 0.72rem/1.3 var(--mono);
+    box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  }
+  .xray-grid-chip[hidden] {
+    display: none;
+  }
+  .xray-grid-chip button {
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: #f7efdd;
+    color: #2b2620;
+    font: 600 0.72rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  @media (max-width: 720px) {
+    .xray-needle-grid {
+      grid-template-columns: 1fr;
+    }
+    .xray-stage-wrap {
+      padding: 1rem 0.9rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xray-layer,
+    .xray-layer-tag,
+    .xray-toggle {
+      transition: none;
+    }
+  }
+</style>

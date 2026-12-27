@@ -16,6 +16,7 @@ import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import ContentDirectory, { type DirectoryItem } from '@/components/projects/ContentDirectory.astro'
 import ContentGraph from '@/components/projects/ContentGraph.astro'
 import Experiments from '@/components/projects/Experiments.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
 import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
@@ -139,6 +140,7 @@ const directoryItems: DirectoryItem[] = [
       </div>
     </section>
 
+    <LabPlayground locale='zh-CN' experiments={['glassbox']} />
     <Experiments locale='zh-CN' />
     <aside class='work-principle'>
       <span>怎么浏览</span>
