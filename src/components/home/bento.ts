@@ -9,8 +9,15 @@ if (cards.length > 1) {
   navigation.hidden = false
   navigation.querySelectorAll('button').forEach((button) =>
     button.addEventListener('click', () => {
-      active = (active + Number(button.dataset.delta) + cards.length) % cards.length
-      root.querySelector('.spotlight')?.classList.add('switched')
+      const delta = Number(button.dataset.delta) || 1
+      active = (active + delta + cards.length) % cards.length
+      const spotlight = root.querySelector<HTMLElement>('.spotlight')
+      if (spotlight) {
+        spotlight.classList.remove('switched')
+        spotlight.dataset.direction = delta < 0 ? 'prev' : 'next'
+        void spotlight.offsetWidth
+        spotlight.classList.add('switched')
+      }
       cards.forEach((item, index) => {
         item.hidden = index !== active
         others[index].hidden = !item.hidden

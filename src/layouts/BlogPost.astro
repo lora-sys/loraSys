@@ -169,6 +169,14 @@ const articleFieldNote = {
   showReadingProgress
 >
   <Fragment slot='head'>
+    <script is:inline>
+      try {
+        if (sessionStorage.getItem('lorasys:vt-article') === '1') {
+          sessionStorage.removeItem('lorasys:vt-article')
+          document.documentElement.setAttribute('data-vt-arrive', '')
+        }
+      } catch {}
+    </script>
     <script is:inline type='application/ld+json' set:html={articleJsonLdText} />
     <script is:inline type='application/ld+json' set:html={breadcrumbJsonLdText} />
   </Fragment>
@@ -527,7 +535,10 @@ const articleFieldNote = {
     if (!content || !sidebar) return
 
     const headings = Array.from(content.querySelectorAll<HTMLElement>('h2[id], h3[id]'))
-    const links = Array.from(sidebar.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+    const links = [
+      ...Array.from(sidebar.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')),
+      ...Array.from(mobileToc?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])
+    ]
     if (!headings.length || !links.length) return
 
     let frame = 0
@@ -659,19 +670,33 @@ const articleFieldNote = {
   }
 
   .article-toc-overview > nav a {
+    margin-inline: -0.4rem;
+    padding-inline: 0.4rem;
     overflow: hidden;
+    border-radius: 0.35rem;
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
     line-height: 1.35;
     text-decoration: none;
     text-overflow: ellipsis;
     white-space: nowrap;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
   }
 
   .article-toc-overview > nav a[data-current],
   #sidebar :global(a[aria-current='location']) {
+    background-color: hsl(var(--muted) / 0.7);
     color: hsl(var(--foreground));
     font-weight: 650;
+  }
+
+  #sidebar :global(a[href^='#']) {
+    border-radius: 0.35rem;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
   }
 
   .article-toc-overview > nav a:hover,
@@ -1334,10 +1359,20 @@ const articleFieldNote = {
       min-height: 2.75rem;
       align-items: center;
       border-bottom: 1px solid hsl(var(--border) / 0.6);
+      border-radius: 0.35rem;
+      padding-inline: 0.45rem;
       color: hsl(var(--muted-foreground));
       font-size: 0.9rem;
       line-height: 1.5;
       text-decoration: none;
+      transition:
+        color 180ms ease,
+        background-color 180ms ease;
+    }
+
+    .article-mobile-toc nav a[data-current] {
+      background-color: hsl(var(--muted) / 0.7);
+      color: hsl(var(--foreground));
     }
 
     .article-mobile-toc nav a:hover,

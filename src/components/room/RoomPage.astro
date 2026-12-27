@@ -17,6 +17,7 @@ const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const sceneSrc = `${base}/room/night-studio.webp`
+const mochiLayer = (name: string) => `${base}/room/mochi/${name}.webp`
 
 const homeHref = withBasePath(en ? '/en' : '/')
 const altHref = withBasePath(en ? '/room' : '/en/room')
@@ -109,6 +110,92 @@ const feedback = {
         <span class='studio__glow studio__glow--dome' aria-hidden='true'></span>
         <span class='studio__vignette' aria-hidden='true'></span>
 
+        <span
+          class='mochi-rig'
+          data-mochi-rig
+          data-mochi-state='awake'
+          data-label-awake={t('摸摸 Mochi', 'Pat Mochi')}
+          data-label-sleep={t('Mochi 睡着了，摸摸它', 'Mochi is asleep, pat to wake')}
+          aria-hidden='true'
+        >
+          <img
+            class='mochi-rig__layer mochi-rig__body'
+            src={mochiLayer('body')}
+            width='274'
+            height='168'
+            alt=''
+            decoding='async'
+          />
+          <img
+            class='mochi-rig__layer mochi-rig__tail'
+            src={mochiLayer('tail')}
+            width='64'
+            height='52'
+            alt=''
+            decoding='async'
+          />
+          <span class='mochi-rig__headgroup'>
+            <img
+              class='mochi-rig__layer mochi-rig__head'
+              src={mochiLayer('head')}
+              width='202'
+              height='150'
+              alt=''
+              decoding='async'
+            />
+            <img
+              class='mochi-rig__layer mochi-rig__ear mochi-rig__ear--left'
+              src={mochiLayer('ear-left')}
+              width='62'
+              height='102'
+              alt=''
+              decoding='async'
+            />
+            <img
+              class='mochi-rig__layer mochi-rig__ear mochi-rig__ear--right'
+              src={mochiLayer('ear-right')}
+              width='68'
+              height='96'
+              alt=''
+              decoding='async'
+            />
+            <svg class='mochi-rig__face' viewBox='0 0 274 168' aria-hidden='true'>
+              <defs>
+                <filter id='mochi-lid-soft' x='-30%' y='-30%' width='160%' height='160%'>
+                  <feGaussianBlur stdDeviation='0.9' />
+                </filter>
+              </defs>
+              <g class='mochi-rig__glint'>
+                <circle cx='77.6' cy='80.6' r='2.3' fill='#fff8ea' />
+                <circle cx='128.6' cy='82.6' r='2.3' fill='#fff8ea' />
+              </g>
+              <g class='mochi-rig__lid mochi-rig__lid--left'>
+                <ellipse cx='80' cy='84' rx='10.2' ry='9.2' fill='#7f6039' filter='url(#mochi-lid-soft)' />
+                <path d='M72 84 Q80 90.5 88 84' fill='none' stroke='#2a1b10' stroke-width='2.6' stroke-linecap='round' />
+              </g>
+              <g class='mochi-rig__lid mochi-rig__lid--right'>
+                <ellipse cx='131' cy='86' rx='10.2' ry='9.2' fill='#a8835a' filter='url(#mochi-lid-soft)' />
+                <path d='M123 86 Q131 92.5 139 86' fill='none' stroke='#2a1b10' stroke-width='2.6' stroke-linecap='round' />
+              </g>
+              <g class='mochi-rig__squint mochi-rig__squint--left'>
+                <path d='M72 86 Q80 82.5 88 86' fill='none' stroke='#2a1b10' stroke-width='2.8' stroke-linecap='round' />
+              </g>
+              <g class='mochi-rig__squint mochi-rig__squint--right'>
+                <path d='M123 88 Q131 84.5 139 88' fill='none' stroke='#2a1b10' stroke-width='2.8' stroke-linecap='round' />
+              </g>
+              <g class='mochi-rig__yawn'>
+                <ellipse cx='100' cy='121' rx='8.5' ry='11' fill='#3b1d18' />
+                <ellipse cx='100' cy='126' rx='5.5' ry='6' fill='#d98b83' />
+              </g>
+              <g class='mochi-rig__zzz'>
+                <text x='146' y='44' font-size='13'>z</text>
+                <text x='160' y='28' font-size='17'>z</text>
+                <text x='178' y='10' font-size='22'>Z</text>
+              </g>
+            </svg>
+          </span>
+        </span>
+
         <button
           type='button'
           class='hotspot hotspot--lamp'
@@ -198,7 +285,7 @@ const feedback = {
         <Icon name='folder-open' size={15} />
         {t('目录', 'Index')}
       </button>
-      <a class='pill' href={homeHref}>
+      <a class='pill' href={homeHref} data-studio-leave>
         <Icon name='arrow-left' size={15} />
         {t('离开', 'Leave')}
       </a>
@@ -617,6 +704,271 @@ const feedback = {
   else document.addEventListener('DOMContentLoaded', bootStudio, { once: true })
 </script>
 
+<script>
+  import {
+    createExitOverlay,
+    markStudioReturnGo,
+    readStudioReturn,
+    rectFromFractions
+  } from '../../lib/studio-portal'
+
+  const leave = document.querySelector<HTMLAnchorElement>('[data-studio-leave]')
+  if (leave) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const narrow = window.matchMedia('(max-width: 640px)')
+    let exiting = false
+    leave.addEventListener('click', (event) => {
+      const mouse = event as MouseEvent
+      if (event.defaultPrevented || mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return
+      const href = leave.getAttribute('href')
+      const saved = readStudioReturn()
+      if (!href || !saved || saved.locale !== document.documentElement.lang) return
+      event.preventDefault()
+      if (exiting) return
+      exiting = true
+      let navigated = false
+      let portal: ReturnType<typeof createExitOverlay> | null = null
+      let fallback = 0
+      const go = () => {
+        if (navigated) return
+        navigated = true
+        window.clearTimeout(fallback)
+        markStudioReturnGo()
+        window.location.assign(href)
+      }
+      const cancel = () => {
+        navigated = true
+        window.clearTimeout(fallback)
+        portal?.cancel()
+      }
+      window.addEventListener('pagehide', cancel, { once: true })
+      if (reduced.matches) {
+        go()
+        return
+      }
+      portal = createExitOverlay({
+        narrow: narrow.matches,
+        theme: document.documentElement.classList.contains('dark') ? 'night' : 'day',
+        target: rectFromFractions(saved.rect),
+        reduced: false
+      })
+      fallback = window.setTimeout(go, 1000)
+      portal.done.then(go)
+    })
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      exiting = false
+      document.querySelectorAll('.studio-portal').forEach((node) => node.remove())
+    })
+  }
+</script>
+
+<script>
+  import { readMochiAwake, writeMochiAwake } from '../../lib/mochi-state'
+
+  const rig = document.querySelector<HTMLElement>('[data-mochi-rig]')
+  if (rig) {
+    const root = rig.closest<HTMLElement>('[data-studio]') ?? document
+    const canvas = rig.closest<HTMLElement>('[data-canvas]')
+    const mochiHotspot = root.querySelector<HTMLElement>('[data-hotspot="mochi"]')
+    const IDLE_SLEEP = 12000
+    const YAWN_AFTER = 3
+    const YAWN_WINDOW = 4200
+    let state: 'awake' | 'sleep' = readMochiAwake() === false ? 'sleep' : 'awake'
+    let idleTimer = 0
+    let liftTimer = 0
+    let yawnTimer = 0
+    let squintTimer = 0
+    let earTimer = 0
+    let glintTimer = 0
+    let lastEar = 0
+    let lastMove = 0
+    let active = !document.hidden
+    let onScreen = true
+    let taps: number[] = []
+
+    const clearClass = (name: string, timer: number) => {
+      if (timer) window.clearTimeout(timer)
+      rig.classList.remove(name)
+    }
+
+    const scheduleIdle = () => {
+      window.clearTimeout(idleTimer)
+      if (!active || !onScreen || state !== 'awake') return
+      idleTimer = window.setTimeout(() => {
+        if (state === 'awake' && active && onScreen) setState('sleep')
+      }, IDLE_SLEEP)
+    }
+
+    const setState = (next: 'awake' | 'sleep', persist = true) => {
+      state = next
+      rig.dataset.mochiState = next
+      rig.classList.toggle('is-sleeping', next === 'sleep')
+      if (persist) writeMochiAwake(next === 'awake')
+      if (mochiHotspot) {
+        const label = next === 'sleep' ? rig.dataset.labelSleep : rig.dataset.labelAwake
+        if (label) mochiHotspot.setAttribute('aria-label', label)
+      }
+      if (next === 'awake') scheduleIdle()
+      else window.clearTimeout(idleTimer)
+    }
+
+    const wake = () => {
+      if (state === 'sleep') {
+        rig.classList.remove('is-squint')
+        setState('awake')
+        return
+      }
+      writeMochiAwake(true)
+      scheduleIdle()
+    }
+
+    const twitchEars = () => {
+      const now = performance.now()
+      if (now - lastEar < 1100) return
+      lastEar = now
+      rig.classList.remove('is-ear-twitch')
+      void rig.offsetWidth
+      rig.classList.add('is-ear-twitch')
+      if (earTimer) window.clearTimeout(earTimer)
+      earTimer = window.setTimeout(() => rig.classList.remove('is-ear-twitch'), 620)
+    }
+
+    const lift = () => {
+      rig.classList.remove('is-lifting')
+      void rig.offsetWidth
+      rig.classList.add('is-lifting')
+      if (liftTimer) window.clearTimeout(liftTimer)
+      liftTimer = window.setTimeout(() => rig.classList.remove('is-lifting'), 1000)
+    }
+
+    const yawn = () => {
+      rig.classList.remove('is-yawn')
+      void rig.offsetWidth
+      rig.classList.add('is-yawn')
+      if (yawnTimer) window.clearTimeout(yawnTimer)
+      yawnTimer = window.setTimeout(() => rig.classList.remove('is-yawn'), 1600)
+    }
+
+    const squint = () => {
+      rig.classList.remove('is-squint')
+      void rig.offsetWidth
+      rig.classList.add('is-squint')
+      if (squintTimer) window.clearTimeout(squintTimer)
+      squintTimer = window.setTimeout(() => rig.classList.remove('is-squint'), 1500)
+    }
+
+    const resetGlint = () => {
+      rig.style.setProperty('--gx', '0px')
+      rig.style.setProperty('--gy', '0px')
+    }
+
+    const onMove = (event: PointerEvent) => {
+      if (!canvas) return
+      const now = performance.now()
+      if (now - lastMove < 60) return
+      lastMove = now
+      const box = rig.getBoundingClientRect()
+      const near =
+        event.clientX > box.left - box.width * 0.9 &&
+        event.clientX < box.right + box.width * 0.9 &&
+        event.clientY > box.top - box.height * 0.9 &&
+        event.clientY < box.bottom + box.height * 0.9
+      if (!near) {
+        resetGlint()
+        return
+      }
+      if (state !== 'awake') return
+      twitchEars()
+      const dx = (event.clientX - (box.left + box.width * 0.42)) / (box.width * 0.42)
+      const dy = (event.clientY - (box.top + box.height * 0.5)) / (box.height * 0.5)
+      const clamp = (value: number) => Math.max(-1, Math.min(1, value))
+      rig.style.setProperty('--gx', `${(clamp(dx) * 2.6).toFixed(2)}px`)
+      rig.style.setProperty('--gy', `${(clamp(dy) * 2.2).toFixed(2)}px`)
+      if (glintTimer) window.clearTimeout(glintTimer)
+      glintTimer = window.setTimeout(() => {
+        resetGlint()
+        if (state === 'awake') scheduleIdle()
+      }, 1200)
+    }
+
+    const onRootClick = (event: Event) => {
+      const target = event.target as Element | null
+      const hotspot = target?.closest<HTMLElement>('[data-hotspot]')
+      if (!hotspot) return
+      const kind = hotspot.dataset.hotspot
+      if (kind === 'mochi') {
+        wake()
+        lift()
+        const now = performance.now()
+        taps = [...taps.filter((time) => now - time < YAWN_WINDOW), now]
+        if (taps.length >= YAWN_AFTER) {
+          taps = []
+          yawn()
+        }
+      } else if (kind === 'lamp') {
+        window.setTimeout(() => {
+          if (hotspot.getAttribute('aria-pressed') !== 'true') return
+          if (state === 'sleep') wake()
+          squint()
+        }, 0)
+      }
+    }
+
+    const onVisibility = () => {
+      active = !document.hidden
+      rig.classList.toggle('is-paused', !active || !onScreen)
+      if (active) scheduleIdle()
+      else window.clearTimeout(idleTimer)
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      rig.classList.toggle('is-paused', !active || !onScreen)
+      if (onScreen) scheduleIdle()
+      else window.clearTimeout(idleTimer)
+    })
+    observer.observe(rig)
+
+    canvas?.addEventListener('pointermove', onMove, { passive: true })
+    canvas?.addEventListener('pointerleave', resetGlint, { passive: true })
+    mochiHotspot?.addEventListener('pointerenter', () => {
+      if (state === 'awake') twitchEars()
+    })
+    root.addEventListener('click', onRootClick)
+    document.addEventListener('visibilitychange', onVisibility)
+
+    const initialSleep = readMochiAwake() === false
+    setState(initialSleep ? 'sleep' : 'awake', false)
+    if (initialSleep) writeMochiAwake(false)
+
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) {
+        window.clearTimeout(idleTimer)
+        return
+      }
+      observer.disconnect()
+      canvas?.removeEventListener('pointermove', onMove)
+      canvas?.removeEventListener('pointerleave', resetGlint)
+      root.removeEventListener('click', onRootClick)
+      document.removeEventListener('visibilitychange', onVisibility)
+      for (const timer of [idleTimer, liftTimer, yawnTimer, squintTimer, earTimer, glintTimer]) {
+        window.clearTimeout(timer)
+      }
+    })
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return
+      active = !document.hidden
+      rig.classList.toggle('is-paused', !active || !onScreen)
+      const stored = readMochiAwake()
+      if (stored === false && state !== 'sleep') setState('sleep', false)
+      else if (stored === true && state !== 'awake') setState('awake', false)
+      else if (state === 'awake') scheduleIdle()
+    })
+
+  }
+</script>
+
 <style>
   :global(html:has(.studio)),
   :global(body:has(.studio)) {
@@ -640,6 +992,10 @@ const feedback = {
   }
   :global(#main-content:has(.studio) > .studio) {
     animation: none;
+  }
+
+  :global(html[data-studio-portal]) .studio__viewport {
+    animation: none !important;
   }
 
   .studio {
@@ -1619,6 +1975,237 @@ const feedback = {
     line-height: 1.5;
   }
 
+  /* Mochi rig: layers cut from the approved scene plus original face details. */
+  .mochi-rig {
+    position: absolute;
+    top: 66.304%;
+    left: 59.146%;
+    z-index: 2;
+    width: 20.884%;
+    height: 22.826%;
+    pointer-events: none;
+  }
+
+  .mochi-rig__layer {
+    position: absolute;
+    display: block;
+    max-width: none;
+    user-select: none;
+  }
+
+  .mochi-rig__body {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+  }
+
+  .mochi-rig__tail {
+    top: 42.86%;
+    left: 70.8%;
+    width: 23.36%;
+    height: 30.95%;
+    transform-origin: 28.1% 57.7%;
+  }
+
+  .mochi-rig__headgroup {
+    position: absolute;
+    inset: 0;
+    transform-origin: 49.5% 89.3%;
+  }
+
+  .mochi-rig__head {
+    top: 5.95%;
+    left: 2.92%;
+    width: 73.72%;
+    height: 89.29%;
+  }
+
+  .mochi-rig__ear--left {
+    top: 22.62%;
+    left: 5.11%;
+    width: 22.63%;
+    height: 60.71%;
+    transform-origin: 74.2% 13.7%;
+  }
+
+  .mochi-rig__ear--right {
+    top: 28.57%;
+    left: 50.36%;
+    width: 24.82%;
+    height: 57.14%;
+    transform-origin: 20.6% 16.7%;
+  }
+
+  .mochi-rig__face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .mochi-rig__glint {
+    transform: translate(var(--gx, 0px), var(--gy, 0px));
+    transition: transform 160ms ease-out;
+  }
+
+  .mochi-rig__lid,
+  .mochi-rig__squint {
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+
+  .mochi-rig__yawn {
+    opacity: 0;
+    transform: scaleY(0);
+    transform-origin: 100px 110px;
+    transition:
+      transform 220ms ease,
+      opacity 160ms ease;
+  }
+
+  .mochi-rig__zzz {
+    fill: #f8e7c4;
+    font-family: var(--mono);
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 400ms ease;
+  }
+
+  .mochi-rig.is-sleeping .mochi-rig__lid,
+  .mochi-rig.is-yawn .mochi-rig__lid {
+    opacity: 1;
+  }
+
+  .mochi-rig.is-sleeping .mochi-rig__glint,
+  .mochi-rig.is-yawn .mochi-rig__glint,
+  .mochi-rig.is-squint .mochi-rig__glint {
+    opacity: 0;
+  }
+
+  .mochi-rig.is-sleeping .mochi-rig__zzz {
+    opacity: 1;
+    animation: mochi-zzz 3.4s ease-in-out infinite;
+  }
+
+  .mochi-rig.is-sleeping .mochi-rig__body {
+    animation: mochi-breathe 3.8s ease-in-out infinite;
+  }
+
+  .mochi-rig.is-squint .mochi-rig__squint {
+    opacity: 1;
+  }
+
+  .mochi-rig.is-yawn .mochi-rig__yawn {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+
+  .mochi-rig.is-ear-twitch .mochi-rig__ear--left {
+    animation: mochi-ear-left 520ms ease;
+  }
+
+  .mochi-rig.is-ear-twitch .mochi-rig__ear--right {
+    animation: mochi-ear-right 520ms 60ms ease;
+  }
+
+  .mochi-rig.is-lifting .mochi-rig__headgroup {
+    animation: mochi-lift 900ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  .mochi-rig.is-lifting .mochi-rig__tail {
+    animation: mochi-wag 240ms ease-in-out 4;
+  }
+
+  .mochi-rig.is-paused,
+  .mochi-rig.is-paused * {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes mochi-ear-left {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    30% {
+      transform: rotate(8deg);
+    }
+    60% {
+      transform: rotate(-4deg);
+    }
+    80% {
+      transform: rotate(2deg);
+    }
+  }
+
+  @keyframes mochi-ear-right {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    30% {
+      transform: rotate(-8deg);
+    }
+    60% {
+      transform: rotate(4deg);
+    }
+    80% {
+      transform: rotate(-2deg);
+    }
+  }
+
+  @keyframes mochi-lift {
+    0% {
+      transform: none;
+    }
+    38% {
+      transform: translateY(-6px) rotate(-2.4deg);
+    }
+    72% {
+      transform: translateY(-5px) rotate(-1.8deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes mochi-wag {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-10deg);
+    }
+  }
+
+  @keyframes mochi-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.014);
+    }
+  }
+
+  @keyframes mochi-zzz {
+    0% {
+      transform: translateY(0);
+      opacity: 0.2;
+    }
+    50% {
+      transform: translateY(-4px);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(-8px);
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .studio__viewport,
     .studio__glow,
@@ -1626,6 +2213,12 @@ const feedback = {
     .hotspot__label,
     .pill,
     .panel[open] {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .mochi-rig,
+    .mochi-rig * {
       animation: none !important;
       transition: none !important;
     }

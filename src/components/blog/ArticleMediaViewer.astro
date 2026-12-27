@@ -30,7 +30,57 @@ const en = locale === 'en-US'
   const content = document.getElementById('content')
   if (viewer && body && caption && content) {
     const en = document.documentElement.lang.startsWith('en')
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let trigger: HTMLButtonElement | undefined
+    let triggerMedia: Element | null = null
+    let closing = false
+    const animateOpen = (el: Element, from: DOMRect) => {
+      if (reduced.matches || !(el instanceof HTMLElement)) return
+      const to = el.getBoundingClientRect()
+      if (!to.width || !to.height || !from.width || !from.height) return
+      const scale = Math.min(1, from.width / to.width)
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2)
+      const dy = from.top + from.height / 2 - (to.top + to.height / 2)
+      el.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.55 },
+          { transform: 'none', opacity: 1 }
+        ],
+        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      )
+    }
+    const requestClose = () => {
+      if (!viewer.open || closing) return
+      const el = body.firstElementChild
+      const target = triggerMedia instanceof Element ? triggerMedia : trigger
+      if (reduced.matches || !(el instanceof HTMLElement) || !target || !target.isConnected) {
+        viewer.close()
+        return
+      }
+      const from = el.getBoundingClientRect()
+      const to = target.getBoundingClientRect()
+      if (!from.width || !from.height || !to.width || !to.height) {
+        viewer.close()
+        return
+      }
+      closing = true
+      const scale = Math.min(1, to.width / from.width)
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2)
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2)
+      const animation = el.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.55 }
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }
+      )
+      animation.finished
+        .catch(() => {})
+        .finally(() => {
+          closing = false
+          if (viewer.open) viewer.close()
+        })
+    }
     const enhance = () => {
       content.querySelectorAll<HTMLElement>('img, .mermaid-diagram svg').forEach((media) => {
         if (media.closest('a, button') || media.dataset.mediaEnhanced) return
@@ -54,6 +104,8 @@ const en = locale === 'en-US'
         button.addEventListener('click', () => {
           if (viewer.open) return
           trigger = button
+          triggerMedia = media
+          const sourceRect = media.getBoundingClientRect()
           let expanded = media.cloneNode(true) as HTMLElement | SVGElement
           expanded.removeAttribute('id')
           if (media instanceof SVGElement) {
@@ -72,13 +124,25 @@ const en = locale === 'en-US'
           caption.textContent = description
           viewer.showModal()
           document.documentElement.classList.add('article-media-open')
+          animateOpen(expanded, sourceRect)
         })
       })
     }
     viewer.addEventListener('close', () => {
+      closing = false
       body.replaceChildren()
       document.documentElement.classList.remove('article-media-open')
       trigger?.focus({ preventScroll: true })
+    })
+    viewer.addEventListener('cancel', (event) => {
+      if (reduced.matches) return
+      event.preventDefault()
+      requestClose()
+    })
+    viewer.querySelector<HTMLButtonElement>('form button')?.addEventListener('click', (event) => {
+      if (reduced.matches) return
+      event.preventDefault()
+      requestClose()
     })
     viewer.addEventListener('click', (event) => {
       if (event.target !== viewer) return
@@ -89,7 +153,7 @@ const en = locale === 'en-US'
         event.clientY < rect.top ||
         event.clientY > rect.bottom
       )
-        viewer.close()
+        requestClose()
     })
     document.addEventListener('article-diagram-ready', enhance)
     enhance()

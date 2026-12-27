@@ -7,6 +7,7 @@ import {
   fitPhase2Model,
   loadPhase2Model,
 } from './phase2-common'
+import { readMochiAwake, writeMochiAwake } from './mochi-state'
 
 export interface Bookshelf3DHandle {
   setPulled: (pulled: boolean) => void
@@ -19,7 +20,7 @@ const SHELF_WIDTH = 2.35
 
 export function mountBookshelf3D(
   container: HTMLElement,
-  options: { label: (zh: string, en: string) => string; onWake?: () => void }
+  options: { label: (zh: string, en: string) => string }
 ): Bookshelf3DHandle | null {
   const stageOrNull = createPhase2Stage(container, { lowPower: false })
   if (!stageOrNull || !stageOrNull.ensureSize()) {
@@ -46,7 +47,7 @@ export function mountBookshelf3D(
   const pulledGroup = new THREE.Group()
   let pulled = false
   let pullProgress = 0
-  let awake = false
+  let awake = readMochiAwake() === true
   let wakeProgress = 0
   let disposed = false
   let active = !document.hidden
@@ -97,6 +98,12 @@ export function mountBookshelf3D(
     wakeProgress += (wakeTarget - wakeProgress) * (reducedMotion.matches ? 1 : 0.1)
     pulledGroup.position.z = pullProgress * 0.52
     pulledGroup.rotation.y = -pullProgress * 0.24
+    // Neighbours lean toward the gap as a book leaves and settle back as it lands.
+    const lean = reducedMotion.matches ? 0 : Math.sin(Math.min(1, Math.max(0, pullProgress)) * Math.PI)
+    for (let i = 0; i < spineBodies.length; i += 1) {
+      const weight = i === 0 ? -0.045 : i === 1 ? -0.11 : i === 2 ? 0.11 : i === 3 ? 0.045 : 0
+      spineBodies[i].rotation.z = lean * weight
+    }
     sleepBody.visible = wakeProgress < 0.99
     awakeBody.visible = wakeProgress > 0.01
     sleepBody.scale.setScalar(Math.max(0.001, 1 - wakeProgress))
@@ -107,17 +114,34 @@ export function mountBookshelf3D(
     if (Math.abs(pullTarget - pullProgress) > 0.004 || Math.abs(wakeTarget - wakeProgress) > 0.004) schedule()
   }
 
-  wakeButton.addEventListener('click', () => {
-    awake = !awake
+  const syncWakeButton = () => {
     wakeButton.setAttribute('aria-pressed', String(awake))
     wakeButton.setAttribute('aria-label', options.label(awake ? '让 Mochi 睡下' : '叫醒 Mochi', awake ? 'Put Mochi to sleep' : 'Wake Mochi'))
     wakeButton.querySelector('span')!.textContent = options.label(
       awake ? 'Mochi 醒了' : '叫醒 Mochi',
       awake ? 'Mochi awake' : 'Wake Mochi'
     )
-    if (awake) options.onWake?.()
+  }
+  syncWakeButton()
+  wakeButton.addEventListener('click', () => {
+    awake = !awake
+    writeMochiAwake(awake)
+    syncWakeButton()
     schedule()
   })
+  const onPageShow = () => {
+    const stored = readMochiAwake() === true
+    if (stored !== awake) {
+      awake = stored
+      syncWakeButton()
+    }
+    active = !document.hidden
+    if (active) {
+      schedule()
+      render()
+    }
+  }
+  window.addEventListener('pageshow', onPageShow)
   toggle.addEventListener('click', () => {
     pulled = !pulled
     toggle.setAttribute('aria-pressed', String(pulled))
@@ -198,6 +222,7 @@ export function mountBookshelf3D(
     if (disposed) return
     container.dataset.bookshelfReady = 'true'
     render()
+    if (awake) schedule()
   }).catch(() => {
     if (!disposed) container.dataset.bookshelfReady = 'error'
   })
@@ -205,7 +230,7 @@ export function mountBookshelf3D(
   void materials
   return {
     setPulled(next: boolean) { pulled = next; toggle.setAttribute('aria-pressed', String(pulled)); schedule() },
-    wake() { awake = true; schedule() },
+    wake() { awake = true; writeMochiAwake(true); syncWakeButton(); schedule() },
     dispose() {
       if (disposed) return
       disposed = true
@@ -216,6 +241,7 @@ export function mountBookshelf3D(
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
       toggle.remove()
+      window.removeEventListener('pageshow', onPageShow)
       wakeButton.remove()
       spineMaterials.forEach((material) => material.dispose())
       disposePhase2Object(rig)

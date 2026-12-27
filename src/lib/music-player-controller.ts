@@ -145,6 +145,7 @@ export function initMusicPlayer(
   let authority: SpotifyEmbedBridge | null = null
   let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
   let turntable: VinylTurntableHandle | null = null
+  let playbackProgress: { positionMs: number; durationMs: number; playing: boolean } | null = null
   let turntableLoading = false
   let turntableFailed = false
   let turntableState: 'idle' | 'loading' | 'ready' | 'error' = 'idle'
@@ -168,7 +169,7 @@ export function initMusicPlayer(
     const showEmbed = shouldShowEmbed(expanded, playing)
     host.dataset.expanded = String(showEmbed)
     host.setAttribute('aria-hidden', String(!showEmbed))
-    embedToggle.setAttribute('aria-expanded', String(expanded))
+    embedToggle.setAttribute('aria-expanded', String(showEmbed))
     const expandLabel = expanded
       ? label('labelCollapse', 'Collapse player')
       : label('labelExpand', 'Expand player')
@@ -230,10 +231,35 @@ export function initMusicPlayer(
     else turntable?.pause()
   }
 
+  const syncVinylProgress = (payload: SpotifyPlaybackPayload | null) => {
+    if (!payload) {
+      playbackProgress = null
+      if (typeof root.style?.setProperty === 'function') {
+        root.style.setProperty('--vinyl-phase', '0')
+        root.style.setProperty('--vinyl-progress', '0')
+      }
+      turntable?.syncPlayback(null)
+      return
+    }
+    const positionMs = Math.max(0, payload.position ?? 0)
+    const durationMs = Math.max(0, payload.duration ?? 0)
+    const active = isPlaybackActive(payload)
+    playbackProgress = { positionMs, durationMs, playing: active }
+    if (typeof root.style?.setProperty === 'function') {
+      root.style.setProperty('--vinyl-phase', (positionMs / 1000).toFixed(3))
+      root.style.setProperty(
+        '--vinyl-progress',
+        (durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0).toFixed(4)
+      )
+    }
+    turntable?.syncPlayback(positionMs, durationMs, active)
+  }
+
   const onPlayback = (event: { data: SpotifyPlaybackPayload }) => {
     if (disposed) return
     root.dataset.audioAuthority = 'ready'
     applyPlaying(isPlaybackActive(event.data))
+    syncVinylProgress(event.data)
   }
 
   const handlePlayerError = () => {
@@ -325,6 +351,7 @@ export function initMusicPlayer(
     if (changed) {
       setActiveTrack(target)
       turntable?.selectTrack(target)
+      syncVinylProgress(null)
     }
     if (changed || !playing) requestPlay(target)
   }
@@ -361,6 +388,13 @@ export function initMusicPlayer(
           if (disposed || !handle) return
           scene.dataset.webgl = 'true'
           setTurntableState('ready')
+          if (playbackProgress) {
+            handle.syncPlayback(
+              playbackProgress.positionMs,
+              playbackProgress.durationMs,
+              playbackProgress.playing
+            )
+          }
           if (playing) handle.play()
         },
         onLoadError: () => failTurntable()
@@ -410,13 +444,19 @@ export function initMusicPlayer(
     }
   })
 
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', (event?: PageTransitionEvent) => {
+    if (event?.persisted) return
     disposed = true
     embedObserver?.disconnect()
     authority?.destroy()
     authority = null
     turntable?.dispose()
     turntable = null
+  })
+  window.addEventListener('pageshow', (event: PageTransitionEvent) => {
+    if (!event.persisted || disposed) return
+    syncUi()
+    if (expanded && !turntable && !turntableFailed) void ensureTurntable()
   })
 
   setActiveTrack(0)

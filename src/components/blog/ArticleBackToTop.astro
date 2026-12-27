@@ -21,6 +21,41 @@ const { label } = Astro.props
   const header = document.getElementById('content-header')
   if (!actions || !button || !header) throw new Error('Missing article navigation controls')
   const heading = header.querySelector<HTMLElement>('h1') ?? header
+  const sidebar = document.getElementById('sidebar')
+  const mobile = matchMedia('(max-width: 767px)')
+  const TUCK_DELAY = 1600
+  const EDGE_SLOP = 6
+  let visible = false
+  let tucked = false
+  let timer = 0
+  let lastY = window.scrollY
+
+  // Pointer taps focus the button before click; only keyboard focus should hold the controls open.
+  const held = () =>
+    Boolean(
+      document.activeElement &&
+        actions.contains(document.activeElement) &&
+        document.activeElement.matches(':focus-visible')
+    ) || Boolean(sidebar?.classList.contains('show'))
+
+  const setTucked = (next: boolean) => {
+    if (tucked === next) return
+    tucked = next
+    actions.classList.toggle('is-tucked', next)
+    actions.dataset.state = next ? 'tucked' : 'shown'
+  }
+
+  const tuck = () => {
+    if (!mobile.matches || !visible || held()) return
+    setTucked(true)
+  }
+
+  const reveal = (holdMs = 0) => {
+    window.clearTimeout(timer)
+    setTucked(false)
+    if (holdMs > 0) timer = window.setTimeout(tuck, holdMs)
+  }
+
   button.addEventListener('click', () => {
     window.scrollTo({
       top: 0,
@@ -30,19 +65,98 @@ const { label } = Astro.props
     heading.focus({ preventScroll: true })
     heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true })
   })
-  const observer = new IntersectionObserver(([entry]) => {
-    actions.classList.toggle('is-visible', !entry.isIntersecting)
-    button.tabIndex = entry.isIntersecting ? -1 : 0
-    button.setAttribute('aria-hidden', String(entry.isIntersecting))
+
+  // Tapping the tucked sliver reveals the controls without triggering the button underneath.
+  let pointerAt = -1e9
+  const markPointer = () => {
+    pointerAt = performance.now()
+  }
+  actions.addEventListener('pointerdown', markPointer, { capture: true, passive: true })
+  actions.addEventListener('pointerup', markPointer, { capture: true, passive: true })
+  actions.addEventListener('pointercancel', markPointer, { capture: true, passive: true })
+  actions.addEventListener(
+    'click',
+    (event) => {
+      if (!tucked || held()) return
+      event.preventDefault()
+      event.stopPropagation()
+      reveal(2600)
+    },
+    true
+  )
+
+  actions.addEventListener('focusin', () => {
+    // Pointer focus happens before click; let the sliver click handler reveal instead.
+    if (performance.now() - pointerAt < 600) return
+    reveal()
   })
+  actions.addEventListener('focusout', () => window.setTimeout(tuck, 0))
+
+  const applyVisibility = (next: boolean) => {
+    visible = next
+    actions.classList.toggle('is-visible', visible)
+    button.tabIndex = visible ? 0 : -1
+    button.setAttribute('aria-hidden', String(!visible))
+    lastY = window.scrollY
+    if (visible && mobile.matches) setTucked(true)
+    else if (!mobile.matches) setTucked(false)
+  }
+  const observer = new IntersectionObserver(([entry]) => applyVisibility(!entry.isIntersecting))
   observer.observe(header)
-  window.addEventListener('pagehide', () => observer.disconnect(), { once: true })
+
+  const onScroll = () => {
+    const y = window.scrollY
+    const delta = y - lastY
+    lastY = y
+    if (!mobile.matches || !visible || Math.abs(delta) < EDGE_SLOP) return
+    if (delta < 0) reveal(TUCK_DELAY)
+    else {
+      window.clearTimeout(timer)
+      tuck()
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+
+  let sidebarObserver: MutationObserver | null = null
+  if (sidebar && 'MutationObserver' in window) {
+    sidebarObserver = new MutationObserver(() => {
+      if (sidebar.classList.contains('show')) reveal()
+      else if (!held()) tuck()
+    })
+    sidebarObserver.observe(sidebar, { attributes: true, attributeFilter: ['class'] })
+  }
+
+  mobile.addEventListener('change', () => {
+    if (mobile.matches) {
+      if (visible) setTucked(true)
+    } else {
+      window.clearTimeout(timer)
+      setTucked(false)
+    }
+  })
+
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) {
+      window.clearTimeout(timer)
+      return
+    }
+    observer.disconnect()
+    sidebarObserver?.disconnect()
+    window.removeEventListener('scroll', onScroll)
+    window.clearTimeout(timer)
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return
+    window.clearTimeout(timer)
+    applyVisibility(header.getBoundingClientRect().bottom <= 0)
+  })
 </script>
 
 <style>
   .article-actions {
+    --actions-right: max(1rem, env(safe-area-inset-right));
     position: fixed;
-    right: 1rem;
+    right: max(0px, env(safe-area-inset-right));
     bottom: max(1rem, env(safe-area-inset-bottom));
     z-index: 20;
     display: flex;
@@ -50,11 +164,14 @@ const { label } = Astro.props
     gap: 1rem;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--motion-base) ease;
+    transform: translateX(calc(-1 * var(--actions-right)));
+    transition:
+      opacity var(--motion-base) ease,
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   @media (min-width: 640px) {
     .article-actions {
-      right: 2rem;
+      --actions-right: max(2rem, env(safe-area-inset-right));
     }
     #to-top-btn {
       width: 3rem;
@@ -64,6 +181,11 @@ const { label } = Astro.props
   .article-actions.is-visible {
     opacity: 1;
     pointer-events: auto;
+  }
+  @media (max-width: 767px) {
+    .article-actions.is-tucked {
+      transform: translateX(calc(100% - 0.625rem));
+    }
   }
   #to-top-btn {
     display: grid;

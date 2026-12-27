@@ -163,10 +163,22 @@ const themes = [
 </section>
 
 <script>
+  import {
+    consumeStudioReturnGo,
+    createEnterOverlay,
+    createRevealOverlay,
+    fractionsOf,
+    markStudioEnter,
+    readStudioReturn,
+    saveStudioReturn,
+    visibleScreenRect
+  } from '../../lib/studio-portal'
+
   const root = document.querySelector<HTMLElement>('[data-lora-lab]')
   if (root) {
     const track = root.querySelector<HTMLElement>('[data-lora-lab-track]')
-    const entry = root.querySelector<HTMLElement>('[data-lora-lab-entry]')
+    const entry = root.querySelector<HTMLAnchorElement>('[data-lora-lab-entry]')
+    const stage = root.querySelector<HTMLElement>('[data-lora-lab-stage]')
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const narrow = window.matchMedia('(max-width: 640px)')
     let frame = 0
@@ -276,6 +288,122 @@ const themes = [
       update()
     }
 
+    const screenVars = () => {
+      const css = getComputedStyle(root)
+      const num = (name: string) => parseFloat(css.getPropertyValue(name)) || 0
+      return {
+        cx: num('--cx') / 100,
+        cy: num('--cy') / 100,
+        tx: num('--tx') / 100,
+        ty: num('--ty') / 100,
+        itx: num('--itx') / 100,
+        ity: num('--ity') / 100,
+        zoom: num('--zoom') || 1,
+        k: num('--k') || 1
+      }
+    }
+
+    const visibleRect = () => {
+      if (!stage) return entry?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1)
+      return visibleScreenRect(stage.getBoundingClientRect(), narrow.matches, screenVars())
+    }
+
+    const restoreReturn = () => {
+      const returning = document.documentElement.hasAttribute('data-studio-returning')
+      const go = consumeStudioReturnGo()
+      const saved = readStudioReturn()
+      const finish = () => {
+        document.documentElement.removeAttribute('data-studio-portal')
+        document.documentElement.removeAttribute('data-studio-returning')
+        entry?.focus({ preventScroll: true })
+      }
+      if (!returning && !go) return
+      if (!saved || saved.locale !== document.documentElement.lang || !entry) {
+        finish()
+        return
+      }
+      const applyTarget = () => {
+        measure()
+        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+        const wanted = reduced.matches ? saved.y : metrics.base + saved.progress * metrics.distance
+        const target = Math.min(max, Math.max(0, wanted))
+        window.scrollTo(0, target)
+        update()
+      }
+      measure()
+      applyTarget()
+      if (reduced.matches) {
+        const reapply = () => {
+          if (!document.documentElement.hasAttribute('data-studio-portal')) applyTarget()
+        }
+        window.addEventListener('load', reapply, { once: true })
+        document.fonts?.ready.then(reapply).catch(() => {})
+        finish()
+        return
+      }
+      let started = false
+      const start = () => {
+        if (started) return
+        started = true
+        applyTarget()
+        document.documentElement.removeAttribute('data-studio-returning')
+        const reveal = createRevealOverlay({
+          narrow: narrow.matches,
+          theme: readTheme(),
+          start: visibleRect(),
+          reduced: false
+        })
+        reveal.done.then(finish)
+      }
+      if (document.readyState === 'complete') start()
+      else {
+        window.addEventListener('load', start, { once: true })
+        window.setTimeout(start, 900)
+      }
+    }
+
+    let entering = false
+    entry?.addEventListener('click', (event) => {
+      const mouse = event as MouseEvent
+      if (event.defaultPrevented || mouse.button !== 0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return
+      const href = entry.getAttribute('href')
+      if (!href) return
+      event.preventDefault()
+      if (entering) return
+      entering = true
+      const progress = clamp(metrics.distance > 0 ? (window.scrollY - metrics.base) / metrics.distance : 0)
+      const start = visibleRect()
+      saveStudioReturn(progress, window.scrollY, fractionsOf(start), document.documentElement.lang)
+      let navigated = false
+      let portal: ReturnType<typeof createEnterOverlay> | null = null
+      let fallback = 0
+      const go = () => {
+        if (navigated) return
+        navigated = true
+        window.clearTimeout(fallback)
+        markStudioEnter()
+        window.location.assign(href)
+      }
+      const cancel = () => {
+        navigated = true
+        window.clearTimeout(fallback)
+        portal?.cancel()
+      }
+      window.addEventListener('pagehide', cancel, { once: true })
+      if (reduced.matches) {
+        go()
+        return
+      }
+      portal = createEnterOverlay({
+        narrow: narrow.matches,
+        theme: readTheme(),
+        start,
+        reduced: false
+      })
+      fallback = window.setTimeout(go, 1300)
+      portal.done.then(go)
+    })
+
     if (track && entry && 'IntersectionObserver' in window) {
       const observer = new IntersectionObserver(
         (entries) => {
@@ -293,10 +421,19 @@ const themes = [
       resizeObserver.observe(entry)
     }
 
+    restoreReturn()
     syncMode()
     window.addEventListener('scroll', request, { passive: true })
     window.addEventListener('resize', remeasure, { passive: true })
-    window.addEventListener('pageshow', remeasure)
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        entering = false
+        document.querySelectorAll('.studio-portal').forEach((node) => node.remove())
+        document.documentElement.removeAttribute('data-studio-portal')
+        document.documentElement.removeAttribute('data-studio-returning')
+      }
+      remeasure()
+    })
     reduced.addEventListener('change', syncMode)
   }
 </script>

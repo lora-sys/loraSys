@@ -171,6 +171,180 @@ const alternatePath =
         </script>
       </div>
     </div>
+    <script>
+      const motionOk = !matchMedia('(prefers-reduced-motion: reduce)').matches
+
+      // Trace a local set of hand-drawn icons once when they first enter view.
+      if (motionOk && 'IntersectionObserver' in window) {
+        const icons = Array.from(
+          document.querySelectorAll<SVGElement>(
+            '.tile-head .lora-icon, h2 > .lora-icon, h3 > .lora-icon, .process-heading .lora-icon, .article-kicker .lora-icon, .shelf-heading .lora-icon, .site-footer .lora-icon'
+          )
+        )
+        if (icons.length) {
+          let traced = 0
+          const traceObserver = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue
+                const icon = entry.target as SVGElement
+                traceObserver.unobserve(icon)
+                if (traced >= 36) continue
+                traced += 1
+                window.setTimeout(
+                  () => {
+                    icon.classList.add('is-tracing')
+                    void icon.getBoundingClientRect()
+                    icon.classList.add('is-traced')
+                    window.setTimeout(() => icon.classList.remove('is-tracing', 'is-traced'), 620)
+                  },
+                  (traced % 5) * 28
+                )
+              }
+            },
+            { rootMargin: '0px 0px -6% 0px' }
+          )
+          icons.forEach((icon) => traceObserver.observe(icon))
+          window.addEventListener('pagehide', () => traceObserver.disconnect(), { once: true })
+        }
+      }
+
+      // Press feedback follows the pointer within each button.
+      if (motionOk) {
+        let pressed: HTMLElement | null = null
+        const release = () => {
+          pressed?.classList.remove('is-pressed')
+          pressed = null
+        }
+        document.addEventListener(
+          'pointerdown',
+          (event) => {
+            if (event.button !== 0) return
+            const target = (event.target as Element | null)?.closest<HTMLElement>(
+              'button, [role="button"]'
+            )
+            if (
+              !target ||
+              target.hasAttribute('disabled') ||
+              target.getAttribute('aria-disabled') === 'true'
+            )
+              return
+            const rect = target.getBoundingClientRect()
+            const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left))
+            const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top))
+            target.style.setProperty('--press-x', `${x.toFixed(1)}px`)
+            target.style.setProperty('--press-y', `${y.toFixed(1)}px`)
+            target.classList.add('is-pressed')
+            pressed = target
+          },
+          { passive: true, capture: true }
+        )
+        window.addEventListener('pointerup', release, { passive: true, capture: true })
+        window.addEventListener('pointercancel', release, { passive: true, capture: true })
+        window.addEventListener('blur', release)
+      }
+    </script>
+    <script>
+      // Cross-document title morph for cards and articles (native View Transitions only).
+      const ARTICLE_PATH = /\/blog\/[^/]+\/?$/
+      const LAST_KEY = 'lorasys:last-article'
+      const ARRIVE_KEY = 'lorasys:vt-article'
+      const root = document.documentElement
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      const articleTitle = document.querySelector<HTMLElement>('.article-info h1')
+      const store = {
+        get(key: string) {
+          try {
+            return sessionStorage.getItem(key)
+          } catch {
+            return null
+          }
+        },
+        set(key: string, value: string) {
+          try {
+            sessionStorage.setItem(key, value)
+          } catch {
+            /* storage unavailable: navigation still works */
+          }
+        },
+        drop(key: string) {
+          try {
+            sessionStorage.removeItem(key)
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+      const clearNames = () => {
+        document.querySelectorAll<HTMLElement>('[data-vt-title]').forEach((el) => {
+          el.style.removeProperty('view-transition-name')
+          el.removeAttribute('data-vt-title')
+        })
+        articleTitle?.style.removeProperty('view-transition-name')
+      }
+      const assign = (el: HTMLElement | null) => {
+        if (!el || reduced.matches) return
+        el.style.setProperty('view-transition-name', 'article-title')
+        el.dataset.vtTitle = ''
+      }
+      const cardTitle = (link: HTMLAnchorElement) =>
+        link.matches('.post-link')
+          ? (link.querySelector<HTMLElement>('span') ?? link)
+          : (link.querySelector<HTMLElement>('h3') ?? link)
+      const matchCard = (path: string) => {
+        const links = document.querySelectorAll<HTMLAnchorElement>(
+          '.writing-item a[href], .post-link[href], .related-reading a[href]'
+        )
+        for (const link of links) {
+          if (new URL(link.href, location.href).pathname === path) return link
+        }
+        return null
+      }
+      if (store.get(ARRIVE_KEY) === '1') store.drop(ARRIVE_KEY)
+      if (articleTitle) {
+        assign(articleTitle)
+        store.set(LAST_KEY, location.pathname)
+      } else {
+        const last = store.get(LAST_KEY)
+        const match = last ? matchCard(last) : null
+        if (match) assign(cardTitle(match))
+      }
+      document.addEventListener(
+        'click',
+        (event) => {
+          const mouse = event as MouseEvent
+          if (
+            event.defaultPrevented ||
+            mouse.button !== 0 ||
+            mouse.metaKey ||
+            mouse.ctrlKey ||
+            mouse.shiftKey ||
+            mouse.altKey
+          )
+            return
+          const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]')
+          if (!link || link.target === '_blank' || link.hasAttribute('download')) return
+          const url = new URL(link.href, location.href)
+          if (url.origin !== location.origin || !ARTICLE_PATH.test(url.pathname)) return
+          if (url.pathname === location.pathname) return
+          if (!link.closest('.writing-item, .featured-writing, .post-card, .related-reading, #writing')) return
+          clearNames()
+          assign(cardTitle(link))
+          store.set(LAST_KEY, url.pathname)
+          store.set(ARRIVE_KEY, '1')
+          window.setTimeout(clearNames, 2500)
+        },
+        true
+      )
+      window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return
+        root.removeAttribute('data-vt-arrive')
+        window.setTimeout(() => {
+          clearNames()
+          if (articleTitle) assign(articleTitle)
+        }, 350)
+      })
+    </script>
     {/* Set highlight color */}
     <style define:vars={{ highlightColor }}>
       :global(.highlight) {

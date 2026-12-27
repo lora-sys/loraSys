@@ -11,7 +11,18 @@ class FakeElement {
   constructor() {
     this.dataset = {}
     this.attributes = {}
-    this.style = {}
+    this.style = {
+      vars: {},
+      setProperty(name, value) {
+        this.vars[name] = value
+      },
+      getPropertyValue(name) {
+        return this.vars[name] ?? ''
+      },
+      removeProperty(name) {
+        delete this.vars[name]
+      }
+    }
     this.listeners = new Map()
     this.children = new Map()
     this.textContent = ''
@@ -202,6 +213,8 @@ test('music player drives one authority from playback_update and switches tracks
   assert.deepEqual(bridgeCalls, [['command', 'play']])
 
   onPlaybackUpdate({ data: { isPaused: false, isBuffering: false, duration: 100, position: 10 } })
+  assert.equal(dom.root.style.getPropertyValue('--vinyl-phase'), '0.010')
+  assert.equal(dom.root.style.getPropertyValue('--vinyl-progress'), '0.1000')
   assert.equal(dom.root.dataset.playing, 'true')
   assert.equal(dom.status.textContent, 'Now spinning')
   assert.equal(dom.iconPath.getAttribute('d'), 'M9 5.5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 9 5.5Zm6 0a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-3 0V7A1.5 1.5 0 0 1 15 5.5Z')
@@ -217,6 +230,7 @@ test('music player drives one authority from playback_update and switches tracks
   assert.equal(dom.iframe.title, `Spotify · ${musicTracks[0].name}`)
 
   dom.next.dispatch('click')
+  assert.equal(dom.root.style.getPropertyValue('--vinyl-phase'), '0')
   await tick()
   assert.equal(dom.link.href, musicTracks[1].sourceHref)
   assert.equal(dom.posterLabel.src, musicTracks[1].image)
@@ -237,15 +251,29 @@ test('music player drives one authority from playback_update and switches tracks
   onPlaybackUpdate({ data: { isPaused: true, duration: 100, position: 10 } })
   assert.equal(dom.root.dataset.playing, 'false')
   assert.equal(dom.host.dataset.expanded, 'false')
+  assert.equal(dom.embedToggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(dom.embedToggle.getAttribute('aria-label'), 'Collapse player')
   assert.equal(dom.status.textContent, 'Needle on rest')
   assert.equal(dom.hit.getAttribute('aria-label'), 'Play turntable')
   assert.equal(dom.toggle.getAttribute('aria-label'), 'Play music')
+
+  dom.embedToggle.dispatch('click')
+  assert.equal(dom.root.dataset.expanded, 'false')
+  assert.equal(dom.embedToggle.getAttribute('aria-label'), 'Expand player')
+  dom.embedToggle.dispatch('click')
+  assert.equal(dom.root.dataset.expanded, 'true')
+  assert.equal(dom.embedToggle.getAttribute('aria-expanded'), 'false')
 
   onPlaybackUpdate({ data: { isPaused: false, duration: 100, position: 10 } })
   dom.toggle.dispatch('click')
   assert.deepEqual(bridgeCalls.at(-1), ['command', 'pause'])
 
-  dom.windowListeners.pagehide()
+  dom.windowListeners.pagehide({ persisted: true })
+  assert.notEqual(bridgeCalls.at(-1)[0], 'destroy')
+  dom.windowListeners.pageshow({ persisted: true })
+  assert.equal(dom.root.dataset.playing, 'true')
+  assert.equal(dom.embedToggle.getAttribute('aria-expanded'), 'true')
+  dom.windowListeners.pagehide({ persisted: false })
   assert.deepEqual(bridgeCalls.at(-1), ['destroy'])
 })
 
@@ -283,6 +311,13 @@ test('bridge failure marks the player unavailable', async () => {
   await tick()
   assert.equal(dom.root.dataset.audioAuthority, 'error')
   assert.equal(dom.status.textContent, 'Player unavailable')
+  dom.embedToggle.dispatch('click')
+  assert.equal(dom.embedToggle.getAttribute('aria-expanded'), 'false')
+  assert.equal(dom.host.dataset.expanded, 'false')
+  assert.equal(dom.embedToggle.getAttribute('aria-label'), 'Collapse player')
+  dom.embedToggle.dispatch('click')
+  assert.equal(dom.embedToggle.getAttribute('aria-label'), 'Expand player')
+  assert.equal(dom.embedToggle.getAttribute('aria-expanded'), 'false')
 })
 
 test('paused playback hides the embed iframe and resuming shows it again', async () => {

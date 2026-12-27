@@ -183,10 +183,6 @@ html.dark .field-asset {
   filter: brightness(0.76) saturate(0.78) contrast(1.04);
 }
 
-html[data-theme-transition='true']
-  :is(body, .site-header, .field-asset, article) {
-  transition: opacity var(--motion-story) ease;
-}
 
 @supports (view-transition-name: none) {
   ::view-transition-old(root),
@@ -241,27 +237,114 @@ html[data-theme-transition='true']
   }
 
   html[data-theme-transition='true']::view-transition-old(root) {
-    animation-name: theme-fade-out;
+    animation: none;
   }
 
+  /* Light/dark spreads from the activation point instead of fading the whole page. */
   html[data-theme-transition='true']::view-transition-new(root) {
     animation-name: theme-reveal;
-  }
-
-  @keyframes theme-fade-out {
-    to {
-      opacity: 0;
-    }
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @keyframes theme-reveal {
     from {
-      opacity: 0;
+      clip-path: circle(0px at var(--theme-vt-x, 50%) var(--theme-vt-y, 50%));
     }
     to {
-      opacity: 1;
+      clip-path: circle(var(--theme-vt-r, 150vmax) at var(--theme-vt-x, 50%) var(--theme-vt-y, 50%));
     }
   }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-group(article-title) {
+      animation-duration: 300ms;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::view-transition-old(article-title),
+    ::view-transition-new(article-title) {
+      height: 100%;
+      animation-duration: 200ms;
+      animation-timing-function: ease;
+      mix-blend-mode: normal;
+    }
+
+    ::view-transition-image-pair(article-title) {
+      isolation: auto;
+    }
+  }
+
+  /* The Lora Lab CRT portal paints its own full-viewport handoff between home and /room. */
+  html[data-studio-portal]::view-transition-old(*),
+  html[data-studio-portal]::view-transition-new(*),
+  html[data-studio-portal]::view-transition-group(*) {
+    animation: none !important;
+  }
+}
+
+/* Hand-drawn icons trace once as they enter the viewport. */
+@media (prefers-reduced-motion: no-preference) {
+  .lora-icon.is-tracing {
+    clip-path: inset(-12% 100% -12% -12%);
+  }
+  .lora-icon.is-tracing.is-traced {
+    clip-path: inset(-12% -12% -12% -12%);
+    transition: clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Pressable buttons compress toward the press point, then spring back. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    transform-origin: var(--press-x, 50%) var(--press-y, 50%);
+    transition: scale 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  :is(button, [role='button']).is-pressed:not(:disabled) {
+    scale: 0.955;
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+/* The article title morph is the entrance; do not replay the header slide on arrival. */
+html[data-vt-arrive] #content-header {
+  animation: none !important;
+}
+
+/* Studio portal overlay: CRT screen grows into the night room and shrinks back. */
+html[data-studio-returning] #main-container {
+  visibility: hidden;
+}
+
+html[data-studio-returning] body {
+  background-color: #140d09;
+}
+
+.studio-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: #140d09;
+  pointer-events: auto;
+}
+
+.studio-portal__screen,
+.studio-portal__room {
+  position: fixed;
+  display: block;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.studio-portal__glow {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(62% 56% at 65% 59%, rgb(255 214 150 / 0.5), rgb(120 220 230 / 0.26) 46%, transparent 74%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
 }
 
 a {

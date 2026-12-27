@@ -62,29 +62,52 @@ const selected = await Promise.all(
   })
 )
 const currentProject = selected[0]
+const glassboxHref = `${work}#Glassbox-Agent-Harness`
+const glassboxArticle = en
+  ? {
+      href: withBasePath('/blog/agent-review-evidence-independent-history-en'),
+      title: 'Keep review evidence separate from compacted agent context',
+      summary:
+        'Independent Codex Guardian history shows why generation context and review evidence need separate records, with provenance through resume and rollback.'
+    }
+  : {
+      href: withBasePath('/blog/agent-review-evidence-independent-history'),
+      title: '主 Agent 压缩上下文后，审查证据为什么要独立保存',
+      summary:
+        '从 Codex Guardian 历史独立保存出发，解释生成上下文与审查证据为什么不能共用一份压缩摘要，以及 resume、rollback 应如何保留来源。'
+    }
+const glassboxSecond = en
+  ? {
+      href: withBasePath('/blog/agent-observability-trace-span-opentelemetry-en'),
+      title: 'Debugging agents with traces, spans, and OpenTelemetry'
+    }
+  : {
+      href: withBasePath('/blog/agent-observability-trace-span-opentelemetry'),
+      title: 'Agent 有日志还查不清？读懂 Trace、Span 与 OpenTelemetry'
+    }
 const steps = [
   {
     icon: 'lightbulb',
     name: t('找到问题', 'Notice'),
     detail: t(
-      '一件事做了好几遍，我就记下来，看看哪一步最费时间。',
-      'I start with a task I had to repeat today.'
+      '回看一次运行记录时，最费时间的是对不上当时的依据：上下文被压缩成摘要后，审查证据也跟着模糊了。我把这一步圈了出来。',
+      'Looking back at a run, the slow part was checking the evidence behind a decision: once context was compacted into a summary, the review trail blurred with it. I circled that step.'
     )
   },
   {
     icon: 'wrench',
     name: t('做个小工具', 'Build'),
     detail: t(
-      '先写一个能替我做完这一步的小工具，下一次就用它。',
-      'I build the smallest useful part first.'
+      'Glassbox 想把每次执行沉淀成可追溯的 Memory、Skill、Asset 与 Eval 证据。先把操作记录整理成一个能回看的面板。',
+      'Glassbox aims to turn each run into traceable Memory, Skill, Asset and Eval evidence. The first slice is a panel that makes the run record reviewable.'
     )
   },
   {
     icon: 'notebook-pen',
     name: t('用完再写', 'Reflect'),
     detail: t(
-      '自己用上一阵子，再把哪里出过错、最后怎么改的写下来。',
-      'I use it for a while and write about what broke.'
+      '用完再写：把“审查证据为什么要独立保存”写成一篇文章，文中也写到 Glassbox 应该改哪一层。',
+      'After using it, I wrote up why review evidence needs its own record, and which layer of Glassbox should change.'
     )
   }
 ] as const
@@ -102,6 +125,14 @@ const keyboardKeys = [
   lang={locale}
   meta={{ title: t('Lora · 个人网站', 'Lora · Personal site'), description: lead }}
 >
+  <script slot='head' is:inline>
+    try {
+      if (sessionStorage.getItem('lorasys:studio-return-go') === '1') {
+        document.documentElement.setAttribute('data-studio-portal', '')
+        document.documentElement.setAttribute('data-studio-returning', '')
+      }
+    } catch {}
+  </script>
   <main class='home-page'>
     <div class='studio'>
       <header class='home-intro'>
@@ -375,14 +406,134 @@ const keyboardKeys = [
             }
           </div>
           <div class='steps' id='workflow-detail' aria-live='polite'>
-            {
-              steps.map(({ name, detail }) => (
-                <p data-step>
-                  <strong>{name} · </strong>
-                  {detail}
+            <div class='wf-step' data-step>
+              <figure class='wf-visual wf-record' aria-label={t('示意的操作记录', 'Illustrative run record')}>
+                <div class='wf-record__bar'>
+                  <span>{t('操作记录', 'Run record')}</span>
+                  <em>{t('示意 · 非真实日志', 'Illustration · not a live log')}</em>
+                </div>
+                <ol class='wf-record__lines'>
+                  <li>
+                    <code>agent_start</code>
+                    <span>session #42</span>
+                  </li>
+                  <li>
+                    <code>tool_call</code>
+                    <span>read_file notes/today.md</span>
+                  </li>
+                  <li>
+                    <code>tool_result</code>
+                    <span>ok · 128 lines</span>
+                  </li>
+                  <li class='is-flagged'>
+                    <code>context</code>
+                    <span>{t('压缩为摘要，原始依据不再保留', 'compacted to a summary, source evidence dropped')}</span>
+                    <svg class='wf-circle' viewBox='0 0 420 56' aria-hidden='true'>
+                      <path
+                        d='M26 30C52 8 170 4 280 9c92 4 132 15 126 28-7 15-110 20-218 17C86 52 22 45 19 31 17 20 56 10 112 7'
+                        fill='none'
+                        stroke='currentColor'
+                        stroke-width='3.2'
+                        stroke-linecap='round'
+                      ></path>
+                    </svg>
+                    <b>{t('问题', 'Issue')}</b>
+                  </li>
+                  <li class='is-quiet'>
+                    <code>review</code>
+                    <span>{t('想找当时的依据，只能重翻', 'checking the evidence means reading it again')}</span>
+                  </li>
+                </ol>
+              </figure>
+              <div class='wf-copy'>
+                <p class='wf-detail'>{steps[0].detail}</p>
+                <p class='wf-note'>
+                  {t(
+                    '左侧记录为基于站内文章的示意，不是某次真实运行的日志。',
+                    'The record on the left is an illustration based on the site articles, not a real run log.'
+                  )}
                 </p>
-              ))
-            }
+              </div>
+            </div>
+            <div class='wf-step' data-step hidden>
+              <figure class='wf-visual wf-tool' aria-label={t('Glassbox 界面缩影', 'Glassbox interface sketch')}>
+                <div class='wf-tool__bar'>
+                  <span class='wf-tool__brand'>Glassbox</span>
+                  <span class='wf-tool__tag'>{t('工具界面缩影', 'Interface sketch')}</span>
+                </div>
+                <div class='wf-tool__body'>
+                  <ul class='wf-tool__trace'>
+                    <li>
+                      <i></i>
+                      <code>agent_start</code>
+                    </li>
+                    <li>
+                      <i></i>
+                      <code>tool_call</code>
+                    </li>
+                    <li class='is-picked'>
+                      <i></i>
+                      <code>review_evidence</code>
+                    </li>
+                    <li>
+                      <i></i>
+                      <code>eval_result</code>
+                    </li>
+                  </ul>
+                  <div class='wf-tool__panel'>
+                    <b class='wf-tool__title'>{t('审查证据', 'Review evidence')}</b>
+                    <span class='wf-tool__row'></span>
+                    <span class='wf-tool__row wf-tool__row--short'></span>
+                    <span class='wf-tool__pill'>{t('独立保存 · 可追溯', 'Separate record · traceable')}</span>
+                  </div>
+                </div>
+                <a class='wf-tool__link' href={glassboxHref}>
+                  {t('查看真实项目：Glassbox', 'Open the real project: Glassbox')}
+                  <Icon name='arrow-up-right' size={14} />
+                </a>
+              </figure>
+              <div class='wf-copy'>
+                <p class='wf-detail'>{steps[1].detail}</p>
+                <p class='wf-note'>
+                  {t(
+                    '界面为手绘缩影，用来示意把记录整理成面板这一步；项目简介与能力以仓库 README 为准。',
+                    'The interface is a sketch of turning the record into a panel; the repository README is the source for what Glassbox actually does.'
+                  )}
+                </p>
+              </div>
+            </div>
+            <div class='wf-step' data-step hidden>
+              <figure class='wf-visual wf-article'>
+                <div class='wf-article__paper'>
+                  <p class='wf-article__meta'>
+                    <span>{t('站内文章 · 延伸阅读', 'Site article · further reading')}</span>
+                    <time datetime='2026-09-28'>2026-09-28</time>
+                  </p>
+                  <a class='wf-article__title' href={glassboxArticle.href}>
+                    {glassboxArticle.title}
+                    <Icon name='arrow-up-right' size={15} />
+                  </a>
+                  <p class='wf-article__summary'>{glassboxArticle.summary}</p>
+                  <p class='wf-article__more'>
+                    {t('也写过：', 'Also written: ')}
+                    <a href={glassboxSecond.href}>{glassboxSecond.title}</a>
+                  </p>
+                </div>
+              </figure>
+              <div class='wf-copy'>
+                <p class='wf-detail'>{steps[2].detail}</p>
+                <p class='wf-note'>
+                  {t(
+                    '文章是站内真实发布的内容；它是这一主题的延伸阅读，不是 Glassbox 的更新日志。',
+                    'The article is really published on this site; it is further reading on the topic, not a Glassbox changelog.'
+                  )}
+                </p>
+                <a class='wf-project-link' href={glassboxHref}>
+                  {t('相关项目：Glassbox', 'Related project: Glassbox')}
+                  <Icon name='arrow-up-right' size={14} />
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -660,6 +811,294 @@ const keyboardKeys = [
 
       .home-about {
         padding-block: 30px 40px;
+      }
+    }
+
+    /* "How I build tools": three steps tell the Glassbox review-evidence case. */
+    .wf-step {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: clamp(1rem, 2.4vw, 1.75rem);
+      align-items: center;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+    .wf-visual {
+      position: relative;
+      margin: 0;
+      min-width: 0;
+      border: 1px solid #ffffff2e;
+      border-radius: 0.9rem;
+      background: #1b1b18;
+      color: #f5eddd;
+      overflow: hidden;
+    }
+    .wf-copy {
+      display: grid;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+    .wf-detail {
+      margin: 0;
+      font-size: clamp(0.98rem, 1.45vw, 1.12rem);
+      line-height: 1.65;
+      text-wrap: pretty;
+    }
+    .wf-note {
+      margin: 0;
+      color: #ffffffa8;
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+    .wf-record__bar,
+    .wf-tool__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem 0.8rem;
+      border-bottom: 1px solid #ffffff22;
+      font: 600 0.72rem/1.2 var(--mono);
+      letter-spacing: 0.04em;
+    }
+    .wf-record__bar em {
+      color: #ffffff9c;
+      font-style: normal;
+      font-weight: 500;
+    }
+    .wf-record__lines {
+      display: grid;
+      gap: 0.15rem;
+      margin: 0;
+      padding: 0.55rem 0.6rem 0.7rem;
+      list-style: none;
+      font: 500 0.74rem/1.4 var(--mono);
+    }
+    .wf-record__lines li {
+      position: relative;
+      display: flex;
+      gap: 0.65rem;
+      align-items: baseline;
+      padding: 0.28rem 0.45rem;
+      border-radius: 0.35rem;
+      color: #e8dfcc;
+    }
+    .wf-record__lines code {
+      flex: none;
+      width: 5.8rem;
+      color: #ffcf8a;
+      font: inherit;
+    }
+    .wf-record__lines li.is-flagged {
+      color: #fff5e6;
+    }
+    .wf-record__lines li.is-quiet {
+      color: #ffffff8f;
+    }
+    .wf-circle {
+      position: absolute;
+      left: -0.55rem;
+      top: -0.35rem;
+      width: calc(100% + 1.1rem);
+      height: calc(100% + 0.7rem);
+      color: #ff6b4a;
+      pointer-events: none;
+    }
+    .wf-circle path {
+      stroke-dasharray: 900;
+      stroke-dashoffset: 0;
+    }
+    .wf-record__lines li.is-flagged b {
+      position: absolute;
+      right: 0.35rem;
+      top: -0.72rem;
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      background: #ff6b4a;
+      color: #1b1b18;
+      font: 700 0.62rem/1.4 var(--mono);
+      letter-spacing: 0.06em;
+    }
+    .wf-tool__brand {
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+    }
+    .wf-tool__tag {
+      color: #ffffff9c;
+      font-weight: 500;
+    }
+    .wf-tool__body {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 0.55rem;
+      padding: 0.7rem;
+    }
+    .wf-tool__trace {
+      display: grid;
+      gap: 0.32rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font: 500 0.68rem/1.3 var(--mono);
+    }
+    .wf-tool__trace li {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      padding: 0.3rem 0.4rem;
+      border: 1px solid #ffffff1f;
+      border-radius: 0.4rem;
+      color: #e8dfcc;
+    }
+    .wf-tool__trace i {
+      width: 0.42rem;
+      height: 0.42rem;
+      border-radius: 50%;
+      background: #8fb8a0;
+      flex: none;
+    }
+    .wf-tool__trace li.is-picked {
+      border-color: #ff9d4d;
+      background: #ff9d4d1c;
+      color: #fff5e6;
+    }
+    .wf-tool__trace li.is-picked i {
+      background: #ff9d4d;
+    }
+    .wf-tool__panel {
+      display: grid;
+      align-content: start;
+      gap: 0.4rem;
+      padding: 0.55rem;
+      border: 1px solid #ffffff26;
+      border-radius: 0.5rem;
+      background: #f7efdd;
+      color: #2b2620;
+      font-size: 0.72rem;
+    }
+    .wf-tool__title {
+      font-size: 0.78rem;
+    }
+    .wf-tool__row {
+      display: block;
+      height: 0.36rem;
+      border-radius: 999px;
+      background: #2b262022;
+    }
+    .wf-tool__row--short {
+      width: 62%;
+    }
+    .wf-tool__pill {
+      justify-self: start;
+      margin-top: 0.15rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: #c73e2e;
+      color: #fff8ec;
+      font: 600 0.62rem/1.5 var(--mono);
+    }
+    .wf-tool__link,
+    .wf-project-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: #ffd08a;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    .wf-tool__link {
+      margin: 0 0.7rem 0.7rem;
+    }
+    .wf-article__paper {
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.85rem 0.9rem;
+      background: #f7efdd;
+      color: #2b2620;
+    }
+    .wf-article__meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: 0;
+      color: #6b5f4f;
+      font: 600 0.68rem/1.3 var(--mono);
+      letter-spacing: 0.03em;
+    }
+    .wf-article__title {
+      display: inline-flex;
+      gap: 0.3rem;
+      align-items: baseline;
+      color: #2b2620;
+      font-size: clamp(0.98rem, 1.5vw, 1.12rem);
+      font-weight: 650;
+      line-height: 1.35;
+      text-decoration: underline;
+      text-decoration-color: #c73e2e;
+      text-underline-offset: 0.22em;
+    }
+    .wf-article__summary {
+      margin: 0;
+      color: #4a4035;
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+    .wf-article__more {
+      margin: 0;
+      padding-top: 0.45rem;
+      border-top: 1px solid #2b26201f;
+      color: #6b5f4f;
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+    .wf-article__more a {
+      color: #2b2620;
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+    .wf-step :is(a, button):focus-visible {
+      outline: 2px solid #ffd08a;
+      outline-offset: 3px;
+      border-radius: 0.3rem;
+    }
+    .wf-article :is(a):focus-visible {
+      outline-color: #c73e2e;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .wf-step:not([hidden]) .wf-visual,
+      .wf-step:not([hidden]) .wf-copy {
+        animation: wf-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .wf-step:not([hidden]) .wf-copy {
+        animation-delay: 60ms;
+      }
+      .wf-step:not([hidden]) .wf-circle path {
+        animation: wf-draw 700ms 120ms cubic-bezier(0.4, 0, 0.2, 1) both;
+      }
+    }
+    @keyframes wf-rise {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @keyframes wf-draw {
+      from {
+        stroke-dashoffset: 900;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+    @media (max-width: 720px) {
+      .wf-step {
+        grid-template-columns: 1fr;
       }
     }
   </style>

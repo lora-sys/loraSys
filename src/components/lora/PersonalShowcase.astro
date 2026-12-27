@@ -570,6 +570,7 @@ const copy = isEnglish
       document.documentElement.style.overflow = previousOverflow
       const trigger = returnTrigger
       returnTrigger = null
+      activeShelf?.dispatchEvent(new CustomEvent('archive-viewer:close'))
       activeItems = []
       activeShelf = null
       if (restoreFocus) trigger?.focus({ preventScroll: true })
@@ -640,6 +641,7 @@ const copy = isEnglish
       sessionActive = true
       document.documentElement.style.overflow = 'hidden'
       close.focus()
+      activeShelf.dispatchEvent(new CustomEvent('archive-viewer:open'))
       openSheet(trigger)
     })
     play.addEventListener('click', () => {
@@ -736,7 +738,12 @@ const copy = isEnglish
       event.preventDefault()
       closeViewer()
     })
-    window.addEventListener('pagehide', () => closeViewer(false, false))
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) closeViewer(false, false)
+    })
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && sessionActive && !viewer.open) cleanupViewer(false)
+    })
     viewer.addEventListener('close', () => {
       if (!viewer.open) cleanupViewer()
     })

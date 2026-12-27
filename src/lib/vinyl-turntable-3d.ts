@@ -2,7 +2,12 @@ import * as THREE from 'three'
 
 import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL, type Phase2Stage } from './phase2-common'
 import { applyLabelToDiscTexture } from './phase2/label-texture'
-import { createTurntableState, stepTurntable, type TurntableState } from './phase2/state-machine'
+import {
+  TURNTABLE_SPIN_RATE,
+  createTurntableState,
+  stepTurntable,
+  type TurntableState
+} from './phase2/state-machine'
 import { createFrameLoop, type VisibilityGate } from './phase2/visibility'
 
 export interface TurntableTrack {
@@ -24,6 +29,7 @@ export interface VinylTurntableHandle {
   play: () => void
   pause: () => void
   selectTrack: (index: number) => void
+  syncPlayback: (positionMs: number | null, durationMs?: number, playing?: boolean) => void
   setReducedMotion: (reduced: boolean) => void
   setActive: (active: boolean) => void
   dispose: () => void
@@ -82,6 +88,10 @@ export function mountVinylTurntable(
   const key = new THREE.DirectionalLight(0xfff0dc, 0.95)
   key.position.set(2.5, 4.5, 5)
   scene.add(key)
+  // A small warm glint orbits the record with its spin, so the vinyl highlight
+  // moves as real playback progress turns the disc.
+  const glint = new THREE.PointLight(0xfff2da, 0, 2.8, 1.5)
+  scene.add(glint)
 
   // Cream desk surface grounding the turntable.
   const desk = new THREE.Mesh(
@@ -211,6 +221,7 @@ export function mountVinylTurntable(
 
   const initialTrack = options.initialTrack ?? 0
   let state = createTurntableState(initialTrack)
+  let progress: { positionMs: number; durationMs: number; at: number; playing: boolean } | null = null
   let reducedMotion = options.reducedMotion
   let disposed = false
   let lastTrackIndex = initialTrack
@@ -249,6 +260,15 @@ export function mountVinylTurntable(
     discNode.position.y = DISC_REST.y + (state.slide > 0 ? 0.12 : 0)
     discNode.position.z = DISC_REST.z
     discSpinNode.rotation.y = state.spin
+    const groove = Math.min(1, state.speed / TURNTABLE_SPIN_RATE)
+    glint.intensity = groove * 1.35
+    glint.position.set(
+      DISC_REST.x + Math.cos(state.spin + 0.7) * 0.62,
+      DISC_REST.y + 0.86,
+      DISC_REST.z + Math.sin(state.spin + 0.7) * 0.62
+    )
+    discMaterial.roughness = 0.46 + 0.12 * Math.cos(state.spin * 2)
+    discMaterial.metalness = 0.06 + 0.06 * (0.5 + 0.5 * Math.sin(state.spin))
     if (state.trackIndex !== lastTrackIndex) {
       lastTrackIndex = state.trackIndex
       setLabel(state.trackIndex)
@@ -279,12 +299,23 @@ export function mountVinylTurntable(
       last = now
       const before = state.phase
       state = stepTurntable(state, { type: 'TICK', dt, reducedMotion })
-      if (reducedMotion && hoverTilt !== 0) {
-        modelRoot.rotation.set(0, 0, 0)
+      if (progress && state.phase === 'playing' && !reducedMotion) {
+        // Anchor the spin to Spotify's reported position, interpolated between updates.
+        const position = progress.positionMs + (progress.playing ? now - progress.at : 0)
+        const clamped = progress.durationMs > 0 ? Math.min(position, progress.durationMs) : position
+        state.spin = ((clamped / 1000) * TURNTABLE_SPIN_RATE) % (Math.PI * 2)
+      }
+      if (reducedMotion) {
         hoverTilt = 0
-      } else if (hoverTilt !== 0) {
+        modelRoot.rotation.set(0, 0, 0)
+      } else {
         modelRoot.rotation.y += (hoverTilt * 0.045 - modelRoot.rotation.y) * 0.15
         modelRoot.rotation.x += (-hoverTilt * 0.025 - modelRoot.rotation.x) * 0.15
+      }
+      if (Math.abs(modelRoot.rotation.y) > 0.001 || Math.abs(modelRoot.rotation.x) > 0.001) {
+        host.dataset.hoverTilt = `${modelRoot.rotation.y.toFixed(3)},${modelRoot.rotation.x.toFixed(3)}`
+      } else if (host.dataset.hoverTilt) {
+        delete host.dataset.hoverTilt
       }
       return (
         state.phase !== 'resting' ||
@@ -318,11 +349,13 @@ export function mountVinylTurntable(
     hoverTilt = 0
     loop.schedule()
   }
-  host.addEventListener('pointermove', onPointerMove)
-  host.addEventListener('pointerleave', onPointerLeave)
+  // The play/pause hit button sits above the canvas; listen on the whole stage so hover still reaches the model.
+  const hoverHost = host.parentElement ?? host
+  hoverHost.addEventListener('pointermove', onPointerMove)
+  hoverHost.addEventListener('pointerleave', onPointerLeave)
   destroyListeners.push(() => {
-    host.removeEventListener('pointermove', onPointerMove)
-    host.removeEventListener('pointerleave', onPointerLeave)
+    hoverHost.removeEventListener('pointermove', onPointerMove)
+    hoverHost.removeEventListener('pointerleave', onPointerLeave)
   })
 
   const resizeObserver = new ResizeObserver(() => {
@@ -416,7 +449,13 @@ export function mountVinylTurntable(
       loop.schedule()
     },
     selectTrack: (index: number) => {
+      progress = null
       state = stepTurntable(state, { type: 'SELECT_TRACK', index })
+      loop.schedule()
+    },
+    syncPlayback: (positionMs: number | null, durationMs = 0, playing = false) => {
+      progress =
+        positionMs === null ? null : { positionMs, durationMs, at: performance.now(), playing }
       loop.schedule()
     },
     setReducedMotion: (reduced: boolean) => {
