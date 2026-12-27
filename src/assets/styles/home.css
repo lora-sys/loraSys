@@ -1059,6 +1059,34 @@ html.dark .studio .project-art {
   .player-host iframe {
     animation: arrive 0.32s ease-out;
   }
+  .switched[data-direction='next'] .project-art,
+  .switched[data-direction='next'] .project-copy {
+    animation: arrive-next 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .switched[data-direction='prev'] .project-art,
+  .switched[data-direction='prev'] .project-copy {
+    animation: arrive-prev 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes arrive-next {
+    from {
+      opacity: 0;
+      transform: translateX(22px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes arrive-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-22px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
   .studio .tile {
     transition:
       translate 0.21s ease,

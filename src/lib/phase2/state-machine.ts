@@ -28,6 +28,7 @@ const ARM_DURATION = 0.42
 const SLIDE_DURATION = 0.4
 // About one rotation per 2 seconds, slightly slower than 33⅓ rpm.
 const TARGET_SPEED = Math.PI
+export const TURNTABLE_SPIN_RATE = TARGET_SPEED
 const COAST_DECAY = 2.6
 // Reduced motion keeps the core playback cue (disc spins, needle drops) but
 // slows the disc and shortens the non-essential coast and track slide.

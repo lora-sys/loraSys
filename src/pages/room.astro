@@ -12,5 +12,13 @@ const meta = {
 
 <BaseLayout {meta} lang='zh-CN' alternatePath='/en/room'>
   <link slot='head' rel='preload' as='image' href={poster} fetchpriority='high' />
+  <script slot='head' is:inline>
+    try {
+      if (sessionStorage.getItem('lorasys:studio-enter') === '1') {
+        document.documentElement.setAttribute('data-studio-portal', '')
+        sessionStorage.removeItem('lorasys:studio-enter')
+      }
+    } catch {}
+  </script>
   <RoomPage locale='zh-CN' />
 </BaseLayout>

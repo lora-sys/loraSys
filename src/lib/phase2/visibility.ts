@@ -43,7 +43,9 @@ export function createVisibilityGate(
       })
     : null
 
+  const onPageShow = () => sync()
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('pageshow', onPageShow)
   intersectionObserver.observe(element)
   resizeObserver?.observe(element)
 
@@ -55,6 +57,7 @@ export function createVisibilityGate(
       disposed = true
       active = false
       document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pageshow', onPageShow)
       intersectionObserver.disconnect()
       resizeObserver?.disconnect()
     }

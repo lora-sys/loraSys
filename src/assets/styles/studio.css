@@ -73,7 +73,7 @@ body #library.shelf-type-ready {
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  #main-content:not(:has(.home-page, .writing-index)) > :is(main, article, div),
+  #main-content:not(:has(.home-page, .writing-index, .article-info)) > :is(main, article, div),
   .home-intro,
   .studio .tile:not(.spotlight) {
     animation: arrive 0.38s cubic-bezier(0.2, 0.75, 0.3, 1) backwards;

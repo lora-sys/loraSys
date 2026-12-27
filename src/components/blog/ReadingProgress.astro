@@ -71,11 +71,16 @@ const { locale } = Astro.props
     background: hsl(var(--border) / 0.35);
     pointer-events: none;
   }
-  /* Scroll position is data, not a transition; override the global reduced-motion duration. */
+  /* The fill follows scroll progress with a short glide; reduced motion keeps it exact. */
   .reading-progress,
   .reading-progress span {
     transition: none !important;
     animation: none !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reading-progress span {
+      transition: transform 140ms linear !important;
+    }
   }
   .reading-progress[hidden] {
     display: none;

@@ -316,7 +316,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   window.addEventListener('scroll', updateScrollState, { passive: true })
   updateScrollState()
 
-  themeButton?.addEventListener('click', () => {
+  themeButton?.addEventListener('click', (event) => {
     const root = document.documentElement
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -328,16 +328,30 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       updateThemeLabel(nextTheme)
     }
 
+    // Pointer activations spread from the press point; keyboard activations from the button.
+    const rect = themeButton.getBoundingClientRect()
+    const keyboard = event.detail === 0 || (event.clientX === 0 && event.clientY === 0)
+    const originX = keyboard ? rect.left + rect.width / 2 : event.clientX
+    const originY = keyboard ? rect.top + rect.height / 2 : event.clientY
+    const radius = Math.hypot(
+      Math.max(originX, window.innerWidth - originX),
+      Math.max(originY, window.innerHeight - originY)
+    )
+    root.style.setProperty('--theme-vt-x', `${originX.toFixed(1)}px`)
+    root.style.setProperty('--theme-vt-y', `${originY.toFixed(1)}px`)
+    root.style.setProperty('--theme-vt-r', `${radius.toFixed(1)}px`)
+
     const finish = () => {
       window.setTimeout(() => {
         root.removeAttribute('data-theme-transition')
-      }, 300)
+        root.style.removeProperty('--theme-vt-x')
+        root.style.removeProperty('--theme-vt-y')
+        root.style.removeProperty('--theme-vt-r')
+      }, 120)
     }
 
     if (reducedMotion || !document.startViewTransition) {
-      root.setAttribute('data-theme-transition', 'true')
       applyTheme()
-      finish()
       return
     }
 

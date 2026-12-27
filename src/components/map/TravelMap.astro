@@ -532,10 +532,34 @@ const activePlace = places[0]
         }
       )
       let routeVisible = false
-      const showRoute = () => {
-        if (routeVisible) return
-        route.addTo(map)
-        routeVisible = true
+      let routeInk = 0
+      const drawRouteInk = () => {
+        if (reduced.matches) return
+        const el = route.getElement() as SVGPathElement | null
+        if (!el || typeof el.getTotalLength !== 'function') return
+        const length = el.getTotalLength()
+        if (!length) return
+        window.clearTimeout(routeInk)
+        el.style.transition = 'none'
+        el.style.strokeDasharray = `${length} ${length}`
+        el.style.strokeDashoffset = `${length}`
+        void el.getBoundingClientRect()
+        el.style.transition = 'stroke-dashoffset 720ms cubic-bezier(0.22, 1, 0.36, 1)'
+        el.style.strokeDashoffset = '0'
+        routeInk = window.setTimeout(() => {
+          el.style.transition = ''
+          el.style.strokeDasharray = ''
+          el.style.strokeDashoffset = ''
+        }, 780)
+      }
+      const showRoute = (ink = false) => {
+        if (!routeVisible) {
+          route.addTo(map)
+          routeVisible = true
+          drawRouteInk()
+          return
+        }
+        if (ink) drawRouteInk()
       }
       const routeBounds = L.latLngBounds(places.map((place) => place.coordinates))
       root
@@ -568,7 +592,7 @@ const activePlace = places[0]
           button.setAttribute('aria-pressed', String(button.dataset.place === place.id))
         )
         if (fly) {
-          showRoute()
+          showRoute(true)
           map.setView(place.coordinates, place.zoom, { animate: !reduced.matches })
         }
         void mountLandmark(place)
@@ -604,6 +628,7 @@ const activePlace = places[0]
         landmark3d?.dispose()
         landmark3d = null
         mountedLandmarkId = null
+        window.clearTimeout(routeInk)
         if (map.hasLayer(route)) route.remove()
         markers.forEach((marker) => marker.remove())
         map.remove()
