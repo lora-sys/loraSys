@@ -441,6 +441,7 @@ test('english lab source link points to the english work route', () => {
 
 test('rewind periods come only from real dated records and state gaps', () => {
   const periods = buildRewindPeriods({
+    locale: 'zh-CN',
     timeline: [
       {
         date: '2026-12-22',
@@ -474,6 +475,9 @@ test('rewind periods come only from real dated records and state gaps', () => {
   const december = periods[0]
   assert.equal(december.timeline.length, 1)
   assert.equal(december.projects.length, 1)
+  assert.equal(december.projects[0].href, '/work')
+  assert.equal(december.projects[0].href.includes('#'), false)
+  assert.equal(december.projects[0].href.includes(december.projects[0].repository), false)
   assert.equal(december.articles.length, 0)
   assert.equal(december.total, 2)
   assert.deepEqual(
@@ -492,5 +496,28 @@ test('rewind periods come only from real dated records and state gaps', () => {
   assert.equal(stepRewindIndex(0, -1, 3), 0)
   assert.ok(knobAngle(0, 3) > knobAngle(2, 3))
   assert.equal(knobAngle(0, 1), 0)
-  assert.ok(monthLabel('2026-12', 'zh-CN').includes('2026'))
+  assert.equal(monthLabel('2026-12', 'zh-CN').includes('2026'), true)
+})
+
+test('rewind project links use the localized work page without fake fragments', () => {
+  const input = {
+    timeline: [],
+    articles: [],
+    projects: [
+      {
+        repository: 'Glassbox-Agent-Harness',
+        title: 'Glassbox',
+        pushedAt: '2026-12-21T08:00:00Z',
+        url: 'https://github.com/lora-sys/Glassbox-Agent-Harness'
+      }
+    ]
+  }
+  const zh = buildRewindPeriods({ ...input, locale: 'zh-CN' })
+  const en = buildRewindPeriods({ ...input, locale: 'en-US' })
+  assert.equal(zh[0].projects[0].href, '/work')
+  assert.equal(en[0].projects[0].href, '/en/work')
+  for (const href of [zh[0].projects[0].href, en[0].projects[0].href]) {
+    assert.equal(href.includes('#'), false)
+    assert.equal(href.includes('Glassbox-Agent-Harness'), false)
+  }
 })

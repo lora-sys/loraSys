@@ -69,6 +69,7 @@ export interface RewindInput {
   timeline: RewindTimelineInput[]
   articles: RewindArticleInput[]
   projects: RewindProjectInput[]
+  locale: RewindLocale
 }
 
 export const REWIND_PERIOD_LIMIT = 8
@@ -102,6 +103,7 @@ export const dayLabel = (date: string, locale: RewindLocale): string => {
 }
 
 export const buildRewindPeriods = (input: RewindInput): RewindPeriod[] => {
+  const projectHref = input.locale === 'en-US' ? '/en/work' : '/work'
   const buckets = new Map<
     string,
     { timeline: RewindTimelineInput[]; articles: RewindArticle[]; projects: RewindProject[] }
@@ -135,7 +137,7 @@ export const buildRewindPeriods = (input: RewindInput): RewindPeriod[] => {
       repository: project.repository,
       title: project.title,
       pushedAt: project.pushedAt,
-      href: `/work#${project.repository}`,
+      href: projectHref,
       url: project.url
     })
   }

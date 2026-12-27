@@ -64,7 +64,8 @@ const rewindPeriods = buildRewindPeriods({
     title: project.title,
     pushedAt: project.pushedAt,
     url: project.links.find((link) => link.type === 'source')?.href ?? project.links[0]?.href ?? ''
-  }))
+  })),
+  locale
 })
 const rewindBook =
   locale === 'en-US'

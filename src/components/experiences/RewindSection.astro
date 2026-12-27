@@ -22,7 +22,6 @@ interface Props {
 const { locale, periods, book, tracks } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
-const workBase = withBasePath(en ? '/en/work' : '/work')
 const copy = {
   eyebrow: 'LORA REWIND',
   title: t('倒带到那个月，看看当时留下了什么。', 'Rewind to that month and see what was actually left behind.'),
@@ -229,7 +228,7 @@ const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
                   {period.projects.map((project) => (
                     <li>
                       <time datetime={project.pushedAt}>{dayLabel(project.pushedAt, locale)}</time>
-                      <a href={`${workBase}#${project.repository}`}>
+                      <a href={withBasePath(project.href)}>
                         {project.title}
                         <Icon name='arrow-right' size={13} />
                       </a>
