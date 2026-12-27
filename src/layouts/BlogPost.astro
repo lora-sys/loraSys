@@ -278,7 +278,7 @@ const articleFieldNote = {
           >
             <span>{t('较新文章', 'Newer article')}</span>
             <strong>{previousPost.data.title}</strong>
-            <Icon name='arrow-left' size={14} />
+            <Icon class='article-adjacent-icon' name='arrow-left' size={14} />
           </a>
         ) : (
           <span class='article-adjacent-empty' />
@@ -293,7 +293,7 @@ const articleFieldNote = {
           >
             <span>{t('较早文章', 'Older article')}</span>
             <strong>{nextPost.data.title}</strong>
-            <Icon name='arrow-right' size={14} />
+            <Icon class='article-adjacent-icon' name='arrow-right' size={14} />
           </a>
         )
       }
@@ -380,16 +380,14 @@ const articleFieldNote = {
     font-weight: 580;
     line-height: 1.45;
   }
-  .article-adjacent-link > i {
+  .article-adjacent-link > :global(.article-adjacent-icon) {
     position: absolute;
     right: 0.25rem;
     bottom: 0.95rem;
     color: hsl(var(--muted-foreground));
-    font-size: 1rem;
-    font-style: normal;
     transition: transform 160ms ease;
   }
-  .article-adjacent-newer > i {
+  .article-adjacent-newer > :global(.article-adjacent-icon) {
     right: auto;
     left: 0.2rem;
     top: 0.45rem;
@@ -413,12 +411,12 @@ const articleFieldNote = {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 3px;
   }
-  .article-adjacent-newer:hover > i,
-  .article-adjacent-newer:focus-visible > i {
+  .article-adjacent-newer:hover > :global(.article-adjacent-icon),
+  .article-adjacent-newer:focus-visible > :global(.article-adjacent-icon) {
     transform: translateX(-3px);
   }
-  .article-adjacent-older:hover > i,
-  .article-adjacent-older:focus-visible > i {
+  .article-adjacent-older:hover > :global(.article-adjacent-icon),
+  .article-adjacent-older:focus-visible > :global(.article-adjacent-icon) {
     transform: translateX(3px);
   }
   @media (max-width: 520px) {
@@ -430,7 +428,7 @@ const articleFieldNote = {
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .article-adjacent-link > i {
+    .article-adjacent-link > :global(.article-adjacent-icon) {
       transition: none;
     }
   }
@@ -502,6 +500,15 @@ const articleFieldNote = {
 
   const mobileToc = document.querySelector<HTMLDetailsElement>('[data-mobile-toc]')
   mobileToc?.addEventListener('click', (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
     if (!link || !mobileToc.matches(':open')) return
     const target = document.getElementById(decodeURIComponent(link.hash.slice(1)))

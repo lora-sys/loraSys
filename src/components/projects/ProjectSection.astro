@@ -54,6 +54,9 @@ const sourceFor = (project: Project) =>
 const websiteFor = (project: Project) => project.links.find((link) => link.type === 'website')?.href
 const statusLabel = (status: Project['status']) =>
   ({ building: '构建中', active: '持续维护', archived: '已归档' })[status]
+const statuses = (['building', 'active', 'archived'] as const).filter((status) =>
+  projects.some((project) => project.status === status)
+)
 ---
 
 <div class='portfolio' data-project-browser>
@@ -104,9 +107,13 @@ const statusLabel = (status: Project['status']) =>
       <div class='filter-group' role='group' aria-label='按状态筛选项目'>
         <span>状态</span><div>
           <button type='button' data-status-filter='all' aria-pressed='true'>全部</button>
-          <button type='button' data-status-filter='building' aria-pressed='false'>构建中</button>
-          <button type='button' data-status-filter='active' aria-pressed='false'>持续维护</button>
-          <button type='button' data-status-filter='archived' aria-pressed='false'>已归档</button>
+          {
+            statuses.map((status) => (
+              <button type='button' data-status-filter={status} aria-pressed='false'>
+                {statusLabel(status)}
+              </button>
+            ))
+          }
         </div>
       </div>
     </div>
