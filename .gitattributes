@@ -1,2 +1,4 @@
 # Reviewed SVG assets use byte-exact Git blob hashes.
 *.svg -text
+# Vendored runtimes and license texts stay byte-identical to their sources.
+public/games/runtime/** -whitespace
