@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>曜石 OBSIDIAN</title>
+<meta name="claude:search" content="虚构电动车品牌「曜石 OBSIDIAN」的官网首页。可拖动 3D 概念车、滚动运镜、爆炸视图、车漆轮毂内饰配置器、参数表和预订表单。">
+<link href="../../../fonts/obsidian-noto-serif-sc.css" rel="stylesheet">
+<style>
+:root{--bg:#cfd2d4;--ink:#101216;--mute:#4a4f57;--card:#e8e9e8;--gold:#76591d;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#3a3f46;--ink:#f1f0ec;--mute:#c3c7cc;--card:#24272c;--gold:#e0bd73;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#3a3f46;--ink:#f1f0ec;--mute:#c3c7cc;--card:#24272c;--gold:#e0bd73;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2{font-family:"Noto Serif SC",serif;line-height:1.2}
+h1{font-size:clamp(40px,7vw,88px)}h2{font-size:clamp(28px,4vw,48px);margin-bottom:12px}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+header{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:12px 5vw;background:var(--card);font-weight:700}
+a{color:inherit;text-decoration:none;margin-left:16px}
+.s{position:relative;min-height:130vh;pointer-events:none}
+.p{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:60px 5vw 20px}
+.p>div{max-width:380px;pointer-events:auto}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--mute);padding:7px 12px;cursor:pointer;margin:0 6px 6px 0}
+button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.big{font-size:26px;font-weight:700;color:var(--gold)}
+.solid{position:relative;background:var(--card);padding:80px 5vw}
+.wrap{max-width:860px;margin:auto}.x{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}td,th{padding:10px;border-bottom:1px solid #8887;text-align:left}
+form{display:grid;gap:4px;max-width:460px}input,select{background:var(--bg);border:1px solid var(--mute);padding:9px;width:100%}
+input[type=checkbox]{width:auto}
+.e{color:#b3261e;font-size:14px;min-height:22px}
+@media(prefers-color-scheme:dark){.e{color:#ffaaa2}}
+@media(max-width:760px){.p{justify-content:flex-end;padding:60px 12px 12px}.p>div{max-width:none;width:100%;background:var(--card);padding:14px;max-height:48vh;overflow:auto;font-size:14px}h1{font-size:36px}h2{font-size:24px}}
+</style></head><body>
+<canvas id="c" aria-label="曜石概念车 3D 模型，可左右拖动旋转"></canvas>
+<header><span>曜石 OBSIDIAN</span><nav><a href="#explode">爆炸视图</a><a href="#config">配置</a><a href="#book">预订</a></nav></header>
+<main>
+<section class="s"><div class="p"><div><h1>从熔岩里<br>冷却出的速度</h1><p>曜石 One 纯电概念轿跑。左右拖动车身旋转，向下滚动靠近细看。</p></div></div></section>
+<section class="s"><div class="p"><div><h2>一线晨光</h2><p>贯穿式灯带配矩阵大灯，会车时自动避开对向视线，远光不必再手动切换。</p></div></div></section>
+<section class="s"><div class="p"><div><h2>低风阻轮组</h2><p>21 英寸锻造轮毂配静音胎，金色卡钳藏在辐条后，制动能量回收最高 300 kW。</p></div></div></section>
+<section class="s"><div class="p"><div><h2>铺在脚下的电池</h2><p>车身透视可见：最高 100 kWh 电池包平铺于地板，重心更低。800V 平台，10% 到 80% 约 15 分钟。</p></div></div></section>
+<section class="s"><div class="p"><div><h2>安静的座舱</h2><p>长轴距让出后排腿部空间。全景玻璃顶，四座独立包裹，没有多余的按键。</p></div></div></section>
+<section class="s" id="explode"><div class="p"><div><h2>爆炸视图</h2><p>点击车上的部件或下方名称查看说明。</p><button id="boom" aria-pressed="true">合拢整车</button><div id="parts"></div><p id="info" aria-live="polite"><b>请选择一个部件</b></p></div></div></section>
+<section class="s" id="config"><div class="p"><div><h2>配置你的曜石</h2><p>车漆</p><div id="o0"></div><p>轮毂</p><div id="o1"></div><p>内饰</p><div id="o2"></div><p class="big" id="price" aria-live="polite"></p><p>后驱长续航版起，虚构价格。</p></div></div></section>
+</main>
+<section class="solid"><div class="wrap"><h2>参数对比</h2><div class="x"><table>
+<tr><th>参数</th><th>后驱长续航</th><th>四驱性能</th><th>曜金旗舰</th></tr>
+<tr><td>起售价</td><td>¥259,800</td><td>¥309,800</td><td>¥369,800</td></tr>
+<tr><td>CLTC 续航</td><td>702 km</td><td>760 km</td><td>730 km</td></tr>
+<tr><td>电池容量</td><td>82 kWh</td><td>100 kWh</td><td>100 kWh</td></tr>
+<tr><td>零百加速</td><td>5.6 s</td><td>3.4 s</td><td>2.7 s</td></tr>
+<tr><td>最大功率</td><td>250 kW</td><td>420 kW</td><td>580 kW</td></tr>
+<tr><td>悬架</td><td>被动阻尼</td><td>自适应阻尼</td><td>空气悬架</td></tr></table></div></div></section>
+<section class="solid" id="book"><div class="wrap"><h2>预订试驾</h2><p id="sum"></p>
+<form id="f" novalidate>
+<label for="n">姓名</label><input id="n" autocomplete="name"><span class="e" id="en"></span>
+<label for="t">手机号</label><input id="t" type="tel" inputmode="numeric" autocomplete="tel"><span class="e" id="et"></span>
+<label for="city">城市</label><select id="city"><option value="">请选择</option><option>北京</option><option>上海</option><option>广州</option><option>深圳</option><option>成都</option><option>杭州</option></select><span class="e" id="ecity"></span>
+<label for="d">试驾日期</label><input id="d" type="date"><span class="e" id="ed"></span>
+<label><input id="a" type="checkbox"> 同意就本次预订与我联系</label><span class="e" id="ea"></span>
+<button>提交预订</button><p id="ok" role="status"></p></form>
+<p>本站为虚构品牌演示，表单信息不会被发送或保存。</p></div></section>
+<script src="../../../vendor/three-r128.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const paints=[['曜石黑',0x0c0d10,0],['月岩白',0xe9e8e4,0],['熔岩红',0x8e1c18,8000],['深海蓝',0x14396b,8000],['金曜',0x8a6a2c,12000]];
+const rims=[['五辐星芒',5,0],['十辐锻造',10,6000],['低风阻盘',0,4000]];
+const trims=[['墨黑织物',0x26282c,0],['燕麦白皮',0xd8cdb8,9000],['赤陶真皮',0x9a4a2a,12000]];
+const pick=[0,0,0];let inside=false,boom=true,sel=null,drag=0;
+const info={body:['车身外壳','铝合金与高强钢混合车身，风阻系数 0.19。'],glass:['玻璃座舱','双层夹胶全景玻璃，隔热隔音。'],light:['灯组','前矩阵大灯与后贯穿尾灯。'],wheel:['轮组','锻造轮毂、静音胎与金色卡钳。'],battery:['电池包','液冷模组，支持 800V 超充。'],motor:['驱动电机','永磁同步电机。图中为前后双电机的四驱布局。'],seat:['座椅内饰','四座独立座椅与方向盘。'],chassis:['底盘','一体压铸承载结构，连接悬架与电池。']};
+
+function init3D(){
+const T=THREE,cv=$('c');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;
+const scene=new T.Scene,cam=new T.PerspectiveCamera(35,1,.1,100),car=new T.Group;scene.add(car);
+const env=new T.Scene;env.background=new T.Color(0x555a62);
+[[0,8,0,10,.5,4],[-8,3,0,.5,3,10],[8,2,3,.5,1,6],[0,3,-9,12,2,.5]].forEach(a=>{const m=new T.Mesh(new T.BoxGeometry(a[3],a[4],a[5]),new T.MeshBasicMaterial({color:0xffffff}));m.position.set(a[0],a[1],a[2]);env.add(m)});
+scene.environment=new T.PMREMGenerator(R).fromScene(env,.04).texture;
+scene.add(new T.HemisphereLight(0xffffff,0x333333,.5));const sun=new T.DirectionalLight(0xffffff,.8);sun.position.set(3,6,4);scene.add(sun);
+const M=(color,metalness=.5,roughness=.4,o={})=>new T.MeshStandardMaterial({color,metalness,roughness,...o});
+const paint=M(paints[0][1],.7,.22,{transparent:true}),glass=M(0x1a2430,.9,.05,{transparent:true,opacity:.6}),rubber=M(0x111111,0,.9),alloy=M(0xc4c8ce,1,.25),gold=M(0xc9a24d,1,.3),leather=M(trims[0][1],0,.7),dark=M(0x2b2e33,.6,.5),cell=M(0x3d7f8c,.5,.4,{emissive:0x0d3038});
+const parts=[];
+function part(id,x,y,z){const g=new T.Group;g.userData={id,v:new T.Vector3(x,y,z),base:new T.Vector3};car.add(g);parts.push(g);return g}
+function mesh(g,geo,m,x=0,y=0,z=0){const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o}
+const box=(g,w,h,d,m,x,y,z)=>mesh(g,new T.BoxGeometry(w,h,d),m,x,y,z);
+function extrude(s,d,m,g){const geo=new T.ExtrudeGeometry(s,{depth:d,bevelThickness:.1,bevelSize:.07,bevelSegments:5,curveSegments:24});geo.translate(0,0,-d/2);mesh(g,geo,m)}
+let s=new T.Shape;s.moveTo(-2.3,.42);s.lineTo(-1.97,.42);s.absarc(-1.45,.42,.52,Math.PI,0,true);s.lineTo(.93,.42);s.absarc(1.45,.42,.52,Math.PI,0,true);s.lineTo(2.25,.42);s.quadraticCurveTo(2.42,.55,2.25,.75);s.quadraticCurveTo(1.8,.95,.95,1.02);s.lineTo(-1.7,1.08);s.quadraticCurveTo(-2.35,1.05,-2.35,.8);
+extrude(s,1.6,paint,part('body',0,1.3,0));
+s=new T.Shape;s.moveTo(1,1.08);s.quadraticCurveTo(.3,1.62,-.35,1.6);s.quadraticCurveTo(-1.1,1.58,-1.8,1.12);
+extrude(s,1.25,glass,part('glass',0,2.2,0));
+const lm=M(0xffffff,0,.2,{emissive:0xdfefff}),tm=M(0xff2222,0,.3,{emissive:0xaa0000});
+for(const [x,y,m,dx] of [[2.37,.7,lm,1],[-2.43,.86,tm,-1]]){const g=part('light',dx*1.1,.5,0);box(g,.06,.025,1.3,m,x,y,0);for(const z of[-.6,.6])box(g,.09,.08,.3,m,x,y,z)}
+const wheels=[];
+for(const x of[-1.45,1.45])for(const z of[-.86,.86]){const g=part('wheel',x*.35,0,Math.sign(z)*1.1),w=new T.Group;w.position.set(x,.42,z);w.scale.z=Math.sign(z);g.add(w);
+mesh(w,new T.TorusGeometry(.33,.095,16,40),rubber).scale.z=1.5;
+mesh(w,new T.CylinderGeometry(.26,.26,.08,32),dark).rotation.x=Math.PI/2;
+box(w,.1,.24,.06,gold,.17,0,.06);const r=new T.Group;r.position.z=.11;w.add(r);wheels.push(r)}
+function setRims(n){wheels.forEach(r=>{r.clear();mesh(r,new T.TorusGeometry(.265,.022,8,40),alloy);mesh(r,new T.CylinderGeometry(.07,.07,.07,16),alloy).rotation.x=Math.PI/2;
+if(!n){mesh(r,new T.CylinderGeometry(.26,.26,.025,40),dark).rotation.x=Math.PI/2;for(let i=0;i<3;i++)box(r,.5,.035,.04,alloy,0,0,.01).rotation.z=i*Math.PI/3}
+for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=box(r,n>5?.028:.075,.25,.035,alloy,-Math.sin(a)*.14,Math.cos(a)*.14,0);b.rotation.z=a}})}
+setRims(5);
+const bt=part('battery',0,-.15,1.9);box(bt,1.9,.08,1.35,dark,0,.34,0);for(let i=0;i<5;i++)for(let j=0;j<3;j++)box(bt,.33,.1,.39,cell,-.74+i*.37,.43,-.43+j*.43);
+for(const x of[-1.45,1.45]){const g=part('motor',x*.9,.3,0);mesh(g,new T.CylinderGeometry(.19,.19,.7,24),gold,x,.42,0).rotation.x=Math.PI/2}
+const st=part('seat',0,1.25,-.4);for(const x of[-.85,.15])for(const z of[-.38,.38]){box(st,.46,.14,.5,leather,x,.68,z);box(st,.14,.62,.5,leather,x-.26,.98,z).rotation.z=.22;box(st,.1,.16,.26,leather,x-.38,1.36,z)}
+mesh(st,new T.TorusGeometry(.17,.025,8,24),dark,.65,1.02,.38).rotation.y=Math.PI/2;
+const ch=part('chassis',0,-.55,0);box(ch,4,.07,1.3,dark,0,.25,0);for(const x of[-1.45,1.45])box(ch,.1,.1,1.7,alloy,x,.42,0);
+const sc=document.createElement('canvas');sc.width=sc.height=128;const q=sc.getContext('2d'),gr=q.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'transparent');q.fillStyle=gr;q.fillRect(0,0,128,128);
+const sh=mesh(scene,new T.PlaneGeometry(6.4,3.2),new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}),0,-.01,0);sh.rotation.x=-Math.PI/2;
+
+// 方位角, 俯角, 距离, 目标xyz, 透视, 可旋转
+const K=[[.7,.2,9,0,.65,0,0,1],[1.2,.1,3.6,2.1,.7,.3,0,0],[.2,.06,3.2,1.45,.45,.9,0,0],[.45,.8,6.8,0,.4,0,1,0],[-.1,.6,4.4,-.3,.95,0,.85,0],[.75,.35,13,0,1.3,0,0,1],[.65,.2,8.8,0,.65,0,0,1]];
+const secs=[...document.querySelectorAll('.s')],lerp=(a,b,f)=>a+(b-a)*f,cl=v=>Math.min(1,Math.max(0,v));
+let W,H,sp=0,ex=0,inn=0,last=performance.now();
+function size(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;if(W>760)cam.setViewOffset(W,H,-W*.17,0,W,H);else cam.setViewOffset(W,H,0,H*.2,W,H);cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now){requestAnimationFrame(frame);const k=still?1:1-Math.exp(-(now-last)/110);last=now;
+if(secs[6].getBoundingClientRect().bottom<0)return;
+let i=0;while(i<6&&scrollY>=secs[i+1].offsetTop)i++;
+const to=i<6?i+cl((scrollY-secs[i].offsetTop)/secs[i].offsetHeight):6;sp=lerp(sp,to,k);
+const a=Math.min(5,Math.floor(sp)),f0=cl((sp-a-.15)/.7),f=f0*f0*(3-2*f0),v=K[a].map((n,j)=>lerp(n,K[a+1][j],f));
+inn=lerp(inn,inside&&sp>5.6?1:0,k);v.forEach((n,j)=>v[j]=lerp(n,K[4][j],inn));
+ex=lerp(ex,boom&&Math.round(sp)===5?1:0,k);
+secs.forEach((e,j)=>{const o=j==6&&sp>5.5?1:cl(1.8-Math.abs(sp-j)*2.4),d=e.firstElementChild.firstElementChild;d.style.opacity=o;d.style.visibility=o?'visible':'hidden'});
+parts.forEach(p=>{p.position.copy(p.userData.v).multiplyScalar(ex);const on=sel===p.userData.id&&ex>.5;p.scale.setScalar(1);p.position.y+=on?.18:0});
+paint.opacity=1-v[6]*.82;paint.depthWrite=v[6]<.1;glass.opacity=.6-v[6]*.45;glass.depthWrite=v[6]<.1;
+car.rotation.y=drag*v[7];sh.rotation.z=car.rotation.y;
+const d=v[2]*Math.max(1,(W>760?1.3:1)/cam.aspect*(v[7]*.7+.3));
+cam.position.set(v[3]+d*Math.sin(v[0])*Math.cos(v[1]),v[4]+d*Math.sin(v[1]),v[5]+d*Math.cos(v[0])*Math.cos(v[1]));cam.lookAt(v[3],v[4],v[5]);R.render(scene,cam)}
+requestAnimationFrame(frame);
+let px=null,sx,sy;const ray=new T.Raycaster;
+cv.onpointerdown=e=>{px=sx=e.clientX;sy=e.clientY;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(px!==null){drag+=(e.clientX-px)*.008;px=e.clientX}};
+cv.onpointercancel=()=>px=null;
+cv.onpointerup=e=>{px=null;if(ex<.5||Math.hypot(e.clientX-sx,e.clientY-sy)>6)return;ray.setFromCamera({x:e.clientX/W*2-1,y:1-e.clientY/H*2},cam);const h=ray.intersectObjects(parts,true)[0];if(h){let o=h.object;while(!o.userData.id)o=o.parent;choose(o.userData.id)}};
+return()=>{paint.color.setHex(paints[pick[0]][1]).convertSRGBToLinear();setRims(rims[pick[1]][1]);leather.color.setHex(trims[pick[2]][1]).convertSRGBToLinear()}}
+
+let update=()=>{};
+try{update=init3D()}catch(e){$('c').replaceWith(Object.assign(document.createElement('p'),{textContent:'3D 模型加载失败，请刷新或更换支持 WebGL 的浏览器。',style:'position:fixed;top:60px;left:5vw'}))}
+function btn(box,text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;$(box).append(b);return b}
+function choose(id){sel=id;$('info').innerHTML='<b>'+info[id][0]+'</b><br>'+info[id][1];[...$('parts').children].forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(info)[i]===id))}
+Object.keys(info).forEach(id=>btn('parts',info[id][0],()=>choose(id)));
+$('boom').onclick=e=>{boom=!boom;e.target.textContent=boom?'合拢整车':'拆解整车';e.target.setAttribute('aria-pressed',boom)};
+[paints,rims,trims].forEach((list,g)=>list.forEach((o,i)=>btn('o'+g,o[0]+(o[2]?' +¥'+o[2].toLocaleString():''),()=>{pick[g]=i;inside=g===2;render()})));
+function render(){[paints,rims,trims].forEach((l,g)=>[...$('o'+g).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===pick[g])));
+const total=259800+paints[pick[0]][2]+rims[pick[1]][2]+trims[pick[2]][2];
+$('price').textContent='¥'+total.toLocaleString();$('sum').textContent='当前配置：'+[paints,rims,trims].map((l,g)=>l[pick[g]][0]).join('、')+'，合计 ¥'+total.toLocaleString();$('ok').textContent='';update()}
+render();
+const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);$('d').min=today;
+const rules={n:v=>/^[\u4e00-\u9fa5A-Za-z·\s]{2,30}$/.test(v)?'':'请输入 2 至 30 个字的姓名（中文或字母）',t:v=>/^1[3-9]\d{9}$/.test(v)?'':'请输入 11 位中国大陆手机号',city:v=>v?'':'请选择城市',d:v=>v&&v>=today?'':'请选择今天或之后的日期',a:()=>$('a').checked?'':'请勾选同意后再提交'};
+function check(id){const m=rules[id]($(id).value.trim());$('e'+id).textContent=m;$(id).setAttribute('aria-invalid',!!m);return !m}
+Object.keys(rules).forEach(id=>$(id).onchange=()=>{check(id);$('ok').textContent=''});
+$('f').onsubmit=e=>{e.preventDefault();const bad=Object.keys(rules).filter(id=>!check(id));if(bad.length){$(bad[0]).focus();$('ok').textContent=''}else $('ok').textContent='校验通过，'+$('n').value.trim()+'。这是演示站点，预订未实际发送。'};
+</script></body></html>

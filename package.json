@@ -26,7 +26,7 @@
     "content:validate": "bun scripts/validate-blog-mdx.mjs",
     "showcase:validate": "bun scripts/validate-showcase-media.mjs",
     "test:writing": "bun test test/writing-classification.test.mjs test/writing-index.test.mjs",
-    "test:behavior": "bun test test/music-controller.test.mjs test/experiences.test.mjs",
+    "test:behavior": "bun test test/music-controller.test.mjs test/experiences.test.mjs test/games-models.test.mjs",
     "seo:check": "node scripts/audit-seo.mjs"
   },
   "dependencies": {

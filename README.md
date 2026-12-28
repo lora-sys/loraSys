@@ -8,7 +8,7 @@
 
 做会学习的系统。
 
-[在线网站](https://lora-sys.github.io/loraSys/) · [作品](https://lora-sys.github.io/loraSys/work) · [写作](https://lora-sys.github.io/loraSys/writing) · [GitHub](https://github.com/lora-sys)
+[在线网站](https://lora-sys.github.io/loraSys/) · [作品](https://lora-sys.github.io/loraSys/work) · [写作](https://lora-sys.github.io/loraSys/writing) · [游戏](https://lora-sys.github.io/loraSys/games) · [模型评测](https://lora-sys.github.io/loraSys/model-eval) · [GitHub](https://github.com/lora-sys)
 
 这里是我个人网站的源码，作品、文章、近况和地图都放在一起。
 

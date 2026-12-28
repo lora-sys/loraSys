@@ -19,12 +19,24 @@ const corePages = [
     'lab',
     'Engineering experiments with questions, implementation notes, results, and source links.'
   ],
+  ['Games', 'games', 'Author game works with real screenshots, controls, and an on-site fullscreen player.'],
+  [
+    'Model evaluation',
+    'model-eval',
+    'Prompt-based model results with real screenshots, copyable prompts, and on-site trials.'
+  ],
   ['Contact', 'contact', 'Contact and social profiles.'],
   ['Résumé', 'resume', 'Experience, education, and public contributions.'],
   ['English home', 'en', 'English entry point.'],
   ['English about', 'en/about', 'English profile and background.'],
   ['English work', 'en/work', 'English project overview.'],
   ['English lab', 'en/lab', 'English engineering experiment index.'],
+  ['English games', 'en/games', 'English games index with an on-site fullscreen player.'],
+  [
+    'English model evaluation',
+    'en/model-eval',
+    'English model evaluation index with screenshots, prompts, and trials.'
+  ],
   ['English writing', 'en/writing', 'English writing index.'],
   ['English now', 'en/now', 'English current focus and focus timer.'],
   ['English map', 'en/map', 'English interactive travel map.'],

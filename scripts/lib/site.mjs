@@ -9,6 +9,8 @@ export const coreRoutes = [
   'now',
   'map',
   'lab',
+  'games',
+  'model-eval',
   'contact',
   'resume',
   'en',
@@ -18,6 +20,8 @@ export const coreRoutes = [
   'en/now',
   'en/map',
   'en/lab',
+  'en/games',
+  'en/model-eval',
   'en/contact',
   'en/resume'
 ]

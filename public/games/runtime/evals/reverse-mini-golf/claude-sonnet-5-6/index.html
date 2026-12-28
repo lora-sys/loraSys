@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>反向迷你高尔夫</title>
+<meta name="claude:search" content="一个 3D 网页小游戏：玩家扮演迷你高尔夫球场，用风车、翻板、香蕉皮和挪洞阻止 AI 球手进洞，还要避免被发现。卡通游乐场风格。Reverse mini golf.">
+<link href="../../../fonts/zcool-kuaile.css" rel="stylesheet">
+<style>
+:root{--ink:#3b1747;--sun:#ffd23f;--pink:#ff5d8f;--white:#fff8ff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd8f2;color:var(--ink);font-family:'ZCOOL KuaiLe','PingFang SC',sans-serif;user-select:none}
+canvas#gl{position:fixed;inset:0;touch-action:none}
+.box{position:fixed;background:var(--white);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);padding:6px 10px}
+#info{left:8px;top:calc(8px + env(safe-area-inset-top,0px));font-size:15px}
+#face{right:8px;top:calc(8px + env(safe-area-inset-top,0px));width:112px;text-align:center}
+#face canvas{width:74px;height:74px}
+#see{font-size:17px;border-radius:8px}
+.bar{height:12px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%;width:0;background:var(--pink)}
+#acts{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}
+button{font:18px 'ZCOOL KuaiLe',sans-serif;color:var(--ink);background:var(--sun);border:3px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);padding:10px 12px;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+button.cd{filter:grayscale(.8);opacity:.75}button.on{background:var(--pink)}
+#say,#tip{position:fixed;pointer-events:none;transform:translate(-50%,-100%)}
+#say{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:5px 12px;white-space:nowrap;font-size:18px}
+#tip{left:50%;bottom:100px;transform:translateX(-50%);font-size:20px;text-shadow:0 2px #fff;width:90%;text-align:center}
+#over{position:fixed;inset:0;background:#3b174799;display:flex;align-items:center;justify-content:center;z-index:5}
+#over div{background:var(--white);border:4px solid var(--ink);border-radius:22px;padding:18px 24px;max-width:440px;margin:12px;line-height:1.6}
+#over h1{margin:0;font-size:34px}
+</style>
+</head>
+<body>
+<div id="info" class="box"></div>
+<div id="face" class="box"><canvas id="pf" width="128" height="128"></canvas><div id="see"></div><div>起疑值</div><div class="bar"><i id="sus"></i></div><div>蓄力</div><div class="bar"><i id="pow"></i></div></div>
+<div id="say"></div><div id="tip"></div><div id="acts"></div>
+<div id="over"><div><h1>反向迷你高尔夫</h1>
+<p>你是球场。老王想进洞，你不答应。<br>每洞让他 5 杆打不进就算你赢，三洞赢两洞获胜。<br>他<b>盯着看</b>时捣乱会涨起疑值，满了你就露馅了。等他低头刷手机再动手。<br>按 1–4 或点按钮。香蕉皮要再点一下地面（他自己踩到也算）。</p>
+<button id="go">开始使坏</button></div></div>
+<script src="../../../vendor/three-r128.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),V=THREE.Vector3,R=Math.random,pick=a=>a[R()*a.length|0],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,300),ren=new THREE.WebGLRenderer({antialias:true});
+ren.domElement.id='gl';document.body.prepend(ren.domElement);ren.shadowMap.enabled=true;scene.background=new THREE.Color(0x8fd8f2);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66884a,.75));
+const sun=new THREE.DirectionalLight(0xfff2cc,.6);sun.position.set(-8,20,10);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-16,right:16,top:12,bottom:-12});scene.add(sun);
+function resize(){ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);const a=innerWidth/innerHeight;cam.aspect=a;
+ if(a<1){const k=Math.max(1,.62/a);cam.position.set(-21*k,27*k,0)}else{const k=Math.max(1,1.6/a);cam.position.set(0,21*k,19*k)}
+ cam.lookAt(0,0,0);cam.updateProjectionMatrix()}
+onresize=resize;resize();
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function mesh(g,c,x=0,y=0,z=0,p=scene){const m=new THREE.Mesh(g,c.isMaterial?c:mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20),ball3=r=>new THREE.SphereGeometry(r,20,14);
+
+/* 声音 */
+let AC;
+function tone(f,d,type='sine',v=.15,to=f,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function noise(d,v=.2,f=900){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(R()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;fl.frequency.value=f;g.gain.value=v;s.connect(fl).connect(g).connect(AC.destination);s.start()}
+function voice(l){const base=[260,230,190,300,420][l];for(let i=0;i<3+l*2;i++){const f=base*(.8+R()*.5);tone(f,l==4?.22:.1,l<2?'triangle':'sawtooth',.07+l*.015,l==4?f*.55:f*(l>1?1.3:1.05),i*(l==4?.2:.09))}}
+
+/* 球洞 */
+const HOLES=[
+{name:'风车磨坊',tee:[-10,0],cup:[9,0],mill:[1,0],flap:[5,0],walls:[],water:[],way:[[-1,0],[3,0]]},
+{name:'拐弯抹角',tee:[-10,-3],cup:[10,-3],mill:[4,1.5],flap:[-3,3.2],walls:[[-4,-1.5,.6,7]],water:[],way:[[-5.5,3.4],[-2.5,3.4],[2.5,1.5],[5.5,1.5]]},
+{name:'鳄鱼水塘',tee:[-10,3],cup:[9,-2.5],mill:[3,0],flap:[-3,1.2],walls:[],water:[[-3,-2.6,5,4.8],[-3,3.8,5,2.4]],way:[[-6,1.2],[0,1.2],[1.6,0],[4.6,0]]}];
+let course=new THREE.Group(),H,walls,cup,cupG,blades,flapM,bananas=[];
+function build(i){H=HOLES[i];scene.remove(course);course=new THREE.Group();scene.add(course);bananas=[];
+ mesh(box(25,1,11),0x55c45a,0,-.5,0,course);
+ for(let x=-10;x<12;x+=4)mesh(box(2,.02,10),0x64d166,x,.01,0,course);
+ const [mx,mz]=H.mill;
+ walls=[[0,-5.25,25,.5],[0,5.25,25,.5],[-12.25,0,.5,11],[12.25,0,.5,11],...H.walls,[mx,(-5+mz-1)/2,.8,mz-1+5],[mx,(5+mz+1)/2,.8,4-mz]];
+ walls.forEach((w,j)=>mesh(box(w[2],.8,w[3]),j<4?0xff8a3d:0xc7567a,w[0],.4,w[1],course));
+ H.water.forEach(w=>mesh(box(w[2],.04,w[3]),0x2a9fd8,w[0],.03,w[1],course));
+ mesh(box(1,2.2,.3),0xfff0d0,mx,1.9,mz-1.1,course);mesh(box(1,2.2,.3),0xfff0d0,mx,1.9,mz+1.1,course);
+ mesh(box(1.2,1,2.5),0xfff0d0,mx,3,mz,course);mesh(new THREE.ConeGeometry(1.6,1.2,4),0xe8384f,mx,4.1,mz,course);
+ blades=new THREE.Group();blades.position.set(mx-.75,2.6,mz);course.add(blades);
+ for(let k=0;k<4;k++){const g=new THREE.Group();g.rotation.x=k*Math.PI/2;blades.add(g);mesh(box(.12,2.4,.55),k%2?0xff5d8f:0xffd23f,0,-1.25,0,g)}
+ cup={x:H.cup[0],z:H.cup[1]};cupG=new THREE.Group();course.add(cupG);
+ mesh(cyl(.45,.45,.05),0x1b0d20,0,.05,0,cupG);mesh(cyl(.05,.05,2.4),0xffffff,0,1.2,0,cupG);mesh(box(.9,.55,.05),0xff3355,.45,2.1,0,cupG);
+ flapM=new THREE.Group();flapM.position.set(H.flap[0]+.9,.04,H.flap[1]);course.add(flapM);mesh(box(1.8,.08,1.8),0x45a84c,-.9,0,0,flapM)}
+
+/* 球与球手 */
+const ball={x:0,z:0,y:0,vx:0,vz:0,vy:0},ballM=mesh(ball3(.28),0xffffff);
+const man=new THREE.Group();scene.add(man);const body=new THREE.Group();man.add(body);
+const shirt=mat(0x6b5bff),skin=mat(0xffcc99);
+[-.25,.25].forEach(x=>mesh(box(.3,.8,.4),0x33415c,x,.4,0,body));
+mesh(cyl(.45,.55,1),shirt,0,1.3,0,body);
+const head=new THREE.Group();head.position.y=2.35;body.add(head);mesh(ball3(.62),skin,0,0,0,head);
+mesh(cyl(.45,.55,.3),0xe8384f,0,.55,0,head);mesh(box(.7,.08,.5),0xe8384f,0,.45,.55,head);
+const fc=document.createElement('canvas');fc.width=fc.height=128;const ftex=new THREE.CanvasTexture(fc);
+mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshBasicMaterial({map:ftex,transparent:true}),0,-.02,.64,head);
+const arm=new THREE.Group();arm.position.set(0,1.6,.35);body.add(arm);
+mesh(box(1,.18,.18),skin,0,0,0,arm);mesh(cyl(.05,.05,1.6),0x888899,0,-.7,.25,arm).rotation.x=-.35;mesh(box(.4,.2,.2),0x444455,0,-1.45,.55,arm);
+const phone=mesh(box(.35,.55,.08),0x222233,0,1.9,.75,body);
+const cone=mesh(new THREE.CircleGeometry(6,20,Math.PI*1.5-.4,.8),new THREE.MeshBasicMaterial({color:0xff2255,transparent:true,opacity:.25,depthWrite:false}));cone.rotation.order='YXZ';cone.rotation.x=-Math.PI/2;cone.castShadow=cone.receiveShadow=false;
+
+let lastFace='';
+function face(mood,away){const key=mood+''+away;if(key==lastFace)return;lastFace=key;const c=fc.getContext('2d');
+ c.clearRect(0,0,128,128);c.fillStyle=['#ffcc99','#ffc08a','#ff8a70','#ff4d4d','#a9c8ff'][mood];c.beginPath();c.arc(64,64,62,0,7);c.fill();
+ c.strokeStyle=c.fillStyle='#2a1030';c.lineWidth=7;c.lineCap='round';
+ const line=(...p)=>{c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()};
+ for(const x of[40,88]){if(mood==4&&!away){line(x-10,44,x+10,64);line(x+10,44,x-10,64)}else{c.beginPath();c.arc(x+(away?7:0),54+(away?8:0),away?6:9,0,7);c.fill()}}
+ const tilt=[0,6,12,18,-12][mood];line(26,34-tilt/2,54,34+tilt/2);line(74,34+tilt/2,102,34-tilt/2);
+ c.beginPath();
+ if(away){c.arc(64,96,8,0,7);c.stroke()}
+ else if(mood==0){c.arc(64,80,24,.3,2.8);c.stroke()}
+ else if(mood==1)line(44,94,84,92);
+ else if(mood==2){c.arc(64,108,22,3.7,5.7);c.stroke()}
+ else{c.ellipse(64,96,24,mood==3?16:22,0,0,7);c.fill();c.fillStyle='#fff';c.fillRect(48,82,32,7)}
+ if(mood==4){c.fillStyle='#2a7fff';c.fillRect(32,68,12,48);c.fillRect(84,68,12,48)}
+ ftex.needsUpdate=true;const p=$('pf').getContext('2d');p.clearRect(0,0,128,128);p.drawImage(fc,0,0)}
+
+const LINES=[['小菜一碟～','看好了，一杆进洞！'],['嗯？手滑了。','这草…有点怪。'],['什么鬼！！','这球场针对我？！'],['啊啊啊啊！！','我要投诉！！','风车你给我站住！'],['呜呜呜妈妈…','我不配打球…','连草都欺负我…']];
+
+/* 状态 */
+let S='idle',T=0,hi=0,strokes,me=0,ai=0,score=0,sus=0,rage=0,watch=true,wt=3,sayT=0,cds=[0,0,0,0],spin=0,flapT=0,aim,placing=false,last,waited=0,slipT=0,time=0;
+const mood=()=>rage<1?0:rage<3?1:rage<5?2:rage<7?3:4;
+function say(t,d=2.2){$('say').textContent=t;sayT=d}
+function tip(t){$('tip').textContent=t}
+function setS(s){S=s;T=0}
+function loadHole(){build(hi);strokes=0;spin=flapT=0;Object.assign(ball,{x:H.tee[0],z:H.tee[1],y:0,vx:0,vz:0,vy:0});man.position.set(ball.x-1.2,0,ball.z);setS('walk');cds=[0,0,0,0];tip('第 '+(hi+1)+' 洞：'+H.name);say(pick(LINES[mood()]))}
+
+/* 捣乱 */
+const ACTS=[['偷转风车',6],['掀起地板',8],['放香蕉皮',9],['偷偷挪洞',12]];
+ACTS.forEach((a,i)=>{const b=document.createElement('button');b.onclick=()=>act(i);$('acts').append(b)});
+function caught(){if(!watch){tip('神不知鬼不觉 😏');score+=20;return}
+ sus=Math.min(100,sus+34);say(pick(['喂！我看见了！','刚才是不是动了？','你当我瞎？']));voice(3);tip('被看见了！起疑值上升');
+ if(sus>=100)finish(false,'老王当场掀开草皮，发现了你。球场被举报停业。')}
+function act(i){if(S=='idle'||S=='end'||S=='done'||cds[i]>0)return;
+ if(i==2){placing=!placing;if(placing)tip('点一下地面放香蕉皮');return}
+ if(i==0){spin=3;tone(120,1.2,'sawtooth',.12,900)}
+ if(i==1){flapT=2.5;noise(.3,.5,500);tone(90,.3,'square',.2,220);
+  if(Math.hypot(ball.x-H.flap[0],ball.z-H.flap[1])<1.2&&S=='roll'){ball.vx=-ball.vx*.8-3;ball.vz+=R()*4-2;ball.vy=7}}
+ if(i==3){cup.z+=cup.z>0?-1.5:1.5;tone(500,.4,'sine',.15,150)}
+ cds[i]=ACTS[i][1];caught()}
+const ray=new THREE.Raycaster(),ground=new THREE.Plane(new V(0,1,0),0);
+ren.domElement.onpointerdown=e=>{if(!placing||S=='end'||S=='done')return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const p=new V();
+ if(!ray.ray.intersectPlane(ground,p)||Math.abs(p.x)>11.5||Math.abs(p.z)>4.7)return;
+ if(dist(p,ball)<.8||dist(p,cup)<.8){tip('太明显了，换个地方');return}
+ const g=new THREE.Group();g.position.set(p.x,.12,p.z);course.add(g);
+ for(let k=0;k<3;k++){const m=mesh(new THREE.ConeGeometry(.17,.85,8),0xffe21f,0,0,0,g);m.rotation.set(Math.PI/2,0,0);const h=new THREE.Group();h.rotation.y=k*2.1;g.add(h);h.add(m);m.position.z=.4}
+ bananas.push(g);placing=false;cds[2]=ACTS[2][1];tone(700,.15,'sine',.15,300);caught()};
+onkeydown=e=>{if(e.key>='1'&&e.key<='4')act(e.key-1)};
+function peel(o){const i=bananas.findIndex(b=>Math.hypot(b.position.x-o.x,b.position.z-o.z)<.65);if(i<0)return false;course.remove(bananas[i]);bananas.splice(i,1);tone(900,.5,'sine',.25,100);return true}
+
+/* AI 瞄准 */
+const inRect=(x,z,r,p)=>Math.abs(x-r[0])<r[2]/2+p&&Math.abs(z-r[1])<r[3]/2+p;
+function clear(a,b){for(let i=1;i<=40;i++){const x=a.x+(b.x-a.x)*i/40,z=a.z+(b.z-a.z)*i/40;if(walls.some(w=>inRect(x,z,w,.25))||H.water.some(w=>inRect(x,z,w,.1)))return false}return true}
+function plan(){const pts=[...H.way.map(p=>({x:p[0],z:p[1]})),cup];let t;
+ for(let i=pts.length-1;i>=0;i--)if(dist(pts[i],ball)>1&&(pts[i]==cup||pts[i].x>ball.x)&&clear(ball,pts[i])){t=pts[i];break}
+ t=t||pts.find(p=>p.x>ball.x+.5)||cup;
+ const d=dist(ball,t),m=mood(),err=(R()-.5)*(.07+m*.012),v=Math.min(15,Math.sqrt(6*d+(t==cup?7:2)))*(1+(R()-.5)*.12+(m==3?.08:0));
+ aim={a:Math.atan2(t.z-ball.z,t.x-ball.x)+err,v,crosses:(ball.x-H.mill[0])*(t.x-H.mill[0])<0,eta:2*Math.abs(H.mill[0]-ball.x)/(v*1.6)}}
+const blocked=a=>{const q=((a%(Math.PI/2))+Math.PI/2)%(Math.PI/2);return Math.min(q,Math.PI/2-q)<.36};
+
+function physics(dt){const b=ball,px=b.x;let s=Math.hypot(b.vx,b.vz);
+ b.x+=b.vx*dt;b.z+=b.vz*dt;b.vy-=20*dt;b.y=Math.max(0,b.y+b.vy*dt);
+ if(!b.y&&s){const k=Math.max(0,s-3*dt)/s;b.vx*=k;b.vz*=k}
+ for(const w of walls){const cx=Math.max(w[0]-w[2]/2,Math.min(b.x,w[0]+w[2]/2)),cz=Math.max(w[1]-w[3]/2,Math.min(b.z,w[1]+w[3]/2));bounce(cx,cz,.28)}
+ if(flapT>0&&!b.y)bounce(H.flap[0],H.flap[1],1.15);
+ const [mx,mz]=H.mill;if((px-mx)*(b.x-mx)<=0&&px!=b.x&&Math.abs(b.z-mz)<1&&blocked(blades.rotation.x)){b.x=px;b.vx*=-.6;b.vz+=R()*3-1.5;noise(.2,.4,1500);say('风车！！',1.2)}
+ if(!b.y&&peel(b)){const a=R()*7;b.vx=Math.cos(a)*7;b.vz=Math.sin(a)*7;say('香蕉？？',1.5)}}
+function bounce(cx,cz,r){const dx=ball.x-cx,dz=ball.z-cz,d=Math.hypot(dx,dz);if(d>=r||!d)return;const nx=dx/d,nz=dz/d,dot=ball.vx*nx+ball.vz*nz;ball.x=cx+nx*r;ball.z=cz+nz*r;if(dot<0){ball.vx-=1.75*dot*nx;ball.vz-=1.75*dot*nz;if(dot<-1)tone(300,.08,'square',.08,150)}}
+
+function endHole(sunk){setS('done');placing=false;
+ if(sunk){ai++;tone(523,.15,'square',.1);tone(659,.15,'square',.1,659,.15);tone(784,.4,'square',.1,784,.3);say('进啦！！哈哈哈！',3);tip('这洞归老王');rage=Math.max(0,rage-2)}
+ else{me++;score+=500;rage+=2;say(pick(LINES[mood()]),3);voice(mood());tip('5 杆没进！这洞归你')}}
+function missed(){rage++;score+=100;if(strokes>=5)return endHole(false);say(pick(LINES[mood()]));voice(mood());setS('react')}
+function finish(win,why){setS('end');placing=false;$('over').style.display='flex';$('over').firstElementChild.innerHTML=`<h1>${win?'球场胜利！':'球场败北'}</h1><p>${why}<br>比分 你 ${me} : ${ai} 老王<br>使坏得分 ${score+(win?Math.round(100-sus)*5:0)}</p><button onclick="start()">再坑他一次</button>`}
+function start(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();$('over').style.display='none';hi=me=ai=score=sus=rage=0;watch=true;wt=3;loadHole()}
+$('go').onclick=start;
+
+let prev=performance.now(),yaw=0;build(0);Object.assign(ball,{x:-10,z:0});man.position.set(-11.2,0,0);
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-prev)/1000);prev=now;time+=dt;T+=dt;
+ const m=mood(),live=S!='idle'&&S!='end';
+ spin=Math.max(0,spin-dt);flapT=Math.max(0,flapT-dt);slipT=Math.max(0,slipT-dt);blades.rotation.x+=dt*(spin?7:1.1);
+ flapM.rotation.z+=((flapT?-1.2:0)-flapM.rotation.z)*.25;
+ cupG.position.x+=(cup.x-cupG.position.x)*.2;cupG.position.z+=(cup.z-cupG.position.z)*.2;
+ if(live){cds=cds.map(c=>Math.max(0,c-dt));sus=Math.max(0,sus-dt*1.2);
+  if((wt-=dt)<0){watch=!watch;wt=watch?2+R()*2.5:1.8+R()*1.6;if(!watch)tone(1200,.08,'sine',.1,1600);else tone(400,.12,'triangle',.12,600)}}
+ let armX=0,hop=0;
+ if(S=='walk'){const tx=ball.x-1.2,dx=tx-man.position.x,dz=ball.z-man.position.z,d=Math.hypot(dx,dz);
+  if(slipT){}else if(d>.15){const v=Math.min(d,dt*(5+m*.6));man.position.x+=dx/d*v;man.position.z+=dz/d*v;body.rotation.y=Math.atan2(dx,dz);hop=Math.abs(Math.sin(time*11))*.18;
+    if(peel(man.position)){slipT=2;rage++;score+=150;say('哎哟我的屁股！');voice(4)}}
+  else{plan();waited=0;setS('aim')}}
+ else if(S=='aim'||S=='charge'){const dx=Math.cos(aim.a),dz=Math.sin(aim.a);
+  man.position.set(ball.x-dx*.95,0,ball.z-dz*.95);body.rotation.y=Math.atan2(dx,dz);
+  if(S=='aim'){waited+=dt;armX=Math.sin(time*5)*.1;if(T>1.3&&(!aim.crosses||waited>6||!blocked(blades.rotation.x+1.1*(.9+aim.eta))))setS('charge')}
+  else{armX=Math.min(1,T/.7)*1.8;$('pow').style.width=Math.min(1,T/.7)*aim.v/15*100+'%';
+   if(T>.9){strokes++;last={x:ball.x,z:ball.z};ball.vx=dx*aim.v;ball.vz=dz*aim.v;noise(.08,.6,3000);tone(200,.1,'triangle',.3,80);setS('roll')}}}
+ else if(S=='roll'){armX=-1.2;
+  for(let i=0;i<4&&S=='roll';i++){physics(dt/4);const s=Math.hypot(ball.vx,ball.vz);
+   if(!ball.y&&dist(ball,cup)<.48&&s<7.5){ball.x=cup.x;ball.z=cup.z;ball.vx=ball.vz=0;ball.y=0;endHole(true)}
+   else if(!ball.y&&H.water.some(w=>inRect(ball.x,ball.z,w,0))){noise(.6,.5,700);Object.assign(ball,last,{vx:0,vz:0});missed();say('咕噜噜…我的球！')}
+   else if((s<.15&&!ball.y)||T>10){ball.vx=ball.vz=0;missed()}}}
+ else if(S=='react'){if(T>1.6)setS('walk')}
+ else if(S=='done'){if(T>3.5){if(me>=2)finish(true,'老王把球杆折了，宣布改学广场舞。');else if(ai>=2)finish(false,'老王发了九宫格朋友圈庆祝。');else{hi++;loadHole()}}}
+ // 情绪动作
+ if(S=='react'||S=='done'){if(S=='done'&&dist(ball,cup)<.1){hop=Math.abs(Math.sin(time*9));armX=-2.8}
+  else{hop=m>=2&&m<4?Math.abs(Math.sin(time*(6+m*3)))*.3*m/2:0;armX=m==3?Math.sin(time*25)*2.5:m==1?.8:0}}
+ const down=slipT>0||(m==4&&S=='react');
+ body.rotation.x+=((down?-1.45:0)-body.rotation.x)*.2;body.position.y=hop+(down?.4:0);
+ body.rotation.z=m>=2&&S=='react'?Math.sin(time*30)*.07:0;arm.rotation.x=armX;
+ const want=watch?Math.atan2(ball.x-man.position.x,ball.z-man.position.z):(innerWidth<innerHeight?-Math.PI/2:0);
+ let d=want-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*.2;head.rotation.y=yaw-body.rotation.y;head.rotation.x=watch?0:.3;
+ phone.visible=!watch;cone.visible=watch&&live;cone.position.set(man.position.x,.09,man.position.z);cone.rotation.y=yaw;
+ face(m,!watch);shirt.color.setHex([0x6b5bff,0x8a55e0,0xd0509a,0xe8384f,0x5a6a99][m]);
+ if(m>=3&&live&&R()<.2){const p=mesh(ball3(.13),0xffffff,man.position.x+R()-.5,3.3,man.position.z);let n=0;const up=()=>{p.position.y+=.05;p.scale.multiplyScalar(1.03);++n<30?requestAnimationFrame(up):scene.remove(p)};up()}
+ ballM.position.set(ball.x,.3+ball.y,ball.z);ballM.visible=!(S=='done'&&dist(ball,cup)<.1);
+ // 界面
+ $('info').innerHTML=`第 ${hi+1}/3 洞 ${H.name}<br>杆数 ${strokes||0}/5<br>你 ${me} : ${ai} 老王<br>得分 ${score}`;
+ $('see').textContent=watch?(wt<.6?'👀 要走神了':'👀 盯着呢'):(wt<.6?'⚠️ 要抬头了':'📱 快动手');$('see').style.background=watch?'#ff5d8f':wt<.6?'#ffd23f':'#8ff09a';
+ $('sus').style.width=sus+'%';if(S!='charge')$('pow').style.width=0;
+ [...$('acts').children].forEach((b,i)=>{const t=`${i+1} ${ACTS[i][0]}${cds[i]>0?' '+Math.ceil(cds[i]):''}`;if(b.textContent!=t)b.textContent=t;b.className=cds[i]>0?'cd':i==2&&placing?'on':''});
+ sayT-=dt;const p=new V(man.position.x,3.8,man.position.z).project(cam),y=$('say').style;y.display=sayT>0?'block':'none';y.left=Math.max(100,Math.min(innerWidth-100,(p.x+1)/2*innerWidth))+'px';y.top=(1-p.y)/2*innerHeight+'px';
+ ren.render(scene,cam)}
+requestAnimationFrame(loop);
+</script>
+<style>@media(max-width:560px){#acts{flex-wrap:wrap;padding:0 8px}button{font-size:16px;flex:1 1 40%}#tip{bottom:145px}}</style>
+</body>
+</html>

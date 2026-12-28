@@ -1,0 +1,436 @@
+---
+import Icon from '@/components/ui/Icon.astro'
+import type { PlayerCatalog } from '../../lib/games/catalog'
+import type { GameLocale } from '../../data/games'
+
+interface Props {
+  locale: GameLocale
+  catalog: PlayerCatalog
+}
+
+const { locale, catalog } = Astro.props
+const en = locale === 'en-US'
+const t = (zh: string, english: string) => (en ? english : zh)
+---
+
+<dialog
+  class='game-player'
+  data-game-player
+  data-player-status='closed'
+  aria-label={t('游戏播放器', 'Game player')}
+>
+  <div class='player-shell' data-player-shell>
+    <div class='player-bar'>
+      <div class='player-meta'>
+        <p class='player-subtitle' data-player-subtitle></p>
+        <h2 data-player-title></h2>
+      </div>
+      <button type='button' class='player-exit' data-player-exit>
+        <Icon name='arrow-left' size={16} />
+        {t('退出', 'Exit')}
+      </button>
+    </div>
+    <div class='player-stage'>
+      <div class='player-frame-mount' data-player-frame></div>
+      <div class='player-loading' data-player-loading role='status' aria-live='polite'>
+        <span class='player-spinner' aria-hidden='true'></span>
+        <p>{t('正在载入游戏…', 'Loading game…')}</p>
+      </div>
+      <div class='player-error' data-player-error role='alert' hidden>
+        <div class='player-error-card'>
+          <Icon name='alert' size={24} />
+          <h3>{t('游戏加载失败', 'Game failed to load')}</h3>
+          <p>
+            {
+              t(
+                '没能载入这个游戏文件。可以重试，或返回页面。',
+                'The game file could not be loaded. Retry, or go back to the page.'
+              )
+            }
+          </p>
+          <div class='player-error-actions'>
+            <button type='button' class='player-primary' data-player-retry>
+              {t('重试', 'Retry')}
+            </button>
+            <button type='button' class='player-secondary' data-player-back>
+              {t('返回', 'Go back')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script type='application/json' data-player-catalog is:inline set:html={JSON.stringify(catalog)} />
+
+<script>
+  import { PlayerController } from '../../lib/games/player-controller'
+  import type { PlayerFocusTarget, PlayerFrame } from '../../lib/games/player-controller'
+  import type { PlayerCatalog, PlayerTarget } from '../../lib/games/catalog'
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-game-player]')
+  const catalogNode = document.querySelector<HTMLScriptElement>('[data-player-catalog]')
+
+  if (dialog && catalogNode) {
+    const catalog = JSON.parse(catalogNode.textContent ?? '{}') as PlayerCatalog
+    const titleNode = dialog.querySelector<HTMLElement>('[data-player-title]')
+    const subtitleNode = dialog.querySelector<HTMLElement>('[data-player-subtitle]')
+    const shell = dialog.querySelector<HTMLElement>('[data-player-shell]')
+    const frameMount = dialog.querySelector<HTMLElement>('[data-player-frame]')
+    const loadingNode = dialog.querySelector<HTMLElement>('[data-player-loading]')
+    const errorNode = dialog.querySelector<HTMLElement>('[data-player-error]')
+    const exitButton = dialog.querySelector<HTMLButtonElement>('[data-player-exit]')
+    const retryButton = dialog.querySelector<HTMLButtonElement>('[data-player-retry]')
+    const backButton = dialog.querySelector<HTMLButtonElement>('[data-player-back]')
+
+    if (frameMount && shell && loadingNode && errorNode && exitButton && retryButton && backButton) {
+      const historyTarget = (): string | null => {
+        const state: unknown = history.state
+        if (state && typeof state === 'object' && 'lorasysPlayer' in state) {
+          const value = (state as { lorasysPlayer?: unknown }).lorasysPlayer
+          return typeof value === 'string' ? value : null
+        }
+        return null
+      }
+
+      const controller = new PlayerController(
+        {
+          resolveSrc: (target: PlayerTarget) => target.src,
+          checkAvailability: async (url, signal) => {
+            const response = await fetch(url, { method: 'HEAD', cache: 'no-store', signal })
+            if (response.status === 405 || response.status === 501) return true
+            return response.ok
+          },
+          mountFrame: (url, target): PlayerFrame => {
+            const iframe = document.createElement('iframe')
+            iframe.className = 'player-frame'
+            iframe.title = target.title
+            iframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-downloads')
+            iframe.setAttribute('allow', 'fullscreen; autoplay')
+            iframe.setAttribute('allowfullscreen', '')
+            let loadHandler: (() => void) | null = null
+            let errorHandler: (() => void) | null = null
+            iframe.addEventListener('load', () => loadHandler?.())
+            iframe.addEventListener('error', () => errorHandler?.())
+            frameMount.replaceChildren(iframe)
+            iframe.src = url
+            return {
+              onLoad(handler) {
+                loadHandler = handler
+              },
+              onError(handler) {
+                errorHandler = handler
+              },
+              remove() {
+                iframe.src = 'about:blank'
+                iframe.remove()
+                frameMount.replaceChildren()
+              }
+            }
+          },
+          enterFullscreen: () => {
+            // A modal <dialog> itself cannot enter fullscreen; the shell inside it can.
+            if (!document.fullscreenEnabled || typeof shell.requestFullscreen !== 'function') {
+              return Promise.resolve(false)
+            }
+            try {
+              return shell.requestFullscreen().then(
+                () => true,
+                () => false
+              )
+            } catch {
+              return Promise.resolve(false)
+            }
+          },
+          leaveFullscreen: async () => {
+            if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+          },
+          pushHistory: (targetId) => {
+            history.pushState({ lorasysPlayer: targetId }, '', location.href)
+          },
+          stepBackHistory: () => history.back(),
+          historyTargetId: historyTarget,
+          getScrollY: () => window.scrollY,
+          scrollToY: (y) => window.scrollTo(0, y),
+          getActiveElement: () => document.activeElement as PlayerFocusTarget | null,
+          focusElement: (element) => {
+            if (element && 'focus' in element && typeof element.focus === 'function') {
+              element.focus({ preventScroll: true })
+            }
+          },
+          onChange: (state) => {
+            if (state.status === 'closed') {
+              if (dialog.open) dialog.close()
+              document.documentElement.removeAttribute('data-player-open')
+              dialog.dataset.playerStatus = 'closed'
+              dialog.dataset.playerMode = state.mode
+              frameMount.replaceChildren()
+              return
+            }
+            const target = state.targetId ? catalog[state.targetId] : undefined
+            if (target && titleNode && subtitleNode) {
+              titleNode.textContent = target.title
+              subtitleNode.textContent = target.subtitle
+            }
+            dialog.dataset.playerStatus = state.status
+            dialog.dataset.playerMode = state.mode
+            if (!dialog.open) {
+              dialog.showModal()
+              document.documentElement.setAttribute('data-player-open', '')
+            }
+            loadingNode.hidden = state.status !== 'loading'
+            errorNode.hidden = state.status !== 'error'
+          }
+        },
+        catalog,
+        {
+          onRequestFocus: (state) => {
+            if (state.status === 'loading') exitButton.focus({ preventScroll: true })
+            else if (state.status === 'error') retryButton.focus({ preventScroll: true })
+          }
+        }
+      )
+
+      document.addEventListener('click', (event) => {
+        const element = event.target instanceof Element ? event.target : null
+        const trigger = element?.closest<HTMLElement>('[data-player-target]')
+        if (!trigger) return
+        const targetId = trigger.dataset.playerTarget
+        if (!targetId) return
+        event.preventDefault()
+        controller.open(targetId)
+      })
+      exitButton.addEventListener('click', () => controller.close())
+      backButton.addEventListener('click', () => controller.close())
+      retryButton.addEventListener('click', () => controller.retry())
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault()
+        controller.handleEscape()
+      })
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog && controller.getState().mode === 'viewport') {
+          controller.close()
+        }
+      })
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') controller.handleEscape()
+      })
+      document.addEventListener('fullscreenchange', () => {
+        controller.handleFullscreenChange(Boolean(document.fullscreenElement))
+      })
+      window.addEventListener('popstate', () => controller.handleHistoryBack())
+      window.addEventListener('pagehide', (event) => {
+        if (!event.persisted) controller.dispose()
+      })
+    }
+  }
+</script>
+
+<style>
+  :global(html[data-player-open]) {
+    overflow: hidden;
+  }
+  .game-player {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #10141d;
+    color: #f7f1e3;
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  .game-player:not([open]) {
+    display: none;
+  }
+  .game-player[open] {
+    display: block;
+  }
+  .game-player::backdrop {
+    background: #0a0d14;
+  }
+  .player-shell {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: #10141d;
+  }
+  .player-shell:fullscreen {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .player-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.4rem clamp(0.75rem, 2vw, 1.25rem);
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .player-meta {
+    min-width: 0;
+    display: grid;
+    gap: 0.1rem;
+  }
+  .player-subtitle {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font: 600 0.7rem/1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .player-meta h2 {
+    margin: 0;
+    font: 650 clamp(0.95rem, 2vw, 1.15rem)/1.25 var(--font-display);
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .player-exit,
+  .player-primary,
+  .player-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font: 600 0.875rem/1.2 var(--font-display);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color var(--motion-quick) ease,
+      color var(--motion-quick) ease,
+      transform var(--motion-quick) ease;
+  }
+  .player-exit {
+    flex: none;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+  }
+  .player-exit:hover {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  .player-exit:active,
+  .player-primary:active,
+  .player-secondary:active {
+    transform: translateY(1px);
+  }
+  .player-exit:focus-visible,
+  .player-primary:focus-visible,
+  .player-secondary:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  .player-stage {
+    position: relative;
+    min-height: 0;
+    background: #10141d;
+  }
+  .player-frame-mount,
+  .player-frame-mount :global(.player-frame) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .player-loading,
+  .player-error {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.85rem;
+    padding: 1.25rem;
+    background: #10141d;
+    color: #f7f1e3;
+    text-align: center;
+  }
+  .player-loading[hidden],
+  .player-error[hidden] {
+    display: none;
+  }
+  .player-loading p {
+    margin: 0;
+    font: 500 0.95rem/1.5 var(--font-display);
+    letter-spacing: 0.02em;
+  }
+  .player-spinner {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid #f7f1e333;
+    border-top-color: var(--folio-dot);
+    animation: player-spin 0.8s linear infinite;
+  }
+  @keyframes player-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .player-error-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.6rem;
+    width: min(100%, 26rem);
+    padding: 1.5rem;
+    border-radius: 16px;
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+  }
+  .player-error-card h3 {
+    margin: 0;
+    font: 650 1.15rem/1.3 var(--font-display);
+  }
+  .player-error-card p {
+    margin: 0;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  .player-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+  }
+  .player-primary {
+    border: 1px solid hsl(var(--foreground));
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  .player-secondary {
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .player-spinner {
+      animation: none;
+      border-color: var(--folio-dot);
+    }
+    .player-exit,
+    .player-primary,
+    .player-secondary {
+      transition: none;
+    }
+  }
+</style>

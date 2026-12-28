@@ -139,3 +139,11 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 ## 体验模块（2026-12）
 
 六项体验模块沿用墨黑、朱红、暖纸与留白。明信片暗房保留批准小样的深青黑与暖纸；热敏小票用暖纸与虚线撕口；X-Ray 用纸色面板与朱红标注；实验室沿用卡片纸面；时间与天气只在物件边缘叠柔光与投影；Rewind 用暖纸旋钮。模块位于 `src/components/experiences/`，逻辑在 `src/lib/experiences/`，样式局部隔离，不改锁定区。
+
+## 游戏与模型评测（2026-12）
+
+- 路由与数据：游戏 `/games`（英文 `/en/games`）只收作者作品 `skybound-campaign`；模型评测 `/model-eval`（英文 `/en/model-eval`）按题目组织。数据在 `src/data/games.ts`，纯逻辑与播放器控制器在 `src/lib/games/`。首页首屏锁定只为本次要求的入口留最小例外：`.home-intro nav` 在原有三个入口后追加「游戏」与「模型评测」，不重排首屏、文章、翻书或房间。
+- 内容边界：评测当前为 5 题 9 份模型成果（`overloaded-delivery`、`reverse-mini-golf`、`ten-second-clone`、`echo-field` 为双模型；`obsidian` 为单模型），作者游戏 `SKYBOUND · 云海救援` 不进入评测。提示词属于题目，截图与 HTML 属于模型版本；单模型只显示模型名，不做空标签；页面不生成评分、排名或结论。网站案例使用「体验网站 / 全屏体验」，不标为游戏。
+- 共用播放器：`GamePlayer.astro` 只在点击后创建单个隔离 iframe（`sandbox="allow-scripts allow-pointer-lock allow-forms allow-downloads"`，不开放 `allow-same-origin`，隔离持久化与个人票面数据），并在同次手势请求 `.player-shell` 全屏；失败或被拒时保留可退出的站内满视口模式。退出、Esc、返回键与全屏退出都卸载 iframe、清空 `src`、恢复滚动位置与触发按钮焦点；加载失败提供重试与返回。`pagehide` 只在非 bfcache 离开时释放控制器，返回后仍可继续游玩。顶部退出栏位于 iframe 外，不遮挡游戏 HUD；iframe 内滚动、触屏、表单与锚点不被拦截。
+- 托管适配：`public/games/runtime/` 保存 10 份 HTML。`skybound-campaign` 与 4 份 GPT 作品（`overloaded-delivery`、`reverse-mini-golf`、`ten-second-clone`、`echo-field` 的 `gpt-6-3-astra`）为逐字节副本；依赖 CDN 的 Claude 版本只把 three.js r128（MIT）与 Google Fonts 子集字体（SIL OFL 1.1，CSS 内嵌 woff2 data URI 以适配隔离 iframe）改为站内文件，玩法代码未改。截图来自真实运行，存于 `public/images/games/`。
+- 校验与审计：`scripts/lib/seo-audit.mjs` 与 `scripts/audit-rendered-site.py` 把 `dist/games/runtime/**` 视为嵌入式应用而非站点页面；`BaseHead.astro` 的 `frame-src` 允许 `'self'`。`test/games-models.test.mjs` 覆盖 ID 关联、单模型展示、提示词归属、播放器状态机、退出清理、子路径资源与运行时外链检查。
