@@ -64,6 +64,10 @@ const VENDOR_FONT_EN =
   'The ZCOOL KuaiLe font is served as a local subset woff2 (SIL OFL 1.1) embedded as a data URI so isolated iframes keep it; only the stylesheet link changed, gameplay code is untouched.'
 const VERBATIM = '源文件逐字节复制，未作托管改动。'
 const VERBATIM_EN = 'Copied byte-for-byte from the source; no hosting changes.'
+const PACKAGED_SINGLE_FILE =
+  '会话最终单文件构建（Vite 产物内联为单个 HTML）；仅移除本地 file:// 场景跳转到 ./dist/index.html 的守卫，页面与交互代码未改。'
+const PACKAGED_SINGLE_FILE_EN =
+  'Final single-file build from the session (Vite output inlined into one HTML); only the local file:// redirect guard to ./dist/index.html was removed, page and interaction code are untouched.'
 
 export const gameWorks: GameWork[] = [
   {
@@ -142,8 +146,8 @@ export const evalCases: EvalCase[] = [
     title: '超载外卖小哥',
     titleEn: 'Overloaded Delivery Rider',
     summary: {
-      'zh-CN': '同一份提示词交给两个模型，各自生成一个可玩的 3D 送餐游戏。',
-      'en-US': 'One prompt, two models, each producing a playable 3D delivery game.'
+      'zh-CN': '同一份提示词交给三个模型，各自生成一个可玩的 3D 送餐游戏。',
+      'en-US': 'One prompt, three models, each producing a playable 3D delivery game.'
     },
     promptParagraphs: [
       '用 Three.js 做一个 3D 网页游戏《超载外卖小哥》：骑电动车送餐，车后的餐盒叠得越高越难保持平衡。',
@@ -184,6 +188,23 @@ export const evalCases: EvalCase[] = [
           sha256: 'af2eab7be314360b2c275b2e2503fd05779783f731af4c8c054422b128504e7a',
           hostingAdaptation: { 'zh-CN': VENDOR_THREE, 'en-US': VENDOR_THREE_EN }
         }
+      },
+      {
+        id: 'deepseek-v4-1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        runtimePath: '/games/runtime/evals/overloaded-delivery/deepseek-v4-1-flash/index.html',
+        screenshots: {
+          desktop: '/images/games/overloaded-delivery-deepseek-v4-1-flash-desktop.webp',
+          mobile: '/images/games/overloaded-delivery-deepseek-v4-1-flash-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '第一单开始后的骑行画面',
+          'en-US': 'Riding view right after starting order 1'
+        },
+        source: {
+          sha256: 'd39675f41ae977d5962bd67ca3892fd8792cceac092d7b773976fb11cf34157d',
+          hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
+        }
       }
     ]
   },
@@ -193,8 +214,8 @@ export const evalCases: EvalCase[] = [
     title: '反向迷你高尔夫',
     titleEn: 'Reverse Mini Golf',
     summary: {
-      'zh-CN': '同一份提示词交给两个模型，各自生成可玩的 3D 球场。',
-      'en-US': 'One prompt, two models, each producing a playable 3D mini-golf course.'
+      'zh-CN': '同一份提示词交给三个模型，各自生成可玩的 3D 球场。',
+      'en-US': 'One prompt, three models, each producing a playable 3D mini-golf course.'
     },
     promptParagraphs: [
       '用 Three.js 做一个 3D 网页游戏《反向迷你高尔夫》：玩家不打球，而是扮演球场，阻止 AI 球手进洞。',
@@ -234,6 +255,23 @@ export const evalCases: EvalCase[] = [
         source: {
           sha256: '28c1b6cf4a21ca083f87a66ac9609208a647bb9362e7e99c3b77ea13bfd3baa4',
           hostingAdaptation: { 'zh-CN': VENDOR_THREE + VENDOR_FONT, 'en-US': VENDOR_THREE_EN + ' ' + VENDOR_FONT_EN }
+        }
+      },
+      {
+        id: 'deepseek-v4-1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        runtimePath: '/games/runtime/evals/reverse-mini-golf/deepseek-v4-1-flash/index.html',
+        screenshots: {
+          desktop: '/images/games/reverse-mini-golf-deepseek-v4-1-flash-desktop.webp',
+          mobile: '/images/games/reverse-mini-golf-deepseek-v4-1-flash-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '第一洞开始后，球手准备推杆',
+          'en-US': 'Hole 1 after starting, the golfer lining up the first putt'
+        },
+        source: {
+          sha256: '2cd4d2a578a32d3906afe6d81149cc23e6727501ce54078c4ec2c5e625eada30',
+          hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
         }
       }
     ]
@@ -285,6 +323,23 @@ export const evalCases: EvalCase[] = [
         source: {
           sha256: 'ad7557a1c3fbe74a51e3875665ec6cce319337ca88cbbfd05cda68c4b2678be4',
           hostingAdaptation: { 'zh-CN': VENDOR_THREE, 'en-US': VENDOR_THREE_EN }
+        }
+      },
+      {
+        id: 'deepseek-v4-1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        runtimePath: '/games/runtime/evals/ten-second-clone/deepseek-v4-1-flash/index.html',
+        screenshots: {
+          desktop: '/images/games/ten-second-clone-deepseek-v4-1-flash-desktop.webp',
+          mobile: '/images/games/ten-second-clone-deepseek-v4-1-flash-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '第一关幽灵踩住压力板、门打开的时刻',
+          'en-US': 'Level 1: the ghost holds the pressure plate while the door opens'
+        },
+        source: {
+          sha256: 'eb7bdd1750a5366c573927f9f8b08b024f005a79b29c7ec03270d29dd028a0a0',
+          hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
         }
       }
     ]
@@ -341,6 +396,23 @@ export const evalCases: EvalCase[] = [
               'Big Shoulders Display and Noto Sans SC are served as local subset woff2 files (SIL OFL 1.1) embedded as data URIs so isolated iframes keep them; only the stylesheet link changed. localStorage keeps its try/catch guards and the isolated iframe gets no same-origin permission; site code is untouched.'
           }
         }
+      },
+      {
+        id: 'deepseek-v4-1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        runtimePath: '/games/runtime/evals/echo-field/deepseek-v4-1-flash/index.html',
+        screenshots: {
+          desktop: '/images/games/echo-field-deepseek-v4-1-flash-desktop.webp',
+          mobile: '/images/games/echo-field-deepseek-v4-1-flash-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '时间表与收藏冲突提醒画面',
+          'en-US': 'Timetable with favourites conflict notice'
+        },
+        source: {
+          sha256: '62876b190a745576eac4df6f97415d640598115e5a392b93b7eefcea5baacaa8',
+          hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
+        }
       }
     ]
   },
@@ -395,6 +467,23 @@ export const evalCases: EvalCase[] = [
             'en-US':
               'three.js r128 is served from a local copy of the same version (MIT) and Noto Serif SC as a local subset woff2 (SIL OFL 1.1) embedded as a data URI so isolated iframes keep it; only the script and stylesheet URLs changed, site code is untouched.'
           }
+        }
+      },
+      {
+        id: 'deepseek-v4-1-flash',
+        name: 'DeepSeek V4.1 Flash',
+        runtimePath: '/games/runtime/evals/obsidian/deepseek-v4-1-flash/index.html',
+        screenshots: {
+          desktop: '/images/games/obsidian-deepseek-v4-1-flash-desktop.webp',
+          mobile: '/images/games/obsidian-deepseek-v4-1-flash-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '爆炸视图与星环前灯部件说明',
+          'en-US': 'Exploded view with halo front light detail'
+        },
+        source: {
+          sha256: 'f171920d005575ae35195b47260b4349ad18123bdd66e2438ee98c92e94e99c4',
+          hostingAdaptation: { 'zh-CN': PACKAGED_SINGLE_FILE, 'en-US': PACKAGED_SINGLE_FILE_EN }
         }
       }
     ]
