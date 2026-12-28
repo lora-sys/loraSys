@@ -132,6 +132,16 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(obsidian.kind, 'site')
 })
 
+// test-quality: allow text-artifact - ModelEvalIndex is an Astro markup/style artifact whose collapsed details contract must stay out of layout and focus order
+test('model evaluation hides collapsed case bodies until expanded', () => {
+  const source = readFileSync(
+    new URL('../src/components/games/ModelEvalIndex.astro', import.meta.url),
+    'utf8'
+  )
+  assert.match(source, /<details\b[^>]*\bclass='eval-case'[^>]*\bopen=\{caseIndex === 0\}/)
+  assert.match(source, /details:not\(\[open\]\)\s*>\s*\.eval-body\s*\{\s*display:\s*none;?\s*\}/)
+})
+
 test('prompts belong to cases and keep their paragraphs', () => {
   for (const item of evalCases) {
     const prompt = promptForCase(item.id)
