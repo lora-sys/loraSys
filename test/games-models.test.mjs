@@ -41,8 +41,8 @@ test('game works and eval cases use stable unique ids linked to existing artifac
   )
 
   const models = evalCases.flatMap((item) => item.models.map((model) => ({ caseId: item.id, model })))
-  assert.equal(models.length, 9)
-  assert.equal(models.filter(({ model }) => model.id === 'gpt-6-3-astra').length, 4)
+  assert.equal(models.length, 10)
+  assert.equal(models.filter(({ model }) => model.id === 'gpt-6-3-astra').length, 5)
   assert.equal(models.filter(({ model }) => model.id === 'claude-sonnet-5-6').length, 5)
   for (const item of evalCases) {
     assert.equal(new Set(item.models.map((model) => model.id)).size, item.models.length)
@@ -68,7 +68,7 @@ test('game works and eval cases use stable unique ids linked to existing artifac
     ...gameWorks.flatMap((work) => [work.screenshots.desktop, work.screenshots.mobile]),
     ...models.flatMap(({ model }) => [model.screenshots.desktop, model.screenshots.mobile])
   ]
-  assert.equal(screenshots.length, 20)
+  assert.equal(screenshots.length, 22)
   assert.equal(new Set(screenshots).size, screenshots.length)
   for (const shot of screenshots) {
     const file = publicFile(shot)
@@ -81,7 +81,7 @@ test('game works and eval cases use stable unique ids linked to existing artifac
   )
 })
 
-test('single-model cases show the model name without fake comparison tabs', () => {
+test('every evaluation case exposes its model tabs and default model', () => {
   const delivery = getEvalCase('overloaded-delivery')
   assert.ok(delivery)
   assert.equal(hasModelChoice(delivery), true)
@@ -123,9 +123,12 @@ test('single-model cases show the model name without fake comparison tabs', () =
 
   const obsidian = getEvalCase('obsidian')
   assert.ok(obsidian)
-  assert.equal(hasModelChoice(obsidian), false)
-  assert.deepEqual(modelTabs(obsidian), [])
-  assert.equal(defaultModel(obsidian).name, 'Claude Sonnet 5.6')
+  assert.equal(hasModelChoice(obsidian), true)
+  assert.deepEqual(
+    modelTabs(obsidian).map((model) => model.name),
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+  )
+  assert.equal(defaultModel(obsidian).name, 'GPT 6.3 Astra')
   assert.equal(obsidian.kind, 'site')
 })
 

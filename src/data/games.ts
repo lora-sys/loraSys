@@ -359,6 +359,23 @@ export const evalCases: EvalCase[] = [
     ],
     models: [
       {
+        id: 'gpt-6-3-astra',
+        name: 'GPT 6.3 Astra',
+        runtimePath: '/games/runtime/evals/obsidian/gpt-6-3-astra/index.html',
+        screenshots: {
+          desktop: '/images/games/obsidian-gpt-6-3-astra-desktop.webp',
+          mobile: '/images/games/obsidian-gpt-6-3-astra-mobile.webp'
+        },
+        shotStage: {
+          'zh-CN': '爆炸视图与部件点选',
+          'en-US': 'Exploded view with part selection'
+        },
+        source: {
+          sha256: '5e36f600ecdf8476ff95b5d669d0c1dba5cfed4ac413cc5285c74f5316b351ad',
+          hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
+        }
+      },
+      {
         id: 'claude-sonnet-5-6',
         name: 'Claude Sonnet 5.6',
         runtimePath: '/games/runtime/evals/obsidian/claude-sonnet-5-6/index.html',
