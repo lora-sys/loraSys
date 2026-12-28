@@ -41,9 +41,14 @@ test('game works and eval cases use stable unique ids linked to existing artifac
   )
 
   const models = evalCases.flatMap((item) => item.models.map((model) => ({ caseId: item.id, model })))
-  assert.equal(models.length, 10)
+  assert.equal(models.length, 15)
   assert.equal(models.filter(({ model }) => model.id === 'gpt-6-3-astra').length, 5)
   assert.equal(models.filter(({ model }) => model.id === 'claude-sonnet-5-6').length, 5)
+  assert.equal(models.filter(({ model }) => model.id === 'deepseek-v4-1-flash').length, 5)
+  assert.equal(
+    models.filter(({ model }) => model.id === 'deepseek-v4-1-flash' && model.name === 'DeepSeek V4.1 Flash').length,
+    5
+  )
   for (const item of evalCases) {
     assert.equal(new Set(item.models.map((model) => model.id)).size, item.models.length)
   }
@@ -68,7 +73,7 @@ test('game works and eval cases use stable unique ids linked to existing artifac
     ...gameWorks.flatMap((work) => [work.screenshots.desktop, work.screenshots.mobile]),
     ...models.flatMap(({ model }) => [model.screenshots.desktop, model.screenshots.mobile])
   ]
-  assert.equal(screenshots.length, 22)
+  assert.equal(screenshots.length, 32)
   assert.equal(new Set(screenshots).size, screenshots.length)
   for (const shot of screenshots) {
     const file = publicFile(shot)
@@ -87,7 +92,7 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(hasModelChoice(delivery), true)
   assert.deepEqual(
     modelTabs(delivery).map((model) => model.name),
-    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6', 'DeepSeek V4.1 Flash']
   )
   assert.equal(defaultModel(delivery).name, 'GPT 6.3 Astra')
 
@@ -96,7 +101,7 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(hasModelChoice(clone), true)
   assert.deepEqual(
     modelTabs(clone).map((model) => model.name),
-    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6', 'DeepSeek V4.1 Flash']
   )
   assert.equal(defaultModel(clone).name, 'GPT 6.3 Astra')
   assert.equal(clone.promptParagraphs.length, 3)
@@ -106,7 +111,7 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(hasModelChoice(echo), true)
   assert.deepEqual(
     modelTabs(echo).map((model) => model.name),
-    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6', 'DeepSeek V4.1 Flash']
   )
   assert.equal(defaultModel(echo).name, 'GPT 6.3 Astra')
   assert.equal(echo.kind, 'site')
@@ -116,7 +121,7 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(hasModelChoice(golf), true)
   assert.deepEqual(
     modelTabs(golf).map((model) => model.name),
-    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6', 'DeepSeek V4.1 Flash']
   )
   assert.equal(defaultModel(golf).name, 'GPT 6.3 Astra')
   assert.equal(golf.promptParagraphs.length, 3)
@@ -126,7 +131,7 @@ test('every evaluation case exposes its model tabs and default model', () => {
   assert.equal(hasModelChoice(obsidian), true)
   assert.deepEqual(
     modelTabs(obsidian).map((model) => model.name),
-    ['GPT 6.3 Astra', 'Claude Sonnet 5.6']
+    ['GPT 6.3 Astra', 'Claude Sonnet 5.6', 'DeepSeek V4.1 Flash']
   )
   assert.equal(defaultModel(obsidian).name, 'GPT 6.3 Astra')
   assert.equal(obsidian.kind, 'site')
@@ -375,7 +380,10 @@ test('hosted game runtimes stay local-only and keep declared provenance', () => 
       item.models.map((model) => ({
         path: model.runtimePath,
         sha: model.source.sha256,
-        verbatim: model.id === 'gpt-6-3-astra'
+        verbatim:
+          model.id === 'gpt-6-3-astra' ||
+          (model.id === 'deepseek-v4-1-flash' && item.id !== 'obsidian'),
+        packagedSingleFile: item.id === 'obsidian' && model.id === 'deepseek-v4-1-flash'
       }))
     )
   ]
@@ -384,13 +392,20 @@ test('hosted game runtimes stay local-only and keep declared provenance', () => 
     const html = readFileSync(file, 'utf8')
     const sha = createHash('sha256').update(html).digest('hex')
     if (runtime.verbatim) assert.equal(sha, runtime.sha, runtime.path)
-    else {
+    else if (runtime.packagedSingleFile) {
+      assert.notEqual(sha, runtime.sha, runtime.path)
+      assert.match(html, /<script type="module">/, runtime.path)
+      assert.doesNotMatch(html, /\/assets\//, runtime.path)
+      assert.doesNotMatch(html, /location\.replace\(['"]\.\/dist\/index\.html['"]\)/, runtime.path)
+    } else {
       assert.notEqual(sha, runtime.sha, runtime.path)
       assert.match(html, /\.\.\/\.\.\/\.\.\/(?:vendor\/three-r128\.min\.js|fonts\/)/, runtime.path)
     }
     assert.doesNotMatch(html, /<script\b[^>]*\bsrc=["']https?:/i, runtime.path)
     assert.doesNotMatch(html, /<link\b[^>]*\bhref=["']https?:/i, runtime.path)
-    assert.doesNotMatch(html, /(?:file:\/\/|\/Users\/|127\.0\.0\.1|localhost:\d+)/, runtime.path)
+    // Echo Field's storage guard explains file:// in a block comment; only live markup must stay path-free.
+    const liveMarkup = html.replace(/\/\*[\s\S]*?\*\//g, '')
+    assert.doesNotMatch(liveMarkup, /(?:file:\/\/|\/Users\/|127\.0\.0\.1|localhost:\d+)/, runtime.path)
   }
   assert.ok(existsSync(publicFile('/games/runtime/vendor/three-r128.min.js')))
   assert.ok(existsSync(publicFile('/games/runtime/fonts/zcool-kuaile.css')))
