@@ -308,6 +308,25 @@ html.dark .studio {
   padding-block: 11px;
   white-space: nowrap;
 }
+.studio .home-action--feature {
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.3rem;
+  border: 1px solid hsl(var(--field-amber-strong) / 0.42);
+  border-radius: 999px;
+  background: hsl(var(--field-amber) / 0.14);
+  color: hsl(var(--field-amber-text));
+  font-weight: 650;
+}
+.studio .home-action--feature .home-action__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: hsl(var(--field-amber-strong));
+  color: hsl(var(--field-paper));
+}
 .studio .hello {
   background: hsl(var(--foreground));
   color: hsl(var(--background));
@@ -1110,6 +1129,10 @@ html.dark .studio .project-art {
   .studio .other:hover,
   .studio a:not(.hello):hover {
     color: hsl(var(--primary));
+  }
+  .studio .home-action--feature:hover {
+    border-color: hsl(var(--field-amber-strong) / 0.72);
+    background: hsl(var(--field-amber) / 0.22);
   }
   .studio .hello:hover,
   .studio button:not([data-select]):hover {

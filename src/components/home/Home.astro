@@ -154,15 +154,19 @@ const keyboardKeys = [
               <Icon name='mail' size={15} />
               {t('打个招呼', 'Contact')}
             </a>
-            <a class='home-action' href={url('/games', '/en/games')}>
-              <Icon name='play' size={15} />
+            <a class='home-action home-action--feature' href={url('/games', '/en/games')}>
+              <span class='home-action__icon' aria-hidden='true'>
+                <Icon name='play' size={16} />
+              </span>
               {t('游戏', 'Games')}
-              <Icon name='arrow-right' size={14} />
+              <Icon name='arrow-right' size={16} />
             </a>
-            <a class='home-action' href={url('/model-eval', '/en/model-eval')}>
-              <Icon name='chip' size={15} />
+            <a class='home-action home-action--feature' href={url('/model-eval', '/en/model-eval')}>
+              <span class='home-action__icon' aria-hidden='true'>
+                <Icon name='chip' size={16} />
+              </span>
               {t('模型评测', 'Model evaluation')}
-              <Icon name='arrow-right' size={14} />
+              <Icon name='arrow-right' size={16} />
             </a>
           </nav>
           {

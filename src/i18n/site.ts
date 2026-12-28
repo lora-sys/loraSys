@@ -92,6 +92,8 @@ export type NavigationIcon =
   | 'map'
   | 'circle-user-round'
   | 'armchair'
+  | 'play'
+  | 'chip'
 
 export interface NavigationItem {
   title: string
