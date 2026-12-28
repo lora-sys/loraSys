@@ -25,7 +25,11 @@ const activeNav =
           ? '/about'
           : sectionPath.startsWith('/room')
             ? '/room'
-            : undefined
+            : sectionPath.startsWith('/games')
+              ? '/games'
+              : sectionPath.startsWith('/model-eval')
+                ? '/model-eval'
+                : undefined
 interface Props {
   locale?: SiteLocale
   alternatePath?: string
@@ -34,6 +38,16 @@ const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
 const menu = [
   ...primaryNavigation(locale),
+  {
+    href: locale === 'en-US' ? '/en/games' : '/games',
+    title: locale === 'en-US' ? 'Games' : '游戏',
+    icon: 'play' as const
+  },
+  {
+    href: locale === 'en-US' ? '/en/model-eval' : '/model-eval',
+    title: locale === 'en-US' ? 'Model evaluation' : '模型评测',
+    icon: 'chip' as const
+  },
   {
     href: locale === 'en-US' ? '/en/room' : '/room',
     title: 'Lora Lab',
@@ -311,7 +325,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     }
   })
   window.addEventListener('resize', () => {
-    if (matchMedia('(min-width: 900px)').matches) setMenu(false)
+    if (matchMedia('(min-width: 1200px)').matches) setMenu(false)
   })
   window.addEventListener('scroll', updateScrollState, { passive: true })
   updateScrollState()
@@ -447,6 +461,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     font-size: 0.8125rem;
     font-weight: 590;
     text-decoration: none;
+    white-space: nowrap;
     transition:
       background-color var(--motion-base) ease,
       color var(--motion-base) ease,
@@ -576,7 +591,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     display: block;
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 1199px) {
     .site-header {
       margin-bottom: 1.75rem;
       padding-block: 0.2rem;
