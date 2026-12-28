@@ -507,6 +507,9 @@ const modelViews = Object.fromEntries(
     border-top: 1px solid hsl(var(--border));
     padding-top: 1.1rem;
   }
+  details:not([open]) > .eval-body {
+    display: none;
+  }
   .eval-model-row {
     display: flex;
     flex-wrap: wrap;
