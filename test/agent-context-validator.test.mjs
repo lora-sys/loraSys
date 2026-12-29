@@ -42,6 +42,15 @@ test('requires the resident AGENTS.md contract', async () => {
   assert.match(result.stderr, /AGENTS.md: required file is missing/)
 })
 
+test('allows the generated review directory but not missing files inside it', async () => {
+  const directory = await check({ 'README.md': '`content-drafts/review/`' })
+  assert.equal(directory.status, 0, directory.stderr)
+
+  const file = await check({ 'README.md': '`content-drafts/review/missing.md`' })
+  assert.equal(file.status, 1)
+  assert.match(file.stderr, /referenced path "content-drafts\/review\/missing\.md"/)
+})
+
 test('rejects broken links, unknown scripts, and missing referenced files', async () => {
   const result = await check({
     'AGENTS.md': '# Fixture\n[missing](docs/missing.md)\n`bun run absent`\n`scripts/missing.mjs`\n'

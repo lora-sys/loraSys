@@ -600,7 +600,7 @@ try {
         `${label} reviewed article covers load without duplicate body covers`,
         page,
         async () => {
-          const visuals = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
+          const visuals = JSON.parse(await readFile('src/data/blog-visuals.json', 'utf8'))
           const entries = visuals.entries
           for (const entry of entries) {
             await open(`blog/${entry.slug}`)

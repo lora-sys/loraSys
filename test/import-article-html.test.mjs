@@ -14,7 +14,6 @@ async function fixture() {
   const repo = path.join(root, 'repo')
   const cwd = path.join(root, 'elsewhere')
   await mkdir(path.join(repo, 'scripts'), { recursive: true })
-  await mkdir(path.join(repo, 'content-drafts', 'review'), { recursive: true })
   await mkdir(path.join(repo, 'src', 'content', 'blog'), { recursive: true })
   await mkdir(cwd, { recursive: true })
   await writeFile(path.join(repo, 'scripts', 'import-article-html.mjs'), await readFile(scriptSource, 'utf8'))
@@ -30,7 +29,7 @@ function run(fx, args, { cwd = fx.repo, input = path.join(fx.root, 'article.html
   })
 }
 
-test('writes the default candidate under the fixture review directory from another cwd', async () => {
+test('creates the review directory on first import from another cwd', async () => {
   const fx = await fixture()
   try {
     const result = run(fx, [], { cwd: fx.cwd })
@@ -90,9 +89,8 @@ test('rejects output paths outside the review directory without writing files', 
       assert.notEqual(result.status, 0, `expected rejection for ${target}`)
       assert.match(result.stderr, /content-drafts\/review\/|\.md or \.mdx/)
     }
-    assert.deepEqual(await readdir(path.join(fx.repo, 'content-drafts', 'review')), [])
     assert.deepEqual(await readdir(path.join(fx.repo, 'src', 'content', 'blog')), [])
-    assert.deepEqual((await readdir(fx.repo)).sort(), ['content-drafts', 'node_modules', 'scripts', 'src'])
+    assert.deepEqual((await readdir(fx.repo)).sort(), ['node_modules', 'scripts', 'src'])
   } finally {
     await rm(fx.root, { recursive: true, force: true })
   }

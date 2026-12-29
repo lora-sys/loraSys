@@ -2,6 +2,19 @@
 
 `src/content/blog` accepts Markdown and MDX. Existing `.md` articles stay unchanged until a content update.
 
+## Import a local HTML draft
+
+1. Save the HTML file outside the repository. Run this command from the repository root:
+
+   ```bash
+   bun run article:import --input ../article.html --title "Article title" --source-url https://example.com/article
+   ```
+
+2. The importer creates `content-drafts/review/` on demand. Git ignores this directory. The importer writes a Markdown draft with `status: needs-review`. It does not download images or publish the article.
+3. Check the title, source, rights, attribution, images, links, code blocks, and frontmatter. After approval, move the article to `src/content/blog/` and run `bun run content:validate`.
+
+Use `--format mdx` for MDX. The importer resolves relative `--output` paths from the repository root. Output files must stay in the review directory and end in `.md` or `.mdx`. Run `bun run article:import --help` for all options.
+
 ## Classification
 
 Every published article declares `contentType`, `topics`, and `publishDate`; `series` is optional. Canonical IDs live in `src/data/writing-taxonomy.json`. `src/content.config.ts` and `bun run content:validate` reject missing or unknown values, empty or duplicate topics, and more than five topics.
@@ -35,7 +48,7 @@ Use `DataChart` only when the source provides suitable numbers or the article sh
 ## Media and overrides
 
 - Copy images to `src/assets/blog/<slug>/`.
-- Preserve reviewed hero overrides in `content-sync/blog-visuals.json`; they are editorial illustrations, not source evidence. `content:validate` rejects silent removal. Replace an override only after image QA, updating the article and manifest together.
+- Keep the reviewed covers and diagram records in `src/data/blog-visuals.json`. The covers are illustrations, not source evidence. Review each replacement and update the article and manifest together. Run `bun run content:validate` to check that they match.
 - Do not change factual claims or add unsupported numbers for presentation.
 
 ## Maintenance

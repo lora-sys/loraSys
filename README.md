@@ -8,11 +8,11 @@
 
 做会学习的系统。
 
-[在线网站](https://lora-sys.github.io/loraSys/) · [作品](https://lora-sys.github.io/loraSys/work) · [写作](https://lora-sys.github.io/loraSys/writing) · [游戏](https://lora-sys.github.io/loraSys/games) · [模型评测](https://lora-sys.github.io/loraSys/model-eval) · [GitHub](https://github.com/lora-sys)
+[个人网站](https://lora-sys.github.io/loraSys/) · [作品](https://lora-sys.github.io/loraSys/work/) · [写作](https://lora-sys.github.io/loraSys/writing/) · [游戏](https://lora-sys.github.io/loraSys/games/) · [模型评测](https://lora-sys.github.io/loraSys/model-eval/)
 
-这里是我个人网站的源码，作品、文章、近况和地图都放在一起。
+我把做过的项目和开发笔记放在这里。你可以试玩《云海救援》，也可以在模型评测里挑一道题，看看不同模型做出了什么。
 
-内容会持续更新，中文和英文各有自己的页面。
+网站用 Astro 和 TypeScript 构建，文章用 MDX 写。每款游戏和每个评测作品都有独立的 HTML 页面。
 
 ```bash
 git clone https://github.com/lora-sys/loraSys.git && cd loraSys
@@ -20,6 +20,6 @@ bun install --frozen-lockfile
 bun dev
 ```
 
-## 许可证
+## License
 
-仓库基于 [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure)，与锁定的主题基础一起按 [Apache-2.0](./LICENSE) 分发，上游信息见 [UPSTREAM.md](./UPSTREAM.md)。文章、项目截图、Logo、生成插画和第三方媒体可能有各自的署名或许可证要求。
+本站基于 [Astro Theme Pure](./docs/README.md#主题来源)，代码采用 [Apache-2.0](./LICENSE) 许可。文章、插画、截图、标志和第三方素材按各自的授权条款使用。

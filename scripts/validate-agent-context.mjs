@@ -34,7 +34,7 @@ async function walk(directory, extensions) {
   return files
 }
 
-const rootDocs = ['AGENTS.md', 'README.md', 'UPSTREAM.md']
+const rootDocs = ['AGENTS.md', 'README.md']
 if (!(await exists('AGENTS.md'))) errors.push('AGENTS.md: required file is missing')
 const docFiles = [
   ...(
@@ -44,10 +44,7 @@ const docFiles = [
   ).filter(Boolean),
   ...(await walk('docs', ['.md'])),
   ...(await walk('.agents', ['.md'])),
-  ...(await walk('packages/pure', ['.md'])),
-  ...(await exists('content-drafts/review/README.md')
-    ? ['content-drafts/review/README.md']
-    : [])
+  ...(await walk('packages/pure', ['.md']))
 ]
 
 const packageScripts = Object.keys((await readJson('package.json')).scripts ?? {})
@@ -67,6 +64,7 @@ const normalizeInlinePath = (raw) =>
     .trim()
 
 const isPathReference = (value) =>
+  value !== 'content-drafts/review/' &&
   /^(?:src|scripts|docs|\.agents|\.github|content-|packages|preset|public|test)\b/.test(value) &&
   !/[*<>{}?|\\\s]/.test(value) &&
   (value.includes('/') || /\.(?:mjs|ts|json|md|yml|yaml|astro)$/.test(value))

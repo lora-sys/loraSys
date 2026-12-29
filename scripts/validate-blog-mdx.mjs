@@ -6,7 +6,7 @@ import { validateArticleTranslations } from './lib/article-translations.mjs'
 import { allowedComponents } from './lib/mdx-components.mjs'
 import { readFrontmatter, validateClassification } from './lib/writing-classification.mjs'
 
-const visualOverrides = JSON.parse(await readFile('content-sync/blog-visuals.json', 'utf8'))
+const visualOverrides = JSON.parse(await readFile('src/data/blog-visuals.json', 'utf8'))
 const visualsBySlug = new Map(visualOverrides.entries.map((entry) => [entry.slug, entry]))
 const BLOG_DIR = path.resolve('src/content/blog')
 
@@ -51,7 +51,7 @@ function validateFile(file, source) {
       path.resolve(path.dirname(file), actual) !== path.resolve(visual.replacement)
     ) {
       classificationErrors.push(
-        'heroImage must preserve the reviewed site-side override in content-sync/blog-visuals.json'
+        'heroImage must preserve the reviewed site-side override in src/data/blog-visuals.json'
       )
     }
     if (!data.heroImage?.alt?.trim())
