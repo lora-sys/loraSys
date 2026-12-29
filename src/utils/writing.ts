@@ -4,7 +4,7 @@ import type { SiteLocale } from '@/i18n/site'
 export type ContentType = keyof typeof taxonomy.contentTypes
 export type WritingTopic = keyof typeof taxonomy.topics
 export type WritingSeries = keyof typeof taxonomy.series
-export type WritingKind = 'type' | 'topic' | 'series'
+export type WritingKind = keyof typeof writingGroups
 export const contentTypeIds = Object.keys(taxonomy.contentTypes) as [ContentType, ...ContentType[]]
 export const topicIds = Object.keys(taxonomy.topics) as [WritingTopic, ...WritingTopic[]]
 export const seriesIds = Object.keys(taxonomy.series) as [WritingSeries, ...WritingSeries[]]

@@ -1,12 +1,12 @@
 ---
 import { reviewDate, reviews } from '../../data/benchmark'
-import type { GameLocale } from '../../data/games'
+import type { SiteLocale } from '@/i18n/site'
 import { standings, weights } from '../../lib/games/benchmark'
 import type { EvalCaseView } from '../../lib/games/catalog'
 
 interface Props {
   cases: EvalCaseView[]
-  locale: GameLocale
+  locale: SiteLocale
   labels: string[]
 }
 const { cases, locale, labels } = Astro.props

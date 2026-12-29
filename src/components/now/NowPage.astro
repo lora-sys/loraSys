@@ -3,10 +3,9 @@ import { getCurrentFocusSummary } from '@/data/current-focus'
 import {
   getNowTimeline,
   nowUpdatedAt,
-  type NowLocale,
   type NowTimelineEntry
 } from '@/data/now-timeline'
-import { withBasePath } from '@/i18n/site'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
 import Icon from '@/components/ui/Icon.astro'
@@ -21,7 +20,7 @@ import { getRecentPosts } from '@/utils/blog'
 import { buildRewindPeriods } from '../../lib/experiences/rewind'
 
 interface Props {
-  locale: NowLocale
+  locale: SiteLocale
 }
 
 const { locale } = Astro.props

@@ -283,16 +283,11 @@ const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
 </section>
 
 <script>
-  import {
-    knobAngle,
-    monthLabel,
-    stepRewindIndex,
-    type RewindLocale
-  } from '../../lib/experiences/rewind'
+  import { knobAngle, monthLabel, stepRewindIndex } from '../../lib/experiences/rewind'
 
   const root = document.querySelector<HTMLElement>('[data-rewind]')
   if (root) {
-    const locale = (root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN') as RewindLocale
+    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
     const total = Number(root.dataset.periodCount ?? '0')
     const knob = root.querySelector<HTMLElement>('[data-rewind-knob]')!
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-rewind-panel]'))

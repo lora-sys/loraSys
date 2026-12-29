@@ -1,3 +1,5 @@
+import type { WritingKind } from '@/utils/writing'
+
 export type SiteLocale = 'zh-CN' | 'en-US'
 
 const siteBase = (import.meta.env?.BASE_URL ?? '').replace(/\/$/, '')
@@ -11,7 +13,6 @@ const isEnglishPath = (pathname: string) => /^\/en(?:\/|$)/.test(pathname)
 export const getLocale = (pathname: string): SiteLocale =>
   isEnglishPath(pathname) ? 'en-US' : 'zh-CN'
 
-export type WritingKind = 'type' | 'topic' | 'series'
 export const canonicalWritingPath = (
   kind: WritingKind,
   id: string,

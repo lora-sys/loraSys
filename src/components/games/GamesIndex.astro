@@ -1,7 +1,7 @@
 ---
 import { buildWorkPage } from '../../lib/games/catalog'
-import { playHref, workSlugForTarget } from '../../lib/games/play-link'
-import type { SiteLocale } from '@/i18n/site'
+import { playHref } from '../../lib/games/play-link'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
 
 import Layout from '@/layouts/BaseLayout.astro'
 import Icon from '@/components/ui/Icon.astro'
@@ -14,18 +14,13 @@ interface Props {
 const { locale } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
-const base = import.meta.env.BASE_URL
 const title = t('游戏', 'Games')
 const lead = t(
   '在云海上空驾驶飞机，或在海岛球场拦住一记推杆。选一款，直接在浏览器里玩。',
   'Fly above the clouds or foil a putt on an island. Pick a game to play in your browser.'
 )
-const { works, catalog } = buildWorkPage(base, locale)
-const listPath = `${base.replace(/\/+$/, '')}${en ? '/en/games' : '/games'}`
-const workPlayHref = (targetId: string): string => {
-  const slug = workSlugForTarget(targetId)
-  return slug ? playHref(listPath, slug) : listPath
-}
+const { works, catalog } = buildWorkPage(locale)
+const listPath = withBasePath(en ? '/en/games' : '/games')
 ---
 
 <Layout lang={locale} meta={{ title: `${title} · Lora`, description: lead }}>
@@ -67,7 +62,7 @@ const workPlayHref = (targetId: string): string => {
               <p class='game-summary'>{work.summary}</p>
               <a
                 class='game-play'
-                href={workPlayHref(work.targetId)}
+                href={playHref(listPath, work.id)}
                 data-player-target={work.targetId}
               >
                 <Icon name='play' size={18} />

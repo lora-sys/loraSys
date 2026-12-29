@@ -1,4 +1,4 @@
-export type TraceLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 
 export const TRACE_STORAGE_KEY = 'lora-visit-trace-v1'
 export const TRACE_PAGE_LIMIT = 40
@@ -144,7 +144,7 @@ export const traceSummary = (state: TraceState): TraceSummary => ({
   tracksPlayed: state.tracksPlayed.length
 })
 
-export const buildReceiptLines = (state: TraceState, locale: TraceLocale): ReceiptLine[] => {
+export const buildReceiptLines = (state: TraceState, locale: SiteLocale): ReceiptLine[] => {
   const en = locale === 'en-US'
   const summary = traceSummary(state)
   const lines: ReceiptLine[] = [
