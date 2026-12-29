@@ -1,4 +1,4 @@
-const FOCUS_DURATION_SECONDS = 25 * 60
+import { FOCUS_DURATION_SECONDS } from '../focus-clock'
 
 export const POSTCARD_STORAGE_KEY = 'lora-postcards-v1'
 const POSTCARD_COLLECTION_LIMIT = 24
@@ -14,11 +14,6 @@ const smooth = (value: number): number => {
 export const developProgress = (remainingSeconds: number): number => {
   if (!Number.isFinite(remainingSeconds)) return 0
   return clamp01(1 - remainingSeconds / FOCUS_DURATION_SECONDS)
-}
-
-export const formatRemaining = (seconds: number): string => {
-  const safe = Math.max(0, Math.ceil(Number.isFinite(seconds) ? seconds : 0))
-  return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`
 }
 
 export const sanitizePostcardNote = (input: string): string =>
