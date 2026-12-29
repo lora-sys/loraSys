@@ -12,13 +12,11 @@ interface Props {
 
 const { locale, compact = false, eager = false } = Astro.props
 const en = locale === 'en-US'
-const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 const places = travelPlaces.map((place) => ({
   ...place,
   name: place.name[locale],
   label: place.label[locale],
-  copy: place.copy[locale],
-  model: `${base}/room/${place.id === 'xian' ? 'xian-pagoda' : 'kagoshima-torii'}.glb`
+  copy: place.copy[locale]
 }))
 const activePlace = places[0]
 ---
@@ -438,7 +436,6 @@ const activePlace = places[0]
         label: string
         coordinates: [number, number]
         zoom: number
-        model: string
         copy: string
       }>
       const fullMap = !root.classList.contains('travel-map--compact')
