@@ -1,17 +1,26 @@
-# 文档索引
+# 开发指南
 
-本目录只保留当前有效的规范。历史设计与已完成的升级记录见 Git 历史，不再维护归档文档。
+[本地运行](../README.md#本地运行) · [操作权限与验证](../AGENTS.md) · [设计与锁定区](../DESIGN.md) · [交互与隐私](./interaction-matrix.md) · [文章与翻译](./mdx-content-contract.md)
 
-| 文档                                                 | 职责                                             |
-| ---------------------------------------------------- | ------------------------------------------------ |
-| [mdx-content-contract.md](./mdx-content-contract.md) | 文章导入与审核、MDX 组件、写作分类与媒体边界。   |
-| [article-translations.md](./article-translations.md) | 双语文章的翻译关系与校对规则。                   |
-| [interaction-matrix.md](./interaction-matrix.md)     | 交互反馈、等价路径与减少动态的全局约束。         |
-| [site-quality.md](./site-quality.md)                 | 自动化门禁无法覆盖的人工质量检查。               |
-| [seo-geo.md](./seo-geo.md)                           | 搜索元数据、结构化数据、LLM 发现文件与发布审计。 |
+## 从哪里改
 
-本地运行见 [README](../README.md)，开发约定见 [AGENTS.md](../AGENTS.md)。
+| 任务 | 入口 |
+| --- | --- |
+| 改站点信息或页面 | 站点配置在 `src/site.config.ts`，路由在 `src/pages/`，中英文页面共用 `src/components/` 和 `src/layouts/`。 |
+| 调整作品展示 | `src/data/project-curation.ts` 管理首页精选、排序和已下线的链接。首页取名单中能找到的前三项，作品页按 `featuredRank` 展示精选，Archive 展开完整目录。 |
+| 更新 GitHub 数据 | `scripts/` 处理外部 API，页面读取 `src/data/` 中的快照。外部贡献注明参与范围并链接到原项目或 PR。 |
+| 改文章渲染 | `src/plugins/` 处理 MDX 输出和代码块。新增文章组件要同步更新白名单和[组件表](./mdx-content-contract.md#组件)。 |
+| 添加游戏或评测作品 | 在 `src/data/games.ts` 登记双语信息、实机截图、运行路径、原件哈希和托管改动。HTML 放在 `public/games/runtime/`，截图放在 `public/images/games/`。 |
 
-## 主题来源
+命令以 [package.json](../package.json) 为准。生产构建包含 Pagefind 索引，运行 `bun run preview` 可在本地查看。推送到 `main` 会触发 [GitHub Pages 部署](../.github/workflows/deploy.yml)。
 
-本站基于 [Astro Theme Pure v4.1.4](https://github.com/cworld1/astro-theme-pure/tree/0c42dd864fb1be533c606f88543f65cb551c0547)（提交 `0c42dd864fb1be533c606f88543f65cb551c0547`）。[主题源码](../packages/pure/) 已针对本站和 GitHub Pages 做了修改，并保留了上游的 [Apache-2.0 许可证](../packages/pure/LICENSE)。
+## 路由与搜索
+
+- 用 `src/i18n/site.ts` 的 `withBasePath` 生成站内链接。作品和写作分别用 `/work`、`/writing`，英文列表加 `/en` 前缀。写作筛选沿用 `/writing/<kind>/<value>` 和 `/writing/language/<language>`。
+- 文章永久地址为 `/blog/<id>`。旧列表 `/projects`、`/blog` 及旧分页只做 `noindex` 跳转，保留查询参数和锚点。英文文章别名 `/en/writing/<id>` 指向原文或译文各自的永久地址。
+- `src/components/BaseHead.astro` 生成标题、摘要、canonical、语言链接和分享信息。结构化数据见 `src/utils/seo.ts` 与 `src/components/seo/`，只写有来源的事实。新建双语页面时核对双向 `hreflang` 和 `x-default`。
+- 改公开路由时核对 `astro.config.ts` 的站点地图过滤规则，以及 `robots.txt`、`llms.txt`、`llms-full.txt` 和 RSS 的链接。两份 LLM 索引用绝对地址。修改 AI 爬虫访问策略须经维护者确认。
+
+## 代码来源
+
+本站直接使用 Astro、MDX、UnoCSS 和 Pagefind。部分代码改编自 CWorld 的 [Astro Theme Pure v4.1.4](https://github.com/cworld1/astro-theme-pure/tree/0c42dd864fb1be533c606f88543f65cb551c0547)，按 [Apache-2.0](../LICENSE) 许可使用。改编范围包括明暗模式、文章渲染插件，以及目录、分页、返回顶部和箭头链接组件。

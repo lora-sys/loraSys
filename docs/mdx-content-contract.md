@@ -1,58 +1,52 @@
-# Blog MDX content contract
+# 文章与翻译
 
-`src/content/blog` accepts Markdown and MDX. Existing `.md` articles stay unchanged until a content update.
+## 导入与审核
 
-## Import a local HTML draft
+把源 HTML 放在仓库外，在仓库根目录运行：
 
-1. Save the HTML file outside the repository. Run this command from the repository root:
+```bash
+bun run article:import --input ../article.html --title "文章标题" --source-url https://example.com/article
+```
 
-   ```bash
-   bun run article:import --input ../article.html --title "Article title" --source-url https://example.com/article
-   ```
+导入器只在 `content-drafts/review/` 生成标有 `needs-review` 的本地草稿，不下载图片。默认输出 Markdown，可加 `--format mdx`。自定义 `--output` 也必须在审核目录内。
 
-2. The importer creates `content-drafts/review/` on demand. Git ignores this directory. The importer writes a Markdown draft with `status: needs-review`. It does not download images or publish the article.
-3. Check the title, source, rights, attribution, images, links, code blocks, and frontmatter. After approval, move the article to `src/content/blog/` and run `bun run content:validate`.
+先确认来源、授权和署名，再核对附件、链接、代码和元数据。获批后才能移入 `src/content/blog/`。`bun run content:validate` 不扫描审核稿，也不改变审核状态。
 
-Use `--format mdx` for MDX. The importer resolves relative `--output` paths from the repository root. Output files must stay in the review directory and end in `.md` or `.mdx`. Run `bun run article:import --help` for all options.
+## 元数据与媒体
 
-## Classification
+- [文章结构](../src/content.config.ts) 要求 `title`、`description`、`publishDate`、`contentType` 和 `topics`。标题最多 60 个字符，摘要最多 160 个字符。按[分类表](../src/data/writing-taxonomy.json)填写类型、1 至 5 个不重复的主题和可选的 `series`。
+- 更新时保留 slug、首次发布日期、已有分类和历史 `tags`。需要组件时可把 `.md` 改为同名 `.mdx`，永久地址不变。
+- 图片放入 `src/assets/blog/<slug>/`，补齐描述性 alt。替换已审核的封面或图解时，重新审核并同步更新文章和 `src/data/blog-visuals.json`。插画不能充当实测证据。
 
-Every published article declares `contentType`, `topics`, and `publishDate`; `series` is optional. Canonical IDs live in `src/data/writing-taxonomy.json`. `src/content.config.ts` and `bun run content:validate` reject missing or unknown values, empty or duplicate topics, and more than five topics.
+## 翻译
 
-A type describes what the reader gets, a topic describes the subject, and a series groups installments. Language is separate. Preserve reviewed classifications and historical `tags`.
+每个语言版本单独写一篇，使用自己的 `/blog/<id>` 和 canonical。语言默认 `zh-CN`。译稿用 `translationOf` 指向原文的 slug。例如 `free-vision-skill-en.mdx` 的英文译稿声明如下：
 
-## Security boundary
+```yaml
+language: 'en-US'
+translationOf: 'free-vision-skill'
+```
 
-MDX is declarative content, not application code. `scripts/validate-blog-mdx.mjs` rejects imports, exports, JavaScript expressions, scripts, inline handlers, client directives, iframes, objects, embeds, `set:html`, `is:inline`, and components outside its allowlist. Mermaid stays in fenced `mermaid` blocks rendered by the route with strict security. Keep ordinary Markdown for blockquotes and tables.
+原文无需反向字段，站点自动生成语言切换和双向 `hreflang`。同一原文每种语言只保留一篇译稿。译稿须指向另一种语言的原文，公开译稿不能指向草稿。
 
-## Component selection
+注明译文身份，保留原文发布日期和更新日期。逐节核对事实、来源和代码行为，也要对照组件、媒体和图中文字。原文变更后单独校对译稿，不自动覆盖。
 
-Use Markdown unless a component reduces reading effort. Do not repeat the same information in prose and several components. Keep the body understandable without opening tabs or running an interactive artifact.
+## 组件
 
-| Component | Use | Syntax and limits |
+正文应能独立读懂。引用和表格用 Markdown。图表只解释正文已有的关系和数据，标题、图例、单位与提示跟随文章语言。标明数据来源，推算值给出算式，示例须注明。
+
+| 组件 | 适用内容 | 静态字符串参数与上限 |
 | --- | --- | --- |
-| `Callout` | Source-backed warning, limitation, definition, or note | `tone="note\|tip\|warning\|data"`, optional `title`, Markdown children |
-| `StatStrip` | Two to four compact source values | `stats="value::label\|value::label"`, required `source`; never estimate values |
-| `ProcessSteps` | A real ordered workflow | `title="..."`, `steps="heading::body\|heading::body"` |
-| `ComparePanel` | Two approaches or states under the same conditions | `title`, `leftTitle`, `left`, `rightTitle`, `right`; lists use `\|` |
-| `OptionTabs` | Two to four real alternatives | `items="label::summary::detail one;;detail two\|..."`; use a table when comparison is easier |
-| `DataChart` | Small numeric comparison or ordered series | `labels` and `values` use `\|`; at most 12 non-negative values; include `source` |
-| `ArchitectureStack`, `EvidenceFlow`, `TraceExplorer` | An architecture, evidence path, or trace the article explains | Read the component props and an existing article first; never present an example as a real run |
+| `Callout` | 定义、限制、提醒 | `tone` 选 `note`、`tip`、`warning` 或 `data`，可加 `title`，内容写 Markdown |
+| `StatStrip` | 2 至 4 个有出处的数字，不用估算值 | `stats="数值::标签\|数值::标签"`，用 `source` 注明来源 |
+| `ProcessSteps` | 顺序操作 | `steps="标题::说明"`，最多 7 步 |
+| `ComparePanel` | 同条件下的两种方案 | `leftTitle`、`rightTitle`、`left`、`right`，每侧最多 6 项 |
+| `OptionTabs` | 分别查看 2 至 4 个选项 | `items="标签::摘要::细节一;;细节二"` |
+| `DataChart` | 数值对比 | `title`、一一对应的 `labels` 和 `values`，最多 12 个非负数，用 `source` 注明来源 |
+| `ArchitectureStack` | 架构分层 | `layers="名称::摘要::细节"`，最多 6 层 |
+| `EvidenceFlow` | 证据来源与去向 | `items="名称::说明"`，最多 6 项 |
+| `TraceExplorer` | 执行轨迹 | `steps="名称::状态::说明"`，最多 8 步 |
 
-The `|`, `::`, and `;;` characters separate component fields and items. Use Markdown when content needs those characters. Do not guess unsupported escaping. Component props are static strings; code, JSON, and brace examples belong in fenced code.
+多项用 `|` 分隔，字段用 `::` 分隔，选项内的细节用 `;;` 分隔。内容含分隔符时改用 Markdown。流程图用 `mermaid` 围栏代码块，复杂图按章节拆分。
 
-Mermaid is for a flow, sequence, state model, or architecture already explained in the article. Do not add it for decoration. Every relationship needs support in the body or source. Keep diagrams readable on mobile and split complex diagrams to match the corresponding sections.
-
-Use `DataChart` only when the source provides suitable numbers or the article shows the derived arithmetic. Label illustrative values as examples, never as measurements.
-
-## Media and overrides
-
-- Copy images to `src/assets/blog/<slug>/`.
-- Keep the reviewed covers and diagram records in `src/data/blog-visuals.json`. The covers are illustrations, not source evidence. Review each replacement and update the article and manifest together. Run `bun run content:validate` to check that they match.
-- Do not change factual claims or add unsupported numbers for presentation.
-
-## Maintenance
-
-An article may move from `.md` to the same-slug `.mdx` without changing its public URL. Prefer Mermaid, local images, `Callout`, `StatStrip`, and `DataChart` over large inline SVG blocks.
-
-Editorial review may shorten repetition, split dense paragraphs, and remove promotional claims. Keep measured, illustrative, and source-reported numbers distinct.
+[文章路由](../src/pages/blog/[...id].astro) 统一注入[白名单组件](../scripts/lib/mdx-components.mjs)。正文不写导入、导出或 JavaScript 表达式。禁用脚本、样式块、内联事件和嵌入页面，也禁用 `client:*`、`set:html` 和 `is:inline`。代码与 JSON 示例放在围栏代码块内。链接用 Markdown 语法。
