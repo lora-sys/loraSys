@@ -32,16 +32,6 @@ export const profile = {
       period: '2023.07 — 2027.07'
     }
   ],
-  social: [
-    ['GitHub', 'https://github.com/lora-sys', 'github-circle'],
-    ['LinkedIn', 'https://www.linkedin.com/in/lora-sys/', 'linkedin'],
-    ['X', 'https://x.com/MierPiter33280', 'x'],
-    ['PeerList', 'https://peerlist.io/mierpiter', 'earth'],
-    ['YouTube', 'https://www.youtube.com/@MierPiter33280', 'youtube'],
-    ['Bilibili', 'https://space.bilibili.com/431821023', 'video'],
-    ['Zhihu', 'https://www.zhihu.com/people/lorry-23-28-30', 'document'],
-    ['Email', 'mailto:lorasys@outlook.com', 'email']
-  ] as const
 } as const
 
 export const profileZh = {

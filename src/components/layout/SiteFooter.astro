@@ -4,7 +4,6 @@ import { primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
 
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import VisitReceipt from '@/components/experiences/VisitReceipt.astro'
-import AtmosphereControl from '@/components/experiences/AtmosphereControl.astro'
 import Icon from '@/components/ui/Icon.astro'
 import { terms } from '@/site-config'
 const mochiMark = withBasePath('/favicon/lora-mark-180.png')
@@ -123,7 +122,6 @@ const navIcons = {
       </div>
     </nav>
   </div>
-  <AtmosphereControl locale={locale} />
   <VisitReceipt locale={locale} />
   <div class='colophon'>
     <span class='copyright'>© {new Date().getFullYear()} Lora</span>

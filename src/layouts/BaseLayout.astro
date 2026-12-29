@@ -7,7 +7,6 @@ import IconSprite from '@/components/ui/IconSprite.astro'
 import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
-import XrayOverlay from '@/components/experiences/XrayOverlay.astro'
 import SiteHeader from '@/components/layout/SiteHeader.astro'
 import { SEARCH_KIND_FILTER, searchKindForPath } from '@/utils/search'
 import config from '@/site-config'
@@ -141,7 +140,6 @@ const alternatePath =
       </div>
       <div class='site-footer'>
         <SiteFooter locale={locale} />
-        <XrayOverlay locale={locale} />
         <script>
           if (
             !matchMedia('(prefers-reduced-motion: reduce)').matches &&

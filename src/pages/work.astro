@@ -4,7 +4,6 @@ import contributionSnapshot from '@/data/external-contributions'
 import { demoByRepo } from '@/data/project-demos'
 import { getProjectStories } from '@/data/project-stories'
 import { projects } from '@/data/projects'
-import { socialLinks } from '@/data/social'
 import syncReport from '@/data/sync-report.json'
 import { getThemeRoadmap } from '@/data/theme-roadmap'
 import { withBasePath } from '@/i18n/site'
@@ -47,9 +46,6 @@ const themeRoadmap = getThemeRoadmap(
   projects,
   allPosts.map((post) => ({ id: post.id, title: post.data.title }))
 )
-const creatorChannels = socialLinks.filter((link) =>
-  ['YouTube', 'Bilibili', '知乎', '小红书'].includes(link.name)
-)
 const contributionAllowlist = new Set(
   (contributionSnapshot.allowlist ?? []).map((repository) => repository.toLowerCase())
 )
@@ -72,14 +68,6 @@ const directoryItems: DirectoryItem[] = [
     href: withBasePath(`/blog/${post.id}`),
     source: 'lora-sys' as const,
     detail: post.data.language === 'zh-CN' ? '中文长文' : '英文原文'
-  })),
-  ...creatorChannels.map((channel) => ({
-    kind: 'Channel' as const,
-    title: channel.name,
-    meta: channel.handle,
-    href: channel.href,
-    source: 'External' as const,
-    detail: channel.description
   })),
   ...selectedContributions.map((contribution) => ({
     kind: 'Contribution' as const,
