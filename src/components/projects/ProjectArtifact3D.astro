@@ -102,7 +102,7 @@ const { kind, objectKind = null, accent = '#c97855', label = '' } = Astro.props
         if (objectKind === 'glassbox' || objectKind === 'trustops') {
           const { mountObjectArtifact } = await import('../../lib/object-artifact-3d')
           if (disposed) return
-          let objectArtifact = mountObjectArtifact(stage, { kind: objectKind })
+          let objectArtifact = mountObjectArtifact(stage, objectKind)
           if (!stage.querySelector('canvas')) {
             objectArtifact?.dispose()
             objectArtifact = null

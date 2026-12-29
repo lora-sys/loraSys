@@ -1,14 +1,13 @@
 import * as THREE from 'three'
 
-import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL, type Phase2Stage } from './phase2-common'
+import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL } from './phase2-common'
 import { applyLabelToDiscTexture } from './phase2/label-texture'
 import {
   TURNTABLE_SPIN_RATE,
   createTurntableState,
-  stepTurntable,
-  type TurntableState
+  stepTurntable
 } from './phase2/state-machine'
-import { createFrameLoop, type VisibilityGate } from './phase2/visibility'
+import { createFrameLoop } from './phase2/visibility'
 
 export interface TurntableTrack {
   name: string
@@ -20,9 +19,9 @@ export interface TurntableTrack {
 export interface VinylTurntableOptions {
   tracks: TurntableTrack[]
   reducedMotion: boolean
-  initialTrack?: number
-  onReady?: () => void
-  onLoadError?: () => void
+  initialTrack: number
+  onReady: () => void
+  onLoadError: () => void
 }
 
 export interface VinylTurntableHandle {
@@ -33,9 +32,6 @@ export interface VinylTurntableHandle {
   setReducedMotion: (reduced: boolean) => void
   setActive: (active: boolean) => void
   dispose: () => void
-  readonly state: TurntableState
-  readonly gate: VisibilityGate
-  readonly active: boolean
 }
 
 const ACCENTS = ['#c73e2e', '#b63b46', '#cc5a3c']
@@ -61,12 +57,8 @@ export function mountVinylTurntable(
   host: HTMLElement,
   options: VinylTurntableOptions
 ): VinylTurntableHandle | null {
-  const stageOrNull = createPhase2Stage(host, { lowPower: false })
-  if (!stageOrNull || !stageOrNull.ensureSize()) {
-    stageOrNull?.teardown()
-    return null
-  }
-  const stage: Phase2Stage = stageOrNull
+  const stage = createPhase2Stage(host)
+  if (!stage) return null
   const { scene, camera, renderer } = stage
 
   // Same warm exposure family as the Kagoshima torii, with a darker step in dark mode.
@@ -219,7 +211,7 @@ export function mountVinylTurntable(
   restPost.castShadow = true
   tonearmNode.add(restPost)
 
-  const initialTrack = options.initialTrack ?? 0
+  const initialTrack = options.initialTrack
   let state = createTurntableState(initialTrack)
   let progress: { positionMs: number; durationMs: number; at: number; playing: boolean } | null = null
   let reducedMotion = options.reducedMotion
@@ -278,18 +270,10 @@ export function mountVinylTurntable(
   // Expansion owns the loop lifecycle: the IntersectionObserver gate can miss a
   // freshly revealed display:none stage and leave playback frozen on one frame.
   let active = true
-  const gate: VisibilityGate = {
-    get active() {
-      return active && !disposed
-    },
-    dispose: () => {
-      active = false
-    }
-  }
 
   let last = performance.now()
   const loop = createFrameLoop(
-    gate,
+    () => active && !disposed && !document.hidden,
     () => {
       applyState()
       if (!disposed) renderer.render(scene, camera)
@@ -424,22 +408,13 @@ export function mountVinylTurntable(
     applyState()
     renderer.render(scene, camera)
     loop.schedule()
-    options.onReady?.()
+    options.onReady()
   }
   void loadModels().catch(() => {
-    if (!disposed) options.onLoadError?.()
+    if (!disposed) options.onLoadError()
   })
 
-  const handle: VinylTurntableHandle = {
-    get state() {
-      return state
-    },
-    get gate() {
-      return gate
-    },
-    get active() {
-      return active && !disposed
-    },
+  return {
     play: () => {
       state = stepTurntable(state, { type: 'PLAY' })
       loop.schedule()
@@ -466,7 +441,6 @@ export function mountVinylTurntable(
     setActive,
     dispose: () => {
       disposed = true
-      gate.dispose()
       loop.cancel()
       themeObserver.disconnect()
       destroyListeners.forEach((off) => off())
@@ -474,5 +448,4 @@ export function mountVinylTurntable(
       stage.teardown()
     }
   }
-  return handle
 }

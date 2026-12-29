@@ -21,14 +21,10 @@ const CAMERA_SHIFT_KAGOSHIMA = new THREE.Vector3(0.4, -0.08, -0.2)
 
 export function mountMapDiorama3D(
   container: HTMLElement,
-  options: { city: 'xian' | 'kagoshima'; label: (zh: string, en: string) => string }
+  initialCity: 'xian' | 'kagoshima'
 ): MapDiorama3DHandle | null {
-  const stageOrNull = createPhase2Stage(container, { lowPower: false })
-  if (!stageOrNull || !stageOrNull.ensureSize()) {
-    stageOrNull?.teardown()
-    return null
-  }
-  const stage = stageOrNull
+  const stage = createPhase2Stage(container)
+  if (!stage) return null
   const { scene, camera, renderer, materials } = stage
   // Match the shared phase-2 stage exposure so the Xi'an tower keeps its carved
   // detail and cream/vermilion separation instead of blowing out in light mode.
@@ -62,7 +58,7 @@ export function mountMapDiorama3D(
   let disposed = false
   let contextLost = false
   let frame = 0
-  let currentCity: 'xian' | 'kagoshima' = options.city
+  let currentCity = initialCity
   let moveStart = -1
   let fromCamera = CAMERA_HOME.clone()
   let toCamera = CAMERA_HOME.clone()
@@ -78,12 +74,12 @@ export function mountMapDiorama3D(
     moveStart = -1
   }
   const schedule = () => {
-    if (frame || disposed || contextLost || !stage.resized || !gate.active) return
+    if (frame || disposed || contextLost || !gate.active) return
     frame = requestAnimationFrame(animate)
   }
   function animate(now: number) {
     frame = 0
-    if (disposed || !gate.active || contextLost || !stage.resized) return
+    if (disposed || !gate.active || contextLost) return
     if (moveStart >= 0) {
       const progress = Math.min(1, (now - moveStart) / 360)
       const eased = 1 - Math.pow(1 - progress, 3)
@@ -120,9 +116,8 @@ export function mountMapDiorama3D(
   }
 
   const gate = createVisibilityGate(container, {
-    threshold: 0.05,
     onActivate: () => {
-      if (!contextLost && stage.resized) {
+      if (!contextLost) {
         schedule()
         render()
       }
@@ -158,15 +153,13 @@ export function mountMapDiorama3D(
     })
   ]).then(() => {
     if (disposed) return
-    applyCity(options.city, false)
+    applyCity(initialCity, false)
     container.dataset.dioramaReady = 'true'
     render()
   }).catch(() => {
     if (!disposed) container.dataset.dioramaReady = 'error'
   })
 
-  void materials
-  void options.label
   return {
     setCity(city) { applyCity(city, true) },
     dispose() {

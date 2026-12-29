@@ -1,11 +1,11 @@
 ---
 import 'leaflet/dist/leaflet.css'
 
-import type { NowLocale } from '@/data/now-timeline'
+import type { SiteLocale } from '@/i18n/site'
 import { formatCoordinates, travelPlaces } from '@/data/travel-places'
 
 interface Props {
-  locale: NowLocale
+  locale: SiteLocale
   compact?: boolean
   eager?: boolean
 }
@@ -479,10 +479,7 @@ const activePlace = places[0]
         try {
           const { mountMapDiorama3D } = await import('../../lib/map-diorama-3d')
           if (disposed || request !== landmarkRequest || active.id !== place.id) return
-          landmark3d = mountMapDiorama3D(landmarkStage, {
-            city: place.id === 'kagoshima' ? 'kagoshima' : 'xian',
-            label: (zh, en) => (en ? en : zh)
-          })
+          landmark3d = mountMapDiorama3D(landmarkStage, place.id === 'kagoshima' ? 'kagoshima' : 'xian')
           if (!landmarkStage.querySelector('canvas')) {
             landmark3d?.dispose()
             landmark3d = null
