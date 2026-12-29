@@ -1,7 +1,5 @@
 ---
 import {
-  getLocale,
-  hasAlternate,
   localeMeta,
   localizedPath,
   primaryNavigation,
@@ -12,51 +10,36 @@ import {
 import CommandPalette from '@/components/search/CommandPalette.astro'
 import Icon from '@/components/ui/Icon.astro'
 
-const pathname = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
-const sectionPath = pathname.replace(/^\/en(?=\/|$)/, '') || '/'
-const activeNav =
-  sectionPath.startsWith('/work') || sectionPath.startsWith('/projects/')
-    ? '/work'
-    : sectionPath.startsWith('/writing') || sectionPath.startsWith('/blog/')
-      ? '/writing'
-      : sectionPath.startsWith('/now')
-        ? '/now'
-        : sectionPath.startsWith('/about')
-          ? '/about'
-          : sectionPath.startsWith('/games')
-            ? '/games'
-            : sectionPath.startsWith('/model-eval')
-              ? '/model-eval'
-              : undefined
 interface Props {
-  locale?: SiteLocale
-  alternatePath?: string
+  locale: SiteLocale
+  pathname: string
+  alternate?: string
 }
-const locale = Astro.props.locale ?? getLocale(pathname)
+const { locale, pathname, alternate } = Astro.props
+const en = locale === 'en-US'
+const section = pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/$/, '')
 const copy = localeMeta(locale)
-const switchToDark = locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'
-const switchToLight = locale === 'en-US' ? 'Switch to light theme' : '切换到浅色主题'
+const switchToDark = en ? 'Switch to dark theme' : '切换到深色主题'
+const switchToLight = en ? 'Switch to light theme' : '切换到浅色主题'
 const menu = [
   ...primaryNavigation(locale),
-  {
-    href: locale === 'en-US' ? '/en/games' : '/games',
-    title: locale === 'en-US' ? 'Games' : '游戏',
-    icon: 'play' as const
-  },
-  {
-    href: locale === 'en-US' ? '/en/model-eval' : '/model-eval',
-    title: locale === 'en-US' ? 'Model evaluation' : '模型评测',
-    icon: 'chip' as const
-  },
-]
-const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-const alternate = Astro.props.alternatePath
-  ? withBasePath(Astro.props.alternatePath)
-  : hasAlternate(pathname, otherLocale)
-    ? withBasePath(localizedPath(pathname, otherLocale))
-    : undefined
-const home = withBasePath(locale === 'en-US' ? '/en' : '/')
-const search = withBasePath(locale === 'en-US' ? '/en/search' : '/search')
+  { path: '/about', title: en ? 'About' : '关于', icon: 'circle-user-round' },
+  { path: '/games', title: en ? 'Games' : '游戏', icon: 'play' },
+  { path: '/model-eval', title: en ? 'Model evaluation' : '模型评测', icon: 'chip' }
+].map(({ path, title, icon }) => {
+  const current = section === path || (path === '/work' && section.startsWith('/projects/'))
+  const within =
+    section.startsWith(`${path}/`) || (path === '/writing' && section.startsWith('/blog/'))
+  return {
+    title,
+    icon,
+    href: withBasePath(localizedPath(path, locale)),
+    current: current ? 'page' : within ? 'location' : undefined
+  } as const
+})
+const otherLocale = en ? 'zh-CN' : 'en-US'
+const home = withBasePath(localizedPath('/', locale))
+const search = withBasePath(localizedPath('/search', locale))
 const brandMark = withBasePath('/favicon/lora-mark-180.png')
 ---
 
@@ -64,9 +47,6 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   class='site-header'
   data-site-header
   data-pagefind-ignore='all'
-  data-section-path={withBasePath(
-    pathname.startsWith('/blog/') ? (locale === 'en-US' ? '/en/writing' : '/writing') : pathname
-  )}
 >
   <a class='brand' href={home} aria-label={locale === 'en-US' ? 'Lora home' : 'Lora 首页'}>
     <span class='brand-avatar' aria-hidden='true' data-mochi-avatar>
@@ -84,8 +64,8 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       menu.map((item) => (
         <a
           class='tactile-action'
-          href={withBasePath(item.href)}
-          aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}
+          href={item.href}
+          aria-current={item.current}
         >
           <Icon name={item.icon} size={15} />
           {item.title}
@@ -99,7 +79,6 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       class='search-link'
       href={search}
       data-command-trigger
-      data-command-alternate={alternate}
       data-search-label={copy.searchLabel}
       title={`${copy.searchLabel} (⌘ K)`}
       aria-label={`${copy.searchLabel} (⌘ K)`}
@@ -149,8 +128,8 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     {
       menu.map((item) => (
         <a
-          href={withBasePath(item.href)}
-          aria-current={activeNav === item.href.replace(/^\/en(?=\/|$)/, '') ? 'page' : undefined}
+          href={item.href}
+          aria-current={item.current}
         >
           <Icon name={item.icon} size={15} />
           {item.title}
@@ -168,7 +147,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   </nav>
 </header>
 
-<CommandPalette locale={locale} />
+<CommandPalette {locale} {alternate} />
 
 <script>
   import { enterFeedback, stopFeedback } from '@/utils/motion'
@@ -267,20 +246,6 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   mobileNav
     ?.querySelectorAll('a')
     .forEach((link) => link.addEventListener('click', () => setMenu(false)))
-  const currentPath = window.location.pathname.replace(/\/$/, '') || '/'
-  const sectionPath = header?.dataset.sectionPath?.replace(/\/$/, '') || currentPath
-  if (!document.body.hasAttribute('data-not-found')) {
-    document
-      .querySelectorAll<HTMLAnchorElement>(
-        '[data-primary-nav] a:not([hreflang]), [data-mobile-nav] a:not([hreflang])'
-      )
-      .forEach((link) => {
-        const linkPath = new URL(link.href, window.location.origin).pathname.replace(/\/$/, '') || '/'
-        if (linkPath === currentPath) link.setAttribute('aria-current', 'page')
-        else if (sectionPath === linkPath || currentPath.startsWith(`${linkPath}/`))
-          link.setAttribute('aria-current', 'location')
-      })
-  }
 
   document.addEventListener(
     'keydown',

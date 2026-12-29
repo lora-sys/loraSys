@@ -2,13 +2,13 @@ import * as THREE from 'three'
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { withBasePath } from '@/i18n/site'
 import { createWebGLRenderer } from './three-shared'
 
-const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/phase2`
-const DRACO_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/draco/`
+const BASE = withBasePath('/room/phase2')
 
 const dracoLoader = new DRACOLoader()
-dracoLoader.setDecoderPath(DRACO_PATH)
+dracoLoader.setDecoderPath(withBasePath('/draco/'))
 
 const loader = new GLTFLoader()
 loader.setMeshoptDecoder(MeshoptDecoder)

@@ -5,12 +5,17 @@ import { visit } from 'unist-util-visit'
 
 const rehypeArticle: Plugin<[{ base: string }], Root> = ({ base }) => (tree) => {
   visit(tree, 'element', (node, index, parent) => {
-    if (node.tagName === 'img') {
-      const { src } = node.properties
-      if (typeof src === 'string' && /^\/(?!\/)/.test(src) && !src.startsWith(`${base}/`)) {
-        node.properties.src = `${base}${src}`
+    if (node.tagName === 'img' || node.tagName === 'a') {
+      const key = node.tagName === 'img' ? 'src' : 'href'
+      const path = node.properties[key]
+      if (
+        typeof path === 'string' &&
+        /^\/(?!\/)/.test(path) &&
+        path !== base &&
+        !path.startsWith(`${base}/`)
+      ) {
+        node.properties[key] = `${base}${path}`
       }
-      return
     }
 
     if (/^h[1-6]$/.test(node.tagName) && node.properties.id) {

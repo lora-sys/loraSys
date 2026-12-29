@@ -1,4 +1,4 @@
-import type { SiteLocale } from '@/i18n/site'
+import { localizedPath, siteBase, withBasePath, type SiteLocale } from '@/i18n/site'
 
 import { searchKindForPath } from '@/utils/search'
 import { completePagefindResult, type PagefindResultData } from '@/utils/search-excerpt'
@@ -53,13 +53,6 @@ interface PagefindModule {
 let pagefindPromise: Promise<PagefindModule> | undefined
 let commandIndexPromise: Promise<StaticCommandEntry[]> | undefined
 
-const normalizeBase = (baseUrl: string): string => baseUrl.replace(/\/$/, '')
-
-const withBase = (baseUrl: string, path: string): string => `${baseUrl}${path}`
-
-const localizedPath = (locale: SiteLocale, path: string): string =>
-  locale === 'en-US' ? `/en${path === '/' ? '' : path}` : path
-
 const normalizeSearchText = (value: string): string =>
   value
     .toLocaleLowerCase()
@@ -78,10 +71,10 @@ const isStaticCommandEntry = (value: unknown): value is StaticCommandEntry => {
   )
 }
 
-async function loadCommandIndex(baseUrl: string): Promise<StaticCommandEntry[]> {
+async function loadCommandIndex(): Promise<StaticCommandEntry[]> {
   if (!commandIndexPromise) {
     commandIndexPromise = (async () => {
-      const indexUrl = new URL(`${normalizeBase(baseUrl)}/command-index.json`, window.location.href)
+      const indexUrl = withBasePath('/command-index.json')
       const response = await fetch(indexUrl, { headers: { Accept: 'application/json' } })
       if (!response.ok) throw new Error(`Command index request failed: ${response.status}`)
       const entries: unknown = await response.json()
@@ -97,11 +90,10 @@ async function loadCommandIndex(baseUrl: string): Promise<StaticCommandEntry[]> 
 
 export function createCommandActions(
   locale: SiteLocale,
-  baseUrl: string,
   options: { email: string; alternateUrl: string }
 ): CommandAction[] {
   const zh = locale === 'zh-CN'
-  const path = (value: string) => withBase(baseUrl, localizedPath(locale, value))
+  const path = (value: string) => withBasePath(localizedPath(value, locale))
   const common = (zhLabel: string, enLabel: string, zhDetail: string, enDetail: string) => ({
     label: zh ? zhLabel : enLabel,
     detail: zh ? zhDetail : enDetail
@@ -209,11 +201,10 @@ export function commandKindLabel(kind: CommandResultKind, locale: SiteLocale): s
   return labels[kind][locale === 'en-US' ? 1 : 0]
 }
 
-function canonicalResultUrl(value: string, baseUrl: string): URL | undefined {
+function canonicalResultUrl(value: string): URL | undefined {
   const url = new URL(value, window.location.href)
-  const base = normalizeBase(baseUrl)
   const path = url.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '') || '/'
-  const inBase = !base || path === base || path.startsWith(`${base}/`)
+  const inBase = path === siteBase || path.startsWith(`${siteBase}/`)
   if (url.origin !== window.location.origin || !inBase) return undefined
   url.pathname = path
   url.search = ''
@@ -225,15 +216,12 @@ function plainExcerpt(value: string): string {
   return (document.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-export async function loadPagefind(baseUrl: string): Promise<PagefindModule> {
+export async function loadPagefind(): Promise<PagefindModule> {
   if (!pagefindPromise) {
     pagefindPromise = (async () => {
-      const moduleUrl = new URL(
-        `${normalizeBase(baseUrl)}/pagefind/pagefind.js`,
-        window.location.href
-      )
-      const pagefind = (await import(/* @vite-ignore */ moduleUrl.href)) as PagefindModule
-      await pagefind.options({ baseUrl: `${normalizeBase(baseUrl)}/` })
+      const moduleUrl = withBasePath('/pagefind/pagefind.js')
+      const pagefind = (await import(/* @vite-ignore */ moduleUrl)) as PagefindModule
+      await pagefind.options({ baseUrl: `${siteBase}/` })
       return pagefind
     })().catch((error: unknown) => {
       pagefindPromise = undefined
@@ -245,19 +233,18 @@ export async function loadPagefind(baseUrl: string): Promise<PagefindModule> {
 
 async function searchPagefind(
   query: string,
-  baseUrl: string,
   limit: number
 ): Promise<CommandSearchResult[]> {
-  const pagefind = await loadPagefind(baseUrl)
+  const pagefind = await loadPagefind()
   const response = await pagefind.search(query)
   const results = await Promise.all(
     response.results
       .slice(0, limit * 2)
       .map(async (result): Promise<CommandSearchResult | undefined> => {
         const data = completePagefindResult(await result.data())
-        const url = canonicalResultUrl(data.url, baseUrl)
+        const url = canonicalResultUrl(data.url)
         if (!url) return undefined
-        const kind = searchKindForPath(url.pathname, baseUrl)
+        const kind = searchKindForPath(url.pathname)
         if (kind === 'archive') return undefined
         return {
           id: url.href.replace(/\/$/, ''),
@@ -331,14 +318,13 @@ function searchStaticIndex(
 
 export async function searchStaticCommands(
   query: string,
-  baseUrl: string,
   locale: SiteLocale,
   limit = 8
 ): Promise<CommandSearchResult[]> {
   const trimmedQuery = query.trim()
   if (!trimmedQuery) return []
   try {
-    const entries = await loadCommandIndex(baseUrl)
+    const entries = await loadCommandIndex()
     return searchStaticIndex(entries, trimmedQuery, locale).slice(0, limit)
   } catch {
     return []
@@ -346,14 +332,13 @@ export async function searchStaticCommands(
 }
 
 /** Warm the small static index and the pagefind bundle before the first keystroke. */
-export function preloadSearch(baseUrl: string): void {
-  void loadCommandIndex(baseUrl).catch(() => {})
-  void loadPagefind(baseUrl).catch(() => {})
+export function preloadSearch(): void {
+  void loadCommandIndex().catch(() => {})
+  void loadPagefind().catch(() => {})
 }
 
 export async function searchCommandIndex(
   query: string,
-  baseUrl: string,
   locale: SiteLocale,
   limit = 8
 ): Promise<CommandSearchResult[]> {
@@ -361,8 +346,8 @@ export async function searchCommandIndex(
   if (!trimmedQuery) return []
 
   const [indexSettled, pagefindSettled] = await Promise.allSettled([
-    loadCommandIndex(baseUrl),
-    searchPagefind(trimmedQuery, baseUrl, limit)
+    loadCommandIndex(),
+    searchPagefind(trimmedQuery, limit)
   ])
   if (indexSettled.status === 'rejected' && pagefindSettled.status === 'rejected') {
     throw new Error('Search indexes are unavailable')

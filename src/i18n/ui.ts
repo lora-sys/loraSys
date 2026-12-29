@@ -1,11 +1,8 @@
-import type { SiteLocale } from './site'
+import { withoutBasePath, type SiteLocale } from './site'
 
 // UI language belongs to the page, not to repository names or article bodies.
-export const uiLocale = (pathname: string): SiteLocale => {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-  const local = base && (pathname === base || pathname.startsWith(`${base}/`)) ? pathname.slice(base.length) : pathname
-  return /^\/en(?:\/|$)/.test(local) ? 'en-US' : 'zh-CN'
-}
+export const uiLocale = (pathname: string): SiteLocale =>
+  /^\/en(?:\/|$)/.test(withoutBasePath(pathname)) ? 'en-US' : 'zh-CN'
 export const text = (locale: SiteLocale, zh: string, en: string) => locale === 'en-US' ? en : zh
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dateParts = (value: Date | string) => {
