@@ -1,5 +1,3 @@
-/** Pure tonearm + disc state machine shared by the 3D scene and its tests. */
-
 export type TurntablePhase =
   | 'resting'
   | 'dropping'

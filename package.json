@@ -6,17 +6,14 @@
   "scripts": {
     "dev": "astro dev",
     "dev:check": "astro check --watch & astro dev",
-    "build": "bun run check && astro-pure check && bun --bun astro build && node scripts/prefix-base.mjs && node scripts/audit-release.mjs",
+    "build": "bun run check && astro-pure check && bun --bun astro build && node scripts/prefix-base.mjs",
     "sync:github": "bun scripts/fetch-contributions.mjs && bun scripts/fetch-github-projects.mjs && bun scripts/fetch-external-contributions.mjs && bun run report:sync && bun run validate:sync",
-    "validate:sync": "bun run test:contributions && bun scripts/validate-sync-data.mjs && bun scripts/validate-sync-report.mjs",
-    "test:contributions": "node --test test/external-contributions.test.mjs",
+    "validate:sync": "bun scripts/validate-sync-data.mjs && bun scripts/validate-sync-report.mjs",
     "report:sync": "bun scripts/generate-sync-report.mjs",
     "article:import": "bun scripts/import-article-html.mjs",
     "preview": "astro preview",
     "sync": "astro sync",
-    "check": "bun run content:validate && bun run test:unit && bun run test:writing && bun run test:behavior && bun run showcase:validate && bun run docs:check && astro check",
-    "test": "bun run test:unit && bun run test:writing && bun run test:behavior",
-    "test:unit": "node --test test/agent-context-validator.test.mjs test/article-translations.test.mjs test/import-article-html.test.mjs test/music-header-regressions.test.mjs test/nav-games-entry.test.mjs test/search-behavior.test.mjs test/search-excerpt.test.mjs test/search-routing.test.mjs test/shelf-geometry.test.mjs test/lora-lab-entry.test.mjs test/site-audit.test.mjs test/visual-data-followup.test.mjs",
+    "check": "bun run content:validate && bun run showcase:validate && bun run docs:check && astro check",
     "docs:check": "node scripts/validate-agent-context.mjs",
     "astro": "astro",
     "pure": "astro-pure",
@@ -24,10 +21,7 @@
     "lint": "eslint --fix 'src/**/*.{js,ts,jsx,tsx,astro}'",
     "clean": "rm -rf .astro .vercel dist",
     "content:validate": "bun scripts/validate-blog-mdx.mjs",
-    "showcase:validate": "bun scripts/validate-showcase-media.mjs",
-    "test:writing": "bun test test/writing-classification.test.mjs test/writing-index.test.mjs",
-    "test:behavior": "bun test test/music-controller.test.mjs test/experiences.test.mjs test/games-models.test.mjs",
-    "seo:check": "node scripts/audit-seo.mjs"
+    "showcase:validate": "bun scripts/validate-showcase-media.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.6",

@@ -1,5 +1,3 @@
-/** Pure playback-state rules shared by the turntable controller and its tests. */
-
 export interface SpotifyPlaybackPayload {
   position?: number
   duration?: number
