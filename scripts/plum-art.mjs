@@ -2,8 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const PLUM_SEED = 73129
-export const PLUM_DURATION = 4200
+const PLUM_SEED = 73129
 
 const anchors = [
   { id: 'north-east', x: 1.018, y: 0.055, angle: 2.53 },
@@ -36,12 +35,12 @@ function availableGrowth(anchor, width, height) {
  * One seeded branch system in a 1000-unit local space. Anchors stay in viewport
  * fractions so the same geometry reaches every edge without cropping.
  */
-export function createPlumGeometry() {
+function createPlumGeometry() {
   const random = seededRandom(PLUM_SEED)
   const branches = []
   const buds = []
 
-  const grow = ({ anchorIndex, x, y, angle, length, depth, start, end }) => {
+  const grow = ({ anchorIndex, x, y, angle, length, depth }) => {
     const steps = depth === 0 ? 10 : depth === 1 ? 7 : 5
     const points = [[x, y]]
     let previousX = x
@@ -54,9 +53,6 @@ export function createPlumGeometry() {
     }
     branches.push({
       anchor: anchorIndex,
-      depth,
-      start,
-      end,
       width: [2.5, 1.45, 0.9, 0.55][depth],
       points
     })
@@ -69,18 +65,15 @@ export function createPlumGeometry() {
           x: point[0] + (random() - 0.5) * 8,
           y: point[1] + (random() - 0.5) * 8,
           radius: 3.2 + random() * 2.4,
-          angle: random() * Math.PI,
-          warm: random() > 0.38,
-          start: end + bud * 0.018,
-          end: end + 0.12 + bud * 0.018
+          angle: random() * Math.PI
         })
+        // Preserve the seed sequence used by the published artwork after dropping bud colors.
+        random()
       }
       return
     }
 
-    const count = depth === 0 ? 3 : depth === 1 ? 2 : 2
-    const childStart = end
-    const childEnd = end + [0, 0.22, 0.19, 0.16][depth + 1]
+    const count = depth === 0 ? 3 : 2
     for (let child = 0; child < count; child++) {
       const spread = (child - (count - 1) / 2) * (0.62 + random() * 0.3)
       const origin = points[Math.round(((child + 1) / (count + 1)) * (points.length - 1))]
@@ -90,9 +83,7 @@ export function createPlumGeometry() {
         y: origin[1],
         angle: angle + spread + (random() - 0.5) * 0.16,
         length: length * (0.57 + random() * 0.12),
-        depth: depth + 1,
-        start: childStart,
-        end: childEnd
+        depth: depth + 1
       })
     }
   }
@@ -108,23 +99,14 @@ export function createPlumGeometry() {
       y: 0,
       angle: anchor.angle,
       length,
-      depth: 0,
-      start: index * 0.012,
-      end: index * 0.012 + 0.3
+      depth: 0
     })
   }
 
-  return {
-    version: 1,
-    seed: PLUM_SEED,
-    duration: PLUM_DURATION,
-    anchors,
-    branches,
-    buds
-  }
+  return { anchors, branches, buds }
 }
 
-export function createPlumSketch(p, width, height, layer, geometry) {
+function createPlumSketch(p, width, height, layer, geometry) {
   const { anchors } = geometry
   const unit = Math.min(width, height) / 1000
 
@@ -174,7 +156,6 @@ async function render() {
   const output = path.resolve(process.argv[2] || 'src/assets/art')
   await mkdir(output, { recursive: true })
   const geometry = createPlumGeometry()
-  await writeFile(path.join(output, 'plum-geometry.json'), `${JSON.stringify(geometry)}\n`)
 
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_EXECUTABLE })
   try {
@@ -216,4 +197,4 @@ async function render() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await render()
+await render()
