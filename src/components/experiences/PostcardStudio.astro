@@ -85,14 +85,12 @@ const copy = en
       previewNote: '预演',
       count: '张'
     }
-const initialPeriod = 'dusk' as const
 ---
 
 <section
   class='postcard-studio'
   lang={locale}
   data-postcard-studio
-  data-atmo-object='postcard'
   data-copy-preview={copy.preview}
   data-copy-preview-end={copy.previewEnd}
   data-copy-status-idle={copy.statusIdle}
@@ -122,7 +120,7 @@ const initialPeriod = 'dusk' as const
     <div class='postcard-paper'>
       <div class='postcard-piece' data-postcard-piece>
         <div class='postcard-face postcard-face--front' data-postcard-front>
-          <PostcardArt period={initialPeriod} idPrefix='pcs-' label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'} />
+          <PostcardArt idPrefix='pcs-' label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'} />
           <span class='postcard-badge' data-postcard-badge hidden>{copy.previewNote}</span>
         </div>
         <div class='postcard-face postcard-face--back' data-postcard-back aria-hidden='true'>
@@ -207,7 +205,6 @@ const initialPeriod = 'dusk' as const
 
 <script>
   import type { FocusClockState } from '../../lib/focus-clock-3d'
-  import { periodCopy, periodForDate, type DayPeriod } from '../../lib/experiences/day-period'
   import {
     developProgress,
     developVisuals,
@@ -252,19 +249,12 @@ const initialPeriod = 'dusk' as const
     const initial = new Date()
     let clockState: FocusClockState = 'idle'
     let progress = 0
-    let period = periodForDate(initial)
     let flipped = false
     let previewing = false
     let previewRaf = 0
     let pressedShown = false
     let { items: collection, ok: storageOk } = readCollection()
     let currentSavedId: string | null = null
-
-    const setArtPeriod = (next: DayPeriod) => {
-      period = next
-      art.setAttribute('data-period', next)
-      art.setAttribute('style', postcardStyle(next))
-    }
 
     const renderLayers = (svg: SVGElement, amount: number) => {
       const visuals = developVisuals(amount, reducedMotion.matches)
@@ -319,7 +309,6 @@ const initialPeriod = 'dusk' as const
     }
 
     const readDraft = () => ({
-      period,
       date: /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)
         ? dateInput.value
         : formatPostcardDate(new Date()),
@@ -355,7 +344,6 @@ const initialPeriod = 'dusk' as const
 
       if (next === 'running' || next === 'paused') {
         progress = developProgress(Number(clockStage?.dataset.remaining))
-        if (clockState === 'idle' || clockState === 'finished') setArtPeriod(periodForDate(new Date()))
       } else {
         progress = next === 'finished' ? 1 : 0
       }
@@ -428,7 +416,7 @@ const initialPeriod = 'dusk' as const
         const date = document.createElement('strong')
         date.textContent = item.date
         const meta = document.createElement('span')
-        meta.textContent = `${periodCopy[item.period][locale]}${item.note ? ` · ${item.note}` : ''}`
+        meta.textContent = item.note || (en ? 'Finished postcard' : '已完成的明信片')
         info.append(date, meta)
         const actions = document.createElement('div')
         actions.className = 'postcard-collection__actions'
@@ -448,10 +436,10 @@ const initialPeriod = 'dusk' as const
       }
     }
 
-    const exportImage = async (data: Pick<SavedPostcard, 'date' | 'period' | 'note'>) => {
+    const exportImage = async (data: Pick<SavedPostcard, 'date' | 'note'>) => {
       try {
         const clone = art.cloneNode(true) as SVGElement
-        clone.setAttribute('style', postcardStyle(data.period))
+        clone.setAttribute('style', postcardStyle())
         renderLayers(clone, 1)
         clone.classList.remove('is-pressing')
         clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
@@ -481,7 +469,7 @@ const initialPeriod = 'dusk' as const
         ctx.fillText('未抵达 · 鹿儿岛', 64, artHeight + 86)
         ctx.font = "500 34px Georgia, 'Songti SC', 'SimSun', serif"
         ctx.fillStyle = '#426068'
-        ctx.fillText(`${data.date} · ${periodCopy[data.period][locale]} · 25 MIN`, 64, artHeight + 142)
+        ctx.fillText(`${data.date} · 25 MIN`, 64, artHeight + 142)
         const note = data.note
         if (note) {
           ctx.fillStyle = '#1b3942'
@@ -561,7 +549,7 @@ const initialPeriod = 'dusk' as const
     reducedMotion.addEventListener('change', applyVisuals)
 
     dateInput.value = formatPostcardDate(initial)
-    setArtPeriod(period)
+    art.setAttribute('style', postcardStyle())
     renderCollection()
     syncFromClock()
   }

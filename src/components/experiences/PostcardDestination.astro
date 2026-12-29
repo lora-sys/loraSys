@@ -1,8 +1,6 @@
 ---
 import { travelPlaces } from '@/data/travel-places'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
-import { periodCopy, periodForDate } from '../../lib/experiences/day-period'
-
 import Icon from '@/components/ui/Icon.astro'
 import PostcardArt from './PostcardArt.astro'
 
@@ -13,13 +11,11 @@ interface Props {
 const { locale } = Astro.props
 const en = locale === 'en-US'
 const kagoshima = travelPlaces.find((place) => place.id === 'kagoshima')!
-const today = periodForDate(new Date())
 const copy = en
   ? {
       eyebrow: 'UNARRIVED · KAGOSHIMA',
       title: 'The next stop is still imagined.',
       note: 'Original illustration, not a photograph. Kagoshima is a planned journey — I have not arrived yet.',
-      period: 'Your local period',
       saved: 'Kept in this browser',
       none: 'No postcards kept yet.',
       cta: 'Develop one with the 25-minute focus clock on Now',
@@ -29,7 +25,6 @@ const copy = en
       eyebrow: '未抵达 · 鹿儿岛',
       title: '下一站，还停在想象里。',
       note: '原创想象插画，不是实拍照片。鹿儿岛是计划中的旅程，尚未抵达。',
-      period: '你本机的时段',
       saved: '这个浏览器里的收藏',
       none: '还没有收藏的明信片。',
       cta: '去近况用 25 分钟专注显影一张',
@@ -41,7 +36,6 @@ const copy = en
   class='postcard-destination'
   lang={locale}
   data-postcard-destination
-  data-atmo-object='postcard'
   data-copy-saved={copy.saved}
   data-copy-none={copy.none}
   aria-labelledby='postcard-destination-title'
@@ -54,10 +48,6 @@ const copy = en
       <div>
         <dt>{kagoshima.name[locale]}</dt>
         <dd>{kagoshima.label[locale]} · {kagoshima.coordinates[0].toFixed(4)}° N, {kagoshima.coordinates[1].toFixed(4)}° E</dd>
-      </div>
-      <div>
-        <dt>{copy.period}</dt>
-        <dd data-postcard-destination-period>{periodCopy[today][locale]}</dd>
       </div>
       <div>
         <dt>{copy.saved}</dt>
@@ -73,7 +63,6 @@ const copy = en
   </div>
   <div class='postcard-destination__frame'>
     <PostcardArt
-      period={today}
       idPrefix='pcd-'
       label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'}
     />
@@ -81,21 +70,12 @@ const copy = en
 </section>
 
 <script>
-  import { periodCopy, periodForDate } from '../../lib/experiences/day-period'
-  import { postcardStyle, readCollection } from '../../lib/experiences/postcard'
+  import { readCollection } from '../../lib/experiences/postcard'
 
   const root = document.querySelector<HTMLElement>('[data-postcard-destination]')
   if (root) {
     const locale = root.lang === 'en-US' ? 'en-US' : 'zh-CN'
-    const art = root.querySelector<SVGElement>('[data-postcard-art]')
-    const periodEl = root.querySelector<HTMLElement>('[data-postcard-destination-period]')
     const savedEl = root.querySelector<HTMLElement>('[data-postcard-destination-saved]')
-    const period = periodForDate(new Date())
-    if (art) {
-      art.setAttribute('data-period', period)
-      art.setAttribute('style', postcardStyle(period))
-    }
-    if (periodEl) periodEl.textContent = periodCopy[period][locale]
     const { items, ok } = readCollection()
     if (savedEl) {
       if (!ok) {

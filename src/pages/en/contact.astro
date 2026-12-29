@@ -1,5 +1,5 @@
 ---
-import { socialLinks } from '@/data/social'
+import { localizedSocial, socialLinks } from '@/data/social'
 import { withBasePath } from '@/i18n/site'
 import { HIGHLIGHT_AMBER } from '@/i18n/ui'
 
@@ -9,9 +9,7 @@ import Envelope3D from '@/components/contact/Envelope3D.astro'
 import CopyAction from '@/components/layout/CopyAction.astro'
 import correspondence from '@/assets/lora-visual/v2/lora-v2-contact-correspondence.webp'
 
-const channels = socialLinks.filter((link) =>
-  ['Email', 'GitHub', 'LinkedIn', 'X'].includes(link.name)
-)
+const channels = socialLinks.map((link) => localizedSocial(link, 'en-US'))
 ---
 
 <PageLayout

@@ -33,7 +33,6 @@ const copy =
         updated: '更新于',
         focus: '当前关注',
         timeline: '时间线',
-        elsewhere: '其他平台',
         chinese: '阅读中文近况',
         english: 'Read the English update'
       }
@@ -43,7 +42,6 @@ const copy =
         updated: 'Updated',
         focus: 'Current focus',
         timeline: 'Timeline',
-        elsewhere: 'Elsewhere',
         chinese: '阅读中文近况',
         english: 'Read the English update'
       }
@@ -107,7 +105,7 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
       {copy.updated}
       <time datetime={nowUpdatedAt}>{formatUpdated(nowUpdatedAt)}</time>
     </p>
-    <div class='now-clock' data-atmo-object='focus-clock'>
+    <div class='now-clock'>
       <FocusClock locale={locale} />
     </div>
   </div>
@@ -174,24 +172,6 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   </section>
 
   <footer class='now-footer'>
-    <p>{copy.elsewhere}</p>
-    <div class='now-socials'>
-      <a href='https://peerlist.io/mierpiter' target='_blank' rel='noopener noreferrer'>
-        <Icon name='peerlist' size={16} />
-        <span>PeerList</span>
-        <Icon name='arrow-ne' size={14} />
-      </a>
-      <a href='https://www.youtube.com/@MierPiter33280' target='_blank' rel='noopener noreferrer'>
-        <Icon name='youtube' size={16} />
-        <span>YouTube</span>
-        <Icon name='arrow-ne' size={14} />
-      </a>
-      <a href='https://space.bilibili.com/431821023' target='_blank' rel='noopener noreferrer'>
-        <Icon name='bilibili' size={16} />
-        <span>Bilibili</span>
-        <Icon name='arrow-ne' size={14} />
-      </a>
-    </div>
     <a class='now-language' href={withBasePath(locale === 'zh-CN' ? '/en/now' : '/now')}>
       {locale === 'zh-CN' ? copy.english : copy.chinese}
     </a>
@@ -420,7 +400,6 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   }
 
   :global(#main-container) .now-page .now-entry-links a,
-  :global(#main-container) .now-page .now-socials a,
   :global(#main-container) .now-page .now-language {
     color: hsl(var(--foreground));
     text-decoration-line: underline;
@@ -430,13 +409,11 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
   }
 
   :global(#main-container) .now-page .now-entry-links a:hover,
-  :global(#main-container) .now-page .now-socials a:hover,
   :global(#main-container) .now-page .now-language:hover {
     text-decoration-color: hsl(var(--field-amber-strong));
   }
 
   .now-entry-links a:focus-visible,
-  .now-socials a:focus-visible,
   .now-language:focus-visible,
   .now-focus-list a:focus-visible {
     border-radius: 0.2rem;
@@ -449,28 +426,6 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
     gap: 0.8rem;
     border-top: 1px solid hsl(var(--border));
     padding-top: 1.5rem;
-  }
-
-  .now-footer > p {
-    margin: 0;
-    color: hsl(var(--muted-foreground));
-    font-family: var(--font-mono);
-    font-size: var(--type-meta);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .now-socials {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem 1.25rem;
-    font-size: var(--type-meta);
-  }
-
-  .now-socials a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
   }
 
   .now-language {

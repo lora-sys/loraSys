@@ -2,14 +2,12 @@
 import { getCurrentFocusSections } from '@/data/current-focus'
 import { profileZh as profile, projects } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
-import { socialLinks } from '@/data/social'
 import { appearances } from '@/data/talks'
 import { withBasePath } from '@/i18n/site'
 
 import ArrowLink from '@/components/layout/ArrowLink.astro'
 import PageLayout from '@/layouts/CommonPage.astro'
 import Icon from '@/components/ui/Icon.astro'
-import SocialGrid from '@/components/contact/SocialGrid.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
@@ -25,7 +23,6 @@ const headings = [
   { depth: 2, slug: 'credentials-title', text: '证书档案' },
   { depth: 2, slug: 'contributions', text: '公开贡献' },
   { depth: 2, slug: 'personal', text: '工作之外' },
-  { depth: 2, slug: 'elsewhere', text: '其他平台' }
 ]
 const capabilityGroups = [
   {
@@ -225,10 +222,6 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       ))
     }
   </div>
-
-  <h2 id='elsewhere'><Icon name='globe' size={16} />其他平台</h2>
-  <p>不同平台承载不同密度的内容，也可以直接通过联系页开始一段对话。</p>
-  <div class='not-prose social-wrap'><SocialGrid links={socialLinks} compact /></div>
 </PageLayout>
 
 <script>
@@ -591,8 +584,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
   }
-  .contribution-wrap,
-  .social-wrap {
+  .contribution-wrap {
     margin-block: 1.3rem 3rem;
   }
   .personal-now {
