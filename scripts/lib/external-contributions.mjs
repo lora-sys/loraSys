@@ -57,7 +57,7 @@ const contributionQuery = `
   }
 `
 
-export async function collectExternalContributions({ token, login, overrides, fetchImpl = fetch }) {
+async function collectExternalContributions({ token, login, overrides }) {
   requireValue(isRecord(overrides), 'Invalid contribution overrides')
   const allowed = new Map(Object.entries(overrides).map(([key, value]) => [key.toLowerCase(), value]))
   requireValue(allowed.size === Object.keys(overrides).length, 'Duplicate normalized override repository')
@@ -71,7 +71,7 @@ export async function collectExternalContributions({ token, login, overrides, fe
   let pages = 0
   let fetchedPullRequests = 0
   do {
-    const response = await fetchImpl('https://api.github.com/graphql', {
+    const response = await fetch('https://api.github.com/graphql', {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'loraSys-pages' },
       body: JSON.stringify({ query: contributionQuery, variables: { login, cursor } }),
@@ -123,16 +123,16 @@ export async function collectExternalContributions({ token, login, overrides, fe
   return { contributions: [...selected.values()].sort((left, right) => left.priority - right.priority), pages, fetchedPullRequests }
 }
 
-export async function refreshExternalContributions({ token, login, overrides, previous, fetchImpl = fetch, now = new Date().toISOString() }) {
+export async function refreshExternalContributions({ token, login, overrides, previous }) {
   try {
     requireValue(typeof token === 'string' && token.length > 0, 'GITHUB_TOKEN is unavailable')
-    const result = await collectExternalContributions({ token, login, overrides, fetchImpl })
+    const result = await collectExternalContributions({ token, login, overrides })
     const warnings = previous?.contributions?.length > 0 && result.contributions.length === 0
       ? [`${warningPrefix} complete scan returned no eligible public contributions; review the allowlist and repository visibility.`]
       : []
     const snapshot = {
       syncVersion: 2,
-      lastUpdated: now,
+      lastUpdated: new Date().toISOString(),
       source: `GitHub GraphQL / user:${login}`,
       allowlist: Object.keys(overrides),
       contributions: result.contributions,

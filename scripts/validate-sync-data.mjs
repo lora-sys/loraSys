@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { assertContributionSnapshot } from './lib/external-contributions.mjs'
 
 const root = new URL('../src/data/', import.meta.url)
@@ -12,11 +13,6 @@ async function load(name) {
     failures.push(`${name}: unable to read JSON (${error.message})`)
     return null
   }
-}
-
-function listProjects(snapshot) {
-  if (!snapshot) return []
-  return Array.isArray(snapshot.projects) ? snapshot.projects : Object.values(snapshot.projects ?? {})
 }
 
 function isDate(value) {
@@ -38,8 +34,13 @@ try {
   contributionsSnapshot = null
 }
 
-const projects = listProjects(projectsSnapshot)
+if (!projectsSnapshot?.projects || typeof projectsSnapshot.projects !== 'object') {
+  failures.push('github-projects.json: missing projects')
+}
+if (!Array.isArray(contributionCalendar?.weeks)) failures.push('contributions.json: missing weeks')
+const projects = Object.values(projectsSnapshot?.projects ?? {})
 const projectKeys = new Set()
+const projectBreakdown = Object.create(null)
 for (const project of projects) {
   const key = project.fullName ?? project.repository ?? `${project.owner ?? ''}/${project.name ?? ''}`
   if (!key || key === '/') failures.push('project: missing repository key')
@@ -47,6 +48,8 @@ for (const project of projects) {
   projectKeys.add(key)
   if (!project.name && !project.title) failures.push(`project ${key}: missing name/title`)
   if (!project.owner && !project.source) warnings.push(`project ${key}: missing source/owner label`)
+  const source = project.source ?? project.owner ?? 'unknown'
+  projectBreakdown[source] = (projectBreakdown[source] ?? 0) + 1
   const url = project.repositoryUrl ?? project.links?.github ?? project.url
   if (!isGithubUrl(url)) failures.push(`project ${key}: invalid GitHub URL`)
   if (project.updatedAt && !isDate(project.updatedAt)) failures.push(`project ${key}: invalid updatedAt`)
@@ -58,20 +61,49 @@ for (const contribution of contributions) {
 }
 
 if (projectsSnapshot?.lastUpdated && !isDate(projectsSnapshot.lastUpdated)) failures.push('github-projects.json: invalid lastUpdated')
-if (contributionsSnapshot?.lastUpdated && !isDate(contributionsSnapshot.lastUpdated)) failures.push('external-contributions.json: invalid lastUpdated')
 if (contributionCalendar?.lastUpdated && !isDate(contributionCalendar.lastUpdated)) failures.push('contributions.json: invalid lastUpdated')
 
 const existingWarnings = [
   ...(projectsSnapshot?.warnings ?? []),
   ...(contributionsSnapshot?.warnings ?? []),
   ...(contributionCalendar?.warnings ?? [])
-]
-for (const warning of existingWarnings) warnings.push(String(warning))
+].filter(Boolean)
+warnings.push(...existingWarnings)
+
+const snapshots = {
+  projects: projectsSnapshot?.lastUpdated ?? null,
+  contributions: contributionsSnapshot?.lastUpdated ?? null,
+  contributionCalendar: contributionCalendar?.lastUpdated ?? null
+}
+const timestamps = Object.values(snapshots).filter(isDate).map(Date.parse)
+const github = {
+  projects: projects.length,
+  projectBreakdown: { ...projectBreakdown },
+  contributions: contributions.length,
+  contributionAllowlist: contributionsSnapshot?.allowlist?.length ?? 0,
+  pullRequests: contributions.reduce((total, item) => total + (item?.pullRequests?.length ?? 0), 0)
+}
+const report = {
+  syncVersion: 2,
+  status: existingWarnings.length ? 'warning' : 'ok',
+  syncedAt: timestamps.length ? new Date(Math.max(...timestamps)).toISOString() : null,
+  sources: { github },
+  warnings: existingWarnings,
+  snapshots
+}
+
+if (!failures.length) {
+  if (process.argv.includes('--write-report')) {
+    await writeFile(new URL('sync-report.json', root), `${JSON.stringify(report, null, 2)}\n`)
+  } else if (!isDeepStrictEqual(await load('sync-report.json'), report)) {
+    failures.push('sync-report.json does not match the snapshots. Run bun run report:sync to update it.')
+  }
+}
 
 const summary = {
-  projects: projects.length,
-  contributions: contributions.length,
-  contributionPullRequests: contributions.reduce((total, item) => total + (item.pullRequests?.length ?? 0), 0),
+  projects: github.projects,
+  contributions: github.contributions,
+  contributionPullRequests: github.pullRequests,
   failures: failures.length,
   warnings: warnings.length
 }

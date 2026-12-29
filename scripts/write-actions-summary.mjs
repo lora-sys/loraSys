@@ -1,7 +1,6 @@
 import { appendFile, readFile } from 'node:fs/promises'
 
 const report = JSON.parse(await readFile(new URL('../src/data/sync-report.json', import.meta.url), 'utf8'))
-const contributionSnapshot = JSON.parse(await readFile(new URL('../src/data/external-contributions.json', import.meta.url), 'utf8'))
 const summaryPath = process.env.GITHUB_STEP_SUMMARY
 
 if (!summaryPath) {
@@ -9,12 +8,9 @@ if (!summaryPath) {
   process.exit(0)
 }
 
-const github = report.sources.github
-const warnings = report.warnings ?? []
-const projectBreakdown = github.projectBreakdown ?? {}
-const allowlistCount = github.contributionAllowlist ?? contributionSnapshot.allowlist?.length ?? github.contributions
-const curatedCount = github.contributions ?? contributionSnapshot.contributions?.length ?? 0
-const coverage = allowlistCount ? `${curatedCount}/${allowlistCount}` : 'n/a'
+const { warnings, sources: { github } } = report
+const { projectBreakdown, contributions, contributionAllowlist } = github
+const coverage = contributionAllowlist ? `${contributions}/${contributionAllowlist}` : 'n/a'
 const snapshotRows = [
   ['Projects', report.snapshots.projects],
   ['External contributions', report.snapshots.contributions],
@@ -32,8 +28,8 @@ const lines = [
   `| Projects | ${github.projects} |`,
   `| lora-sys projects | ${projectBreakdown['lora-sys'] ?? 'n/a'} |`,
   `| ACAMLab projects | ${projectBreakdown.ACAMLab ?? 'n/a'} |`,
-  `| Allowlisted contribution repos | ${allowlistCount} |`,
-  `| Curated contribution repos in snapshot | ${curatedCount} |`,
+  `| Allowlisted contribution repos | ${contributionAllowlist} |`,
+  `| Curated contribution repos in snapshot | ${contributions} |`,
   `| Allowlist coverage | ${coverage} |`,
   `| Pull requests | ${github.pullRequests} |`,
   '',
