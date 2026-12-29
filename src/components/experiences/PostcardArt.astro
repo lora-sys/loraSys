@@ -1,9 +1,6 @@
 ---
-import {
-  developVisuals,
-  postcardPalettes,
-  type DayPeriod
-} from '../../lib/experiences/postcard'
+import type { DayPeriod } from '../../lib/experiences/day-period'
+import { developVisuals, postcardStyle } from '../../lib/experiences/postcard'
 
 interface Props {
   period: DayPeriod
@@ -15,10 +12,7 @@ interface Props {
 
 const { period, idPrefix = 'pc-', label, progress = 1, class: className } = Astro.props
 const id = (name: string) => `${idPrefix}${name}`
-const palette = postcardPalettes[period]
-const paletteStyle = Object.entries(palette)
-  .map(([key, value]) => `${key}:${value}`)
-  .join(';')
+const paletteStyle = postcardStyle(period)
 const visuals = developVisuals(progress)
 
 let seed = 59826

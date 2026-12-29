@@ -1,6 +1,6 @@
 ---
 import type { SiteLocale } from '@/i18n/site'
-import { atmoPhases, phaseLabels } from '../../lib/experiences/atmosphere'
+import { dayPeriods, periodCopy } from '../../lib/experiences/day-period'
 
 interface Props {
   locale: SiteLocale
@@ -35,16 +35,7 @@ const copy = en
   class='atmo-control'
   lang={locale}
   data-atmo-control
-  data-locale={locale}
-  data-copy-auto={copy.auto}
-  data-copy-manual={copy.manual}
-  data-copy-off={copy.off}
-  data-copy-rain={copy.rain}
   data-copy-storage-fail={copy.storageFail}
-  data-label-morning={phaseLabels.morning[locale]}
-  data-label-noon={phaseLabels.noon[locale]}
-  data-label-dusk={phaseLabels.dusk[locale]}
-  data-label-night={phaseLabels.night[locale]}
   aria-labelledby='atmo-title'
 >
   <div class='atmo-control__head'>
@@ -59,9 +50,9 @@ const copy = en
     </div>
     <div class='atmo-control__group' role='group' aria-label={copy.manual}>
       {
-        atmoPhases.map((phase) => (
+        dayPeriods.map((phase) => (
           <button type='button' class='atmo-btn atmo-btn--phase' data-atmo-phase={phase} aria-pressed='false'>
-            {phaseLabels[phase][locale]}
+            {periodCopy[phase][locale]}
           </button>
         ))
       }
@@ -77,108 +68,83 @@ const copy = en
 <script>
   import {
     atmosphereVars,
-    isExplicitDarkTheme,
-    phaseLabels,
     readAtmosphere,
-    resolveAtmosphere,
     writeAtmosphere,
     type AtmoMode,
-    type AtmoPhase,
     type AtmoState
   } from '../../lib/experiences/atmosphere'
+  import { periodCopy, periodForDate, type DayPeriod } from '../../lib/experiences/day-period'
 
   const root = document.querySelector<HTMLElement>('[data-atmo-control]')
   if (root) {
-    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
+    const locale = root.lang === 'en-US' ? 'en-US' : 'zh-CN'
     const en = locale === 'en-US'
     const modeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-atmo-mode]'))
     const phaseButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-atmo-phase]'))
     const rainBtn = root.querySelector<HTMLButtonElement>('[data-atmo-rain]')!
     const statusEl = root.querySelector<HTMLElement>('[data-atmo-status]')!
     const html = document.documentElement
-    let storageOk = true
-    const loaded = readAtmosphere()
-    let state: AtmoState = loaded.state
-    if (!loaded.ok) storageOk = false
-
-    const labelFor = (phase: AtmoPhase) => phaseLabels[phase][locale]
+    let { state, ok: storageOk } = readAtmosphere()
 
     const apply = () => {
-      const resolved = resolveAtmosphere(state)
-      const dark = html.classList.contains('dark') || isExplicitDarkTheme()
-      if (!resolved.active || !resolved.phase) {
+      const { mode, manualPhase, rain } = state
+      const enabled = mode !== 'off'
+      const phase = mode === 'auto' ? periodForDate(new Date()) : manualPhase
+      const vars = atmosphereVars(phase, html.classList.contains('dark'), rain)
+      for (const [key, value] of Object.entries(vars)) {
+        html.style.setProperty(key, enabled ? value : '')
+      }
+      if (!enabled) {
         delete html.dataset.atmoPhase
         delete html.dataset.atmoMode
         delete html.dataset.atmoRain
-        for (const key of [
-          '--atmo-light-x',
-          '--atmo-light-y',
-          '--atmo-light-rgb',
-          '--atmo-shadow-rgb',
-          '--atmo-light-o',
-          '--atmo-shadow-o',
-          '--atmo-rain-o'
-        ]) {
-          html.style.removeProperty(key)
-        }
         statusEl.textContent = en ? 'Light layer off.' : '光影已关闭。'
       } else {
-        html.dataset.atmoMode = resolved.source
-        html.dataset.atmoPhase = resolved.phase
-        html.dataset.atmoRain = String(resolved.rain)
-        const vars = atmosphereVars(resolved.phase, dark, resolved.rain)
-        for (const [key, value] of Object.entries(vars)) html.style.setProperty(key, value)
-        const phaseText = labelFor(resolved.phase)
+        html.dataset.atmoMode = mode
+        html.dataset.atmoPhase = phase
+        html.dataset.atmoRain = String(rain)
         const sourceText =
-          resolved.source === 'auto'
+          mode === 'auto'
             ? en
               ? 'Auto from this device’s clock'
               : '按本机时间自动'
             : en
               ? 'Manual'
               : '手动'
-        const rainText = resolved.rain ? (en ? 'Rain on' : '雨景开') : en ? 'Rain off' : '雨景关'
-        statusEl.textContent = `${sourceText} · ${phaseText} · ${rainText}`
+        const rainText = rain ? (en ? 'Rain on' : '雨景开') : en ? 'Rain off' : '雨景关'
+        statusEl.textContent = `${sourceText} · ${periodCopy[phase][locale]} · ${rainText}`
       }
       modeButtons.forEach((button) =>
-        button.setAttribute('aria-pressed', String(button.dataset.atmoMode === state.mode))
+        button.setAttribute('aria-pressed', String(button.dataset.atmoMode === mode))
       )
-      const activePhase = resolveAtmosphere(state).phase
       phaseButtons.forEach((button) => {
-        button.setAttribute('aria-pressed', String(button.dataset.atmoPhase === activePhase))
-        button.disabled = state.mode === 'off'
+        button.setAttribute('aria-pressed', String(enabled && button.dataset.atmoPhase === phase))
+        button.disabled = !enabled
       })
-      rainBtn.setAttribute('aria-pressed', String(state.rain))
-      rainBtn.disabled = state.mode === 'off'
-      root.dataset.mode = state.mode
-      root.dataset.phase = activePhase ?? 'off'
+      rainBtn.setAttribute('aria-pressed', String(rain))
+      rainBtn.disabled = !enabled
       if (!storageOk) {
         statusEl.textContent = `${statusEl.textContent} · ${root.dataset.copyStorageFail ?? ''}`
       }
     }
 
-    const commit = () => {
-      const ok = writeAtmosphere(state)
-      if (!ok) storageOk = false
+    const commit = (next: AtmoState) => {
+      state = next
+      if (!writeAtmosphere(state)) storageOk = false
       apply()
     }
 
     modeButtons.forEach((button) => {
       button.addEventListener('click', () => {
-        state = { ...state, mode: button.dataset.atmoMode as AtmoMode }
-        commit()
+        commit({ ...state, mode: button.dataset.atmoMode as AtmoMode })
       })
     })
     phaseButtons.forEach((button) => {
       button.addEventListener('click', () => {
-        state = { ...state, mode: 'manual', manualPhase: button.dataset.atmoPhase as AtmoPhase }
-        commit()
+        commit({ ...state, mode: 'manual', manualPhase: button.dataset.atmoPhase as DayPeriod })
       })
     })
-    rainBtn.addEventListener('click', () => {
-      state = { ...state, rain: !state.rain }
-      commit()
-    })
+    rainBtn.addEventListener('click', () => commit({ ...state, rain: !state.rain }))
 
     const refreshAuto = () => {
       if (state.mode === 'auto') apply()

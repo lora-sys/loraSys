@@ -1,18 +1,13 @@
 ---
 import { travelPlaces } from '@/data/travel-places'
-import { withBasePath } from '@/i18n/site'
-import {
-  periodCopy,
-  periodForDate,
-  type DayPeriod,
-  type PostcardLocale
-} from '../../lib/experiences/postcard'
+import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { periodCopy, periodForDate } from '../../lib/experiences/day-period'
 
 import Icon from '@/components/ui/Icon.astro'
 import PostcardArt from './PostcardArt.astro'
 
 interface Props {
-  locale: PostcardLocale
+  locale: SiteLocale
 }
 
 const { locale } = Astro.props
@@ -40,25 +35,13 @@ const copy = en
       cta: '去近况用 25 分钟专注显影一张',
       back: '查看旅行记录'
     }
-const labels: Record<DayPeriod, string> = {
-  morning: periodCopy.morning[locale],
-  noon: periodCopy.noon[locale],
-  dusk: periodCopy.dusk[locale],
-  night: periodCopy.night[locale]
-}
 ---
 
 <section
   class='postcard-destination'
   lang={locale}
   data-postcard-destination
-  data-locale={locale}
-  data-period={today}
   data-atmo-object='postcard'
-  data-label-morning={labels.morning}
-  data-label-noon={labels.noon}
-  data-label-dusk={labels.dusk}
-  data-label-night={labels.night}
   data-copy-saved={copy.saved}
   data-copy-none={copy.none}
   aria-labelledby='postcard-destination-title'
@@ -74,7 +57,7 @@ const labels: Record<DayPeriod, string> = {
       </div>
       <div>
         <dt>{copy.period}</dt>
-        <dd data-postcard-destination-period>{labels[today]}</dd>
+        <dd data-postcard-destination-period>{periodCopy[today][locale]}</dd>
       </div>
       <div>
         <dt>{copy.saved}</dt>
@@ -98,30 +81,19 @@ const labels: Record<DayPeriod, string> = {
 </section>
 
 <script>
-  import {
-    periodCopy,
-    periodForDate,
-    postcardPalettes,
-    readCollection,
-    type DayPeriod
-  } from '../../lib/experiences/postcard'
+  import { periodCopy, periodForDate } from '../../lib/experiences/day-period'
+  import { postcardStyle, readCollection } from '../../lib/experiences/postcard'
 
   const root = document.querySelector<HTMLElement>('[data-postcard-destination]')
   if (root) {
-    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
+    const locale = root.lang === 'en-US' ? 'en-US' : 'zh-CN'
     const art = root.querySelector<SVGElement>('[data-postcard-art]')
     const periodEl = root.querySelector<HTMLElement>('[data-postcard-destination-period]')
     const savedEl = root.querySelector<HTMLElement>('[data-postcard-destination-saved]')
-    const period: DayPeriod = periodForDate(new Date())
-    root.dataset.period = period
+    const period = periodForDate(new Date())
     if (art) {
       art.setAttribute('data-period', period)
-      art.setAttribute(
-        'style',
-        Object.entries(postcardPalettes[period])
-          .map(([key, value]) => `${key}:${value}`)
-          .join(';')
-      )
+      art.setAttribute('style', postcardStyle(period))
     }
     if (periodEl) periodEl.textContent = periodCopy[period][locale]
     const { items, ok } = readCollection()

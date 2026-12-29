@@ -1,31 +1,14 @@
-export type DayPeriod = 'morning' | 'noon' | 'dusk' | 'night'
+import { isDayPeriod, type DayPeriod } from './day-period'
 
-export type PostcardLocale = 'zh-CN' | 'en-US'
-
-export const FOCUS_DURATION_SECONDS = 25 * 60
+const FOCUS_DURATION_SECONDS = 25 * 60
 
 export const POSTCARD_STORAGE_KEY = 'lora-postcards-v1'
-export const POSTCARD_COLLECTION_LIMIT = 24
+const POSTCARD_COLLECTION_LIMIT = 24
 export const POSTCARD_NOTE_LIMIT = 60
 
-export const periodCopy: Record<DayPeriod, Record<PostcardLocale, string>> = {
-  morning: { 'zh-CN': '晨', 'en-US': 'Morning' },
-  noon: { 'zh-CN': '午', 'en-US': 'Noon' },
-  dusk: { 'zh-CN': '暮', 'en-US': 'Dusk' },
-  night: { 'zh-CN': '夜', 'en-US': 'Night' }
-}
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
 
-export const periodForDate = (date: Date): DayPeriod => {
-  const hour = date.getHours()
-  if (hour >= 5 && hour < 11) return 'morning'
-  if (hour >= 11 && hour < 15) return 'noon'
-  if (hour >= 15 && hour < 19) return 'dusk'
-  return 'night'
-}
-
-export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value))
-
-export const smooth = (value: number): number => {
+const smooth = (value: number): number => {
   const t = clamp01(value)
   return t * t * (3 - 2 * t)
 }
@@ -47,11 +30,6 @@ export const sanitizePostcardNote = (input: string): string =>
     .trim()
     .slice(0, POSTCARD_NOTE_LIMIT)
 
-export const postcardInitial = (now: Date = new Date()): { period: DayPeriod; date: string } => ({
-  period: periodForDate(now),
-  date: formatPostcardDate(now)
-})
-
 export const formatPostcardDate = (date: Date): string => {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -67,10 +45,7 @@ export interface SavedPostcard {
   period: DayPeriod
 }
 
-const isPeriod = (value: unknown): value is DayPeriod =>
-  value === 'morning' || value === 'noon' || value === 'dusk' || value === 'night'
-
-export const parsePostcardCollection = (raw: string | null): SavedPostcard[] => {
+const parsePostcardCollection = (raw: string | null): SavedPostcard[] => {
   if (!raw) return []
   let parsed: unknown
   try {
@@ -88,7 +63,7 @@ export const parsePostcardCollection = (raw: string | null): SavedPostcard[] => 
       typeof record.createdAt !== 'string' ||
       typeof record.date !== 'string' ||
       typeof record.note !== 'string' ||
-      !isPeriod(record.period)
+      !isDayPeriod(record.period)
     ) {
       continue
     }
@@ -104,30 +79,7 @@ export const parsePostcardCollection = (raw: string | null): SavedPostcard[] => 
   return items
 }
 
-export const createPostcardRecord = (
-  period: DayPeriod,
-  date: string,
-  note: string,
-  now: Date = new Date()
-): SavedPostcard => ({
-  id: `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-  createdAt: now.toISOString(),
-  date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : formatPostcardDate(now),
-  note: sanitizePostcardNote(note),
-  period
-})
-
-export const addPostcardRecord = (
-  items: SavedPostcard[],
-  record: SavedPostcard
-): SavedPostcard[] => [record, ...items].slice(0, POSTCARD_COLLECTION_LIMIT)
-
-export const removePostcardRecord = (
-  items: SavedPostcard[],
-  id: string
-): SavedPostcard[] => items.filter((item) => item.id !== id)
-
-export const postcardPalettes: Record<DayPeriod, Record<string, string>> = {
+const postcardPalettes: Record<DayPeriod, Record<string, string>> = {
   dusk: {
     '--pc-sky-1': '#ecbe88',
     '--pc-sky-2': '#fedaaa',
@@ -322,7 +274,12 @@ export const postcardPalettes: Record<DayPeriod, Record<string, string>> = {
   }
 }
 
-export interface DevelopVisuals {
+export const postcardStyle = (period: DayPeriod): string =>
+  Object.entries(postcardPalettes[period])
+    .map(([key, value]) => `${key}:${value}`)
+    .join(';')
+
+interface DevelopVisuals {
   wash: number
   silhouette: number
   detail: number
@@ -351,14 +308,12 @@ export const readCollection = (): { items: SavedPostcard[]; ok: boolean } => {
   }
 }
 
-export const savePostcardCollection = (
-  previous: SavedPostcard[],
-  next: SavedPostcard[]
-): { ok: boolean; items: SavedPostcard[] } => {
+export const savePostcardCollection = (next: SavedPostcard[]): SavedPostcard[] | null => {
+  const items = next.slice(0, POSTCARD_COLLECTION_LIMIT)
   try {
-    localStorage.setItem(POSTCARD_STORAGE_KEY, JSON.stringify(next.slice(0, POSTCARD_COLLECTION_LIMIT)))
-    return { ok: true, items: next }
+    localStorage.setItem(POSTCARD_STORAGE_KEY, JSON.stringify(items))
+    return items
   } catch {
-    return { ok: false, items: previous }
+    return null
   }
 }

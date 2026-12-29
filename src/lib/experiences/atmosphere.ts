@@ -1,41 +1,20 @@
-export type AtmoPhase = 'morning' | 'noon' | 'dusk' | 'night'
+import { isDayPeriod, periodForDate, type DayPeriod } from './day-period'
+
 export type AtmoMode = 'auto' | 'manual' | 'off'
-export type AtmoLocale = 'zh-CN' | 'en-US'
 
 export const ATMO_STORAGE_KEY = 'lora-atmosphere-v1'
 
 export interface AtmoState {
   mode: AtmoMode
-  manualPhase: AtmoPhase
+  manualPhase: DayPeriod
   rain: boolean
-}
-
-export const atmoPhases: AtmoPhase[] = ['morning', 'noon', 'dusk', 'night']
-
-export const phaseLabels: Record<AtmoPhase, Record<AtmoLocale, string>> = {
-  morning: { 'zh-CN': '晨', 'en-US': 'Morning' },
-  noon: { 'zh-CN': '午', 'en-US': 'Noon' },
-  dusk: { 'zh-CN': '暮', 'en-US': 'Dusk' },
-  night: { 'zh-CN': '夜', 'en-US': 'Night' }
-}
-
-/** Local wall-clock period; never reads location or network. */
-export const phaseForDate = (date: Date): AtmoPhase => {
-  const hour = date.getHours()
-  if (hour >= 5 && hour < 11) return 'morning'
-  if (hour >= 11 && hour < 15) return 'noon'
-  if (hour >= 15 && hour < 19) return 'dusk'
-  return 'night'
 }
 
 const createAtmoState = (): AtmoState => ({
   mode: 'auto',
-  manualPhase: phaseForDate(new Date()),
+  manualPhase: periodForDate(new Date()),
   rain: false
 })
-
-const isPhase = (value: unknown): value is AtmoPhase =>
-  value === 'morning' || value === 'noon' || value === 'dusk' || value === 'night'
 
 const isMode = (value: unknown): value is AtmoMode =>
   value === 'auto' || value === 'manual' || value === 'off'
@@ -53,29 +32,12 @@ const parseAtmosphere = (raw: string | null): AtmoState => {
   const record = parsed as Record<string, unknown>
   return {
     mode: isMode(record.mode) ? record.mode : fallback.mode,
-    manualPhase: isPhase(record.manualPhase) ? record.manualPhase : fallback.manualPhase,
+    manualPhase: isDayPeriod(record.manualPhase) ? record.manualPhase : fallback.manualPhase,
     rain: record.rain === true
   }
 }
 
-export interface ResolvedAtmosphere {
-  active: boolean
-  phase: AtmoPhase | null
-  rain: boolean
-  source: 'auto' | 'manual' | 'off'
-}
-
-export const resolveAtmosphere = (state: AtmoState, now: Date = new Date()): ResolvedAtmosphere => {
-  if (state.mode === 'off') {
-    return { active: false, phase: null, rain: false, source: 'off' }
-  }
-  if (state.mode === 'manual') {
-    return { active: true, phase: state.manualPhase, rain: state.rain, source: 'manual' }
-  }
-  return { active: true, phase: phaseForDate(now), rain: state.rain, source: 'auto' }
-}
-
-export interface AtmoLight {
+interface AtmoLight {
   lightX: string
   lightY: string
   lightRgb: string
@@ -85,7 +47,7 @@ export interface AtmoLight {
   rainOpacity: number
 }
 
-const phaseLight: Record<AtmoPhase, AtmoLight> = {
+const phaseLight: Record<DayPeriod, AtmoLight> = {
   morning: {
     lightX: '0%',
     lightY: '0%',
@@ -125,7 +87,7 @@ const phaseLight: Record<AtmoPhase, AtmoLight> = {
 }
 
 export const atmosphereVars = (
-  phase: AtmoPhase,
+  phase: DayPeriod,
   darkTheme: boolean,
   rain: boolean
 ): Record<string, string> => {
@@ -154,14 +116,6 @@ export const writeAtmosphere = (state: AtmoState): boolean => {
   try {
     localStorage.setItem(ATMO_STORAGE_KEY, JSON.stringify(state))
     return true
-  } catch {
-    return false
-  }
-}
-
-export const isExplicitDarkTheme = (): boolean => {
-  try {
-    return localStorage.getItem('theme') === 'dark'
   } catch {
     return false
   }

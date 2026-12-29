@@ -1,11 +1,12 @@
 ---
-import { POSTCARD_NOTE_LIMIT, type PostcardLocale } from '../../lib/experiences/postcard'
+import type { SiteLocale } from '@/i18n/site'
+import { POSTCARD_NOTE_LIMIT } from '../../lib/experiences/postcard'
 
 import Icon from '@/components/ui/Icon.astro'
 import PostcardArt from './PostcardArt.astro'
 
 interface Props {
-  locale: PostcardLocale
+  locale: SiteLocale
 }
 
 const { locale } = Astro.props
@@ -91,9 +92,6 @@ const initialPeriod = 'dusk' as const
   class='postcard-studio'
   lang={locale}
   data-postcard-studio
-  data-locale={locale}
-  data-period={initialPeriod}
-  data-phase='locked'
   data-atmo-object='postcard'
   data-copy-preview={copy.preview}
   data-copy-preview-end={copy.previewEnd}
@@ -108,7 +106,9 @@ const initialPeriod = 'dusk' as const
   data-copy-saved-ok={copy.savedOk}
   data-copy-removed={copy.removed}
   data-copy-letter-default={copy.letterDefault}
-  data-copy-preview-note={copy.previewNote}
+  data-copy-flip={copy.flip}
+  data-copy-flip-back={copy.flipBack}
+  data-copy-save={copy.save}
   data-copy-saved={copy.saved}
   aria-labelledby='postcard-title'
 >
@@ -119,7 +119,7 @@ const initialPeriod = 'dusk' as const
   </header>
 
   <div class='postcard-studio__stage'>
-    <div class='postcard-paper' data-postcard-paper>
+    <div class='postcard-paper'>
       <div class='postcard-piece' data-postcard-piece>
         <div class='postcard-face postcard-face--front' data-postcard-front>
           <PostcardArt period={initialPeriod} idPrefix='pcs-' label={en ? 'An imagined Sakurajima with a ferry crossing the bay; original illustration, not a photo.' : '想象中的樱岛：火山、锦江湾、渡轮与天边的太阳，原创插画不是实拍。'} />
@@ -169,7 +169,7 @@ const initialPeriod = 'dusk' as const
     </button>
   </div>
 
-  <form class='postcard-studio__form' data-postcard-form novalidate>
+  <form class='postcard-studio__form' novalidate>
     <label>
       <span>{copy.dateLabel}</span>
       <input type='date' data-postcard-date disabled />
@@ -206,29 +206,23 @@ const initialPeriod = 'dusk' as const
 </section>
 
 <script>
+  import type { FocusClockState } from '../../lib/focus-clock-3d'
+  import { periodCopy, periodForDate, type DayPeriod } from '../../lib/experiences/day-period'
   import {
-    FOCUS_DURATION_SECONDS,
-    addPostcardRecord,
-    createPostcardRecord,
     developProgress,
     developVisuals,
     formatPostcardDate,
     formatRemaining,
-    periodCopy,
-    periodForDate,
-    postcardInitial,
-    postcardPalettes,
+    postcardStyle,
     readCollection,
-    removePostcardRecord,
     sanitizePostcardNote,
     savePostcardCollection,
-    type DayPeriod,
     type SavedPostcard
   } from '../../lib/experiences/postcard'
 
   const root = document.querySelector<HTMLElement>('[data-postcard-studio]')
   if (root) {
-    const locale = (root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN') as 'zh-CN' | 'en-US'
+    const locale = root.lang === 'en-US' ? 'en-US' : 'zh-CN'
     const en = locale === 'en-US'
     const art = root.querySelector<SVGElement>('[data-postcard-art]')!
     const piece = root.querySelector<HTMLElement>('[data-postcard-piece]')!
@@ -252,102 +246,90 @@ const initialPeriod = 'dusk' as const
     const emptyEl = root.querySelector<HTMLElement>('[data-postcard-empty]')!
     const countEl = root.querySelector<HTMLElement>('[data-postcard-count]')!
 
-    const clockRoot = document.querySelector<HTMLElement>('[data-focus-clock]')
-    const clockStage = clockRoot?.querySelector<HTMLElement>('[data-focus-clock-stage]') ?? null
+    const clockStage = document.querySelector<HTMLElement>('[data-focus-clock-stage]')
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    const initial = postcardInitial(new Date())
-    type Phase = 'locked' | 'developing' | 'paused' | 'developed'
-    let phase: Phase = 'locked'
+    const initial = new Date()
+    let clockState: FocusClockState = 'idle'
     let progress = 0
-    let period: DayPeriod = initial.period
-    let sessionPeriod: DayPeriod | null = null
+    let period = periodForDate(initial)
     let flipped = false
     let previewing = false
     let previewRaf = 0
-    let previewStart = 0
     let pressedShown = false
-    let lastClockState = clockRoot?.dataset.state ?? 'idle'
-    let collection: SavedPostcard[] = []
+    let { items: collection, ok: storageOk } = readCollection()
     let currentSavedId: string | null = null
-
-    const setStatus = (text: string) => {
-      statusEl.textContent = text
-    }
 
     const setArtPeriod = (next: DayPeriod) => {
       period = next
-      root.dataset.period = next
       art.setAttribute('data-period', next)
-      art.setAttribute(
-        'style',
-        Object.entries(postcardPalettes[next])
-          .map(([key, value]) => `${key}:${value}`)
-          .join(';')
-      )
+      art.setAttribute('style', postcardStyle(next))
+    }
+
+    const renderLayers = (svg: SVGElement, amount: number) => {
+      const visuals = developVisuals(amount, reducedMotion.matches)
+      for (const layer of ['wash', 'silhouette', 'detail', 'pencil'] as const) {
+        const group = svg.querySelector<SVGGElement>(`[data-pc-layer="${layer}"]`)
+        if (group) group.style.opacity = String(visuals[layer])
+      }
+      svg.querySelector('[data-pc-sail]')
+        ?.setAttribute('transform', `translate(${visuals.boatX} 344) scale(.9)`)
+      const postmark = svg.querySelector<SVGGElement>('[data-pc-postmark]')
+      if (postmark) postmark.style.opacity = visuals.postmark ? '1' : '0'
+      return visuals.postmark
     }
 
     const applyVisuals = () => {
-      const visuals = developVisuals(progress, reducedMotion.matches)
-      const wash = art.querySelector<SVGGElement>('[data-pc-layer="wash"]')
-      const silhouette = art.querySelector<SVGGElement>('[data-pc-layer="silhouette"]')
-      const detail = art.querySelector<SVGGElement>('[data-pc-layer="detail"]')
-      const pencil = art.querySelector<SVGGElement>('[data-pc-layer="pencil"]')
-      const sail = art.querySelector<SVGGElement>('[data-pc-sail]')
-      const postmark = art.querySelector<SVGGElement>('[data-pc-postmark]')
-      if (wash) wash.style.opacity = String(visuals.wash)
-      if (silhouette) silhouette.style.opacity = String(visuals.silhouette)
-      if (detail) detail.style.opacity = String(visuals.detail)
-      if (pencil) pencil.style.opacity = String(visuals.pencil)
-      if (sail) sail.setAttribute('transform', `translate(${visuals.boatX} 344) scale(.9)`)
-      if (postmark) postmark.style.opacity = visuals.postmark ? '1' : '0'
-      art.classList.toggle('is-pressing', visuals.postmark && !pressedShown && !reducedMotion.matches)
-      if (visuals.postmark) pressedShown = true
-      else pressedShown = false
+      const stamped = renderLayers(art, progress)
+      art.classList.toggle('is-pressing', stamped && !pressedShown && !reducedMotion.matches)
+      pressedShown = stamped
       meter.style.setProperty('--pc-meter', `${Math.round(progress * 100)}%`)
-      root.dataset.progress = String(Math.round(progress * 100))
     }
 
     const phaseStatus = () => {
       if (previewing) return root.dataset.copyStatusPreview ?? ''
-      if (phase === 'developed') return root.dataset.copyStatusDone ?? ''
-      if (phase === 'paused') return `${root.dataset.copyStatusPaused ?? ''} ${Math.round(progress * 100)}%`
-      if (phase === 'developing')
-        return `${root.dataset.copyStatusDeveloping ?? ''} ${Math.round(progress * 100)}% · ${formatRemaining(FOCUS_DURATION_SECONDS * (1 - progress))}`
-      return root.dataset.copyStatusIdle ?? ''
+      if (clockState === 'idle') return root.dataset.copyStatusIdle ?? ''
+      if (clockState === 'finished') return root.dataset.copyStatusDone ?? ''
+      const percent = `${Math.round(progress * 100)}%`
+      if (clockState === 'paused') return `${root.dataset.copyStatusPaused ?? ''} ${percent}`
+      const remaining = formatRemaining(Number(clockStage?.dataset.remaining))
+      return `${root.dataset.copyStatusDeveloping ?? ''} ${percent} · ${remaining}`
     }
 
-    let storageOk = true
+    const renderStatus = () => {
+      const text = phaseStatus()
+      statusEl.textContent = storageOk ? text : `${text} · ${root.dataset.copyStorageFail ?? ''}`
+    }
 
     const renderControls = () => {
-      const developed = phase === 'developed'
-      const canFlip = developed || previewing
-      root.dataset.phase = previewing ? 'preview' : phase
+      const developed = clockState === 'finished'
       badge.hidden = !previewing
-      flipBtn.disabled = !canFlip
+      flipBtn.disabled = !developed && !previewing
       exportBtn.disabled = !developed
       dateInput.disabled = !developed
       noteInput.disabled = !developed
       saveBtn.disabled = !developed
       deleteBtn.disabled = !developed || !currentSavedId
       deleteBtn.hidden = !currentSavedId
-      saveBtn.textContent = currentSavedId
-        ? (root.dataset.copySaved ?? '')
-        : en
-          ? 'Keep in local collection'
-          : '收藏到本地'
+      saveBtn.textContent = (currentSavedId ? root.dataset.copySaved : root.dataset.copySave) ?? ''
       previewLabel.textContent = previewing
         ? (root.dataset.copyPreviewEnd ?? '')
         : (root.dataset.copyPreview ?? '')
-      setStatus(
-        storageOk ? phaseStatus() : `${phaseStatus()} · ${root.dataset.copyStorageFail ?? ''}`
-      )
+      renderStatus()
     }
 
+    const readDraft = () => ({
+      period,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value)
+        ? dateInput.value
+        : formatPostcardDate(new Date()),
+      note: sanitizePostcardNote(noteInput.value)
+    })
+
     const renderBack = () => {
-      const note = sanitizePostcardNote(noteInput.value)
+      const { note, date } = readDraft()
       noteView.textContent = note || (root.dataset.copyLetterDefault ?? '')
-      dateView.textContent = dateInput.value || formatPostcardDate(new Date())
+      dateView.textContent = date
     }
 
     const renderFlip = () => {
@@ -355,13 +337,7 @@ const initialPeriod = 'dusk' as const
       front.setAttribute('aria-hidden', String(flipped))
       back.setAttribute('aria-hidden', String(!flipped))
       flipBtn.setAttribute('aria-pressed', String(flipped))
-      flipLabel.textContent = flipped
-        ? en
-          ? 'Flip to the front'
-          : '翻回正面'
-        : en
-          ? 'Flip to the back'
-          : '翻到背面'
+      flipLabel.textContent = (flipped ? root.dataset.copyFlipBack : root.dataset.copyFlip) ?? ''
     }
 
     const renderAll = () => {
@@ -371,64 +347,33 @@ const initialPeriod = 'dusk' as const
       renderFlip()
     }
 
-    const readRemaining = (): number => {
-      const raw = clockStage?.dataset.remaining
-      const value = raw === undefined ? NaN : Number(raw)
-      return Number.isFinite(value) ? value : FOCUS_DURATION_SECONDS
-    }
+    const syncFromClock = () => {
+      const next = clockStage?.dataset.state ?? 'idle'
+      if (next !== 'idle' && next !== 'running' && next !== 'paused' && next !== 'finished') return
+      if (previewing) cancelAnimationFrame(previewRaf)
+      previewing = false
 
-    const syncFromClock = (state: string) => {
-      if (previewing && state !== lastClockState && state !== 'idle') endPreview(false)
-      if (state === 'running') {
-        if (lastClockState === 'idle' || lastClockState === 'finished' || phase === 'locked' || phase === 'developed') {
-          sessionPeriod = periodForDate(new Date())
-          setArtPeriod(sessionPeriod)
-          flipped = false
-          currentSavedId = null
-        }
-        phase = 'developing'
-        progress = developProgress(readRemaining())
-      } else if (state === 'paused') {
-        if (phase !== 'developing' && phase !== 'paused') {
-          sessionPeriod = periodForDate(new Date())
-          setArtPeriod(sessionPeriod)
-        }
-        phase = 'paused'
-        progress = developProgress(readRemaining())
-      } else if (state === 'finished') {
-        phase = 'developed'
-        progress = 1
-        if (sessionPeriod) setArtPeriod(sessionPeriod)
+      if (next === 'running' || next === 'paused') {
+        progress = developProgress(Number(clockStage?.dataset.remaining))
+        if (clockState === 'idle' || clockState === 'finished') setArtPeriod(periodForDate(new Date()))
       } else {
-        phase = 'locked'
-        progress = 0
-        sessionPeriod = null
+        progress = next === 'finished' ? 1 : 0
+      }
+      if (next !== 'finished') {
         flipped = false
         currentSavedId = null
       }
-      lastClockState = state
+      clockState = next
       renderAll()
     }
 
-    const endPreview = (restore = true) => {
-      if (!previewing) return
-      cancelAnimationFrame(previewRaf)
-      previewing = false
-      if (restore) {
-        flipped = false
-        syncFromClock(clockRoot?.dataset.state ?? 'idle')
-      } else {
-        renderAll()
-      }
-    }
-
-    const startPreview = () => {
+    const togglePreview = () => {
+      flipped = false
       if (previewing) {
-        endPreview(true)
+        syncFromClock()
         return
       }
       previewing = true
-      flipped = false
       pressedShown = false
       if (reducedMotion.matches) {
         progress = 1
@@ -436,7 +381,7 @@ const initialPeriod = 'dusk' as const
         return
       }
       progress = 0
-      previewStart = performance.now()
+      const previewStart = performance.now()
       renderAll()
       const step = (now: number) => {
         if (!previewing) return
@@ -450,6 +395,27 @@ const initialPeriod = 'dusk' as const
         }
       }
       previewRaf = requestAnimationFrame(step)
+    }
+
+    const updateCollection = (next: SavedPostcard[], savedId: string | null, message: string) => {
+      const saved = savePostcardCollection(next)
+      if (saved) {
+        collection = saved
+        currentSavedId = savedId
+        renderCollection()
+      } else {
+        storageOk = false
+      }
+      renderControls()
+      if (saved) statusEl.textContent = message
+    }
+
+    const removePostcard = (id: string) => {
+      updateCollection(
+        collection.filter((item) => item.id !== id),
+        currentSavedId === id ? null : currentSavedId,
+        root.dataset.copyRemoved ?? ''
+      )
     }
 
     const renderCollection = () => {
@@ -470,64 +436,23 @@ const initialPeriod = 'dusk' as const
         exportOne.type = 'button'
         exportOne.className = 'pc-mini'
         exportOne.textContent = en ? 'HD image' : '高清图'
-        exportOne.addEventListener('click', () =>
-          void exportImage({ period: item.period, date: item.date, note: item.note })
-        )
+        exportOne.addEventListener('click', () => void exportImage(item))
         const removeOne = document.createElement('button')
         removeOne.type = 'button'
         removeOne.className = 'pc-mini pc-mini--danger'
         removeOne.textContent = en ? 'Delete' : '删除'
-        removeOne.addEventListener('click', () => {
-          const previousId = currentSavedId
-          const result = savePostcardCollection(
-            collection,
-            removePostcardRecord(collection, item.id)
-          )
-          collection = result.items
-          if (result.ok) {
-            if (currentSavedId === item.id) currentSavedId = null
-          } else {
-            storageOk = false
-            currentSavedId = previousId
-          }
-          renderCollection()
-          renderControls()
-          if (result.ok) setStatus(root.dataset.copyRemoved ?? '')
-        })
+        removeOne.addEventListener('click', () => removePostcard(item.id))
         actions.append(exportOne, removeOne)
         li.append(info, actions)
         list.append(li)
       }
     }
 
-    const loadCollection = () => {
-      const result = readCollection()
-      collection = result.items
-      storageOk = result.ok
-      renderCollection()
-    }
-
-    const exportImage = async (data: { period: DayPeriod; date: string; note: string }) => {
+    const exportImage = async (data: Pick<SavedPostcard, 'date' | 'period' | 'note'>) => {
       try {
         const clone = art.cloneNode(true) as SVGElement
-        clone.setAttribute(
-          'style',
-          Object.entries(postcardPalettes[data.period])
-            .map(([key, value]) => `${key}:${value}`)
-            .join(';')
-        )
-        const wash = clone.querySelector<SVGGElement>('[data-pc-layer="wash"]')
-        const silhouette = clone.querySelector<SVGGElement>('[data-pc-layer="silhouette"]')
-        const detail = clone.querySelector<SVGGElement>('[data-pc-layer="detail"]')
-        const pencil = clone.querySelector<SVGGElement>('[data-pc-layer="pencil"]')
-        const sail = clone.querySelector<SVGGElement>('[data-pc-sail]')
-        const postmark = clone.querySelector<SVGGElement>('[data-pc-postmark]')
-        if (wash) wash.style.opacity = '1'
-        if (silhouette) silhouette.style.opacity = '1'
-        if (detail) detail.style.opacity = '1'
-        if (pencil) pencil.style.opacity = '0'
-        if (sail) sail.setAttribute('transform', 'translate(501 344) scale(.9)')
-        if (postmark) postmark.style.opacity = '1'
+        clone.setAttribute('style', postcardStyle(data.period))
+        renderLayers(clone, 1)
         clone.classList.remove('is-pressing')
         clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
         const svgText = new XMLSerializer().serializeToString(clone)
@@ -557,7 +482,7 @@ const initialPeriod = 'dusk' as const
         ctx.font = "500 34px Georgia, 'Songti SC', 'SimSun', serif"
         ctx.fillStyle = '#426068'
         ctx.fillText(`${data.date} · ${periodCopy[data.period][locale]} · 25 MIN`, 64, artHeight + 142)
-        const note = sanitizePostcardNote(data.note)
+        const note = data.note
         if (note) {
           ctx.fillStyle = '#1b3942'
           const maxWidth = width - 128
@@ -583,13 +508,13 @@ const initialPeriod = 'dusk' as const
         anchor.click()
         anchor.remove()
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000)
-        setStatus(root.dataset.copyExportOk ?? '')
+        statusEl.textContent = root.dataset.copyExportOk ?? ''
       } catch {
-        setStatus(root.dataset.copyExportFail ?? '')
+        statusEl.textContent = root.dataset.copyExportFail ?? ''
       }
     }
 
-    previewBtn.addEventListener('click', startPreview)
+    previewBtn.addEventListener('click', togglePreview)
 
     flipBtn.addEventListener('click', () => {
       if (flipBtn.disabled) return
@@ -601,98 +526,44 @@ const initialPeriod = 'dusk' as const
     noteInput.addEventListener('input', renderBack)
 
     saveBtn.addEventListener('click', () => {
-      if (phase !== 'developed') return
-      const previousSavedId = currentSavedId
-      const draft = createPostcardRecord(period, dateInput.value, noteInput.value)
-      const nextCollection = currentSavedId
-        ? collection.map((item) =>
-            item.id === currentSavedId
-              ? { ...item, date: draft.date, note: draft.note, period: draft.period }
-              : item
-          )
-        : addPostcardRecord(collection, draft)
-      const result = savePostcardCollection(collection, nextCollection)
-      collection = result.items
-      if (result.ok) {
-        if (!currentSavedId) currentSavedId = draft.id
-      } else {
-        storageOk = false
-        currentSavedId = previousSavedId
-      }
-      renderCollection()
-      renderControls()
-      if (result.ok) setStatus(root.dataset.copySavedOk ?? '')
+      if (saveBtn.disabled) return
+      const now = new Date()
+      const draft = readDraft()
+      const id =
+        currentSavedId ?? `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+      const next = currentSavedId
+        ? collection.map((item) => (item.id === id ? { ...item, ...draft } : item))
+        : [{ id, createdAt: now.toISOString(), ...draft }, ...collection]
+      updateCollection(next, id, root.dataset.copySavedOk ?? '')
     })
 
     deleteBtn.addEventListener('click', () => {
-      if (!currentSavedId) return
-      const previousId = currentSavedId
-      const result = savePostcardCollection(
-        collection,
-        removePostcardRecord(collection, previousId)
-      )
-      collection = result.items
-      if (result.ok) {
-        currentSavedId = null
-      } else {
-        storageOk = false
-        currentSavedId = previousId
-      }
-      renderCollection()
-      renderControls()
-      if (result.ok) setStatus(root.dataset.copyRemoved ?? '')
+      if (currentSavedId) removePostcard(currentSavedId)
     })
 
     exportBtn.addEventListener('click', () => {
       if (exportBtn.disabled) return
-      void exportImage({
-        period,
-        date: dateInput.value || formatPostcardDate(new Date()),
-        note: sanitizePostcardNote(noteInput.value)
-      })
+      void exportImage(readDraft())
     })
 
-    if (clockRoot) {
-      const onClockMutation = () => {
-        const state = clockRoot.dataset.state ?? 'idle'
-        if (state === lastClockState && (state === 'running' || state === 'paused')) {
-          if (!previewing) {
-            progress = developProgress(readRemaining())
-            applyVisuals()
-            setStatus(phaseStatus())
-          }
-          return
-        }
-        syncFromClock(state)
-      }
-      new MutationObserver(onClockMutation).observe(clockRoot, {
+    if (clockStage) {
+      new MutationObserver(() => {
+        if (clockStage.dataset.state !== clockState) return syncFromClock()
+        if (previewing || clockState !== 'running') return
+        progress = developProgress(Number(clockStage.dataset.remaining))
+        applyVisuals()
+        renderStatus()
+      }).observe(clockStage, {
         attributes: true,
-        attributeFilter: ['data-state']
+        attributeFilter: ['data-remaining', 'data-state']
       })
-      if (clockStage) {
-        new MutationObserver(() => {
-          if (previewing || (phase !== 'developing' && phase !== 'paused')) return
-          progress = developProgress(readRemaining())
-          applyVisuals()
-          setStatus(phaseStatus())
-        }).observe(clockStage, { attributes: true, attributeFilter: ['data-remaining', 'data-state'] })
-      }
-      clockRoot.addEventListener('focusclockcomplete', () => {
-        if (previewing) endPreview(false)
-        phase = 'developed'
-        progress = 1
-        if (sessionPeriod) setArtPeriod(sessionPeriod)
-        lastClockState = 'finished'
-        renderAll()
-      })
-      reducedMotion.addEventListener('change', () => applyVisuals())
     }
+    reducedMotion.addEventListener('change', applyVisuals)
 
-    dateInput.value = initial.date
+    dateInput.value = formatPostcardDate(initial)
     setArtPeriod(period)
-    loadCollection()
-    renderAll()
-    if (clockRoot) syncFromClock(clockRoot.dataset.state ?? 'idle')
+    renderCollection()
+    syncFromClock()
   }
 </script>
 
