@@ -34,14 +34,10 @@ async function walk(directory, extensions) {
   return files
 }
 
-const rootDocs = ['AGENTS.md', 'README.md']
-if (!(await exists('AGENTS.md'))) errors.push('AGENTS.md: required file is missing')
 const docFiles = [
-  ...(
-    await Promise.all(
-      rootDocs.map(async (file) => ((await exists(file)) ? file : null))
-    )
-  ).filter(Boolean),
+  'AGENTS.md',
+  'README.md',
+  'DESIGN.md',
   ...(await walk('docs', ['.md'])),
   ...(await walk('.agents', ['.md']))
 ]
@@ -90,9 +86,13 @@ async function checkDoc(file) {
     }
   }
 
-  for (const match of source.matchAll(inlineCode)) {
-    const value = normalizeInlinePath(match[1])
-    if (!isPathReference(value)) continue
+  const referencedPaths = new Set()
+  for (const [, raw] of source.matchAll(inlineCode)) {
+    const value = normalizeInlinePath(raw)
+    if (isPathReference(value)) referencedPaths.add(value)
+  }
+  for (const [, raw] of source.matchAll(bunScript)) referencedPaths.add(normalizeInlinePath(raw))
+  for (const value of referencedPaths) {
     const candidates = [value, `${value}.mjs`, `${value}.ts`]
     if (!(await Promise.all(candidates.map(exists))).some(Boolean)) {
       errors.push(`${file}: referenced path "${value}" does not exist`)
@@ -102,14 +102,6 @@ async function checkDoc(file) {
   for (const match of source.matchAll(bunRun)) {
     if (!packageScripts.includes(match[1])) {
       errors.push(`${file}: "bun run ${match[1]}" is not a package.json script`)
-    }
-  }
-
-  for (const match of source.matchAll(bunScript)) {
-    const value = normalizeInlinePath(match[1])
-    const candidates = [value, `${value}.mjs`, `${value}.ts`]
-    if (!(await Promise.all(candidates.map(exists))).some(Boolean)) {
-      errors.push(`${file}: referenced script "${value}" does not exist`)
     }
   }
 
@@ -207,17 +199,15 @@ for (const workflow of workflows) {
   }
 }
 
-const pageCode = [
-  ...(await walk('src/pages', ['.ts', '.tsx', '.astro'])),
-  ...(await walk('src/components', ['.ts', '.tsx', '.astro'])),
-  ...(await walk('src/layouts', ['.ts', '.tsx', '.astro'])),
-  ...(await walk('src/utils', ['.ts', '.tsx'])),
-  ...(await walk('src/data', ['.ts']))
-]
+const sourceFiles = [...await walk('src', ['.ts', '.tsx', '.astro', '.js']), ...await walk('scripts', ['.mjs'])]
 
 const forbiddenExternalOrigins = /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|:4321)\b/
-for (const file of pageCode) {
+for (const file of sourceFiles) {
   const source = await readFile(path.join(root, file), 'utf8')
+  if (/^\s*(?:debugger\b|console\.debug\s*\()/m.test(source)) {
+    errors.push(`${file}: remove debug statements`)
+  }
+  if (file.startsWith('scripts/')) continue
   const localOrigin = forbiddenExternalOrigins.exec(source)
   if (localOrigin) {
     errors.push(`${file}: hardcoded local origin "${localOrigin[0]}"`)
@@ -250,5 +240,5 @@ if (sortedErrors.length) {
 }
 
 console.log(
-  `Validated ${docFiles.length} docs (AGENTS ${agentsLines}, docs ${docsLines}, skill ${skillLines} lines), ${workflows.length} workflows, ${pageCode.length} page files.`
+  `Validated ${docFiles.length} docs (AGENTS ${agentsLines}, docs ${docsLines}, skill ${skillLines} lines), ${workflows.length} workflows, ${sourceFiles.length} source files.`
 )
