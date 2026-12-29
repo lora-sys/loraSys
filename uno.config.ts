@@ -1,10 +1,6 @@
 import type { TypographyOptions } from '@unocss/preset-typography'
 import { defineConfig, presetMini, presetTypography, type Rule } from 'unocss'
 
-import { integ } from './src/site.config.ts'
-
-const typographyCustom = integ.typography || {}
-
 const fg = 'hsl(var(--foreground) / var(--un-text-opacity, 1))'
 const fgMuted = 'hsl(var(--muted-foreground) / var(--un-text-opacity, 1))'
 const bgMuted = 'hsl(var(--muted) / var(--un-bg-opacity, 1))'
@@ -56,23 +52,13 @@ const typographyConfig: TypographyOptions = {
     },
     // Inline code
     ':not(pre) > code': {
-      'white-space': 'pre-wrap',
-      'word-break': 'break-all'
+      padding: '0.3em 0.5em',
+      border: `1px solid ${border}`,
+      'border-radius': radius,
+      'background-color': bgMuted
     },
-    ...(typographyCustom.inlineCodeBlockStyle === 'modern' && {
-      ':not(pre) > code': {
-        padding: '0.3em 0.5em',
-        border: `1px solid ${border}`,
-        'border-radius': radius,
-        'background-color': bgMuted
-      },
-      ':not(pre)>code::before': {
-        content: 'none'
-      },
-      ':not(pre)>code::after': {
-        content: 'none'
-      }
-    }),
+    ':not(pre)>code::before': { content: 'none' },
+    ':not(pre)>code::after': { content: 'none' },
     // Blockquote
     blockquote: {
       position: 'relative',
@@ -81,8 +67,7 @@ const typographyConfig: TypographyOptions = {
       'border-inline-start-color': 'inherit',
       'border-radius': `calc(1.5 * ${radius})`,
       'padding-inline': '1.6rem',
-      'box-shadow': `0 5px 0 ${bgMuted}`,
-      ...(typographyCustom.blockquoteStyle === 'normal' && { 'font-style': 'normal' })
+      'box-shadow': `0 5px 0 ${bgMuted}`
     },
     'blockquote::after': {
       color: fgMuted,
@@ -175,13 +160,5 @@ export default defineConfig({
   theme: {
     colors: themeColors
   },
-  // https://unocss.dev/guide/extracting#limitations
-  safelist: [
-    // TOC
-    'rounded-t-2xl',
-    'rounded-b-2xl',
-    // Typography
-    'text-base',
-    'prose'
-  ]
+  safelist: ['text-base', 'prose']
 })

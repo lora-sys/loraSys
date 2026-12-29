@@ -59,13 +59,10 @@
         button.classList.add('copied')
         button.setAttribute('aria-label', english ? 'Code copied' : '代码已复制')
         announce(english ? 'Code copied.' : '代码已复制。')
-        resetTimer = window.setTimeout(
-          () => {
-            button.classList.remove('copied')
-            button.setAttribute('aria-label', copyLabel)
-          },
-          Number(button.dataset.resetMs) || 2000
-        )
+        resetTimer = window.setTimeout(() => {
+          button.classList.remove('copied')
+          button.setAttribute('aria-label', copyLabel)
+        }, 2000)
       } catch {
         button.classList.remove('copied')
         button.setAttribute('aria-label', copyLabel)

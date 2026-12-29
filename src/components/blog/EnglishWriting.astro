@@ -3,7 +3,7 @@ import { featuredPostIds } from '@/data/featured-posts'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import { getBlogCollection } from 'astro-pure/server'
+import { getBlogCollection } from '@/utils/blog'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleClassification from '@/components/blog/ArticleClassification.astro'
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'

@@ -1,17 +1,16 @@
 ---
-import { type TocItem } from '../../plugins/toc'
-import { cn } from '../../utils'
+// Adapted from Astro Theme Pure (Apache-2.0) for this website.
+import type { TocItem } from '@/utils/toc'
 
 interface Props {
   heading: TocItem
-  sectionLabel?: string
+  sectionLabel: string
 }
 
 const {
-  sectionLabel = 'Go to section',
+  sectionLabel,
   heading: { depth, slug, subheadings, text: rawText }
 } = Astro.props
-// TODO: Temporary fix for the issue with the headings that end with link reference text
 const text = rawText.endsWith('#') ? rawText.slice(0, -1) : rawText
 ---
 
@@ -22,10 +21,10 @@ const text = rawText.endsWith('#') ? rawText.slice(0, -1) : rawText
     ></span>
     <a
       aria-label={`${sectionLabel} ${text}`}
-      class={cn(
-        'toc-item line-clamp-2 px-3 py-1 ms-2 text-foreground/75 transition-all hover:text-foreground [&.highlight]:font-medium [&.highlight]:text-primary [&.highlight-bg-translucent]:bg-muted',
+      class:list={[
+        'toc-item line-clamp-2 px-3 py-1 ms-2 text-foreground/75 transition-all hover:text-foreground [&.highlight]:font-medium [&.highlight]:text-primary [&.highlight]:bg-muted [&.highlight]:rounded-2xl',
         depth > 2 && 'ps-7'
-      )}
+      ]}
       href={`#${slug}`}>{text}</a
     >
   </div>

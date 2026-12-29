@@ -1,7 +1,7 @@
 ---
 import { type CollectionEntry, render } from 'astro:content'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import PostLayout from '@/layouts/BlogPost.astro'
 import ArticleQuote from '@/components/blog/mdx/ArticleQuote.astro'
 import ArticleTable from '@/components/blog/mdx/ArticleTable.astro'
@@ -18,7 +18,7 @@ import TraceExplorer from '@/components/blog/mdx/TraceExplorer.astro'
 export const prerender = true
 
 export async function getStaticPaths() {
-  const posts = sortMDByDate(await getBlogCollection())
+  const posts = await getRecentPosts()
   return posts.map((post) => ({
     params: { id: post.id },
     props: { post, posts }
@@ -47,6 +47,6 @@ const mdxComponents = {
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 
-<PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
+<PostLayout {post} {posts} {headings} readingMinutes={remarkPluginFrontmatter.minutesRead ?? 1}>
   <Content components={mdxComponents} />
 </PostLayout>

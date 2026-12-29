@@ -3,7 +3,6 @@ import { withBasePath } from '@/i18n/site'
 import { text } from '@/i18n/ui'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
-import { integ } from '@/site-config'
 
 import LocalSearch from './LocalSearch.astro'
 
@@ -36,47 +35,36 @@ const contentTypes = [
       <p>{intro}</p>
     </header>
 
-    {
-      integ.pagefind ? (
-        <div
-          class='search-shell'
-          data-search-shell
-          data-base-url={import.meta.env.BASE_URL}
-          data-locale={locale}
-        >
-          <div
-            class='search-filters'
-            role='group'
-            aria-label={t('按内容类型筛选', 'Filter by content type')}
+    <div
+      class='search-shell'
+      data-search-shell
+      data-base-url={import.meta.env.BASE_URL}
+      data-locale={locale}
+    >
+      <div
+        class='search-filters'
+        role='group'
+        aria-label={t('按内容类型筛选', 'Filter by content type')}
+      >
+        {contentTypes.map((kind) => (
+          <button
+            type='button'
+            data-search-type={kind.id}
+            aria-pressed={kind.id === 'all'}
+            disabled
           >
-            {contentTypes.map((kind) => (
-              <button
-                type='button'
-                data-search-type={kind.id}
-                aria-pressed={kind.id === 'all'}
-                disabled
-              >
-                {locale === 'en-US' ? kind.en : kind.zh}
-              </button>
-            ))}
-          </div>
-          <button class='reset-search-filters' type='button' data-search-reset hidden disabled>
-            {t('清除筛选', 'Clear filters')}
+            {locale === 'en-US' ? kind.en : kind.zh}
           </button>
-          <LocalSearch {locale} />
-          <p class='filter-count' data-filter-count hidden>
-            {t('正在更新结果数。', 'Updating the result count.')}
-          </p>
-        </div>
-      ) : (
-        <p class='search-unavailable' role='status'>
-          {t(
-            '本站暂未启用搜索。你可以从下方目录浏览内容。',
-            'Search is unavailable. Browse the directories below.'
-          )}
-        </p>
-      )
-    }
+        ))}
+      </div>
+      <button class='reset-search-filters' type='button' data-search-reset hidden disabled>
+        {t('清除筛选', 'Clear filters')}
+      </button>
+      <LocalSearch {locale} />
+      <p class='filter-count' data-filter-count hidden>
+        {t('正在更新结果数。', 'Updating the result count.')}
+      </p>
+    </div>
 
     <nav class='search-help' aria-label={t('浏览其他内容', 'Browse other content')}>
       <a href={work}>{t('浏览作品', 'Explore projects')}</a>
@@ -112,8 +100,7 @@ const contentTypes = [
     font-size: clamp(2rem, 6vw, 3.4rem);
     line-height: 1.12;
   }
-  .search-heading > p:last-child,
-  .search-unavailable {
+  .search-heading > p:last-child {
     margin: 0.75rem 0 0;
     color: hsl(var(--muted-foreground));
     line-height: 1.7;

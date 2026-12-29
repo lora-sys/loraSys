@@ -6,7 +6,7 @@ import sync from '@/data/sync-report.json'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import Layout from '@/layouts/BaseLayout.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import LocalClock3D from '@/components/home/LocalClock3D.astro'
@@ -28,7 +28,7 @@ const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const url = (zh: string, english: string) => withBasePath(t(zh, english))
 const work = url('/work', '/en/work')
-const articles = sortMDByDate(await getBlogCollection())
+const articles = (await getRecentPosts())
   .filter(({ data }) => !data.draft && data.language === locale)
   .slice(0, 3)
 const art = import.meta.glob<{ default: ImageMetadata }>('/src/assets/projects/*.webp')

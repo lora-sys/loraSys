@@ -1,7 +1,7 @@
 ---
 import { withBasePath } from '@/i18n/site'
 
-import { Button } from 'astro-pure/user'
+import ArrowLink from '@/components/layout/ArrowLink.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
 
@@ -19,7 +19,7 @@ const sections = [
 ---
 
 <PageLayout {meta}>
-  <Button title='返回' href={withBasePath('/')} variant='back' />
+  <ArrowLink title='返回' href={withBasePath('/')} variant='back' />
   <main class='terms-page'>
     <div class='terms-intro'>
       <div><h1>站点政策</h1><p>这里说明内容使用、第三方服务与隐私边界。</p></div><LoraVisual

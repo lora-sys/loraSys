@@ -1,0 +1,103 @@
+---
+// Adapted from Astro Theme Pure (Apache-2.0) for this website.
+import type { MarkdownHeading } from 'astro'
+import type { SiteLocale } from '@/i18n/site'
+import { text } from '@/i18n/ui'
+import { generateToc } from '@/utils/toc'
+import TOCHeading from './TOCHeading.astro'
+
+interface Props {
+  headings: MarkdownHeading[]
+  locale: SiteLocale
+}
+
+const { headings, locale } = Astro.props
+const title = text(locale, '目录', 'Table of contents')
+const sectionLabel = text(locale, '跳转到章节', 'Go to section')
+---
+
+<nav data-toc aria-label={title}>
+  <h2 class='font-medium'>{title}</h2>
+  <ul class='mt-4'>
+    {generateToc(headings).map((heading) => <TOCHeading {heading} {sectionLabel} />)}
+  </ul>
+</nav>
+
+<script>
+  const content = document.getElementById('content')
+  const toc = document.querySelector('[data-toc]')
+  if (content && toc) {
+    const links = document.querySelectorAll<HTMLAnchorElement>(
+      '#sidebar a[href^="#"], [data-mobile-toc] a[href^="#"]'
+    )
+    let scrollingTo: HTMLElement | undefined
+    document.addEventListener('scrollend', () => {
+      scrollingTo = undefined
+    })
+
+    const items = toc.querySelectorAll<HTMLAnchorElement>('.toc-item')
+    const sections = Array.from(items).flatMap((link) => {
+      const slug = link.getAttribute('href')?.slice(1)
+      const heading = slug && document.getElementById(slug)
+      const bar = link.previousElementSibling
+      if (!heading || !content.contains(heading) || !(bar instanceof HTMLElement)) return []
+
+      link.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        history.pushState(null, '', link.hash)
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        scrollingTo = reduced ? undefined : heading
+        heading.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' })
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      })
+      return [{ heading, bar }]
+    })
+
+    let activeIndex = -1
+    const update = () => {
+      if (!sections.length) return
+      const tops = sections.map(({ heading }) => heading.getBoundingClientRect().top)
+      const bottom = content.getBoundingClientRect().bottom
+      const threshold = Math.min(innerHeight * 0.35, 220)
+      let active = 0
+      while (active + 1 < tops.length && tops[active + 1] <= threshold) active++
+
+      if (active !== activeIndex) {
+        activeIndex = active
+        const hash = `#${sections[active].heading.id}`
+        for (const link of links) {
+          const current = link.getAttribute('href') === hash
+          if (current) link.setAttribute('aria-current', 'location')
+          else link.removeAttribute('aria-current')
+          if (link.classList.contains('toc-item')) link.classList.toggle('highlight', current)
+        }
+      }
+      for (const [index, { bar }] of sections.entries()) {
+        const current = index === active
+        const height = Math.max(1, (tops[index + 1] ?? bottom) - tops[index])
+        const progress = Math.min(1, Math.max(0, (innerHeight - tops[index]) / height))
+        bar.classList.toggle('is-read', !current && progress === 1)
+        bar.classList.toggle('highlight-bg', current)
+        bar.style.height = `${progress * 90}%`
+      }
+    }
+
+    new ResizeObserver(() => {
+      if (scrollingTo && document.activeElement === scrollingTo) {
+        scrollingTo.scrollIntoView({ behavior: 'smooth' })
+      }
+      update()
+    }).observe(content)
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, { passive: true })
+    update()
+  }
+</script>
+
+<style>
+  [data-toc] :global(.toc-item) {
+    display: flow-root;
+  }
+</style>

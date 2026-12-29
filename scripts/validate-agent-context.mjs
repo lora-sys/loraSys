@@ -43,8 +43,7 @@ const docFiles = [
     )
   ).filter(Boolean),
   ...(await walk('docs', ['.md'])),
-  ...(await walk('.agents', ['.md'])),
-  ...(await walk('packages/pure', ['.md']))
+  ...(await walk('.agents', ['.md']))
 ]
 
 const packageScripts = Object.keys((await readJson('package.json')).scripts ?? {})

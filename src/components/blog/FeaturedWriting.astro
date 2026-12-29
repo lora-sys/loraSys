@@ -16,7 +16,7 @@ interface Props {
 const { post, theme, whyRead } = Astro.props
 const { data, id } = post
 const { remarkPluginFrontmatter } = await render(post)
-const minutes = String(remarkPluginFrontmatter.minutesRead).match(/\d+/)?.[0] ?? '1'
+const minutes = remarkPluginFrontmatter.minutesRead ?? 1
 const publishedLabel = dateLabel(data.publishDate, 'zh-CN')
 const relatedProjects = getProjectsForStory(`/blog/${id}`).flatMap((repository) => {
   const project = projects.find((item) => item.repository === repository)

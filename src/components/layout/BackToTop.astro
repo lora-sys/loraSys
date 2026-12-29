@@ -1,0 +1,110 @@
+---
+// Adapted from Astro Theme Pure (Apache-2.0) for this website.
+interface Props {
+  label: string
+}
+
+const { label } = Astro.props
+---
+
+<div
+  class='z-10 md:z-50 fixed bottom-8 end-4 transition-all sm:end-8'
+  id='action-buttons'
+>
+  <button
+    type='button'
+    aria-label={label}
+    class='relative size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 sm:size-12 opacity-0'
+    id='to-top-btn'
+    tabindex='-1'
+    aria-hidden='true'
+  >
+    <span class='top-text absolute inset-0 flex items-center justify-center'>
+      <span class='text'>0</span><span class='text-xs'>%</span>
+    </span>
+    <svg aria-hidden='true' class='top-icon' width='22' height='22' viewBox='0 0 24 24' fill='currentColor'>
+        <g fill="none" fill-rule="evenodd"><path d="M24 0v24H0V0zM12.593 23.258l-.011.002l-.071.035l-.02.004l-.014-.004l-.071-.035q-.016-.005-.024.005l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.017-.018m.265-.113l-.013.002l-.185.093l-.01.01l-.003.011l.018.43l.005.012l.008.007l.201.093q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.004-.011l.017-.43l-.003-.012l-.01-.01z"/><path fill="currentColor" d="M11.293 8.293a1 1 0 0 1 1.414 0l5.657 5.657a1 1 0 0 1-1.414 1.414L12 10.414l-4.95 4.95a1 1 0 0 1-1.414-1.414z"/></g>
+    </svg>
+  </button>
+</div>
+
+<script>
+  const actions = document.getElementById('action-buttons')
+  const button = actions?.querySelector<HTMLButtonElement>('#to-top-btn')
+  const percent = button?.querySelector('.text')
+  const header = document.getElementById('content-header')
+  const content = document.getElementById('content')
+
+  if (actions && button && percent && header && content) {
+    button.addEventListener('click', () => {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
+      const title = header.querySelector('h1')
+      if (title) {
+        title.tabIndex = -1
+        title.focus({ preventScroll: true })
+      }
+    })
+
+    new IntersectionObserver(([entry]) => {
+      actions.classList.toggle('show', !entry.isIntersecting)
+      button.tabIndex = entry.isIntersecting ? -1 : 0
+      button.setAttribute('aria-hidden', String(entry.isIntersecting))
+    }).observe(header)
+
+    const update = () => {
+      const { top, height } = content.getBoundingClientRect()
+      const distance = -top
+      const length = height - document.documentElement.clientHeight
+      const value = distance < 0 ? 0 : distance >= length ? 100 : Math.round((100 * distance) / length)
+      if (percent.textContent === String(value)) return
+      percent.textContent = String(value)
+      actions.classList.toggle('ended', value === 100)
+    }
+    new ResizeObserver(update).observe(content)
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, { passive: true })
+  }
+</script>
+
+<style>
+  .top-icon {
+    font-size: 1em;
+    width: 1.5em;
+    height: 1.5em;
+  }
+  #action-buttons {
+    transform: translateY(4rem);
+    &.show {
+      transform: translateY(0);
+      & #to-top-btn {
+        opacity: 1;
+      }
+    }
+
+    & #to-top-btn {
+      & .top-text,
+      & .top-icon {
+        transition-property: opacity;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 150ms;
+      }
+      & .top-text {
+        opacity: 1;
+      }
+      & .top-icon {
+        opacity: 0;
+      }
+    }
+    &.ended #to-top-btn,
+    & #to-top-btn:hover {
+      & .top-text {
+        opacity: 0;
+      }
+      & .top-icon {
+        opacity: 1;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { #action-buttons, #to-top-btn, .top-text, .top-icon { transition: none !important; } }
+</style>

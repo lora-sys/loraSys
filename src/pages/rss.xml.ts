@@ -9,9 +9,9 @@ import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
-import config from 'virtual:config'
+import config from '@/site-config'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
   '/src/content/blog/**/*.{jpeg,jpg,png,gif,avif,webp}' // add more image formats if needed
@@ -57,7 +57,7 @@ const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
 }
 
 const GET = async (context: AstroGlobal) => {
-  const allPostsByDate = sortMDByDate(await getBlogCollection()) as CollectionEntry<'blog'>[]
+  const allPostsByDate = await getRecentPosts()
   const siteUrl = new URL(
     import.meta.env.BASE_URL.replace(/\/?$/, '/'),
     context.site ?? new URL(import.meta.env.SITE)

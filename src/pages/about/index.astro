@@ -6,7 +6,7 @@ import { socialLinks } from '@/data/social'
 import { appearances } from '@/data/talks'
 import { withBasePath } from '@/i18n/site'
 
-import { Button } from 'astro-pure/user'
+import ArrowLink from '@/components/layout/ArrowLink.astro'
 import PageLayout from '@/layouts/CommonPage.astro'
 import Icon from '@/components/ui/Icon.astro'
 import SocialGrid from '@/components/contact/SocialGrid.astro'
@@ -90,10 +90,10 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   </div>
 
   <div class='not-prose about-actions'>
-    <Button title='查看作品' href={withBasePath('/work')} variant='ahead' />
+    <ArrowLink title='查看作品' href={withBasePath('/work')} variant='ahead' />
     <ResumePreview triggerLabel='在线预览简历' />
-    <Button title='简历' href={withBasePath('/resume')} variant='ahead' />
-    <Button title='联系我' href={withBasePath('/contact')} variant='ahead' />
+    <ArrowLink title='简历' href={withBasePath('/resume')} variant='ahead' />
+    <ArrowLink title='联系我' href={withBasePath('/contact')} variant='ahead' />
   </div>
 
   <details class='not-prose about-mobile-toc'>

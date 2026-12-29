@@ -34,6 +34,8 @@ interface Props {
 }
 const locale = Astro.props.locale ?? getLocale(pathname)
 const copy = localeMeta(locale)
+const switchToDark = locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'
+const switchToLight = locale === 'en-US' ? 'Switch to light theme' : '切换到浅色主题'
 const menu = [
   ...primaryNavigation(locale),
   {
@@ -117,12 +119,13 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
     <button
       id='toggleDarkMode'
       type='button'
-      data-theme='light'
-      aria-label={locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'}
-      title={locale === 'en-US' ? 'Switch to dark theme' : '切换到深色主题'}
+      data-switch-to-dark={switchToDark}
+      data-switch-to-light={switchToLight}
+      aria-label={switchToDark}
+      title={switchToDark}
     >
-      <Icon class='light hidden' name='sun' size={18} />
-      <Icon class='dark hidden' name='moon' size={18} />
+      <Icon class='theme-sun' name='sun' size={18} />
+      <Icon class='theme-moon' name='moon' size={18} />
     </button>
     <button
       class='menu-toggle'
@@ -167,26 +170,7 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
 
 <CommandPalette locale={locale} />
 
-<script is:inline>
-  const themeButton = document.getElementById('toggleDarkMode')
-  if (themeButton) {
-    const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
-    const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-    const label =
-      currentTheme === 'dark'
-        ? isEnglish
-          ? 'Switch to light theme'
-          : '切换到浅色主题'
-        : isEnglish
-          ? 'Switch to dark theme'
-          : '切换到深色主题'
-    themeButton.dataset.theme = currentTheme
-    themeButton.setAttribute('aria-label', label)
-    themeButton.setAttribute('title', label)
-  }
-</script>
 <script>
-  import { setTheme } from 'astro-pure/utils'
   import { enterFeedback, stopFeedback } from '@/utils/motion'
 
   const header = document.querySelector<HTMLElement>('[data-site-header]')
@@ -197,19 +181,25 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
   let menuReturnFocus: HTMLElement | null = null
 
-  const updateThemeLabel = (theme: 'light' | 'dark') => {
+  const root = document.documentElement
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+
+  function setTheme(dark: boolean) {
+    root.classList.toggle('dark', dark)
+    if (themeColor) themeColor.content = dark ? '#141210' : '#F8F8F4'
     if (!themeButton) return
-    const label =
-      theme === 'dark'
-        ? isEnglish
-          ? 'Switch to light theme'
-          : '切换到浅色主题'
-        : isEnglish
-          ? 'Switch to dark theme'
-          : '切换到深色主题'
+    const label = dark ? themeButton.dataset.switchToLight : themeButton.dataset.switchToDark
+    if (!label) return
     themeButton.setAttribute('aria-label', label)
-    themeButton.setAttribute('title', label)
+    themeButton.title = label
   }
+  setTheme(root.classList.contains('dark'))
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+    try {
+      if (localStorage.getItem('theme') === 'system') setTheme(event.matches)
+    } catch {}
+  })
 
   const updateScrollState = () => {
     if (!header) return
@@ -324,15 +314,19 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   updateScrollState()
 
   themeButton?.addEventListener('click', (event) => {
-    const root = document.documentElement
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const applyTheme = () => {
-      const current = root.classList.contains('dark') ? 'dark' : 'light'
-      const nextTheme = current === 'dark' ? 'light' : 'dark'
-      setTheme(nextTheme, true)
-      themeButton.dataset.theme = nextTheme
-      updateThemeLabel(nextTheme)
+      const dark = !root.classList.contains('dark')
+      setTheme(dark)
+      try {
+        localStorage.setItem('theme', dark ? 'dark' : 'light')
+      } catch {}
+    }
+
+    if (reducedMotion || !document.startViewTransition) {
+      applyTheme()
+      return
     }
 
     // Pointer activations spread from the press point; keyboard activations from the button.
@@ -357,15 +351,9 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
       }, 120)
     }
 
-    if (reducedMotion || !document.startViewTransition) {
-      applyTheme()
-      return
-    }
-
     root.setAttribute('data-theme-transition', 'true')
     document.startViewTransition(applyTheme).finished.finally(finish)
   })
-
 </script>
 
 <style>
@@ -573,15 +561,9 @@ const brandMark = withBasePath('/favicon/lora-mark-180.png')
   .menu-toggle {
     display: none;
   }
-  #toggleDarkMode[data-theme='dark'] .system,
-  #toggleDarkMode[data-theme='light'] .system,
-  #toggleDarkMode[data-theme='dark'] .light,
-  #toggleDarkMode[data-theme='light'] .dark {
+  :global(html.dark) #toggleDarkMode :global(.theme-sun),
+  :global(html:not(.dark)) #toggleDarkMode :global(.theme-moon) {
     display: none;
-  }
-  #toggleDarkMode[data-theme='dark'] .dark,
-  #toggleDarkMode[data-theme='light'] .light {
-    display: block;
   }
 
   @media (max-width: 1199px) {

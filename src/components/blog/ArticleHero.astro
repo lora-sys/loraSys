@@ -8,26 +8,19 @@ import config from '@/site-config'
 
 import Icon from '@/components/ui/Icon.astro'
 import ArticleClassification from './ArticleClassification.astro'
-import FormattedDate from './LocalDate.astro'
+import LocalDate from './LocalDate.astro'
 
 interface Props {
   data: InferEntrySchema<'blog'>
-  remarkPluginFrontmatter: Record<string, unknown>
+  readingMinutes: number
 }
 
 const {
   data: { title, description, draft, heroImage, publishDate, updatedDate, contentType, language },
-  remarkPluginFrontmatter
+  readingMinutes
 } = Astro.props
 const locale = language === 'en-US' ? 'en-US' : 'zh-CN'
 const t = (zh: string, en: string) => text(locale, zh, en)
-const dateTimeOptions: Intl.DateTimeFormatOptions = {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric'
-}
-const minutesRead = String(remarkPluginFrontmatter.minutesRead ?? '')
-const readingMinutes = minutesRead.match(/\d+/)?.[0] ?? '1'
 const category = writingLabel('type', contentType, locale)
 ---
 
@@ -50,12 +43,7 @@ const category = writingLabel('type', contentType, locale)
       <dt>{t('发布', 'Published')}</dt>
       <dd>
         <Icon name='calendar' size={14} />
-        <FormattedDate
-          {locale}
-          class='article-meta-date'
-          date={publishDate}
-          dateTimeOptions={dateTimeOptions}
-        />
+        <LocalDate {locale} class='article-meta-date' date={publishDate} />
       </dd>
     </div>
     <div>
@@ -68,12 +56,7 @@ const category = writingLabel('type', contentType, locale)
           <dt>{t('更新', 'Updated')}</dt>
           <dd>
             <Icon name='calendar' size={14} />
-            <FormattedDate
-              {locale}
-              class='article-meta-date'
-              date={updatedDate}
-              dateTimeOptions={dateTimeOptions}
-            />
+            <LocalDate {locale} class='article-meta-date' date={updatedDate} />
           </dd>
         </div>
       )

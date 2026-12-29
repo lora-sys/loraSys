@@ -10,7 +10,7 @@ import { getThemeRoadmap } from '@/data/theme-roadmap'
 import { withBasePath } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import ContentDirectory, { type DirectoryItem } from '@/components/projects/ContentDirectory.astro'
@@ -42,7 +42,7 @@ const [leadProject, ...supportingProjects] = selectedWork
 const graphProjects = projects.filter((project) => getProjectStories(project.repository).length > 0)
 const linkedRepositories = new Set(graphProjects.map((project) => project.repository))
 const contentOpportunities = getContentOpportunities({ projects, linkedRepositories })
-const allPosts = sortMDByDate(await getBlogCollection())
+const allPosts = await getRecentPosts()
 const themeRoadmap = getThemeRoadmap(
   projects,
   allPosts.map((post) => ({ id: post.id, title: post.data.title }))

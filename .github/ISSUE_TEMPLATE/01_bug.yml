@@ -8,13 +8,12 @@ body:
         ##  Quick Checklist
         Thank you for taking the time to file a bug report! Please fill out this form as completely as possible.
 
-        ✅ I am using the **latest version of `astro-theme-pure`** and all plugins.
-        ✅ I am using a version of Node that Astro supports (`v18.17.1` or `v20.3.0` or higher.)
+        Please include the page URL and the steps to reproduce the problem.
   - type: textarea
     id: environment-auto-check
     attributes:
-      label: Run command like `bun astro-pure info`, `bun astro info`
-      description: Paste your auto check command information.
+      label: Local environment
+      description: If you run the site locally, paste the output of `bun astro info`.
   - type: textarea
     id: bug-description
     attributes:

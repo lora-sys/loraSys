@@ -4,6 +4,13 @@ import type { SiteLocale } from '@/i18n/site'
 
 import config from '@/site-config'
 
+export interface SiteMeta {
+  title: string
+  description?: string
+  ogImage?: string
+  articleDate?: string
+}
+
 export interface OgImageMeta {
   type: string
   width?: number

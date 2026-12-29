@@ -3,7 +3,6 @@ import type { Page } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 import { withBasePath } from '@/i18n/site'
 
-import { Paginator } from 'astro-pure/components/pages'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
@@ -77,10 +76,7 @@ const meta = {
         ? languageTitle
         : '写作'
 }
-const paginationProps = {
-  ...(page.url.prev && { prevUrl: { text: '上一页', url: page.url.prev } }),
-  ...(page.url.next && { nextUrl: { text: '下一页', url: page.url.next } })
-}
+const { prev, next } = page.url
 const compactHeader = Boolean(activeKind || activeLanguage || page.currentPage > 1)
 const browseBase = activeKind && activeValue ? `/writing/${activeKind}/${activeValue}` : '/writing'
 const languageFilters = [
@@ -172,7 +168,12 @@ for (const post of rows) {
               </ul>
             </section>
           ))}
-          <Paginator {...paginationProps} />
+          {(prev || next) && (
+            <nav class='items-center' aria-label='文章分页'>
+              {prev && <a class='me-auto py-2' href={prev}>上一页</a>}
+              {next && <a class='ms-auto py-2' href={next}>下一页</a>}
+            </nav>
+          )}
         </section>
       )
     }
@@ -332,8 +333,7 @@ for (const post of rows) {
     color: var(--wi-accent);
   }
 
-  /* The theme paginator ships with utility margins; reset them so it sits on the archive's own spacing. */
-  :global(.writing-index .all-notes > nav) {
+  .all-notes > nav {
     display: flex;
     gap: var(--wi-space-6);
     margin-top: 0;

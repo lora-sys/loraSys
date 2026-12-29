@@ -1,9 +1,7 @@
 ---
 import { hasAlternate, localizedPath, type SiteLocale } from '@/i18n/site'
 
-import { ThemeProvider } from 'astro-pure/components/basic'
-import type { SiteMeta } from 'astro-pure/types'
-import type { OgImageMeta } from '@/utils/seo'
+import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 import BaseHead from '@/components/BaseHead.astro'
 import IconSprite from '@/components/ui/IconSprite.astro'
 import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
@@ -42,7 +40,7 @@ const {
   highlightColor,
   noindex = false,
   notFound = false,
-  lang = config.locale.lang,
+  lang = config.locale,
   alternatePath: articleAlternatePath,
   canonicalPath,
   canonicalId,
@@ -97,7 +95,15 @@ const alternatePath =
       {alternatePath}
     />
     <slot name='head' />
-    <ThemeProvider />
+    {/* Adapted from Astro Theme Pure (Apache-2.0). Apply the saved mode before first paint. */}
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+        }
+      } catch {}
+    </script>
   </head>
 
   <body

@@ -7,9 +7,9 @@ import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { text } from '@/i18n/ui'
 import { personId } from '@/utils/seo'
-import config from 'virtual:config'
+import config from '@/site-config'
 
-import { TOC } from 'astro-pure/components/pages'
+import TOC from '@/components/blog/TOC.astro'
 import PageLayout from '@/layouts/ContentLayout.astro'
 import ArticleAttribution from '@/components/blog/ArticleAttribution.astro'
 import Icon from '@/components/ui/Icon.astro'
@@ -39,7 +39,7 @@ interface Props {
   post: CollectionEntry<'blog'>
   posts: CollectionEntry<'blog'>[]
   headings: MarkdownHeading[]
-  remarkPluginFrontmatter: Record<string, unknown>
+  readingMinutes: number
   lang?: string
 }
 
@@ -47,7 +47,7 @@ const {
   post: { data },
   posts,
   headings,
-  remarkPluginFrontmatter,
+  readingMinutes,
   lang = data.language
 } = Astro.props
 
@@ -198,16 +198,16 @@ const articleFieldNote = {
           </nav>
           <details class='article-toc-condensed'>
             <summary>{tocLabels.full}</summary>
-            <TOC title={t('目录', 'Table of contents')} {headings} />
+            <TOC {locale} {headings} />
           </details>
         </aside>
       ) : (
-        <TOC title={t('目录', 'Table of contents')} {headings} slot='sidebar' />
+        <TOC {locale} {headings} slot='sidebar' />
       ))
   }
 
   <Fragment slot='header'>
-    <ArticleHero {data} {remarkPluginFrontmatter}>
+    <ArticleHero {data} {readingMinutes}>
       <Fragment slot='description'>
         {
           translation && alternatePath && (
@@ -332,7 +332,7 @@ const articleFieldNote = {
 
   <Fragment slot='bottom-sidebar'>
     <slot name='bottom-sidebar' />
-    {config.integ.mediumZoom.enable && <ArticleMediaViewer {locale} />}
+    <ArticleMediaViewer {locale} />
   </Fragment>
 </PageLayout>
 
@@ -529,43 +529,6 @@ const articleFieldNote = {
     target.scrollIntoView({ block: 'start', behavior: 'instant' })
   })
 
-  const setupCurrentSection = () => {
-    const content = document.getElementById('content')
-    const sidebar = document.getElementById('sidebar')
-    if (!content || !sidebar) return
-
-    const headings = Array.from(content.querySelectorAll<HTMLElement>('h2[id], h3[id]'))
-    const links = [
-      ...Array.from(sidebar.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')),
-      ...Array.from(mobileToc?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])
-    ]
-    if (!headings.length || !links.length) return
-
-    let frame = 0
-    const update = () => {
-      frame = 0
-      let active = headings[0]
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top <= 180) active = heading
-        else break
-      }
-      const hash = '#' + active.id
-      links.forEach((link) => {
-        const current = link.getAttribute('href') === hash
-        link.toggleAttribute('data-current', current)
-        if (current) link.setAttribute('aria-current', 'location')
-        else link.removeAttribute('aria-current')
-      })
-    }
-    const requestUpdate = () => {
-      if (frame) return
-      frame = requestAnimationFrame(update)
-    }
-    window.addEventListener('scroll', requestUpdate, { passive: true })
-    window.addEventListener('resize', requestUpdate)
-    update()
-  }
-
   const observeMermaidDiagrams = () => {
     const blocks = Array.from(document.querySelectorAll<HTMLElement>(mermaidSelector))
     if (!blocks.length) return
@@ -590,19 +553,7 @@ const articleFieldNote = {
     blocks.forEach((block) => observer.observe(block))
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener(
-      'DOMContentLoaded',
-      () => {
-        observeMermaidDiagrams()
-        setupCurrentSection()
-      },
-      { once: true }
-    )
-  } else {
-    observeMermaidDiagrams()
-    setupCurrentSection()
-  }
+  observeMermaidDiagrams()
 </script>
 
 <style is:global>
@@ -685,7 +636,7 @@ const articleFieldNote = {
       background-color 180ms ease;
   }
 
-  .article-toc-overview > nav a[data-current],
+  .article-toc-overview > nav a[aria-current='location'],
   #sidebar :global(a[aria-current='location']) {
     background-color: hsl(var(--muted) / 0.7);
     color: hsl(var(--foreground));
@@ -1370,7 +1321,7 @@ const articleFieldNote = {
         background-color 180ms ease;
     }
 
-    .article-mobile-toc nav a[data-current] {
+    .article-mobile-toc nav a[aria-current='location'] {
       background-color: hsl(var(--muted) / 0.7);
       color: hsl(var(--foreground));
     }

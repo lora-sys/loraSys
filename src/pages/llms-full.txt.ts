@@ -1,18 +1,17 @@
 import type { APIRoute } from 'astro'
-import type { CollectionEntry } from 'astro:content'
 import { profile } from '@/data/profile'
 import { homepageFeatured } from '@/data/project-curation'
 import { projects } from '@/data/projects'
 import { socialLinks } from '@/data/social'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import { articleLanguage } from '@/utils/article-translations'
 import { siteRoot, siteUrl } from '@/utils/seo'
 
 const absolute = (path: string) => new URL(path, siteUrl).href.replace(/\/$/, '')
 
 export const GET: APIRoute = async () => {
-  const posts = (sortMDByDate(await getBlogCollection()) as CollectionEntry<'blog'>[])
+  const posts = (await getRecentPosts())
     .filter((post) => !post.data.draft)
     .slice(0, 12)
   const featured = homepageFeatured(projects)

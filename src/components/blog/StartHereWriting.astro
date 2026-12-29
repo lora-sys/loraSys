@@ -12,8 +12,7 @@ const { locale, entries } = Astro.props
 const items = await Promise.all(
   entries.map(async ({ post, whyRead }) => {
     const { remarkPluginFrontmatter } = await render(post)
-    const minutes = String(remarkPluginFrontmatter.minutesRead).match(/\d+/)?.[0] ?? '1'
-    return { post, whyRead, minutes }
+    return { post, whyRead, minutes: remarkPluginFrontmatter.minutesRead ?? 1 }
   })
 )
 const copy =

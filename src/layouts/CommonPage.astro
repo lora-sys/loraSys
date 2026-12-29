@@ -1,8 +1,8 @@
 ---
 import type { MarkdownHeading } from 'astro'
-import { text, uiLocale } from '@/i18n/ui'
+import { uiLocale } from '@/i18n/ui'
 
-import { TOC } from 'astro-pure/components/pages'
+import TOC from '@/components/blog/TOC.astro'
 import PageLayout from '@/layouts/ContentLayout.astro'
 
 interface Props {
@@ -27,11 +27,7 @@ const locale = uiLocale(Astro.url.pathname)
   {...props}
 >
   <slot name='head' slot='head' />
-  {
-    !!headings?.length && (
-      <TOC title={text(locale, '目录', 'Table of contents')} headings={headings} slot='sidebar' />
-    )
-  }
+  {!!headings?.length && <TOC {locale} {headings} slot='sidebar' />}
 
   <Fragment slot='header'>
     <h1 class='text-2xl font-medium sm:mb-2 sm:text-3xl'>{heading ?? title}</h1>

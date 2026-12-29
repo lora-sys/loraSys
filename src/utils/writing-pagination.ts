@@ -1,7 +1,7 @@
 import type { GetStaticPaths } from 'astro'
 import config from '@/site-config'
 
-import { getBlogCollection } from 'astro-pure/server'
+import { getBlogCollection } from '@/utils/blog'
 import { buildWritingRoute, writingKindOptions } from '@/utils/writing-index'
 
 const routeProps = (
@@ -20,7 +20,7 @@ export const writingPaths = (async ({ paginate }: Parameters<GetStaticPaths>[0])
   const collections = await getBlogCollection()
   const route = buildWritingRoute(collections)
   const pages = paginate(route.archiveRows, {
-    pageSize: config.content.blogPageSize,
+    pageSize: config.blogPageSize,
     props: routeProps(route)
   })
   return pages.map((path) => {

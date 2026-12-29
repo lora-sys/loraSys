@@ -17,7 +17,7 @@ import PostcardStudio from '@/components/experiences/PostcardStudio.astro'
 import RewindSection from '@/components/experiences/RewindSection.astro'
 import { projects } from '@/data/projects'
 import { musicTracks } from '@/data/music'
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import { buildRewindPeriods } from '../../lib/experiences/rewind'
 
 interface Props {
@@ -50,7 +50,7 @@ const copy =
 
 const focusItems = getCurrentFocusSummary(locale)
 
-const rewindPosts = sortMDByDate(await getBlogCollection()).filter(({ data }) => !data.draft)
+const rewindPosts = (await getRecentPosts()).filter(({ data }) => !data.draft)
 const rewindPeriods = buildRewindPeriods({
   timeline: getNowTimeline(),
   articles: rewindPosts.map(({ id, data }) => ({

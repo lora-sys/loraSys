@@ -1,7 +1,6 @@
 import type { APIRoute } from 'astro'
-import type { CollectionEntry } from 'astro:content'
 
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
+import { getRecentPosts } from '@/utils/blog'
 import { articleLanguage } from '@/utils/article-translations'
 import { siteUrl } from '@/utils/seo'
 
@@ -45,7 +44,7 @@ const corePages = [
 ] as const
 
 export const GET: APIRoute = async () => {
-  const posts = (sortMDByDate(await getBlogCollection()) as CollectionEntry<'blog'>[]).filter(
+  const posts = (await getRecentPosts()).filter(
     (post) => !post.data.draft
   )
   const lines = [

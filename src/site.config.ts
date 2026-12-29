@@ -1,171 +1,21 @@
-import type { CardListData, Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/types'
+import { withBasePath } from '@/i18n/site'
 
-export const theme: ThemeUserConfig = {
-  // [Basic]
-  /** Title for your website. Will be used in metadata and as browser tab title. */
+const config = {
   title: 'Lora',
-  /** Will be used in index page & copyright declaration */
+  titleDelimiter: '·',
   author: 'Lora',
-  /** Description metadata for your website. Can be used in page metadata. */
   description:
     'AI Agent developer and full-stack engineer. A personal site for projects, writing, current work, and the stories, sounds, and ideas I keep close.',
-  /** The default favicon for your site which should be a path to an image in the `public/` directory. */
-  favicon: '/favicon/lora-mark-32.png?v=20261221',
-  /** The default social card image for your site which should be a path to an image in the `public/` directory. */
-  socialCard: '/loraSys/images/lora-social-card.webp',
-  /** Specify the default language for this site. */
-  locale: {
-    lang: 'zh-CN',
-    attrs: 'zh_CN',
-    dateLocale: 'en-US',
-    dateOptions: {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC'
-    }
-  },
-  /** Set a logo image to show in the homepage. */
-  logo: {
-    src: '/loraSys/favicon/lora-mark-512.png?v=20261221',
-    alt: 'Lora 的站点品牌标志'
-  },
+  socialCard: withBasePath('/images/lora-social-card.webp'),
+  locale: 'zh-CN',
+  blogPageSize: 12
+} as const
 
-  titleDelimiter: '·',
-  prerender: true, // pagefind search is not supported with prerendering disabled
-  npmCDN: 'https://cdn.jsdelivr.net/npm',
+export const terms = [
+  { title: '隐私说明', link: '/terms#privacy' },
+  { title: '使用条款', link: '/terms#terms' },
+  { title: '版权与许可', link: '/terms#copyright' },
+  { title: '免责声明', link: '/terms#disclaimer' }
+]
 
-  head: [],
-  customCss: [],
-
-  /** Configure the header of your site. */
-  header: {
-    menu: [
-      { title: '作品', link: '/work' },
-      { title: '写作', link: '/writing' },
-      { title: '正在构建', link: '/now' },
-      { title: '关于', link: '/about' }
-    ]
-  },
-
-  /** Configure the footer of your site. */
-  footer: {
-    year: `© ${new Date().getFullYear()}`,
-    links: [
-      {
-        title: 'Site Policy',
-        link: '/terms',
-        pos: 2 // position set to 2 will be appended to copyright line
-      }
-    ],
-    /** Enable displaying a “Astro & Pure theme powered” link in your site’s footer. */
-    credits: true,
-    /** Optional details about the social media accounts for this site. */
-    social: { github: 'https://github.com/lora-sys' }
-  },
-
-  // [Content]
-  content: {
-    /** External links configuration */
-    externalLinks: {
-      content: ' ↗',
-      /** Properties for the external links element */
-      properties: { style: 'user-select:none' }
-    },
-    /** Blog page size for pagination (optional) */
-    blogPageSize: 12,
-    /** Share buttons to show */
-    // Currently support weibo, x, bluesky
-    share: ['weibo', 'x', 'bluesky']
-  }
-}
-
-export const integ: IntegrationUserConfig = {
-  // [Links]
-  // https://astro-pure.js.org/docs/integrations/links
-  links: {
-    logbook: [],
-    // Yourself link info
-    applyTip: [
-      { name: 'Name', val: theme.title },
-      { name: 'Desc', val: theme.description || 'Null' },
-      { name: 'Link', val: 'https://lora-sys.github.io/loraSys/' },
-      {
-        name: 'Avatar',
-        val: 'https://lora-sys.github.io/loraSys/favicon/lora-mark-512.png?v=20261221'
-      }
-    ],
-    // Cache avatars in `public/avatars/` to improve user experience.
-    cacheAvatar: false
-  },
-  // [Search]
-  pagefind: true,
-  // Keep the theme's quote slot deterministic and offline-friendly.
-  quote: {
-    server: 'data:application/json,%7B%22quote%22%3A%22Build%20systems%20that%20learn.%22%7D',
-    target: `(data) => data.quote`
-  },
-  // [Typography]
-  // https://unocss.dev/presets/typography
-  typography: {
-    class: 'prose text-base',
-    // The style of blockquote font `normal` / `italic` (default to italic in typography)
-    blockquoteStyle: 'italic',
-    // The style of inline code block `code` / `modern` (default to code in typography)
-    inlineCodeBlockStyle: 'modern'
-  },
-  // [Lightbox]
-  // A lightbox library that can add zoom effect
-  mediumZoom: {
-    enable: true, // disable it will not load the whole library
-    selector: '.prose img:not([data-no-zoom])',
-    options: {
-      className: 'zoomable'
-    }
-  },
-  // Comment system
-  waline: {
-    enable: false,
-    // Server service link
-    server: 'https://astro-theme-pure-waline.arthals.ink/',
-    // Show meta info for comments
-    showMeta: false,
-    // Refer https://waline.js.org/en/guide/features/emoji.html
-    emoji: ['bmoji', 'weibo'],
-    // Refer https://waline.js.org/en/reference/client/props.html
-    additionalConfigs: {
-      pageview: true,
-      comment: true,
-      locale: {
-        reaction0: 'Like',
-        placeholder: 'Welcome to comment. (Email to receive replies. Login is unnecessary)'
-      },
-      imageUploader: false
-    }
-  }
-}
-
-export const terms: CardListData = {
-  title: '站点政策',
-  list: [
-    {
-      title: '隐私说明',
-      link: '/terms#privacy'
-    },
-    {
-      title: '使用条款',
-      link: '/terms#terms'
-    },
-    {
-      title: '版权与许可',
-      link: '/terms#copyright'
-    },
-    {
-      title: '免责声明',
-      link: '/terms#disclaimer'
-    }
-  ]
-}
-
-const config = { ...theme, integ } as Config
 export default config

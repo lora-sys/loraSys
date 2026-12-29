@@ -5,11 +5,10 @@ import manrope from '@fontsource-variable/manrope/files/manrope-latin-wght-norma
 import spaceGrotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
 import plexMono from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url'
 import patrickHand from '@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2?url'
-import config from 'virtual:config'
+import config from '@/site-config'
 
-import type { SiteMeta } from 'astro-pure/types'
 import { personId, personNode, siteRoot, websiteId, websiteNode } from '@/utils/seo'
-import type { OgImageMeta } from '@/utils/seo'
+import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 import lxgwWenkai from '@/assets/fonts/lxgw-wenkai-subset.woff2?url'
 
 type Props = SiteMeta & {
@@ -174,8 +173,7 @@ const profileJsonLd = {
 <meta content={config.author} name='author' />
 <meta name='robots' content={noindex ? 'noindex, follow' : 'index, follow'} />
 <meta name='referrer' content='strict-origin-when-cross-origin' />
-<meta name='theme-color' media='(prefers-color-scheme: light)' content='#F8F8F4' />
-<meta name='theme-color' media='(prefers-color-scheme: dark)' content='#141210' />
+<meta name='theme-color' content='#F8F8F4' />
 <meta name='color-scheme' content='light dark' />
 
 <meta content={articleDate ? 'article' : 'website'} property='og:type' />
