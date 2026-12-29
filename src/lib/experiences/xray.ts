@@ -141,20 +141,3 @@ export const xrayTypeTokens: XrayToken[] = [
   { name: '--space-4', label: { 'zh-CN': '基础间距', 'en-US': 'Base spacing' } },
   { name: '--radius-md', label: { 'zh-CN': '中圆角', 'en-US': 'Medium radius' } }
 ]
-
-export const readCssTokens = (
-  styles: Pick<CSSStyleDeclaration, 'getPropertyValue'>,
-  names: string[]
-): Record<string, string> => {
-  const result: Record<string, string> = {}
-  for (const name of names) {
-    result[name] = styles.getPropertyValue(name).trim()
-  }
-  return result
-}
-
-export const readCssTokensFromDocument = (
-  doc: Pick<Document, 'documentElement'>,
-  win: Pick<Window, 'getComputedStyle'>,
-  names: string[]
-): Record<string, string> => readCssTokens(win.getComputedStyle(doc.documentElement), names)

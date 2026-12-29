@@ -157,7 +157,7 @@ const copy = en
     const tearBtn = root.querySelector<HTMLButtonElement>('[data-receipt-tear]')!
     const statusEl = root.querySelector<HTMLElement>('[data-receipt-status]')!
 
-    const storage = getTraceStorage(window)
+    const storage = getTraceStorage()
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const storageFailure = root.dataset.copyStorageFail ?? ''
     let storageOk = true

@@ -65,8 +65,7 @@ const t = (zh: string, english: string) => (en ? english : zh)
 
 <script>
   import { PlayerController } from '../../lib/games/player-controller'
-  import type { PlayerFocusTarget, PlayerFrame } from '../../lib/games/player-controller'
-  import type { PlayerCatalog, PlayerTarget } from '../../lib/games/catalog'
+  import type { PlayerCatalog } from '../../lib/games/catalog'
   import {
     readPlaySlug,
     targetForPlaySlug,
@@ -108,54 +107,28 @@ const t = (zh: string, english: string) => (en ? english : zh)
         delete next.lorasysPlay
         return Object.keys(next).length ? next : null
       }
-      const findTrigger = (targetId: string): PlayerFocusTarget | null => {
+      const focusTrigger = (targetId: string): void => {
         const nodes = document.querySelectorAll<HTMLElement>('[data-player-target]')
         for (const node of nodes) {
-          if (node.dataset.playerTarget === targetId) return node
-        }
-        return null
-      }
-      const focusTrigger = (targetId: string): void => {
-        const trigger = findTrigger(targetId)
-        if (trigger && 'focus' in trigger && typeof trigger.focus === 'function') {
-          trigger.focus({ preventScroll: true })
+          if (node.dataset.playerTarget === targetId) {
+            node.focus({ preventScroll: true })
+            return
+          }
         }
       }
 
       const controller = new PlayerController(
         {
-          resolveSrc: (target: PlayerTarget) => target.src,
-          checkAvailability: async (url, signal) => {
-            const response = await fetch(url, { method: 'HEAD', cache: 'no-store', signal })
-            if (response.status === 405 || response.status === 501) return true
-            return response.ok
-          },
-          mountFrame: (url, target): PlayerFrame => {
+          mountFrame: (target) => {
             const iframe = document.createElement('iframe')
             iframe.className = 'player-frame'
             iframe.title = target.title
             iframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-forms allow-downloads')
             iframe.setAttribute('allow', 'fullscreen; autoplay')
             iframe.setAttribute('allowfullscreen', '')
-            let loadHandler: (() => void) | null = null
-            let errorHandler: (() => void) | null = null
-            iframe.addEventListener('load', () => loadHandler?.())
-            iframe.addEventListener('error', () => errorHandler?.())
+            iframe.src = target.src
             frameMount.replaceChildren(iframe)
-            iframe.src = url
-            return {
-              onLoad(handler) {
-                loadHandler = handler
-              },
-              onError(handler) {
-                errorHandler = handler
-              },
-              remove() {
-                iframe.src = 'about:blank'
-                iframe.remove()
-                frameMount.replaceChildren()
-              }
-            }
+            return iframe
           },
           enterFullscreen: () => {
             // A modal <dialog> itself cannot enter fullscreen; the shell inside it can.
@@ -187,14 +160,6 @@ const t = (zh: string, english: string) => (en ? english : zh)
             history.replaceState(historyStateWithoutPlayer(), '', withoutPlaySlug(location.href))
           },
           historyTargetId: historyTarget,
-          getScrollY: () => window.scrollY,
-          scrollToY: (y) => window.scrollTo(0, y),
-          getActiveElement: () => document.activeElement as PlayerFocusTarget | null,
-          focusElement: (element) => {
-            if (element && 'focus' in element && typeof element.focus === 'function') {
-              element.focus({ preventScroll: true })
-            }
-          },
           onChange: (state) => {
             if (state.status === 'closed') {
               if (dialog.open) dialog.close()
@@ -217,15 +182,11 @@ const t = (zh: string, english: string) => (en ? english : zh)
             }
             loadingNode.hidden = state.status !== 'loading'
             errorNode.hidden = state.status !== 'error'
-          }
-        },
-        catalog,
-        {
-          onRequestFocus: (state) => {
             if (state.status === 'loading') exitButton.focus({ preventScroll: true })
             else if (state.status === 'error') retryButton.focus({ preventScroll: true })
           }
-        }
+        },
+        catalog
       )
 
       document.addEventListener('click', (event) => {
@@ -282,7 +243,7 @@ const t = (zh: string, english: string) => (en ? english : zh)
           return
         }
         if (state.status !== 'closed') {
-          controller.handleHistoryBack()
+          controller.close({ fromHistory: true })
           return
         }
         if (slug !== null) {

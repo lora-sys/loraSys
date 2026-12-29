@@ -47,8 +47,6 @@ export const sanitizePostcardNote = (input: string): string =>
     .trim()
     .slice(0, POSTCARD_NOTE_LIMIT)
 
-export const postcardExportNote = (input: string): string => sanitizePostcardNote(input)
-
 export const postcardInitial = (now: Date = new Date()): { period: DayPeriod; date: string } => ({
   period: periodForDate(now),
   date: formatPostcardDate(now)
@@ -105,9 +103,6 @@ export const parsePostcardCollection = (raw: string | null): SavedPostcard[] => 
   }
   return items
 }
-
-export const serializePostcardCollection = (items: SavedPostcard[]): string =>
-  JSON.stringify(items.slice(0, POSTCARD_COLLECTION_LIMIT))
 
 export const createPostcardRecord = (
   period: DayPeriod,
@@ -348,48 +343,22 @@ export const developVisuals = (progress: number, reducedMotion = false): Develop
   }
 }
 
-export interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
-}
-
-export const getStorage = (win: Pick<Window, 'localStorage'> | undefined): StorageLike | null => {
+export const readCollection = (): { items: SavedPostcard[]; ok: boolean } => {
   try {
-    const storage = win?.localStorage
-    if (!storage) return null
-    return storage
-  } catch {
-    return null
-  }
-}
-
-export const readCollection = (
-  storage: StorageLike | null
-): { items: SavedPostcard[]; ok: boolean } => {
-  if (!storage) return { items: [], ok: false }
-  try {
-    return { items: parsePostcardCollection(storage.getItem(POSTCARD_STORAGE_KEY)), ok: true }
+    return { items: parsePostcardCollection(localStorage.getItem(POSTCARD_STORAGE_KEY)), ok: true }
   } catch {
     return { items: [], ok: false }
   }
 }
 
-export const writeCollection = (storage: StorageLike | null, items: SavedPostcard[]): boolean => {
-  if (!storage) return false
-  try {
-    storage.setItem(POSTCARD_STORAGE_KEY, serializePostcardCollection(items))
-    return true
-  } catch {
-    return false
-  }
-}
-
 export const savePostcardCollection = (
-  storage: StorageLike | null,
   previous: SavedPostcard[],
   next: SavedPostcard[]
 ): { ok: boolean; items: SavedPostcard[] } => {
-  if (writeCollection(storage, next)) return { ok: true, items: next }
-  return { ok: false, items: previous }
+  try {
+    localStorage.setItem(POSTCARD_STORAGE_KEY, JSON.stringify(next.slice(0, POSTCARD_COLLECTION_LIMIT)))
+    return { ok: true, items: next }
+  } catch {
+    return { ok: false, items: previous }
+  }
 }

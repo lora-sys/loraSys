@@ -363,7 +363,6 @@ const initialTipPoint = { x: mapX(initialTip.x), y: mapY(initialTip.z) }
   import {
     clampSplit,
     layerTransform,
-    readCssTokensFromDocument,
     tonearmAngleAt,
     tonearmLiftAt,
     tonearmTip,
@@ -439,12 +438,9 @@ const initialTipPoint = { x: mapX(initialTip.x), y: mapY(initialTip.z) }
     }
 
     const renderTokens = () => {
-      const values = readCssTokensFromDocument(
-        document,
-        window,
-        xrayTypeTokens.map((token) => token.name)
-      )
-      for (const [name, value] of Object.entries(values)) {
+      const styles = getComputedStyle(document.documentElement)
+      for (const { name } of xrayTypeTokens) {
+        const value = styles.getPropertyValue(name).trim()
         const cell = root.querySelector<HTMLElement>(`[data-xray-token="${name}"]`)
         if (cell) cell.textContent = value || '—'
         specimen.style.setProperty(name, value)

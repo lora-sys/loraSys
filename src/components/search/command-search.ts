@@ -46,6 +46,7 @@ interface PagefindSearchResponse {
 
 interface PagefindModule {
   options: (options: { baseUrl: string }) => Promise<void>
+  filters: () => Promise<unknown>
   search: (query: string) => Promise<PagefindSearchResponse>
 }
 
@@ -224,7 +225,7 @@ function plainExcerpt(value: string): string {
   return (document.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
 
-async function loadPagefind(baseUrl: string): Promise<PagefindModule> {
+export async function loadPagefind(baseUrl: string): Promise<PagefindModule> {
   if (!pagefindPromise) {
     pagefindPromise = (async () => {
       const moduleUrl = new URL(

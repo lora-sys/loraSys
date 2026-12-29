@@ -1,64 +1,39 @@
-import { initialPlayerState, playerReducer } from './player-state'
-import type { PlayerEvent, PlayerState } from './player-state'
+import { initialPlayerState, playerReducer, type PlayerEvent, type PlayerState } from './player-state'
 import type { PlayerTarget } from './catalog'
 
-export interface PlayerFocusTarget {
-  focus?: (options?: { preventScroll?: boolean }) => void
-}
-
-export interface PlayerFrame {
-  onLoad(handler: () => void): void
-  onError(handler: () => void): void
-  remove(): void
-}
-
-export interface PlayerEnvironment {
-  resolveSrc(target: PlayerTarget): string
-  checkAvailability(url: string, signal: AbortSignal): Promise<boolean>
-  mountFrame(url: string, target: PlayerTarget): PlayerFrame
+interface PlayerEnvironment {
+  mountFrame(target: PlayerTarget): HTMLIFrameElement
   enterFullscreen(): Promise<boolean>
   leaveFullscreen(): Promise<void>
   pushHistory(targetId: string): void
   stepBackHistory(): void
   historyTargetId(): string | null
-  getScrollY(): number
-  scrollToY(y: number): void
-  getActiveElement(): PlayerFocusTarget | null
-  focusElement(element: PlayerFocusTarget | null): void
   onChange(state: PlayerState): void
-  loadTimeoutMs?: number
-}
-
-export interface PlayerControllerOptions {
-  onRequestFocus?: (state: PlayerState) => void
 }
 
 export class PlayerController {
   private state: PlayerState = initialPlayerState
-  private frame: PlayerFrame | null = null
+  private frame: HTMLIFrameElement | null = null
   private abort: AbortController | null = null
-  private checkTimer: ReturnType<typeof setTimeout> | null = null
   private frameTimer: ReturnType<typeof setTimeout> | null = null
-  private trigger: PlayerFocusTarget | null = null
+  private trigger: HTMLElement | null = null
   private savedScrollY = 0
-  private disposed = false
 
   constructor(
     private readonly env: PlayerEnvironment,
-    private readonly targets: Record<string, PlayerTarget>,
-    private readonly options: PlayerControllerOptions = {}
+    private readonly targets: Record<string, PlayerTarget>
   ) {}
 
   getState(): PlayerState {
     return this.state
   }
 
-  open(targetId: string, trigger?: PlayerFocusTarget | null): void {
+  open(targetId: string, trigger: HTMLElement): void {
     if (this.state.status !== 'closed') return
     const target = this.targets[targetId]
     if (!target) return
-    this.trigger = trigger ?? this.env.getActiveElement()
-    this.savedScrollY = this.env.getScrollY()
+    this.trigger = trigger
+    this.savedScrollY = window.scrollY
     this.dispatch({ type: 'open', targetId })
     // Fullscreen must be requested inside the same click gesture.
     Promise.resolve(this.env.enterFullscreen()).then(
@@ -69,18 +44,18 @@ export class PlayerController {
       () => this.dispatch({ type: 'fullscreen-denied' })
     )
     this.env.pushHistory(targetId)
-    void this.load(target, this.state.attempt)
+    void this.load(target)
   }
 
   restore(targetId: string): void {
     if (this.state.status !== 'closed') return
     const target = this.targets[targetId]
     if (!target) return
-    this.trigger = this.env.getActiveElement()
-    this.savedScrollY = this.env.getScrollY()
+    this.trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    this.savedScrollY = window.scrollY
     this.dispatch({ type: 'open', targetId })
     this.dispatch({ type: 'fullscreen-denied' })
-    void this.load(target, this.state.attempt)
+    void this.load(target)
   }
 
   retry(): void {
@@ -88,7 +63,7 @@ export class PlayerController {
     const target = this.targets[this.state.targetId]
     if (!target) return
     this.dispatch({ type: 'retry' })
-    void this.load(target, this.state.attempt)
+    void this.load(target)
   }
 
   close(options: { fromHistory?: boolean } = {}): void {
@@ -97,18 +72,12 @@ export class PlayerController {
     if (!options.fromHistory && targetId && this.env.historyTargetId() === targetId) {
       this.env.stepBackHistory()
     }
-    this.cleanupInstance()
+    this.dispose()
     this.dispatch({ type: 'close' })
     void this.env.leaveFullscreen().catch(() => {})
-    this.env.scrollToY(this.savedScrollY)
-    const trigger = this.trigger
+    window.scrollTo(0, this.savedScrollY)
+    this.trigger?.focus({ preventScroll: true })
     this.trigger = null
-    this.env.focusElement(trigger)
-  }
-
-  handleHistoryBack(): void {
-    if (this.state.status === 'closed') return
-    this.close({ fromHistory: true })
   }
 
   handleFullscreenChange(isFullscreen: boolean): void {
@@ -122,100 +91,65 @@ export class PlayerController {
     if (this.state.mode === 'viewport') this.close()
   }
 
-  dispose(): void {
-    this.disposed = true
-    this.cleanupInstance()
-  }
-
   private dispatch(event: PlayerEvent): void {
     const next = playerReducer(this.state, event)
     if (next === this.state) return
     this.state = next
     this.env.onChange(next)
-    this.options.onRequestFocus?.(next)
   }
 
-  private async load(target: PlayerTarget, attempt: number): Promise<void> {
-    this.clearTimers()
-    this.abort?.abort()
-    this.removeFrame()
+  private async load(target: PlayerTarget): Promise<void> {
+    this.dispose()
     const abort = new AbortController()
     this.abort = abort
-    const timeoutMs = this.env.loadTimeoutMs ?? 20_000
-    this.checkTimer = setTimeout(() => abort.abort(), timeoutMs)
+    const timeoutMs = 20_000
+    const checkTimer = setTimeout(() => abort.abort(), timeoutMs)
     let available = false
     try {
-      available = await this.env.checkAvailability(this.env.resolveSrc(target), abort.signal)
+      const response = await fetch(target.src, {
+        method: 'HEAD',
+        cache: 'no-store',
+        signal: abort.signal
+      })
+      available = response.ok || response.status === 405 || response.status === 501
     } catch {
       available = false
     } finally {
-      if (this.checkTimer) {
-        clearTimeout(this.checkTimer)
-        this.checkTimer = null
-      }
+      clearTimeout(checkTimer)
     }
-    if (!this.isCurrent(attempt)) return
+    if (this.abort !== abort) return
     if (!available) {
-      this.dispatch({ type: 'failed', message: 'load-failed' })
+      this.dispatch({ type: 'failed' })
       return
     }
-    let frame: PlayerFrame
+    let frame: HTMLIFrameElement
     try {
-      frame = this.env.mountFrame(this.env.resolveSrc(target), target)
+      frame = this.env.mountFrame(target)
     } catch {
-      this.dispatch({ type: 'failed', message: 'load-failed' })
+      this.dispatch({ type: 'failed' })
       return
     }
     this.frame = frame
-    this.frameTimer = setTimeout(() => {
-      if (this.isCurrent(attempt) && this.state.status === 'loading') {
-        this.dispatch({ type: 'failed', message: 'load-timeout' })
-      }
-    }, timeoutMs)
-    frame.onLoad(() => {
-      if (!this.isCurrent(attempt)) return
-      if (this.frameTimer) {
-        clearTimeout(this.frameTimer)
-        this.frameTimer = null
-      }
-      this.dispatch({ type: 'loaded' })
-    })
-    frame.onError(() => {
-      if (!this.isCurrent(attempt)) return
-      if (this.frameTimer) {
-        clearTimeout(this.frameTimer)
-        this.frameTimer = null
-      }
-      this.dispatch({ type: 'failed', message: 'load-failed' })
-    })
+    const finish = (type: 'loaded' | 'failed') => {
+      if (this.frame !== frame || this.state.status !== 'loading') return
+      if (this.frameTimer) clearTimeout(this.frameTimer)
+      this.frameTimer = null
+      this.dispatch({ type })
+    }
+    this.frameTimer = setTimeout(() => finish('failed'), timeoutMs)
+    frame.onload = () => finish('loaded')
+    frame.onerror = () => finish('failed')
   }
 
-  private isCurrent(attempt: number): boolean {
-    return this.state.status === 'loading' && this.state.attempt === attempt && !this.disposed
-  }
-
-  private removeFrame(): void {
-    if (!this.frame) return
-    const frame = this.frame
-    this.frame = null
-    frame.remove()
-  }
-
-  private cleanupInstance(): void {
-    this.clearTimers()
+  dispose(): void {
+    if (this.frameTimer) clearTimeout(this.frameTimer)
+    this.frameTimer = null
     this.abort?.abort()
     this.abort = null
-    this.removeFrame()
-  }
-
-  private clearTimers(): void {
-    if (this.checkTimer) {
-      clearTimeout(this.checkTimer)
-      this.checkTimer = null
-    }
-    if (this.frameTimer) {
-      clearTimeout(this.frameTimer)
-      this.frameTimer = null
+    if (this.frame) {
+      this.frame.src = 'about:blank'
+      this.frame.remove()
+      this.frame = null
     }
   }
 }

@@ -233,27 +233,15 @@ export const parseTrace = (raw: string | null): TraceState | null => {
   }
 }
 
-export const serializeTrace = (state: TraceState): string => JSON.stringify(state)
-
-export interface TraceStorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
-}
-
-export const getTraceStorage = (
-  win: Pick<Window, 'sessionStorage'> | undefined
-): TraceStorageLike | null => {
+export const getTraceStorage = (): Storage | null => {
   try {
-    return win?.sessionStorage ?? null
+    return window.sessionStorage
   } catch {
     return null
   }
 }
 
-export const readTrace = (
-  storage: TraceStorageLike | null
-): { state: TraceState; ok: boolean } => {
+export const readTrace = (storage: Storage | null): { state: TraceState; ok: boolean } => {
   if (!storage) return { state: createTraceState(), ok: false }
   try {
     return { state: parseTrace(storage.getItem(TRACE_STORAGE_KEY)) ?? createTraceState(), ok: true }
@@ -262,17 +250,17 @@ export const readTrace = (
   }
 }
 
-export const writeTrace = (storage: TraceStorageLike | null, state: TraceState): boolean => {
+export const writeTrace = (storage: Storage | null, state: TraceState): boolean => {
   if (!storage) return false
   try {
-    storage.setItem(TRACE_STORAGE_KEY, serializeTrace(state))
+    storage.setItem(TRACE_STORAGE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false
   }
 }
 
-export const clearTrace = (storage: TraceStorageLike | null): boolean => {
+export const clearTrace = (storage: Storage | null): boolean => {
   if (!storage) return false
   try {
     storage.removeItem(TRACE_STORAGE_KEY)

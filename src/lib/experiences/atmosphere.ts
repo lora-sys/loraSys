@@ -28,14 +28,9 @@ export const phaseForDate = (date: Date): AtmoPhase => {
   return 'night'
 }
 
-export const nextPhase = (phase: AtmoPhase): AtmoPhase => {
-  const index = atmoPhases.indexOf(phase)
-  return atmoPhases[(index + 1) % atmoPhases.length]
-}
-
-export const createAtmoState = (now: Date = new Date()): AtmoState => ({
+const createAtmoState = (): AtmoState => ({
   mode: 'auto',
-  manualPhase: phaseForDate(now),
+  manualPhase: phaseForDate(new Date()),
   rain: false
 })
 
@@ -45,8 +40,8 @@ const isPhase = (value: unknown): value is AtmoPhase =>
 const isMode = (value: unknown): value is AtmoMode =>
   value === 'auto' || value === 'manual' || value === 'off'
 
-export const parseAtmosphere = (raw: string | null, now: Date = new Date()): AtmoState => {
-  const fallback = createAtmoState(now)
+const parseAtmosphere = (raw: string | null): AtmoState => {
+  const fallback = createAtmoState()
   if (!raw) return fallback
   let parsed: unknown
   try {
@@ -62,8 +57,6 @@ export const parseAtmosphere = (raw: string | null, now: Date = new Date()): Atm
     rain: record.rain === true
   }
 }
-
-export const serializeAtmosphere = (state: AtmoState): string => JSON.stringify(state)
 
 export interface ResolvedAtmosphere {
   active: boolean
@@ -149,46 +142,26 @@ export const atmosphereVars = (
   }
 }
 
-export interface AtmoStorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-}
-
-export const getAtmoStorage = (
-  win: Pick<Window, 'localStorage'> | undefined
-): AtmoStorageLike | null => {
+export const readAtmosphere = (): { state: AtmoState; ok: boolean } => {
   try {
-    return win?.localStorage ?? null
+    return { state: parseAtmosphere(localStorage.getItem(ATMO_STORAGE_KEY)), ok: true }
   } catch {
-    return null
+    return { state: createAtmoState(), ok: false }
   }
 }
 
-export const readAtmosphere = (
-  storage: AtmoStorageLike | null,
-  now: Date = new Date()
-): { state: AtmoState; ok: boolean } => {
-  if (!storage) return { state: createAtmoState(now), ok: false }
+export const writeAtmosphere = (state: AtmoState): boolean => {
   try {
-    return { state: parseAtmosphere(storage.getItem(ATMO_STORAGE_KEY), now), ok: true }
-  } catch {
-    return { state: createAtmoState(now), ok: false }
-  }
-}
-
-export const writeAtmosphere = (storage: AtmoStorageLike | null, state: AtmoState): boolean => {
-  if (!storage) return false
-  try {
-    storage.setItem(ATMO_STORAGE_KEY, serializeAtmosphere(state))
+    localStorage.setItem(ATMO_STORAGE_KEY, JSON.stringify(state))
     return true
   } catch {
     return false
   }
 }
 
-export const isExplicitDarkTheme = (storage: AtmoStorageLike | null): boolean => {
+export const isExplicitDarkTheme = (): boolean => {
   try {
-    return storage?.getItem('theme') === 'dark'
+    return localStorage.getItem('theme') === 'dark'
   } catch {
     return false
   }

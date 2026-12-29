@@ -1,24 +1,18 @@
 import type { SerializedMusicTrack } from '@/data/music'
 import { withBasePath } from '@/i18n/site'
 
-import {
-  isPlaybackActive,
-  shouldShowEmbed,
-  type SpotifyPlaybackPayload
-} from './music-playback-state'
 import type { VinylTurntableHandle } from './vinyl-turntable-3d'
 
-export type SpotifyEmbedBridge = {
-  command: (name: 'play' | 'resume' | 'pause', payload?: Record<string, unknown>) => void
-  loadUri: (uri: string) => void
-  destroy: () => void
+interface SpotifyPlaybackPayload {
+  position?: number
+  duration?: number
+  isPaused?: boolean
 }
 
-type AuthorityController = {
+type SpotifyController = {
   loadUri: (uri: string) => void
   play: () => void
   pause: () => void
-  resume: () => void
   addListener: {
     (event: 'playback_update', callback: (event: { data: SpotifyPlaybackPayload }) => void): void
     (event: 'ready', callback: () => void): void
@@ -37,7 +31,7 @@ declare global {
           height?: string | number
           theme?: string
         },
-        callback: (controller: AuthorityController) => void
+        callback: (controller: SpotifyController) => void
       ) => void
     }
     onSpotifyIframeApiReady?: (api: unknown) => void
@@ -77,14 +71,13 @@ const trackUri = (href: string): string => {
   return match ? `spotify:track:${match[1]}` : ''
 }
 
-/** One live embed controller is the single audio authority for the turntable. */
-export async function createSpotifyEmbedAuthority(
+async function createSpotifyController(
   mount: HTMLElement,
   initialUri: string,
-  options: { onPlaybackUpdate: (event: { data: SpotifyPlaybackPayload }) => void }
-): Promise<SpotifyEmbedBridge> {
+  onPlaybackUpdate: (event: { data: SpotifyPlaybackPayload }) => void
+): Promise<SpotifyController> {
   await loadSpotifyApi()
-  const controller = await new Promise<AuthorityController>((resolve, reject) => {
+  const controller = await new Promise<SpotifyController>((resolve, reject) => {
     const timer = window.setTimeout(() => reject(new Error('Spotify embed ready timeout')), 12000)
     window.SpotifyIframeApi!.createController(
       mount,
@@ -97,22 +90,11 @@ export async function createSpotifyEmbedAuthority(
       }
     )
   })
-  controller.addListener('playback_update', options.onPlaybackUpdate)
-  return {
-    command: (name) => {
-      if (name === 'play') controller.play()
-      else if (name === 'resume') controller.resume()
-      else if (name === 'pause') controller.pause()
-    },
-    loadUri: (uri) => controller.loadUri(uri),
-    destroy: () => controller.destroy()
-  }
+  controller.addListener('playback_update', onPlaybackUpdate)
+  return controller
 }
 
-export function initMusicPlayer(
-  root: HTMLElement,
-  bridgeFactory = createSpotifyEmbedAuthority
-): void {
+export function initMusicPlayer(root: HTMLElement): void {
   const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
   if (!tracks.length) return
 
@@ -142,8 +124,8 @@ export function initMusicPlayer(
   let expanded = false
   let loadedUri = ''
   let disposed = false
-  let authority: SpotifyEmbedBridge | null = null
-  let authorityPromise: Promise<SpotifyEmbedBridge> | null = null
+  let controller: SpotifyController | null = null
+  let controllerPromise: Promise<SpotifyController> | null = null
   let turntable: VinylTurntableHandle | null = null
   let playbackProgress: { positionMs: number; durationMs: number; playing: boolean } | null = null
   let turntableLoading = false
@@ -166,7 +148,7 @@ export function initMusicPlayer(
   const syncUi = () => {
     root.dataset.playing = String(playing)
     root.dataset.expanded = String(expanded)
-    const showEmbed = shouldShowEmbed(expanded, playing)
+    const showEmbed = expanded && playing
     host.dataset.expanded = String(showEmbed)
     host.setAttribute('aria-hidden', String(!showEmbed))
     embedToggle.setAttribute('aria-expanded', String(showEmbed))
@@ -231,76 +213,47 @@ export function initMusicPlayer(
     else turntable?.pause()
   }
 
-  const syncVinylProgress = (payload: SpotifyPlaybackPayload | null) => {
-    if (!payload) {
-      playbackProgress = null
-      if (typeof root.style?.setProperty === 'function') {
-        root.style.setProperty('--vinyl-phase', '0')
-        root.style.setProperty('--vinyl-progress', '0')
-      }
-      turntable?.syncPlayback(null)
-      return
-    }
-    const positionMs = Math.max(0, payload.position ?? 0)
-    const durationMs = Math.max(0, payload.duration ?? 0)
-    const active = isPlaybackActive(payload)
-    playbackProgress = { positionMs, durationMs, playing: active }
-    if (typeof root.style?.setProperty === 'function') {
-      root.style.setProperty('--vinyl-phase', (positionMs / 1000).toFixed(3))
-      root.style.setProperty(
-        '--vinyl-progress',
-        (durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0).toFixed(4)
-      )
-    }
-    turntable?.syncPlayback(positionMs, durationMs, active)
-  }
-
-  const onPlayback = (event: { data: SpotifyPlaybackPayload }) => {
+  const onPlayback = ({ data }: { data: SpotifyPlaybackPayload }) => {
     if (disposed) return
-    root.dataset.audioAuthority = 'ready'
-    applyPlaying(isPlaybackActive(event.data))
-    syncVinylProgress(event.data)
+    const positionMs = Math.max(0, data?.position ?? 0)
+    const durationMs = Math.max(0, data?.duration ?? 0)
+    // Spotify can keep isPaused=false at the end of a track.
+    applyPlaying(data?.isPaused === false && !(durationMs > 0 && positionMs >= durationMs))
+    playbackProgress = { positionMs, durationMs, playing }
+    root.style.setProperty('--vinyl-phase', (positionMs / 1000).toFixed(3))
+    root.style.setProperty(
+      '--vinyl-progress',
+      (durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0).toFixed(4)
+    )
+    turntable?.syncPlayback(positionMs, durationMs, playing)
   }
 
   const handlePlayerError = () => {
     pending = false
     failed = true
-    root.dataset.audioAuthority = 'error'
     syncUi()
   }
 
-  const ensureAuthority = () => {
-    if (authority) return Promise.resolve(authority)
-    if (!authorityPromise) {
+  const ensureController = () => {
+    if (!controllerPromise) {
       const initialUri = trackUri(tracks[active].embedHref)
-      authorityPromise = bridgeFactory(mount, initialUri, { onPlaybackUpdate: onPlayback })
-        .then((bridge) => {
-          authorityPromise = null
+      controllerPromise = createSpotifyController(mount, initialUri, onPlayback)
+        .then((player) => {
           if (disposed) {
-            bridge.destroy()
+            player.destroy()
             throw new Error('Player disposed')
           }
-          authority = bridge
+          controller = player
           loadedUri = initialUri
-          root.dataset.audioAuthority = 'ready'
           syncUi()
-          return bridge
+          return player
         })
         .catch((error) => {
-          authorityPromise = null
-          delete root.dataset.audioAuthority
+          controllerPromise = null
           throw error
         })
     }
-    return authorityPromise
-  }
-
-  const command = (name: 'play' | 'resume' | 'pause') => {
-    try {
-      authority?.command(name)
-    } catch {
-      handlePlayerError()
-    }
+    return controllerPromise
   }
 
   const requestPlay = (index = active) => {
@@ -309,14 +262,14 @@ export function initMusicPlayer(
     pending = true
     syncUi()
     const uri = trackUri(tracks[index].embedHref)
-    void ensureAuthority()
-      .then((bridge) => {
+    void ensureController()
+      .then((player) => {
         if (disposed) return
         if (uri && loadedUri !== uri) {
-          bridge.loadUri(uri)
+          player.loadUri(uri)
           loadedUri = uri
         }
-        command('play')
+        player.play()
       })
       .catch(() => {
         if (!disposed) handlePlayerError()
@@ -324,8 +277,11 @@ export function initMusicPlayer(
   }
 
   const requestPause = () => {
-    if (!authority) return
-    command('pause')
+    try {
+      controller?.pause()
+    } catch {
+      handlePlayerError()
+    }
   }
 
   const togglePlay = () => {
@@ -351,7 +307,10 @@ export function initMusicPlayer(
     if (changed) {
       setActiveTrack(target)
       turntable?.selectTrack(target)
-      syncVinylProgress(null)
+      playbackProgress = null
+      root.style.setProperty('--vinyl-phase', '0')
+      root.style.setProperty('--vinyl-progress', '0')
+      turntable?.syncPlayback(null)
     }
     if (changed || !playing) requestPlay(target)
   }
@@ -438,7 +397,7 @@ export function initMusicPlayer(
     turntable?.setActive(expanded)
     if (expanded) {
       void ensureTurntable()
-      void ensureAuthority().catch(() => {
+      void ensureController().catch(() => {
         if (!playing) handlePlayerError()
       })
     }
@@ -448,8 +407,9 @@ export function initMusicPlayer(
     if (event?.persisted) return
     disposed = true
     embedObserver?.disconnect()
-    authority?.destroy()
-    authority = null
+    controller?.destroy()
+    controller = null
+    controllerPromise = null
     turntable?.dispose()
     turntable = null
   })

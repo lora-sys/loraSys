@@ -99,7 +99,6 @@ const labels: Record<DayPeriod, string> = {
 
 <script>
   import {
-    getStorage,
     periodCopy,
     periodForDate,
     postcardPalettes,
@@ -125,7 +124,7 @@ const labels: Record<DayPeriod, string> = {
       )
     }
     if (periodEl) periodEl.textContent = periodCopy[period][locale]
-    const { items, ok } = readCollection(getStorage(window))
+    const { items, ok } = readCollection()
     if (savedEl) {
       if (!ok) {
         savedEl.textContent = locale === 'en-US' ? 'Local storage unavailable' : '本地存储不可用'

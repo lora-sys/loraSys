@@ -77,7 +77,6 @@ const copy = en
 <script>
   import {
     atmosphereVars,
-    getAtmoStorage,
     isExplicitDarkTheme,
     phaseLabels,
     readAtmosphere,
@@ -92,14 +91,13 @@ const copy = en
   if (root) {
     const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
     const en = locale === 'en-US'
-    const storage = getAtmoStorage(window)
     const modeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-atmo-mode]'))
     const phaseButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-atmo-phase]'))
     const rainBtn = root.querySelector<HTMLButtonElement>('[data-atmo-rain]')!
     const statusEl = root.querySelector<HTMLElement>('[data-atmo-status]')!
     const html = document.documentElement
     let storageOk = true
-    const loaded = readAtmosphere(storage)
+    const loaded = readAtmosphere()
     let state: AtmoState = loaded.state
     if (!loaded.ok) storageOk = false
 
@@ -107,7 +105,7 @@ const copy = en
 
     const apply = () => {
       const resolved = resolveAtmosphere(state)
-      const dark = html.classList.contains('dark') || isExplicitDarkTheme(storage)
+      const dark = html.classList.contains('dark') || isExplicitDarkTheme()
       if (!resolved.active || !resolved.phase) {
         delete html.dataset.atmoPhase
         delete html.dataset.atmoMode
@@ -160,7 +158,7 @@ const copy = en
     }
 
     const commit = () => {
-      const ok = writeAtmosphere(storage, state)
+      const ok = writeAtmosphere(state)
       if (!ok) storageOk = false
       apply()
     }
