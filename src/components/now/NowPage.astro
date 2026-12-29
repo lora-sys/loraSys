@@ -15,7 +15,6 @@ import FocusClock from './FocusClock.astro'
 import PostcardStudio from '@/components/experiences/PostcardStudio.astro'
 import RewindSection from '@/components/experiences/RewindSection.astro'
 import { projects } from '@/data/projects'
-import { musicTracks } from '@/data/music'
 import { getRecentPosts } from '@/utils/blog'
 import { buildRewindPeriods } from '../../lib/experiences/rewind'
 
@@ -68,7 +67,6 @@ const rewindBook =
   locale === 'en-US'
     ? { title: 'The Minto Pyramid Principle', author: 'Barbara Minto' }
     : { title: '金字塔原理', author: '芭芭拉·明托' }
-const rewindTracks = musicTracks.map(({ name, artist, release }) => ({ name, artist, release }))
 
 const grouped = new Map<string, NowTimelineEntry[]>()
 for (const entry of getNowTimeline()) {
@@ -154,7 +152,7 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
     </div>
   </section>
 
-  <RewindSection locale={locale} periods={rewindPeriods} book={rewindBook} tracks={rewindTracks} />
+  <RewindSection locale={locale} periods={rewindPeriods} book={rewindBook} />
 
   <section class='now-focus' aria-labelledby='current-focus'>
     <h2 id='current-focus'>{copy.focus}</h2>

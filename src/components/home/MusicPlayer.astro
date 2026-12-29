@@ -1,5 +1,5 @@
 ---
-import { musicTracks, type MusicTrack } from '@/data/music'
+import { musicLabels, musicTracks } from '@/data/music'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 
 import Icon from '@/components/ui/Icon.astro'
@@ -9,48 +9,8 @@ interface Props {
 }
 
 const { locale } = Astro.props
-const en = locale === 'en-US'
-// The Spotify embed follows the browser language unless the page locale is explicit.
-const localizedEmbed = (href: string) => {
-  const url = new URL(href)
-  url.searchParams.set('locale', en ? 'en' : 'zh-CN')
-  return url.toString()
-}
-const tracks: MusicTrack[] = musicTracks.map((track) => ({
-  ...track,
-  embedHref: localizedEmbed(track.embedHref)
-}))
-const first = tracks[0]
-const labels = {
-  title: en ? 'Music' : '音乐',
-  expand: en ? 'Expand player' : '展开播放器',
-  collapse: en ? 'Collapse player' : '收起播放器',
-  hitPlay: en ? 'Play turntable' : '播放唱机',
-  hitPause: en ? 'Pause turntable' : '暂停唱机',
-  togglePlay: en ? 'Play music' : '播放音乐',
-  togglePause: en ? 'Pause music' : '暂停音乐',
-  prev: en ? 'Previous record' : '上一张唱片',
-  next: en ? 'Next record' : '下一张唱片',
-  playing: en ? 'Now spinning' : '正在播放',
-  paused: en ? 'Needle on rest' : '唱针已归位',
-  unavailable: en ? 'Turntable preview' : '唱机静态预览',
-  loading: en ? 'Loading 3D turntable…' : '正在载入 3D 唱机…',
-  failed: en
-    ? '3D turntable unavailable — showing the static poster.'
-    : '3D 唱机加载失败，已显示静态海报。',
-  preparing: en ? 'Preparing player…' : '正在准备播放器…',
-  playerError: en ? 'Player unavailable' : '播放器不可用',
-  open: en ? 'Open on Spotify' : '在 Spotify 打开'
-}
-const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceHref, image }) => ({
-  name,
-  artist,
-  release,
-  embedHref,
-  sourceHref,
-  description: '',
-  image
-}))
+const first = musicTracks[0]
+const labels = musicLabels(locale)
 ---
 
 <section
@@ -59,23 +19,6 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   data-locale={locale}
   data-playing='false'
   data-expanded='false'
-  data-tracks={JSON.stringify(serializedTracks)}
-  data-label-title={labels.title}
-  data-label-expand={labels.expand}
-  data-label-collapse={labels.collapse}
-  data-label-hit-play={labels.hitPlay}
-  data-label-hit-pause={labels.hitPause}
-  data-label-toggle-play={labels.togglePlay}
-  data-label-toggle-pause={labels.togglePause}
-  data-label-prev={labels.prev}
-  data-label-next={labels.next}
-  data-label-playing={labels.playing}
-  data-label-paused={labels.paused}
-  data-label-unavailable={labels.unavailable}
-  data-label-loading={labels.loading}
-  data-label-failed={labels.failed}
-  data-label-preparing={labels.preparing}
-  data-label-player-error={labels.playerError}
   aria-labelledby='music-player-title'
 >
   <div class='tile-head'>
@@ -96,19 +39,18 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
     </button>
   </div>
 
-  <div class='turntable-stage' data-turntable-stage>
+  <div class='turntable-stage'>
     <img
       class='turntable-poster'
       src={withBasePath('/images/music/turntable-poster.webp')}
       alt={labels.unavailable}
       width={720}
       height={480}
-      data-turntable-poster
     />
-    <div class='turntable-spin-badge' data-poster-disc aria-hidden='true'>
+    <div class='turntable-spin-badge' aria-hidden='true'>
       <div class='turntable-spin-badge__disc'>
         <img
-          src={withBasePath(first.image ?? '/images/music/alone-again.webp')}
+          src={first.image}
           width={84}
           height={84}
           alt=''
@@ -128,7 +70,7 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
   </div>
 
   <div class='music-footer'>
-    <p class='track-note' data-track-note>
+    <p class='track-note'>
       <a
         class='external-song'
         href={first.sourceHref}
@@ -181,10 +123,9 @@ const serializedTracks = tracks.map(({ name, artist, release, embedHref, sourceH
       </button>
       <div class='track-switcher' role='group' aria-label={labels.title}>
         {
-          tracks.map((track, index) => (
+          musicTracks.map((track, index) => (
             <button
               type='button'
-              data-track-index={index}
               aria-label={`${track.name} — ${track.artist}`}
               aria-pressed={index === 0 ? 'true' : 'false'}
               title={`${track.name} — ${track.artist}`}

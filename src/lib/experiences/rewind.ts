@@ -59,12 +59,6 @@ export interface RewindPeriod {
   total: number
 }
 
-export interface RewindDeskTrack {
-  name: string
-  artist: string
-  release: string
-}
-
 export interface RewindInput {
   timeline: RewindTimelineInput[]
   articles: RewindArticleInput[]

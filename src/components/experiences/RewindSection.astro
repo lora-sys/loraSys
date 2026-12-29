@@ -1,12 +1,12 @@
 ---
 import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { musicTracks } from '@/data/music'
 import {
   dayLabel,
   knobAngle,
   monthLabel,
   rewindDeskNote,
   rewindScopeNote,
-  type RewindDeskTrack,
   type RewindPeriod
 } from '../../lib/experiences/rewind'
 
@@ -16,10 +16,9 @@ interface Props {
   locale: SiteLocale
   periods: RewindPeriod[]
   book: { title: string; author: string }
-  tracks: RewindDeskTrack[]
 }
 
-const { locale, periods, book, tracks } = Astro.props
+const { locale, periods, book } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const copy = {
@@ -256,7 +255,7 @@ const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
                 <div>
                   <dt>{copy.musicLabel}</dt>
                   <dd>
-                    {tracks.map((track) => `${track.name} — ${track.artist}`).join(' · ')}
+                    {musicTracks.map((track) => `${track.name} — ${track.artist}`).join(' · ')}
                   </dd>
                 </div>
               </dl>

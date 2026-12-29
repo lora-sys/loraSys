@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { musicTracks } from '@/data/music'
 
 import { createPhase2Stage, loadPhase2Model, PHASE2_MODEL } from './phase2-common'
 import { applyLabelToDiscTexture } from './phase2/label-texture'
@@ -9,15 +10,7 @@ import {
 } from './phase2/state-machine'
 import { createFrameLoop } from './phase2/visibility'
 
-export interface TurntableTrack {
-  name: string
-  artist: string
-  image?: string
-  accent?: string
-}
-
-export interface VinylTurntableOptions {
-  tracks: TurntableTrack[]
+interface VinylTurntableOptions {
   reducedMotion: boolean
   initialTrack: number
   onReady: () => void
@@ -28,7 +21,7 @@ export interface VinylTurntableHandle {
   play: () => void
   pause: () => void
   selectTrack: (index: number) => void
-  syncPlayback: (positionMs: number | null, durationMs?: number, playing?: boolean) => void
+  syncPlayback: (positionMs: number, durationMs: number, playing: boolean) => void
   setReducedMotion: (reduced: boolean) => void
   setActive: (active: boolean) => void
   dispose: () => void
@@ -226,14 +219,12 @@ export function mountVinylTurntable(
   // Paint the active track's Mochi label onto the disc's own texture.
   const setLabel = (index: number) => {
     if (!discBaseTexture) return
-    const track = options.tracks[index] ?? options.tracks[0]
+    const track = musicTracks[index]
     const texture = applyLabelToDiscTexture(discBaseTexture, {
       title: track.name,
       artist: track.artist,
-      accent: track.accent ?? ACCENTS[index % ACCENTS.length],
+      accent: ACCENTS[index % ACCENTS.length],
       coverUrl: track.image
-        ? `${import.meta.env.BASE_URL.replace(/\/$/, '')}${track.image.replace(/^\//, '')}`
-        : undefined
     })
     if (!texture) return
     labelTexture?.dispose()
@@ -428,9 +419,8 @@ export function mountVinylTurntable(
       state = stepTurntable(state, { type: 'SELECT_TRACK', index })
       loop.schedule()
     },
-    syncPlayback: (positionMs: number | null, durationMs = 0, playing = false) => {
-      progress =
-        positionMs === null ? null : { positionMs, durationMs, at: performance.now(), playing }
+    syncPlayback: (positionMs, durationMs, playing) => {
+      progress = { positionMs, durationMs, at: performance.now(), playing }
       loop.schedule()
     },
     setReducedMotion: (reduced: boolean) => {
