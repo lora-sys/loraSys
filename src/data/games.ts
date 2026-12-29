@@ -23,6 +23,7 @@ export interface GameSource {
 export interface GameWork {
   id: string
   title: string
+  titleEn: string
   summary: LocalizedText
   runtimePath: string
   screenshots: GameScreenshot
@@ -73,6 +74,7 @@ export const gameWorks: GameWork[] = [
   {
     id: 'skybound-campaign',
     title: 'SKYBOUND · 云海救援',
+    titleEn: 'SKYBOUND · Cloud Rescue',
     summary: {
       'zh-CN':
         '驾驶小飞机穿过云海，用机枪、主炮、翻滚和专属技能完成飞行任务。这是本站作者自己的作品，不是模型评测。',
@@ -135,6 +137,59 @@ export const gameWorks: GameWork[] = [
     source: {
       sha256: '7a6e69cd04ccc1cdd9720e933411426ed44d1e5d771a60944f2e2428e02510ae',
       hostingAdaptation: { 'zh-CN': VERBATIM, 'en-US': VERBATIM_EN }
+    }
+  },
+  {
+    id: 'island-golf',
+    title: '反向迷你高尔夫 · 九洞海岛赛 2.0',
+    titleEn: 'Reverse Mini Golf · Nine Islands 2.0',
+    summary: {
+      'zh-CN': '这次你是球场。从六种机关里选三种，看穿球手的假动作，守住九座海岛。',
+      'en-US': 'You’re the course. Pick three of six traps, see through the golfer’s feints and defend nine islands. The game is in Chinese.'
+    },
+    runtimePath: '/games/runtime/island-golf/index.html',
+    screenshots: {
+      desktop: '/images/games/island-golf-desktop.webp',
+      mobile: '/images/games/island-golf-mobile.webp'
+    },
+    screenshotAlt: {
+      'zh-CN': '风车浅湾的海岛球道，下方是风车、地板和香蕉皮机关。',
+      'en-US': 'The island fairway at Windmill Bay with windmill, floor and banana traps.'
+    },
+    howToPlay: {
+      'zh-CN': [
+        '点「选关」进入九洞挑战、三洞短局或自由练习。开打前可以换机关。',
+        '等球手移开视线再动手。趁球滚过时掀起地板，或转动风车把球吹回去。',
+        '让球手用完杆数就守住一洞。九洞守住五洞获胜，短局守住两洞获胜。'
+      ],
+      'en-US': [
+        'Open 选关 to play nine holes, a three-hole match or a practice hole. Pick your traps before play.',
+        'Wait for the golfer to look away. Lift the floor under the ball or use the windmill to blow it back.',
+        'Keep the ball out until the golfer runs out of strokes. Defend five holes to win, or two in a short match.'
+      ]
+    },
+    keyboardControls: {
+      'zh-CN': ['空格 开始', '1 / 2 / 3 触发机关', 'P 暂停', 'M 声音'],
+      'en-US': ['Space to start', '1 / 2 / 3 trigger traps', 'P to pause', 'M for sound']
+    },
+    touchControls: {
+      'zh-CN': ['点底部机关按钮，倒计时结束后可再次使用。'],
+      'en-US': ['Tap a trap at the bottom. Wait for its timer before using it again.']
+    },
+    startHint: {
+      'zh-CN': '点「开始捣乱」，球手会自动推杆。',
+      'en-US': 'Tap 开始捣乱 to start. The golfer putts automatically.'
+    },
+    exitHint: {
+      'zh-CN': '点播放器顶部「退出」返回列表。退出后本局进度不会保留。',
+      'en-US': 'Choose Exit in the player bar to return. Leaving ends the current game.'
+    },
+    source: {
+      sha256: 'a3c7f8254237757c6cf8112c18d5bb71d383366a7b8053e80404b296c22eb335',
+      hostingAdaptation: {
+        'zh-CN': '九洞海岛赛 2.0 最终单文件原件，未修改。',
+        'en-US': 'Original Nine Islands 2.0 single-file release, unchanged.'
+      }
     }
   }
 ]

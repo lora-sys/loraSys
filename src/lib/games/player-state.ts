@@ -55,5 +55,3 @@ export const playerReducer = (state: PlayerState, event: PlayerEvent): PlayerSta
       return state
   }
 }
-
-export const isPlayerOpen = (state: PlayerState): boolean => state.status !== 'closed'

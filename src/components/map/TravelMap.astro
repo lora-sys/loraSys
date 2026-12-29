@@ -139,6 +139,18 @@ const activePlace = places[0]
   .travel-map__map :global(.leaflet-bar a:last-child) {
     border-bottom: 0;
   }
+  @media (pointer: coarse), (max-width: 640px) {
+    .travel-map__map :global(.leaflet-bar a),
+    .travel-map__map :global(.leaflet-bar a:hover) {
+      width: 2.75rem;
+      height: 2.75rem;
+      line-height: 2.75rem;
+    }
+    .travel-map__map :global(.leaflet-control-zoom-in)::before,
+    .travel-map__map :global(.leaflet-control-zoom-out)::before {
+      margin: 0.875rem auto;
+    }
+  }
   .travel-map__map :global(.leaflet-bar a:hover) {
     background: hsl(var(--field-warm));
     color: hsl(var(--primary));

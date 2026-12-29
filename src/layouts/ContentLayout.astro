@@ -57,7 +57,7 @@ const {
   <slot name='head' slot='head' />
   <CodeActions />
   {showReadingProgress && <ReadingProgress locale={lang === 'en-US' ? 'en-US' : 'zh-CN'} />}
-  <Button title={lang === 'en-US' ? 'Back' : '返回'} href={withBasePath(back)} variant='back' />
+  <Button title={lang === 'en-US' ? 'Back' : '返回'} href={withBasePath(back)} variant='back' class='page-back' />
   <main class='mt-6 items-start gap-x-10 md:flex'>
     {
       showSidebar && (
@@ -116,7 +116,7 @@ const {
           <button
             slot='other-icons'
             aria-label={lang === 'en-US' ? 'Toggle table of contents' : '展开或收起目录'}
-            class='size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
+            class='size-11 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 md:hidden sm:size-12'
             id='sidebar-btn'
             aria-expanded='false'
             aria-controls='sidebar'

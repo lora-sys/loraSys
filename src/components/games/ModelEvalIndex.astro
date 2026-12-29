@@ -1,14 +1,8 @@
 ---
-import { evalCases } from '@/data/games'
-import {
-  buildPlayerCatalog,
-  defaultModel,
-  evalCaseTitle,
-  evalPlayerTarget,
-  evalTargetId,
-  hasModelChoice,
-  publicAsset
-} from '../../lib/games/catalog'
+import { buildEvalPage, indexEvalModelViews } from '../../lib/games/catalog'
+import { reviews } from '../../data/benchmark'
+import { score } from '../../lib/games/benchmark'
+import Benchmark from './Benchmark.astro'
 import type { SiteLocale } from '@/i18n/site'
 
 import Layout from '@/layouts/BaseLayout.astro'
@@ -25,35 +19,12 @@ const t = (zh: string, english: string) => (en ? english : zh)
 const base = import.meta.env.BASE_URL
 const title = t('模型评测', 'Model evaluation')
 const lead = t(
-  '同一份提示词，不同模型的成品。按题目查看每个模型的真实画面与站内可体验版本；不打分，不排名。',
-  'The same prompt handed to different models. Open a prompt to see real results and try each build on this site; no scores, no rankings.'
+  '给不同模型同一道题。看看它们做出了什么，再亲手试一遍。',
+  'One prompt, different models. Compare the results and try each build yourself.'
 )
-const catalog = buildPlayerCatalog(base, locale, { includeWorks: false, includeEvals: true })
-const altFor = (caseTitle: string, modelName: string, kind: 'game' | 'site') =>
-  kind === 'site'
-    ? en
-      ? `${caseTitle} · ${modelName} page screenshot`
-      : `${caseTitle} · ${modelName} 页面截图`
-    : en
-      ? `${caseTitle} · ${modelName} gameplay screenshot`
-      : `${caseTitle} · ${modelName} 实机画面`
-const modelViews = Object.fromEntries(
-  evalCases.map((item) => [
-    item.id,
-    Object.fromEntries(
-      item.models.map((model) => [
-        model.id,
-        {
-          desktop: publicAsset(model.screenshots.desktop, base),
-          mobile: publicAsset(model.screenshots.mobile, base),
-          stage: model.shotStage[locale],
-          alt: altFor(evalCaseTitle(item, locale), model.name, item.kind),
-          targetId: evalTargetId(item.id, model.id)
-        }
-      ])
-    )
-  ])
-)
+const labels = en ? ['Scope', 'Flow', 'Design', 'Input', 'Load'] : ['需求', '功能', '视觉', '交互', '性能']
+const { cases, catalog } = buildEvalPage(base, locale)
+const modelViews = indexEvalModelViews(cases)
 ---
 
 <Layout lang={locale} meta={{ title: `${title} · Lora`, description: lead }}>
@@ -68,17 +39,16 @@ const modelViews = Object.fromEntries(
         <p class='eval-lead'>{lead}</p>
       </header>
 
+      <Benchmark {cases} {locale} {labels} />
       <div class='eval-list'>
         {
-          evalCases.map((item, caseIndex) => {
-            const selected = defaultModel(item)
-            const target = evalPlayerTarget(item, selected, base, locale)
-            const desktop = publicAsset(selected.screenshots.desktop, base)
-            const mobile = publicAsset(selected.screenshots.mobile, base)
-            const multiple = hasModelChoice(item)
+          cases.map((item, caseIndex) => {
+            const selected = item.defaultModel
+            const review = reviews[item.id]
             return (
               <details
                 class='eval-case'
+                id={`case-${item.id}`}
                 data-case-id={item.id}
                 data-case-kind={item.kind}
                 open={caseIndex === 0}
@@ -86,8 +56,8 @@ const modelViews = Object.fromEntries(
                 <summary class='eval-summary'>
                   <span class='eval-index'>{String(caseIndex + 1).padStart(2, '0')}</span>
                   <span class='eval-heading'>
-                    <strong>{evalCaseTitle(item, locale)}</strong>
-                    <span>{item.summary[locale]}</span>
+                    <strong>{item.title}</strong>
+                    <span>{item.summary}</span>
                   </span>
                   <span class='eval-models-inline'>
                     {item.models.map((model) => model.name).join(' · ')}
@@ -98,7 +68,7 @@ const modelViews = Object.fromEntries(
                 </summary>
                 <div class='eval-body'>
                   <div class='eval-model-row'>
-                    {multiple ? (
+                    {item.multiple ? (
                       <div
                         class='model-tabs'
                         role='tablist'
@@ -130,15 +100,33 @@ const modelViews = Object.fromEntries(
                       </p>
                     )}
                     <p class='model-stage' data-shot-stage={item.id}>
-                      {selected.shotStage[locale]}
+                      {selected.stage}
                     </p>
                   </div>
 
+                  <div class='run-notes' aria-live='polite'>
+                    {review && <p>{review.task[locale]}</p>}
+                    {item.models.map(model => {
+                      const result = review?.results[model.id]
+                      return <div data-run={model.id} hidden={model.id !== selected.id}>
+                        {result && 'grades' in result ? (
+                          <>
+                            <div class='grades'>
+                              <strong>{score(result.grades).toFixed(1)} / 100</strong>
+                              {result.grades.map((grade,i) => <span>{labels[i]} {grade}/4</span>)}
+                            </div>
+                            <p>{result.observation[locale]}</p>
+                            <small>{t('加载', 'Load')} {result.loadMs} ms · {t('手机控件短边', 'Mobile target sizes')} {result.minTarget}–{result.maxTarget} px · SHA-256 {result.version}</small>
+                          </>
+                        ) : <p>{result?.excluded[locale] ?? t('尚未实测，本题不计分。','Not tested yet. No score for this prompt.')}</p>}
+                      </div>
+                    })}
+                  </div>
                   <div
                     class='eval-viewer'
                     id={`panel-${item.id}`}
                     role='tabpanel'
-                    aria-labelledby={multiple ? `tab-${item.id}-${selected.id}` : undefined}
+                    aria-labelledby={item.multiple ? `tab-${item.id}-${selected.id}` : undefined}
                     data-current-model={selected.id}
                   >
                     <button
@@ -150,12 +138,12 @@ const modelViews = Object.fromEntries(
                       <picture>
                         <source
                           media='(max-width: 700px)'
-                          srcset={mobile}
+                          srcset={selected.mobile}
                           data-shot-mobile={item.id}
                         />
                         <img
-                          src={desktop}
-                          alt={altFor(evalCaseTitle(item, locale), selected.name, item.kind)}
+                          src={selected.desktop}
+                          alt={selected.alt}
                           data-shot-image={item.id}
                           width='1440'
                           height='900'
@@ -173,7 +161,7 @@ const modelViews = Object.fromEntries(
                       <button
                         type='button'
                         class='eval-play'
-                        data-player-target={target.id}
+                        data-player-target={selected.targetId}
                         data-play-case={item.id}
                       >
                         <Icon name='play' size={17} />
@@ -252,14 +240,9 @@ const modelViews = Object.fromEntries(
 <script type='application/json' data-model-views is:inline set:html={JSON.stringify(modelViews)} />
 
 <script>
-  interface ModelView {
-    desktop: string
-    mobile: string
-    stage: string
-    alt: string
-    targetId: string
-  }
-  type ModelViewMap = Record<string, Record<string, ModelView>>
+  import type { EvalModelSlide } from '../../lib/games/catalog'
+
+  type ModelViewMap = Record<string, Record<string, EvalModelSlide>>
 
   const viewsNode = document.querySelector<HTMLScriptElement>('[data-model-views]')
   const views = viewsNode ? (JSON.parse(viewsNode.textContent ?? '{}') as ModelViewMap) : {}
@@ -268,6 +251,9 @@ const modelViews = Object.fromEntries(
     const view = views[caseId]?.[modelId]
     const details = document.querySelector<HTMLDetailsElement>(`details[data-case-id="${caseId}"]`)
     if (!view || !details) return
+    for (const run of details.querySelectorAll<HTMLElement>('[data-run]')) {
+      run.hidden = run.dataset.run !== modelId
+    }
     const tabs = [...details.querySelectorAll<HTMLButtonElement>('[data-model-tab]')]
     for (const tab of tabs) {
       const active = tab.dataset.modelTab === modelId
@@ -291,6 +277,21 @@ const modelViews = Object.fromEntries(
     if (viewer) viewer.dataset.currentModel = modelId
     const panel = details.querySelector<HTMLElement>(`#panel-${caseId}`)
     if (panel) panel.setAttribute('aria-labelledby', `tab-${caseId}-${modelId}`)
+  }
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-result]')) {
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const { prompt, result } = link.dataset
+      const details = document.getElementById(`case-${prompt}`)
+      if (!(details instanceof HTMLDetailsElement) || !prompt || !result) return
+      event.preventDefault()
+      details.open = true
+      selectModel(prompt, result)
+      const tab = document.getElementById(`tab-${prompt}-${result}`)
+      ;(tab ?? details.querySelector('summary'))?.focus({ preventScroll: true })
+      details.scrollIntoView({ block: 'start' })
+    })
   }
 
   for (const tablist of document.querySelectorAll<HTMLElement>('[data-model-tabs]')) {
@@ -438,6 +439,7 @@ const modelViews = Object.fromEntries(
     gap: 1rem;
   }
   .eval-case {
+    scroll-margin-top: 5rem;
     border: 1px solid hsl(var(--border));
     border-radius: 18px;
     background: hsl(var(--card));
@@ -464,7 +466,7 @@ const modelViews = Object.fromEntries(
   }
   .eval-index {
     font: 650 0.85rem/1 var(--mono);
-    color: var(--folio-dot);
+    color: hsl(var(--field-amber-text));
     letter-spacing: 0.08em;
   }
   .eval-heading {
@@ -500,6 +502,17 @@ const modelViews = Object.fromEntries(
   .eval-case[open] .eval-toggle {
     transform: rotate(45deg);
   }
+  .run-notes {
+    font-size: .91rem;
+    line-height: 1.65;
+    border-left: 2px solid var(--folio-dot);
+    padding-left: 1rem;
+  }
+  .run-notes p {margin:0}
+  .run-notes > p, .run-notes small {color: hsl(var(--muted-foreground))}
+  .run-notes small {display:block; margin-top:.25rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+  .grades {display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem 1rem; margin:.35rem 0; font-size:.83rem}
+  .grades strong {font:700 1.12rem var(--font-display); color:hsl(var(--field-amber-text))}
   .eval-body {
     display: grid;
     gap: 1.1rem;
@@ -658,6 +671,7 @@ const modelViews = Object.fromEntries(
   }
   .prompt-details > summary {
     display: flex;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.45rem;
     padding: 0.75rem 1rem;

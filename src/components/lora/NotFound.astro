@@ -1,6 +1,5 @@
 ---
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
-import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import Icon from '@/components/ui/Icon.astro'
 import LoraVisual from '@/components/lora/LoraVisual.astro'
@@ -40,11 +39,9 @@ const articlePaths = sortMDByDate(await getBlogCollection())
         }
       </p>
       <div class='notfound-actions'>
-        <Button
-          title={t('返回首页', 'Back home')}
-          href={withBasePath(en ? '/en' : '/')}
-          variant='ahead'
-        />
+        <a class='notfound-alt' href={withBasePath(en ? '/en' : '/')}
+          >{t('返回首页', 'Back home')} <Icon name='arrow-right' size={14} /></a
+        >
         <a class='notfound-alt' href={withBasePath(en ? '/en/work' : '/work')}
           >{t('先看作品', 'Browse projects')} <Icon name='arrow-right' size={14} /></a
         >

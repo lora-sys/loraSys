@@ -43,6 +43,7 @@ const required = [
   'en/resume/index.html',
   'en/projects/zhihu-threads/index.html',
   'games/runtime/skybound-campaign/index.html',
+  'games/runtime/island-golf/index.html',
   'games/runtime/evals/overloaded-delivery/gpt-6-3-astra/index.html',
   'games/runtime/evals/overloaded-delivery/claude-sonnet-5-6/index.html',
   'games/runtime/evals/overloaded-delivery/deepseek-v4-1-flash/index.html',
@@ -157,7 +158,13 @@ if (existsSync(dist)) {
     ['en/about/index.html', `${base}/en/resume`],
     ['en/about/index.html', `${base}/en/contact`],
     ['games/index.html', 'data-player-target'],
+    ['games/index.html', `href="${base}/games?play=skybound-campaign"`],
+    ['games/index.html', `href="${base}/games?play=island-golf"`],
+    ['en/games/index.html', `href="${base}/en/games?play=island-golf"`],
+    ['model-eval/index.html', 'Lora Benchmark'],
+    ['en/model-eval/index.html', 'Lora Benchmark'],
     ['en/games/index.html', 'data-player-target'],
+    ['en/games/index.html', `href="${base}/en/games?play=skybound-campaign"`],
     ['model-eval/index.html', 'data-model-tabs'],
     ['en/model-eval/index.html', 'data-model-tabs']
   ]) {
