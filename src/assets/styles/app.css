@@ -274,12 +274,6 @@ html.dark .field-asset {
     }
   }
 
-  /* The Lora Lab CRT portal paints its own full-viewport handoff between home and /room. */
-  html[data-studio-portal]::view-transition-old(*),
-  html[data-studio-portal]::view-transition-new(*),
-  html[data-studio-portal]::view-transition-group(*) {
-    animation: none !important;
-  }
 }
 
 /* Hand-drawn icons trace once as they enter the viewport. */
@@ -308,43 +302,6 @@ html.dark .field-asset {
 /* The article title morph is the entrance; do not replay the header slide on arrival. */
 html[data-vt-arrive] #content-header {
   animation: none !important;
-}
-
-/* Studio portal overlay: CRT screen grows into the night room and shrinks back. */
-html[data-studio-returning] #main-container {
-  visibility: hidden;
-}
-
-html[data-studio-returning] body {
-  background-color: #140d09;
-}
-
-.studio-portal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  overflow: hidden;
-  background: #140d09;
-  pointer-events: auto;
-}
-
-.studio-portal__screen,
-.studio-portal__room {
-  position: fixed;
-  display: block;
-  max-width: none;
-  object-fit: fill;
-  pointer-events: none;
-  user-select: none;
-}
-
-.studio-portal__glow {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(62% 56% at 65% 59%, rgb(255 214 150 / 0.5), rgb(120 220 230 / 0.26) 46%, transparent 74%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  pointer-events: none;
 }
 
 a {

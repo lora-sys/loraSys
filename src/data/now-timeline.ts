@@ -36,8 +36,8 @@ const nowTimeline: NowTimelineEntry[] = [
         label: { 'zh-CN': '查看作品', 'en-US': 'View work' }
       },
       {
-        href: { 'zh-CN': '/room', 'en-US': '/en/room' },
-        label: { 'zh-CN': '进入房间', 'en-US': 'Enter the room' }
+        href: { 'zh-CN': '/lab', 'en-US': '/en/lab' },
+        label: { 'zh-CN': '查看实验室', 'en-US': 'Open the lab' }
       }
     ]
   },

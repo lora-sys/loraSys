@@ -108,14 +108,10 @@ const alternatePath =
   >
     <IconSprite />
     <PlumBranch />
-    {
-      localPath !== '/room' && localPath !== '/en/room' && (
-        <BackgroundCompanion
-          url={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/paper-crane.glb`}
-          label={locale === 'en-US' ? 'Paper crane' : '纸鹤'}
-        />
-      )
-    }
+    <BackgroundCompanion
+      url={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/paper-crane.glb`}
+      label={locale === 'en-US' ? 'Paper crane' : '纸鹤'}
+    />
     {
       highlightColor && (
         <div

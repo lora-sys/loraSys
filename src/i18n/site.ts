@@ -25,7 +25,6 @@ const zhToEn: Record<string, string> = {
   '/now': '/en/now',
   '/map': '/en/map',
   '/about': '/en/about',
-  '/room': '/en/room',
   '/lab': '/en/lab',
   '/games': '/en/games',
   '/model-eval': '/en/model-eval',

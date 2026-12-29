@@ -23,13 +23,11 @@ const activeNav =
         ? '/now'
         : sectionPath.startsWith('/about')
           ? '/about'
-          : sectionPath.startsWith('/room')
-            ? '/room'
-            : sectionPath.startsWith('/games')
-              ? '/games'
-              : sectionPath.startsWith('/model-eval')
-                ? '/model-eval'
-                : undefined
+          : sectionPath.startsWith('/games')
+            ? '/games'
+            : sectionPath.startsWith('/model-eval')
+              ? '/model-eval'
+              : undefined
 interface Props {
   locale?: SiteLocale
   alternatePath?: string
@@ -48,11 +46,6 @@ const menu = [
     title: locale === 'en-US' ? 'Model evaluation' : '模型评测',
     icon: 'chip' as const
   },
-  {
-    href: locale === 'en-US' ? '/en/room' : '/room',
-    title: 'Lora Lab',
-    icon: 'armchair' as const
-  }
 ]
 const otherLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
 const alternate = Astro.props.alternatePath

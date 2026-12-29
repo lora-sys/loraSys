@@ -18,7 +18,7 @@ const en = locale === 'en-US'
 const about = en ? '/en/about' : '/about'
 const navigation = [
   ...primaryNavigation(locale).filter((item) => item.href !== about),
-  { href: en ? '/en/room' : '/room', title: 'Lora Lab' }
+  { href: en ? '/en/lab' : '/lab', title: en ? 'Lab' : '实验室' }
 ]
 const policyNames: Record<string, string> = {
   '/terms#privacy': 'Privacy',
@@ -33,14 +33,14 @@ const navIcons = {
   '/writing': 'notebook-pen',
   '/now': 'activity',
   '/map': 'map',
-  '/room': 'house',
+  '/lab': 'flask-conical',
   '/about': 'circle-user-round',
   '/resume': 'file-text',
   '/en/work': 'folder-open',
   '/en/writing': 'notebook-pen',
   '/en/now': 'activity',
   '/en/map': 'map',
-  '/en/room': 'house',
+  '/en/lab': 'flask-conical',
   '/en/about': 'circle-user-round',
   '/en/resume': 'file-text'
 } as const

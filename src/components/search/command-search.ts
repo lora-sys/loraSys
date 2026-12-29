@@ -143,29 +143,6 @@ export function createCommandActions(
       href: path('/about')
     },
     {
-      id: 'lora-lab',
-      ...common(
-        'Lora Lab',
-        'Lora Lab',
-        '来坐坐，看看我最近在读什么',
-        'Come sit in my room and see what I am reading'
-      ),
-      icon: 'sofa',
-      keywords: [
-        'lora lab',
-        'room',
-        '3d',
-        'home',
-        '房间',
-        '我的房间',
-        '三维',
-        '空间',
-        '书架',
-        '阅读'
-      ],
-      href: path('/room')
-    },
-    {
       id: 'lab',
       ...common('实验室', 'Lab', '工程实验与完整记录', 'Engineering experiments and full records'),
       icon: 'flask',

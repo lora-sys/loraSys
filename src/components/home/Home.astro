@@ -10,7 +10,6 @@ import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import Layout from '@/layouts/BaseLayout.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import LocalClock3D from '@/components/home/LocalClock3D.astro'
-import LoraLabEntry from '@/components/home/LoraLabEntry.astro'
 import MusicPlayer from '@/components/home/MusicPlayer.astro'
 import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
@@ -115,24 +114,12 @@ const lead = t(
   '我做 AI Agent 和开发工具，也写下从第一行代码到真正用起来的故事。',
   'I build AI agents and developer tools, and write about the problems I solve along the way.'
 )
-const keyboardKeys = [
-  'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']',
-  'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'", '↵'
-]
 ---
 
 <Layout
   lang={locale}
   meta={{ title: t('Lora · 个人网站', 'Lora · Personal site'), description: lead }}
 >
-  <script slot='head' is:inline>
-    try {
-      if (sessionStorage.getItem('lorasys:studio-return-go') === '1') {
-        document.documentElement.setAttribute('data-studio-portal', '')
-        document.documentElement.setAttribute('data-studio-returning', '')
-      }
-    } catch {}
-  </script>
   <main class='home-page'>
     <div class='studio'>
       <header class='home-intro'>
@@ -184,10 +171,20 @@ const keyboardKeys = [
             )
           }
         </div>
-        <div class='desk-art'>
-          <div class='hero-machine'>
-            <div class='hero-machine__screen'>
+        <div class='desk-art' data-hero-stage data-hero-variant='b'>
+          <div
+            class='hero-paper'
+            data-hero-paper
+            tabindex='-1'
+            aria-label={t(
+              '首页实验构图，C 方案纸角互动',
+              'Experimental home composition, C paper-corner interaction'
+            )}
+          >
+            <span class='hero-paper__underlay' aria-hidden='true'></span>
+            <div class='hero-paper__surface' id='hero-paper'>
               <Image
+                class='hero-paper__image'
                 src={desk}
                 alt=''
                 widths={[420, 696, 960, 1280]}
@@ -201,13 +198,32 @@ const keyboardKeys = [
               <i class='hero-petal hero-petal--three' aria-hidden='true'></i>
               <span class='hero-mochi'>Mochi</span>
             </div>
-            <div class='hero-machine__base' aria-hidden='true'>
-              <i></i>
-              <span>FIELD NOTES</span>
-            </div>
-            <div class='hero-machine__keyboard' aria-hidden='true'>
-              {keyboardKeys.map((key) => <i>{key}</i>)}
-            </div>
+            <span class='hero-paper__fold' aria-hidden='true'></span>
+          </div>
+          <div class='hero-controls'>
+            <button
+              class='hero-motion-toggle'
+              type='button'
+              data-hero-motion-toggle
+              aria-pressed='false'
+              data-pause-label={t('暂停动效', 'Pause motion')}
+              data-play-label={t('播放动效', 'Play motion')}
+            >
+              <span data-hero-motion-label>{t('暂停动效', 'Pause motion')}</span>
+            </button>
+            <button
+              class='hero-fold-toggle'
+              type='button'
+              data-hero-fold-toggle
+              aria-controls='hero-paper'
+              aria-expanded='false'
+              data-closed-label={t('掀开纸角', 'Lift the corner')}
+              data-open-label={t('收回纸角', 'Fold the corner')}
+              hidden
+            >
+              <span data-hero-fold-label>{t('掀开纸角', 'Lift the corner')}</span>
+              <Icon name='arrow-up-right' size={14} />
+            </button>
           </div>
         </div>
       </header>
@@ -233,10 +249,12 @@ const keyboardKeys = [
         <Icon name='activity' size={14} />
         <span class='site-update__label'>{t('最近更新', 'Latest updates')}</span>
         <span class='site-update__text'>
-          {t(
-            `${dateLabel('2026-12-22', 'zh-CN')} · 站点清理、统一图标与 Tripo 3D 接入`,
-            `${dateLabel('2026-12-22', 'en-US')} · Site cleanup, unified icons, Tripo 3D integration`
-          )}
+          {
+            t(
+              `${dateLabel('2026-12-22', 'zh-CN')} · 站点清理、统一图标与 Tripo 3D 接入`,
+              `${dateLabel('2026-12-22', 'en-US')} · Site cleanup, unified icons, Tripo 3D integration`
+            )
+          }
         </span>
         <Icon name='arrow-up-right' size={14} />
       </a>
@@ -300,10 +318,12 @@ const keyboardKeys = [
               >{dateLabel(sync.syncedAt, locale)}</time
             >
             <span class='section-meta__note'>
-              {t(
-                'GitHub 项目与贡献快照已通过校验',
-                'GitHub project and contribution snapshots verified'
-              )}
+              {
+                t(
+                  'GitHub 项目与贡献快照已通过校验',
+                  'GitHub project and contribution snapshots verified'
+                )
+              }
             </span>
           </div>
           <div class='project-nav' hidden>
@@ -421,7 +441,10 @@ const keyboardKeys = [
           </div>
           <div class='steps' id='workflow-detail' aria-live='polite'>
             <div class='wf-step' data-step>
-              <figure class='wf-visual wf-record' aria-label={t('示意的操作记录', 'Illustrative run record')}>
+              <figure
+                class='wf-visual wf-record'
+                aria-label={t('示意的操作记录', 'Illustrative run record')}
+              >
                 <div class='wf-record__bar'>
                   <span>{t('操作记录', 'Run record')}</span>
                   <em>{t('示意 · 非真实日志', 'Illustration · not a live log')}</em>
@@ -441,36 +464,54 @@ const keyboardKeys = [
                   </li>
                   <li class='is-flagged'>
                     <code>context</code>
-                    <span>{t('压缩为摘要，原始依据不再保留', 'compacted to a summary, source evidence dropped')}</span>
+                    <span
+                      >{
+                        t(
+                          '压缩为摘要，原始依据不再保留',
+                          'compacted to a summary, source evidence dropped'
+                        )
+                      }</span
+                    >
                     <svg class='wf-circle' viewBox='0 0 420 56' aria-hidden='true'>
                       <path
                         d='M26 30C52 8 170 4 280 9c92 4 132 15 126 28-7 15-110 20-218 17C86 52 22 45 19 31 17 20 56 10 112 7'
                         fill='none'
                         stroke='currentColor'
                         stroke-width='3.2'
-                        stroke-linecap='round'
-                      ></path>
+                        stroke-linecap='round'></path>
                     </svg>
                     <b>{t('问题', 'Issue')}</b>
                   </li>
                   <li class='is-quiet'>
                     <code>review</code>
-                    <span>{t('想找当时的依据，只能重翻', 'checking the evidence means reading it again')}</span>
+                    <span
+                      >{
+                        t(
+                          '想找当时的依据，只能重翻',
+                          'checking the evidence means reading it again'
+                        )
+                      }</span
+                    >
                   </li>
                 </ol>
               </figure>
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[0].detail}</p>
                 <p class='wf-note'>
-                  {t(
-                    '左侧记录为基于站内文章的示意，不是某次真实运行的日志。',
-                    'The record on the left is an illustration based on the site articles, not a real run log.'
-                  )}
+                  {
+                    t(
+                      '左侧记录为基于站内文章的示意，不是某次真实运行的日志。',
+                      'The record on the left is an illustration based on the site articles, not a real run log.'
+                    )
+                  }
                 </p>
               </div>
             </div>
             <div class='wf-step' data-step hidden>
-              <figure class='wf-visual wf-tool' aria-label={t('Glassbox 界面缩影', 'Glassbox interface sketch')}>
+              <figure
+                class='wf-visual wf-tool'
+                aria-label={t('Glassbox 界面缩影', 'Glassbox interface sketch')}
+              >
                 <div class='wf-tool__bar'>
                   <span class='wf-tool__brand'>Glassbox</span>
                   <span class='wf-tool__tag'>{t('工具界面缩影', 'Interface sketch')}</span>
@@ -498,7 +539,9 @@ const keyboardKeys = [
                     <b class='wf-tool__title'>{t('审查证据', 'Review evidence')}</b>
                     <span class='wf-tool__row'></span>
                     <span class='wf-tool__row wf-tool__row--short'></span>
-                    <span class='wf-tool__pill'>{t('独立保存 · 可追溯', 'Separate record · traceable')}</span>
+                    <span class='wf-tool__pill'
+                      >{t('独立保存 · 可追溯', 'Separate record · traceable')}</span
+                    >
                   </div>
                 </div>
                 <a class='wf-tool__link' href={glassboxHref}>
@@ -509,10 +552,12 @@ const keyboardKeys = [
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[1].detail}</p>
                 <p class='wf-note'>
-                  {t(
-                    '界面为手绘缩影，用来示意把记录整理成面板这一步；项目简介与能力以仓库 README 为准。',
-                    'The interface is a sketch of turning the record into a panel; the repository README is the source for what Glassbox actually does.'
-                  )}
+                  {
+                    t(
+                      '界面为手绘缩影，用来示意把记录整理成面板这一步；项目简介与能力以仓库 README 为准。',
+                      'The interface is a sketch of turning the record into a panel; the repository README is the source for what Glassbox actually does.'
+                    )
+                  }
                 </p>
               </div>
             </div>
@@ -537,10 +582,12 @@ const keyboardKeys = [
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[2].detail}</p>
                 <p class='wf-note'>
-                  {t(
-                    '文章是站内真实发布的内容；它是这一主题的延伸阅读，不是 Glassbox 的更新日志。',
-                    'The article is really published on this site; it is further reading on the topic, not a Glassbox changelog.'
-                  )}
+                  {
+                    t(
+                      '文章是站内真实发布的内容；它是这一主题的延伸阅读，不是 Glassbox 的更新日志。',
+                      'The article is really published on this site; it is further reading on the topic, not a Glassbox changelog.'
+                    )
+                  }
                 </p>
                 <a class='wf-project-link' href={glassboxHref}>
                   {t('相关项目：Glassbox', 'Related project: Glassbox')}
@@ -580,7 +627,6 @@ const keyboardKeys = [
       </aside>
     </div>
     <TravelMap locale={locale} compact />
-    <LoraLabEntry {locale} />
     <FavoriteBook locale={locale} />
     <section id='library' aria-label={t('动漫与收藏', 'Anime and favorites')}>
       <span id='collection' class='collection-anchor' aria-hidden='true'></span>
@@ -588,8 +634,9 @@ const keyboardKeys = [
     </section>
   </main>
   <style>
-    .hero-machine__screen {
-      transform: perspective(1200px) rotateX(var(--hero-rx, 0deg)) rotateY(var(--hero-ry, 0deg));
+    .hero-paper__surface {
+      transform: perspective(1200px) rotate(-2deg) rotateX(var(--hero-rx, 0deg))
+        rotateY(var(--hero-ry, 0deg));
       transition: transform 180ms ease-out;
     }
     .hero-mochi {
@@ -618,7 +665,7 @@ const keyboardKeys = [
     .intro-copy > :nth-child(4) {
       animation-delay: 270ms;
     }
-    .hero-machine__screen > img {
+    .hero-paper__image {
       animation: hero-breathe 9s ease-in-out infinite alternate;
     }
     .hero-petal {
@@ -658,12 +705,10 @@ const keyboardKeys = [
     }
     @keyframes hero-breathe {
       from {
-        scale: 1;
-        translate: 0 0;
+        transform: translateY(0);
       }
       to {
-        scale: 1.018;
-        translate: 0 -0.35%;
+        transform: translateY(-0.35%);
       }
     }
     @keyframes petal-drift {
@@ -679,13 +724,13 @@ const keyboardKeys = [
     }
     @media (prefers-reduced-motion: reduce) {
       .intro-copy > *,
-      .hero-machine__screen,
-      .hero-machine__screen > img,
+      .hero-paper__image,
       .hero-petal {
         animation: none !important;
       }
-      .hero-machine__screen {
-        transform: none;
+      .hero-paper__surface {
+        transform: rotate(-2deg);
+        transition: opacity 160ms ease;
       }
     }
     .desk-index h2,
@@ -1119,24 +1164,106 @@ const keyboardKeys = [
   <script>
     import './bento'
 
-    const screen = document.querySelector<HTMLElement>('.hero-machine__screen')
-    if (screen) {
+    const heroStage = document.querySelector<HTMLElement>('[data-hero-stage]')
+    const heroPaper = heroStage?.querySelector<HTMLElement>('[data-hero-paper]')
+    const heroSurface = heroStage?.querySelector<HTMLElement>('.hero-paper__surface')
+    const motionToggle = heroStage?.querySelector<HTMLButtonElement>('[data-hero-motion-toggle]')
+    const motionLabel = motionToggle?.querySelector<HTMLElement>('[data-hero-motion-label]')
+    const foldToggle = heroStage?.querySelector<HTMLButtonElement>('[data-hero-fold-toggle]')
+    const foldLabel = foldToggle?.querySelector<HTMLElement>('[data-hero-fold-label]')
+    const motionReduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+    if (heroStage && heroPaper && heroSurface) {
+      const variant = new URLSearchParams(location.search).get('hero')
+      if (variant === 'c' && foldToggle) {
+        heroStage.dataset.heroVariant = 'c'
+        foldToggle.hidden = false
+        heroPaper.tabIndex = 0
+      }
+
+      motionToggle?.addEventListener('click', () => {
+        const paused = heroStage.dataset.heroPaused === 'true'
+        heroStage.dataset.heroPaused = String(!paused)
+        motionToggle.setAttribute('aria-pressed', String(!paused))
+        if (motionLabel) {
+          motionLabel.textContent = !paused
+            ? (motionToggle.dataset.playLabel ?? '')
+            : (motionToggle.dataset.pauseLabel ?? '')
+        }
+      })
+
       let frame = 0
-      screen.addEventListener('pointermove', (event) => {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-        const rect = screen.getBoundingClientRect()
+      const resetTilt = () => {
+        cancelAnimationFrame(frame)
+        heroSurface.style.setProperty('--hero-ry', '0deg')
+        heroSurface.style.setProperty('--hero-rx', '0deg')
+      }
+
+      heroPaper.addEventListener('pointermove', (event) => {
+        if (motionReduced.matches || heroStage.dataset.heroVariant === 'c') return
+        const rect = heroPaper.getBoundingClientRect()
         const x = (event.clientX - rect.left) / rect.width - 0.5
         const y = (event.clientY - rect.top) / rect.height - 0.5
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(() => {
-          screen.style.setProperty('--hero-ry', `${(x * 2.2).toFixed(2)}deg`)
-          screen.style.setProperty('--hero-rx', `${(-y * 1.6).toFixed(2)}deg`)
+          heroSurface.style.setProperty('--hero-ry', `${(x * 2.2).toFixed(2)}deg`)
+          heroSurface.style.setProperty('--hero-rx', `${(-y * 1.6).toFixed(2)}deg`)
         })
       })
-      screen.addEventListener('pointerleave', () => {
-        cancelAnimationFrame(frame)
-        screen.style.setProperty('--hero-ry', '0deg')
-        screen.style.setProperty('--hero-rx', '0deg')
+      heroPaper.addEventListener('pointerleave', resetTilt)
+
+      let foldOpen = false
+      let pointerStart: { id: number; x: number } | null = null
+      const setFoldOpen = (open: boolean) => {
+        foldOpen = open
+        heroStage.dataset.foldOpen = String(open)
+        foldToggle?.setAttribute('aria-expanded', String(open))
+        if (foldLabel && foldToggle) {
+          foldLabel.textContent = open
+            ? (foldToggle.dataset.openLabel ?? '')
+            : (foldToggle.dataset.closedLabel ?? '')
+        }
+      }
+
+      foldToggle?.addEventListener('click', () => setFoldOpen(!foldOpen))
+      const handleFoldKey = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' || event.key === 'ArrowLeft') {
+          event.preventDefault()
+          setFoldOpen(false)
+        }
+        if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          setFoldOpen(true)
+        }
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          setFoldOpen(!foldOpen)
+        }
+      }
+      foldToggle?.addEventListener('keydown', handleFoldKey)
+      heroPaper.addEventListener('keydown', (event) => {
+        if (heroStage.dataset.heroVariant !== 'c') return
+        handleFoldKey(event)
+      })
+      heroPaper.addEventListener('pointerdown', (event) => {
+        if (heroStage.dataset.heroVariant !== 'c') return
+        pointerStart = { id: event.pointerId, x: event.clientX }
+        heroPaper.setPointerCapture(event.pointerId)
+      })
+      heroPaper.addEventListener('pointerup', (event) => {
+        if (!pointerStart || pointerStart.id !== event.pointerId) return
+        const delta = event.clientX - pointerStart.x
+        pointerStart = null
+        if (heroPaper.hasPointerCapture(event.pointerId))
+          heroPaper.releasePointerCapture(event.pointerId)
+        if (Math.abs(delta) > 24) {
+          setFoldOpen(delta < 0)
+        } else {
+          setFoldOpen(!foldOpen)
+        }
+      })
+      heroPaper.addEventListener('pointercancel', () => {
+        pointerStart = null
       })
     }
   </script>
