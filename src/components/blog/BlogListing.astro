@@ -6,7 +6,8 @@ import { withBasePath } from '@/i18n/site'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
-import { writingLabel, type WritingKind } from '@/utils/writing'
+import { writingLabel } from '@/utils/writing'
+import type { buildWritingRoute } from '@/utils/writing-index'
 
 import '@/assets/styles/writing-index.css'
 
@@ -15,16 +16,8 @@ import FeaturedWriting from './FeaturedWriting.astro'
 import StartHereWriting from './StartHereWriting.astro'
 import WritingTaxonomy from './WritingTaxonomy.astro'
 
-interface Props {
+type Props = ReturnType<typeof buildWritingRoute>['props'] & {
   page: Page<CollectionEntry<'blog'>>
-  collectionsCount: number
-  archiveCount: number
-  bilingualPairs: number
-  featuredPosts: CollectionEntry<'blog'>[]
-  startHere: { post: CollectionEntry<'blog'>; whyRead: string }[]
-  activeLanguage?: 'zh-CN' | 'en-US'
-  activeKind?: WritingKind
-  activeValue?: string
 }
 
 const {
@@ -53,7 +46,6 @@ const curation: Record<string, { theme: string; whyRead: string }> = {
   }
 }
 const featuredForView = (page.currentPage === 1 ? featuredPosts : [])
-  .filter((post) => !activeLanguage || post.data.language === activeLanguage)
   .slice(0, 3)
   .map((post) => ({
     post,
