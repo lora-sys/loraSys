@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { TravelPlace } from '@/data/travel-places'
 
 import {
   PHASE2_MODEL,
@@ -7,10 +8,12 @@ import {
   fitPhase2Model,
   loadPhase2Model,
 } from './phase2-common'
-import { createVisibilityGate } from './phase2/visibility'
+import { createFrameLoop, createVisibilityGate } from './phase2/visibility'
+
+type City = TravelPlace['id']
 
 export interface MapDiorama3DHandle {
-  setCity: (city: 'xian' | 'kagoshima') => void
+  setCity: (city: City) => void
   dispose: () => void
 }
 
@@ -21,7 +24,7 @@ const CAMERA_SHIFT_KAGOSHIMA = new THREE.Vector3(0.4, -0.08, -0.2)
 
 export function mountMapDiorama3D(
   container: HTMLElement,
-  initialCity: 'xian' | 'kagoshima'
+  initialCity: City
 ): MapDiorama3DHandle | null {
   const stage = createPhase2Stage(container)
   if (!stage) return null
@@ -57,115 +60,103 @@ export function mountMapDiorama3D(
 
   let disposed = false
   let contextLost = false
-  let frame = 0
   let currentCity = initialCity
   let moveStart = -1
-  let fromCamera = CAMERA_HOME.clone()
-  let toCamera = CAMERA_HOME.clone()
-  let fromTarget = TARGET_HOME.clone()
+  const fromCamera = CAMERA_HOME.clone()
+  const toCamera = CAMERA_HOME.clone()
   let landmark: THREE.Group | null = null
-  const models = new Map<string, THREE.Group>()
+  const models = new Map<City, THREE.Group>()
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-  const render = () => renderer.render(scene, camera)
-  const cancelFrame = () => {
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-    moveStart = -1
-  }
-  const schedule = () => {
-    if (frame || disposed || contextLost || !gate.active) return
-    frame = requestAnimationFrame(animate)
-  }
-  function animate(now: number) {
-    frame = 0
-    if (disposed || !gate.active || contextLost) return
-    if (moveStart >= 0) {
+  const loop = createFrameLoop(
+    () => gate.active && !contextLost && !!landmark,
+    () => {
+      renderer.render(scene, camera)
+      if (container.dataset.dioramaCity !== currentCity) container.dataset.dioramaCity = currentCity
+    },
+    (now) => {
+      if (moveStart < 0) return false
       const progress = Math.min(1, (now - moveStart) / 360)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      camera.position.lerpVectors(fromCamera, toCamera, eased)
-      const target = fromTarget.clone().lerp(TARGET_HOME, eased)
-      camera.lookAt(target)
+      camera.position.lerpVectors(fromCamera, toCamera, 1 - (1 - progress) ** 3)
+      camera.lookAt(TARGET_HOME)
       if (progress >= 1) moveStart = -1
+      return progress < 1
     }
-    render()
-    if (moveStart >= 0) schedule()
-  }
+  )
 
-  const applyCity = (city: 'xian' | 'kagoshima', animateMove: boolean) => {
-    if (disposed || city === currentCity && landmark) return
-    const next = models.get(city)
-    if (!next) return
-    currentCity = city
-    if (landmark) disposePhase2Object(landmark)
-    landmark = next.clone(true)
-    landmark.position.set(0, 0.22, 0)
+  const showCity = (animateMove: boolean) => {
+    const next = models.get(currentCity) ?? null
+    if (next === landmark) return
+    landmark?.removeFromParent()
+    landmark = next
+    moveStart = -1
+    if (!landmark) {
+      delete container.dataset.dioramaCity
+      return
+    }
     rig.add(landmark)
     if (!reducedMotion.matches && animateMove) {
-      fromCamera = camera.position.clone()
-      toCamera = CAMERA_HOME.clone().add(city === 'xian' ? CAMERA_SHIFT_XIAN : CAMERA_SHIFT_KAGOSHIMA)
-      fromTarget = TARGET_HOME.clone()
+      fromCamera.copy(camera.position)
+      toCamera.copy(CAMERA_HOME).add(currentCity === 'xian' ? CAMERA_SHIFT_XIAN : CAMERA_SHIFT_KAGOSHIMA)
       moveStart = performance.now()
-      schedule()
     } else {
       camera.position.copy(CAMERA_HOME)
       camera.lookAt(TARGET_HOME)
-      render()
     }
-    container.dataset.dioramaCity = city
+    loop.schedule()
   }
 
   const gate = createVisibilityGate(container, {
-    onActivate: () => {
-      if (!contextLost) {
-        schedule()
-        render()
-      }
-    },
-    onDeactivate: () => cancelFrame(),
+    onActivate: loop.schedule,
+    onDeactivate: loop.cancel,
     onResize: () => {
       if (!stage.ensureSize()) return
       const ratio = container.clientWidth / Math.max(1, container.clientHeight)
       camera.position.z = ratio < 0.8 ? 4.6 : 3.8
       camera.updateProjectionMatrix()
-      if (gate.active) render()
+      loop.schedule()
     }
   })
   const onContextLost = (event: Event) => {
     event.preventDefault()
     contextLost = true
-    cancelFrame()
+    loop.cancel()
+    delete container.dataset.dioramaCity
   }
   const onContextRestored = () => {
     contextLost = false
-    if (gate.active) render()
+    loop.schedule()
   }
   const canvas = renderer.domElement
   canvas.addEventListener('webglcontextlost', onContextLost)
   canvas.addEventListener('webglcontextrestored', onContextRestored)
 
-  void Promise.all([
-    loadPhase2Model(PHASE2_MODEL.xianTower, materials.landmarkStone).then((model) => {
-      models.set('xian', fitPhase2Model(model, 1.85))
-    }),
-    loadPhase2Model(PHASE2_MODEL.kagoshimaTorii, materials.landmarkVermilion).then((model) => {
-      models.set('kagoshima', fitPhase2Model(model, 1.75))
-    })
-  ]).then(() => {
-    if (disposed) return
-    applyCity(initialCity, false)
-    container.dataset.dioramaReady = 'true'
-    render()
-  }).catch(() => {
-    if (!disposed) container.dataset.dioramaReady = 'error'
-  })
+  const loadCity = async (city: City) => {
+    const xian = city === 'xian'
+    const model = await loadPhase2Model(
+      xian ? PHASE2_MODEL.xianTower : PHASE2_MODEL.kagoshimaTorii,
+      xian ? materials.landmarkStone : materials.landmarkVermilion
+    ).catch(() => null)
+    if (!model) return
+    if (disposed) return disposePhase2Object(model)
+    const fitted = fitPhase2Model(model, xian ? 1.85 : 1.75)
+    fitted.position.y = 0.22
+    models.set(city, fitted)
+    if (city === currentCity) showCity(false)
+  }
+  void loadCity('xian')
+  void loadCity('kagoshima')
 
   return {
-    setCity(city) { applyCity(city, true) },
+    setCity(city) {
+      currentCity = city
+      showCity(true)
+    },
     dispose() {
       if (disposed) return
       disposed = true
-      cancelFrame()
+      loop.cancel()
+      delete container.dataset.dioramaCity
       gate.dispose()
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('webglcontextrestored', onContextRestored)
