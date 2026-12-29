@@ -1,34 +1,24 @@
 ---
 import 'leaflet/dist/leaflet.css'
 
-import type { NowLocale } from '@/data/now-timeline'
-import { formatCoordinates, travelPlaces } from '@/data/travel-places'
+import type { SiteLocale } from '@/i18n/site'
+import { formatCoordinates, placesFor } from '@/data/travel-places'
 
 interface Props {
-  locale: NowLocale
+  locale: SiteLocale
   compact?: boolean
-  eager?: boolean
 }
 
-const { locale, compact = false, eager = false } = Astro.props
+const { locale, compact = false } = Astro.props
 const en = locale === 'en-US'
-const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const places = travelPlaces.map((place) => ({
-  ...place,
-  name: place.name[locale],
-  label: place.label[locale],
-  copy: place.copy[locale],
-  model: `${base}/room/${place.id === 'xian' ? 'xian-pagoda' : 'kagoshima-torii'}.glb`
-}))
+const places = placesFor(locale)
 const activePlace = places[0]
 ---
 
 <section
   class:list={['travel-map', { 'travel-map--compact': compact }]}
-  data-travel-map
-  data-eager={eager ? 'true' : undefined}
-  data-active-place='xian'
-  data-places={JSON.stringify(places)}
+  data-travel-map={locale}
+  data-active-place={activePlace.id}
   aria-labelledby='travel-map-title'
   data-pagefind-ignore={compact ? 'all' : undefined}
 >
@@ -44,13 +34,13 @@ const activePlace = places[0]
   </div>
   <aside class='travel-map__panel'>
     <p class='travel-map__eyebrow' data-pagefind-ignore='all'>{en ? 'PLACES & PLANS' : '地点与计划'}</p>
-    <h2 id='travel-map-title' data-map-title>{places[0].name}</h2>
-    <p class='travel-map__label' data-map-label>{places[0].label}</p>
-    <p class='travel-map__copy' data-map-copy>{places[0].copy}</p>
+    <h2 id='travel-map-title' data-map-title>{activePlace.name}</h2>
+    <p class='travel-map__label' data-map-label>{activePlace.label}</p>
+    <p class='travel-map__copy' data-map-copy>{activePlace.copy}</p>
     <div class='travel-map__places' data-pagefind-ignore='all'>
       {
         places.map((place) => (
-          <button type='button' data-place={place.id} aria-pressed={place.id === 'xian'}>
+          <button type='button' data-place={place.id} aria-pressed={place === activePlace}>
             <span>{place.name}</span>
             <small>{place.label}</small>
           </button>
@@ -62,7 +52,7 @@ const activePlace = places[0]
     </button>
     <div class='travel-map__landmark' data-map-landmark aria-hidden='true' data-pagefind-ignore='all'>
       <div class='travel-map__landmark-fallback' data-map-landmark-fallback>
-        <span>{places[0].id === 'xian' ? '雁塔' : '鳥居'}</span>
+        <span>{activePlace.landmark}</span>
       </div>
       <div class='travel-map__landmark-stage' data-map-landmark-stage></div>
     </div>
@@ -357,10 +347,10 @@ const activePlace = places[0]
     opacity: 0;
     transition: opacity 260ms ease;
   }
-  .travel-map__landmark[data-ready='true'] .travel-map__landmark-stage {
+  .travel-map__landmark-stage[data-diorama-city] {
     opacity: 1;
   }
-  .travel-map__landmark[data-ready='true'] .travel-map__landmark-fallback {
+  .travel-map__landmark:has([data-diorama-city]) .travel-map__landmark-fallback {
     opacity: 0;
   }
   .travel-map__coordinates,
@@ -409,39 +399,28 @@ const activePlace = places[0]
 </style>
 
 <script>
-  import { formatCoordinates } from '@/data/travel-places'
-  import type { Marker } from 'leaflet'
+  import { formatCoordinates, placesFor } from '@/data/travel-places'
+  import { withBasePath } from '@/i18n/site'
 
   import type { MapDiorama3DHandle } from '../../lib/map-diorama-3d'
 
   const root = document.querySelector<HTMLElement>('[data-travel-map]')
   if (root) {
-    const mapHost = root as HTMLElement & { __mapDispose?: (() => void) | null }
-    let disposeMap: (() => void) | null = null
-    const initMap = async () => {
-      mapHost.__mapDispose?.()
-      mapHost.__mapDispose = null
-      if (root.dataset.mapReady === 'true') return
+    const fullMap = !root.classList.contains('travel-map--compact')
+    const places = placesFor(root.dataset.travelMap === 'en-US' ? 'en-US' : 'zh-CN')
+    let lifetime: AbortController | undefined
+    const initMap = async (signal: AbortSignal) => {
       const L = (await import('leaflet')).default
+      if (signal.aborted) return
       const mapElement = root.querySelector<HTMLElement>('[data-map]')!
       const title = root.querySelector<HTMLElement>('[data-map-title]')!
       const label = root.querySelector<HTMLElement>('[data-map-label]')!
       const copy = root.querySelector<HTMLElement>('[data-map-copy]')!
       const coordinates = root.querySelector<HTMLElement>('[data-map-coordinates]')!
       const status = root.querySelector<HTMLElement>('[data-map-status]')
-      const landmark = root.querySelector<HTMLElement>('[data-map-landmark]')!
+      const fallback = root.querySelector<HTMLElement>('[data-map-landmark-fallback] span')!
       const landmarkStage = root.querySelector<HTMLElement>('[data-map-landmark-stage]')!
       const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-place]'))
-      const places = JSON.parse(root.dataset.places ?? '[]') as Array<{
-        id: string
-        name: string
-        label: string
-        coordinates: [number, number]
-        zoom: number
-        model: string
-        copy: string
-      }>
-      const fullMap = !root.classList.contains('travel-map--compact')
       let savedPlace: string | null = null
       try {
         savedPlace = sessionStorage.getItem('lora-map-place')
@@ -459,43 +438,7 @@ const activePlace = places[0]
         places.find((place) => place.id === (urlPlace ?? savedPlace ?? root.dataset.activePlace)) ??
         places[0]
       let landmark3d: MapDiorama3DHandle | null = null
-      let mountedLandmarkId: string | null = null
-      let landmarkRequest = 0
-      let disposed = false
       const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-
-      const mountLandmark = async (place: (typeof places)[number]) => {
-        if (landmark3d && mountedLandmarkId === place.id && landmark.dataset.ready === 'true') return
-        const request = ++landmarkRequest
-        if (landmark3d && mountedLandmarkId) {
-          landmark3d.setCity?.(place.id === 'kagoshima' ? 'kagoshima' : 'xian')
-          mountedLandmarkId = place.id
-          return
-        }
-        landmark3d?.dispose()
-        landmark3d = null
-        mountedLandmarkId = null
-        landmark.dataset.ready = 'loading'
-        try {
-          const { mountMapDiorama3D } = await import('../../lib/map-diorama-3d')
-          if (disposed || request !== landmarkRequest || active.id !== place.id) return
-          landmark3d = mountMapDiorama3D(landmarkStage, {
-            city: place.id === 'kagoshima' ? 'kagoshima' : 'xian',
-            label: (zh, en) => (en ? en : zh)
-          })
-          if (!landmarkStage.querySelector('canvas')) {
-            landmark3d?.dispose()
-            landmark3d = null
-            landmark.dataset.ready = 'false'
-            return
-          }
-          mountedLandmarkId = place.id
-          landmark.dataset.ready = 'true'
-        } catch {
-          mountedLandmarkId = null
-          landmark.dataset.ready = 'false'
-        }
-      }
 
       const map = L.map(mapElement, {
         center: active.coordinates,
@@ -514,15 +457,12 @@ const activePlace = places[0]
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map)
-      root.dataset.mapReady = 'true'
-
-      const markerBase = import.meta.env.BASE_URL.replace(/\/$/, '')
-      const markers = new Map<string, Marker>()
       for (const place of places) {
+        const pin = withBasePath(`/icons/marker-${place.id}.svg`)
         const marker = L.marker(place.coordinates, {
           icon: L.divIcon({
             className: 'map-pin',
-            html: `<span class="map-pin__icon"><img src="${markerBase}/icons/marker-${place.id}.svg" alt="" width="48" height="60" draggable="false" /></span><span class="map-pin__label">${place.name}</span>`,
+            html: `<span class="map-pin__icon"><img src="${pin}" alt="" width="48" height="60" draggable="false" /></span><span class="map-pin__label">${place.name}</span>`,
             iconSize: [48, 60],
             iconAnchor: [24, 60]
           }),
@@ -531,7 +471,6 @@ const activePlace = places[0]
           .addTo(map)
           .bindPopup(`<strong>${place.name}</strong><br/>${place.label}`)
         marker.on('click', () => selectPlace(place))
-        markers.set(place.id, marker)
       }
 
       const route = L.polyline(
@@ -543,7 +482,6 @@ const activePlace = places[0]
           opacity: 0.75
         }
       )
-      let routeVisible = false
       let routeInk = 0
       const drawRouteInk = () => {
         if (reduced.matches) return
@@ -565,13 +503,10 @@ const activePlace = places[0]
         }, 780)
       }
       const showRoute = (ink = false) => {
-        if (!routeVisible) {
+        if (!map.hasLayer(route)) {
           route.addTo(map)
-          routeVisible = true
-          drawRouteInk()
-          return
-        }
-        if (ink) drawRouteInk()
+        } else if (!ink) return
+        drawRouteInk()
       }
       const routeBounds = L.latLngBounds(places.map((place) => place.coordinates))
       root
@@ -579,7 +514,7 @@ const activePlace = places[0]
         ?.addEventListener('click', () => {
           showRoute()
           map.fitBounds(routeBounds, { padding: [42, 42], maxZoom: 5, animate: !reduced.matches })
-        })
+        }, { signal })
 
       const selectPlace = (place: (typeof places)[number], fly = true) => {
         active = place
@@ -598,8 +533,7 @@ const activePlace = places[0]
         copy.textContent = place.copy
         coordinates.textContent = formatCoordinates(place.coordinates)
         if (status && fly) status.textContent = `${place.name} · ${place.label}`
-        const fallback = landmark.querySelector<HTMLElement>('[data-map-landmark-fallback] span')
-        if (fallback) fallback.textContent = place.id === 'xian' ? '雁塔' : '鳥居'
+        fallback.textContent = place.landmark
         buttons.forEach((button) =>
           button.setAttribute('aria-pressed', String(button.dataset.place === place.id))
         )
@@ -607,64 +541,38 @@ const activePlace = places[0]
           showRoute(true)
           map.setView(place.coordinates, place.zoom, { animate: !reduced.matches })
         }
-        void mountLandmark(place)
+        landmark3d?.setCity(place.id)
       }
       selectPlace(active, false)
-      root.dataset.restoreMap = 'false'
-
-      buttons.forEach((button) => {
-        button.addEventListener('click', () => {
-          const place = places.find((item) => item.id === button.dataset.place)
-          if (place) selectPlace(place)
-        })
+      buttons.forEach((button, index) => {
+        button.addEventListener('click', () => selectPlace(places[index]), { signal })
       })
-      landmark.addEventListener('maplandmarkcontextlost', () => {
-        landmark.dataset.ready = 'false'
-        mountedLandmarkId = null
+      signal.addEventListener('abort', () => {
         landmark3d?.dispose()
-        landmark3d = null
-      })
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return
-          observer.disconnect()
-          if (!landmark3d && landmark.dataset.ready !== 'loading') void mountLandmark(active)
-        },
-        { rootMargin: '200px' }
-      )
-      observer.observe(root)
-      disposeMap = () => {
-        disposed = true
-        landmarkRequest += 1
-        observer.disconnect()
-        landmark3d?.dispose()
-        landmark3d = null
-        mountedLandmarkId = null
         window.clearTimeout(routeInk)
-        if (map.hasLayer(route)) route.remove()
-        markers.forEach((marker) => marker.remove())
         map.remove()
         mapElement.classList.remove('leaflet-container')
-        root.dataset.mapReady = 'false'
-        root.dataset.restoreMap = 'true'
-      }
-      mapHost.__mapDispose = disposeMap
+      }, { once: true })
+
+      const diorama = await import('../../lib/map-diorama-3d').catch(() => null)
+      if (diorama && !signal.aborted) landmark3d = diorama.mountMapDiorama3D(landmarkStage, active.id)
     }
-    // IntersectionObserver can miss a standalone page when the map sits inside a
-    // containment/reveal subtree, so eager pages initialize from page load and
-    // other pages keep the scroll observer with a rect-based fallback.
     const nearViewport = () => {
       const rect = root.getBoundingClientRect()
       return rect.bottom > -200 && rect.top < window.innerHeight + 200 && rect.width > 0
     }
-    const startMap = () => {
+    const stopObserving = () => {
       mapObserver.disconnect()
       window.removeEventListener('scroll', fallback, true)
       window.removeEventListener('resize', fallback)
-      void initMap()
+    }
+    const startMap = () => {
+      if (lifetime) return
+      stopObserving()
+      lifetime = new AbortController()
+      void initMap(lifetime.signal)
     }
     const fallback = () => {
-      if (root.dataset.mapReady === 'true') return
       if (nearViewport()) startMap()
     }
     const mapObserver = new IntersectionObserver(
@@ -674,38 +582,20 @@ const activePlace = places[0]
       },
       { rootMargin: '200px' }
     )
-    if (root.dataset.eager === 'true' || nearViewport()) {
-      startMap()
-    } else {
+    const observeMap = () => {
+      if (fullMap || nearViewport()) return startMap()
       mapObserver.observe(root)
-      // Rect-based scroll fallback for environments where the observer never fires.
       window.addEventListener('scroll', fallback, true)
       window.addEventListener('resize', fallback)
     }
-    window.addEventListener('popstate', () => {
-      if (root.dataset.restoreMap !== 'true') return
-      disposeMap?.()
-      disposeMap = null
-      mapHost.__mapDispose = null
-      initMap()
-    })
+    observeMap()
     window.addEventListener('pageshow', (event) => {
-      if (!event.persisted) return
-      if (root.dataset.restoreMap === 'true') {
-        disposeMap?.()
-        disposeMap = null
-        mapHost.__mapDispose = null
-        void initMap()
-      } else if (root.dataset.mapReady !== 'true') {
-        mapObserver.observe(root)
-      }
+      if (event.persisted) observeMap()
     })
     window.addEventListener('pagehide', () => {
-      mapObserver.disconnect()
-      window.removeEventListener('scroll', fallback, true)
-      window.removeEventListener('resize', fallback)
-      disposeMap?.()
-      disposeMap = null
+      stopObserving()
+      lifetime?.abort()
+      lifetime = undefined
     })
   }
 </script>

@@ -16,18 +16,13 @@ export interface Bookshelf3DHandle {
 }
 
 const SPINE_COLORS = ['#2b2620', '#c73e2e', '#f7efdd', '#4f6759', '#8c6d53', '#3d4650']
-const SHELF_WIDTH = 2.35
 
 export function mountBookshelf3D(
   container: HTMLElement,
   options: { label: (zh: string, en: string) => string }
 ): Bookshelf3DHandle | null {
-  const stageOrNull = createPhase2Stage(container, { lowPower: false })
-  if (!stageOrNull || !stageOrNull.ensureSize()) {
-    stageOrNull?.teardown()
-    return null
-  }
-  const stage = stageOrNull
+  const stage = createPhase2Stage(container)
+  if (!stage) return null
   const { scene, camera, renderer, materials } = stage
   camera.position.set(1.2, 1.1, 3.9)
   camera.lookAt(0, 0.85, 0)
@@ -86,12 +81,12 @@ export function mountBookshelf3D(
   const render = () => renderer.render(scene, camera)
   const cancelFrame = () => { if (frame) cancelAnimationFrame(frame); frame = 0 }
   const schedule = () => {
-    if (frame || disposed || !active || contextLost || !stage.resized) return
+    if (frame || disposed || !active || contextLost) return
     frame = requestAnimationFrame(animate)
   }
   function animate() {
     frame = 0
-    if (disposed || !active || contextLost || !stage.resized) return
+    if (disposed || !active || contextLost) return
     const pullTarget = pulled ? 1 : 0
     const wakeTarget = awake ? 1 : 0
     pullProgress += (pullTarget - pullProgress) * (reducedMotion.matches ? 1 : 0.14)
@@ -202,7 +197,6 @@ export function mountBookshelf3D(
         }
       }
       rig.add(pulledGroup)
-      void SHELF_WIDTH
     }),
     loadPhase2Model(PHASE2_MODEL.mochiSleep, materials.cream).then((model) => {
       const fitted = fitPhase2Model(model, 0.3)
@@ -227,7 +221,6 @@ export function mountBookshelf3D(
     if (!disposed) container.dataset.bookshelfReady = 'error'
   })
 
-  void materials
   return {
     setPulled(next: boolean) { pulled = next; toggle.setAttribute('aria-pressed', String(pulled)); schedule() },
     wake() { awake = true; writeMochiAwake(true); syncWakeButton(); schedule() },

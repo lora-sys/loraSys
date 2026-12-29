@@ -1,3 +1,14 @@
+.lora-visual {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 24px hsl(var(--foreground) / .08));
+}
+
+html.dark .lora-visual {
+  filter: drop-shadow(0 20px 28px rgb(0 0 0 / .42)) brightness(.92) saturate(.92);
+}
+
 @media screen {
   #main-content:not(:has(.home-page)) {
     &

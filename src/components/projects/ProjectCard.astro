@@ -320,7 +320,7 @@ const filterAttributes = filterable
               url
             />
             {caseHref && (
-              <a class='primary tactile-action' href={caseHref} data-case-link>
+              <a class='primary tactile-action' href={withBasePath(caseHref)} data-case-link>
                 {t('项目说明', 'Project notes')}
               </a>
             )}

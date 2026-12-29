@@ -1,6 +1,6 @@
 ---
 import { socialLinks } from '@/data/social'
-import { primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
+import { localizedPath, primaryNavigation, withBasePath, type SiteLocale } from '@/i18n/site'
 
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import VisitReceipt from '@/components/experiences/VisitReceipt.astro'
@@ -13,11 +13,6 @@ interface Props {
 }
 const { locale } = Astro.props
 const en = locale === 'en-US'
-const about = en ? '/en/about' : '/about'
-const navigation = [
-  ...primaryNavigation(locale).filter((item) => item.href !== about),
-  { href: en ? '/en/lab' : '/lab', title: en ? 'Lab' : '实验室' }
-]
 const policyNames: Record<string, string> = {
   '/terms#privacy': 'Privacy',
   '/terms#terms': 'Terms of use',
@@ -26,22 +21,6 @@ const policyNames: Record<string, string> = {
 }
 const email = socialLinks.find((link) => link.icon === 'email')!
 const github = socialLinks.find((link) => link.icon === 'github')!
-const navIcons = {
-  '/work': 'folder-open',
-  '/writing': 'notebook-pen',
-  '/now': 'activity',
-  '/map': 'map',
-  '/lab': 'flask-conical',
-  '/about': 'circle-user-round',
-  '/resume': 'file-text',
-  '/en/work': 'folder-open',
-  '/en/writing': 'notebook-pen',
-  '/en/now': 'activity',
-  '/en/map': 'map',
-  '/en/lab': 'flask-conical',
-  '/en/about': 'circle-user-round',
-  '/en/resume': 'file-text'
-} as const
 ---
 
 <footer id='contact'>
@@ -72,7 +51,7 @@ const navIcons = {
           <Icon name='brand-github' size={20} />
           GitHub
         </a>
-        <a href={withBasePath(about)}>
+        <a href={withBasePath(localizedPath('/about', locale))}>
           <Icon name='circle-user-round' size={20} />
           {en ? 'About' : '关于我'}
         </a>
@@ -82,23 +61,18 @@ const navIcons = {
       <div>
         <strong>{en ? 'Explore' : '站点导航'}</strong>
         {
-          navigation.map((item) => (
-            <a href={withBasePath(item.href)}>
-              <Icon
-                name={
-                  item.href in navIcons ? navIcons[item.href as keyof typeof navIcons] : 'circle'
-                }
-                size={15}
-              />
+          primaryNavigation(locale).map((item) => (
+            <a href={withBasePath(localizedPath(item.path, locale))}>
+              <Icon name={item.footerIcon ?? item.icon} size={15} />
               {item.title}
             </a>
           ))
         }
-        <a href={withBasePath(en ? '/en/lab' : '/lab')}>
+        <a href={withBasePath(localizedPath('/lab', locale))}>
           <Icon name='flask-conical' size={15} />
           {en ? 'Lab' : '实验室'}
         </a>
-        <a href={withBasePath(en ? '/en/contact' : '/contact')}>
+        <a href={withBasePath(localizedPath('/contact', locale))}>
           <Icon name='mail' size={15} />
           {en ? 'Contact' : '联系'}
         </a>

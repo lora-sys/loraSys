@@ -1,20 +1,13 @@
-/** Shared visibility gate and render-loop scheduler for on-demand phase-2 WebGL stages. */
-export interface VisibilityGateOptions {
-  threshold?: number
+interface VisibilityGateOptions {
   onActivate: () => void
   onDeactivate: () => void
-  onResize?: () => void
-}
-
-export interface VisibilityGate {
-  readonly active: boolean
-  dispose: () => void
+  onResize: () => void
 }
 
 export function createVisibilityGate(
   element: HTMLElement,
   options: VisibilityGateOptions
-): VisibilityGate {
+) {
   let intersecting = false
   let active = false
   let disposed = false
@@ -29,25 +22,21 @@ export function createVisibilityGate(
     }
   }
 
-  const onVisibility = () => sync()
   const intersectionObserver = new IntersectionObserver(
     (entries) => {
       intersecting = entries.some((entry) => entry.isIntersecting)
       sync()
     },
-    { threshold: options.threshold ?? 0.05 }
+    { threshold: 0.05 }
   )
-  const resizeObserver = options.onResize
-    ? new ResizeObserver(() => {
-        if (!disposed) options.onResize?.()
-      })
-    : null
+  const resizeObserver = new ResizeObserver(() => {
+    if (!disposed) options.onResize()
+  })
 
-  const onPageShow = () => sync()
-  document.addEventListener('visibilitychange', onVisibility)
-  window.addEventListener('pageshow', onPageShow)
+  document.addEventListener('visibilitychange', sync)
+  window.addEventListener('pageshow', sync)
   intersectionObserver.observe(element)
-  resizeObserver?.observe(element)
+  resizeObserver.observe(element)
 
   return {
     get active() {
@@ -56,54 +45,34 @@ export function createVisibilityGate(
     dispose: () => {
       disposed = true
       active = false
-      document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('pageshow', onPageShow)
+      document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pageshow', sync)
       intersectionObserver.disconnect()
-      resizeObserver?.disconnect()
+      resizeObserver.disconnect()
     }
   }
 }
 
-export interface FrameLoop {
-  schedule: () => void
-  cancel: () => void
-  readonly running: boolean
-}
-
-/** Schedule frames only while the gate is active; return true from onFrame to continue. */
 export function createFrameLoop(
-  gate: VisibilityGate,
+  isActive: () => boolean,
   render: () => void,
-  onFrame?: (now: number) => boolean
-): FrameLoop {
+  onFrame: (now: number) => boolean
+) {
   let frame = 0
-  let running = false
   const cancel = () => {
     if (frame) cancelAnimationFrame(frame)
     frame = 0
-    running = false
   }
   const tick = (now: number) => {
     frame = 0
-    if (!gate.active) {
-      running = false
-      return
-    }
-    const keepGoing = onFrame ? onFrame(now) : false
+    if (!isActive()) return
+    const keepGoing = onFrame(now)
     render()
     if (keepGoing) schedule()
-    else running = false
   }
   const schedule = () => {
-    if (frame || !gate.active) return
-    running = true
+    if (frame || !isActive()) return
     frame = requestAnimationFrame(tick)
   }
-  return {
-    schedule,
-    cancel,
-    get running() {
-      return running
-    }
-  }
+  return { schedule, cancel }
 }

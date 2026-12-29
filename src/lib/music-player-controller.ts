@@ -1,5 +1,4 @@
-import type { SerializedMusicTrack } from '@/data/music'
-import { withBasePath } from '@/i18n/site'
+import { musicLabels, musicTracks as tracks } from '@/data/music'
 
 import type { VinylTurntableHandle } from './vinyl-turntable-3d'
 
@@ -66,11 +65,6 @@ const loadSpotifyApi = (): Promise<void> => {
   return spotifyApiPromise
 }
 
-const trackUri = (href: string): string => {
-  const match = href.match(/open\.spotify\.com\/embed\/track\/([^/?#]+)/)
-  return match ? `spotify:track:${match[1]}` : ''
-}
-
 async function createSpotifyController(
   mount: HTMLElement,
   initialUri: string,
@@ -95,13 +89,9 @@ async function createSpotifyController(
 }
 
 export function initMusicPlayer(root: HTMLElement): void {
-  const tracks = JSON.parse(root.dataset.tracks ?? '[]') as SerializedMusicTrack[]
-  if (!tracks.length) return
-
-  const host = root.querySelector<HTMLElement>('[data-player-host]')
-  const mount = host?.querySelector<HTMLElement>('[data-player-mount]') ?? null
-  if (!host || !mount) return
-  const label = (key: string, fallback: string) => root.dataset[key] ?? fallback
+  const labels = musicLabels(root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN')
+  const host = root.querySelector<HTMLElement>('[data-player-host]')!
+  const mount = host.querySelector<HTMLElement>('[data-player-mount]')!
   const link = root.querySelector<HTMLAnchorElement>('[data-track-link]')!
   const posterLabel = root.querySelector<HTMLImageElement>('[data-poster-label]')!
   const scene = root.querySelector<HTMLElement>('[data-turntable-scene]')!
@@ -112,24 +102,19 @@ export function initMusicPlayer(root: HTMLElement): void {
   const next = root.querySelector<HTMLButtonElement>('[data-music-next]')!
   const embedToggle = root.querySelector<HTMLButtonElement>('[data-embed-toggle]')!
   const status = root.querySelector<HTMLElement>('[data-music-status]')!
-  const feedback = root.querySelector<HTMLElement>('[data-turntable-feedback]')
-  const switcher = root.querySelector<HTMLElement>('.track-switcher')!
-  const switchButtons = Array.from(switcher.querySelectorAll<HTMLButtonElement>('button'))
+  const feedback = root.querySelector<HTMLElement>('[data-turntable-feedback]')!
+  const switchButtons = root.querySelectorAll<HTMLButtonElement>('.track-switcher button')
 
   let active = 0
-  // Spotify playback_update is the only writer of `playing`.
   let playing = false
-  let pending = false
-  let failed = false
+  let request: 'idle' | 'pending' | 'failed' = 'idle'
   let expanded = false
   let loadedUri = ''
   let disposed = false
   let controller: SpotifyController | null = null
   let controllerPromise: Promise<SpotifyController> | null = null
   let turntable: VinylTurntableHandle | null = null
-  let playbackProgress: { positionMs: number; durationMs: number; playing: boolean } | null = null
-  let turntableLoading = false
-  let turntableFailed = false
+  let progress: { positionMs: number; durationMs: number } | null = null
   let turntableState: 'idle' | 'loading' | 'ready' | 'error' = 'idle'
   const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -145,36 +130,11 @@ export function initMusicPlayer(root: HTMLElement): void {
     if (path) path.setAttribute('d', TOGGLE_ICON_PATHS[name])
   }
 
-  const syncUi = () => {
-    root.dataset.playing = String(playing)
-    root.dataset.expanded = String(expanded)
+  const syncEmbed = () => {
     const showEmbed = expanded && playing
     host.dataset.expanded = String(showEmbed)
     host.setAttribute('aria-hidden', String(!showEmbed))
     embedToggle.setAttribute('aria-expanded', String(showEmbed))
-    const expandLabel = expanded
-      ? label('labelCollapse', 'Collapse player')
-      : label('labelExpand', 'Expand player')
-    embedToggle.setAttribute('aria-label', expandLabel)
-    embedToggle.title = expandLabel
-    status.textContent = failed
-      ? label('labelPlayerError', 'Player unavailable')
-      : playing
-        ? label('labelPlaying', 'Now spinning')
-        : pending
-          ? label('labelPreparing', 'Preparing player…')
-          : label('labelPaused', 'Needle on rest')
-    const toggleLabel = playing
-      ? label('labelTogglePause', 'Pause music')
-      : label('labelTogglePlay', 'Play music')
-    const hitLabel = playing
-      ? label('labelHitPause', 'Pause turntable')
-      : label('labelHitPlay', 'Play turntable')
-    toggle.setAttribute('aria-label', toggleLabel)
-    toggle.title = toggleLabel
-    hit.setAttribute('aria-label', hitLabel)
-    hit.title = hitLabel
-    setToggleIcon(playing ? 'pause' : 'play')
     const embedFrame = host.querySelector<HTMLIFrameElement>('iframe')
     if (embedFrame) {
       embedFrame.title = `Spotify · ${tracks[active].name}`
@@ -184,33 +144,26 @@ export function initMusicPlayer(root: HTMLElement): void {
       embedFrame.style.opacity = showEmbed ? '1' : '0'
       embedFrame.style.pointerEvents = showEmbed ? '' : 'none'
     }
-    if (feedback) {
-      feedback.dataset.state = turntableState
-      feedback.textContent =
-        turntableState === 'error'
-          ? label('labelFailed', '3D turntable unavailable — showing the static poster.')
-          : turntableState === 'loading'
-            ? label('labelLoading', 'Loading 3D turntable…')
-            : ''
-    }
   }
 
   // Spotify replaces the mount node with its iframe after the API is ready.
-  const embedObserver =
-    typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => syncUi())
-  embedObserver?.observe(host, { childList: true, subtree: true })
+  const embedObserver = new MutationObserver(syncEmbed)
+  embedObserver.observe(host, { childList: true, subtree: true })
 
-  const applyPlaying = (next: boolean) => {
-    pending = false
-    failed = false
-    if (next === playing) {
-      syncUi()
-      return
-    }
-    playing = next
-    syncUi()
-    if (playing) turntable?.play()
-    else turntable?.pause()
+  const labelButton = (button: HTMLButtonElement, label: string) => {
+    button.setAttribute('aria-label', label)
+    button.title = label
+  }
+  const syncUi = () => {
+    root.dataset.expanded = String(expanded)
+    labelButton(embedToggle, expanded ? labels.collapse : labels.expand)
+    labelButton(toggle, playing ? labels.togglePause : labels.togglePlay)
+    labelButton(hit, playing ? labels.hitPause : labels.hitPlay)
+    setToggleIcon(playing ? 'pause' : 'play')
+    status.textContent = request === 'failed'
+      ? labels.playerError
+      : playing ? labels.playing : request === 'pending' ? labels.preparing : labels.paused
+    syncEmbed()
   }
 
   const onPlayback = ({ data }: { data: SpotifyPlaybackPayload }) => {
@@ -218,8 +171,16 @@ export function initMusicPlayer(root: HTMLElement): void {
     const positionMs = Math.max(0, data?.position ?? 0)
     const durationMs = Math.max(0, data?.duration ?? 0)
     // Spotify can keep isPaused=false at the end of a track.
-    applyPlaying(data?.isPaused === false && !(durationMs > 0 && positionMs >= durationMs))
-    playbackProgress = { positionMs, durationMs, playing }
+    const next = data?.isPaused === false && !(durationMs > 0 && positionMs >= durationMs)
+    if (playing !== next || request !== 'idle') {
+      request = 'idle'
+      playing = next
+      root.dataset.playing = String(playing)
+      syncUi()
+      if (playing) turntable?.play()
+      else turntable?.pause()
+    }
+    progress = { positionMs, durationMs }
     root.style.setProperty('--vinyl-phase', (positionMs / 1000).toFixed(3))
     root.style.setProperty(
       '--vinyl-progress',
@@ -229,14 +190,14 @@ export function initMusicPlayer(root: HTMLElement): void {
   }
 
   const handlePlayerError = () => {
-    pending = false
-    failed = true
+    if (disposed) return
+    request = 'failed'
     syncUi()
   }
 
   const ensureController = () => {
     if (!controllerPromise) {
-      const initialUri = trackUri(tracks[active].embedHref)
+      const initialUri = tracks[active].uri
       controllerPromise = createSpotifyController(mount, initialUri, onPlayback)
         .then((player) => {
           if (disposed) {
@@ -245,7 +206,7 @@ export function initMusicPlayer(root: HTMLElement): void {
           }
           controller = player
           loadedUri = initialUri
-          syncUi()
+          syncEmbed()
           return player
         })
         .catch((error) => {
@@ -256,27 +217,26 @@ export function initMusicPlayer(root: HTMLElement): void {
     return controllerPromise
   }
 
-  const requestPlay = (index = active) => {
+  const requestPlay = async () => {
     if (disposed) return
-    failed = false
-    pending = true
+    request = 'pending'
     syncUi()
-    const uri = trackUri(tracks[index].embedHref)
-    void ensureController()
-      .then((player) => {
-        if (disposed) return
-        if (uri && loadedUri !== uri) {
-          player.loadUri(uri)
-          loadedUri = uri
-        }
-        player.play()
-      })
-      .catch(() => {
-        if (!disposed) handlePlayerError()
-      })
+    const { uri } = tracks[active]
+    try {
+      const player = await ensureController()
+      if (disposed || uri !== tracks[active].uri) return
+      if (loadedUri !== uri) {
+        player.loadUri(uri)
+        loadedUri = uri
+      }
+      player.play()
+    } catch {
+      handlePlayerError()
+    }
   }
 
-  const requestPause = () => {
+  const togglePlay = () => {
+    if (!playing) return void requestPlay()
     try {
       controller?.pause()
     } catch {
@@ -284,86 +244,55 @@ export function initMusicPlayer(root: HTMLElement): void {
     }
   }
 
-  const togglePlay = () => {
-    if (playing) requestPause()
-    else requestPlay(active)
-  }
-
-  const setActiveTrack = (index: number) => {
-    active = index
-    const track = tracks[index]
-    link.href = track.sourceHref
-    if (track.image) posterLabel.src = withBasePath(track.image)
-    posterLabel.alt = ''
-    switchButtons.forEach((button, buttonIndex) => {
-      button.setAttribute('aria-pressed', String(buttonIndex === active))
-    })
-    syncUi()
-  }
-
   const selectTrack = (index: number) => {
-    const target = ((index % tracks.length) + tracks.length) % tracks.length
-    const changed = target !== active
-    if (changed) {
-      setActiveTrack(target)
-      turntable?.selectTrack(target)
-      playbackProgress = null
+    const target = (index + tracks.length) % tracks.length
+    if (target === active && playing) return
+    if (target !== active) {
+      active = target
+      link.href = tracks[active].sourceHref
+      posterLabel.src = tracks[active].image
+      switchButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)))
+      turntable?.selectTrack(active)
+      progress = null
       root.style.setProperty('--vinyl-phase', '0')
       root.style.setProperty('--vinyl-progress', '0')
-      turntable?.syncPlayback(null)
     }
-    if (changed || !playing) requestPlay(target)
+    void requestPlay()
   }
 
-  const setTurntableState = (next: 'idle' | 'loading' | 'ready' | 'error') => {
+  const setTurntableState = (next: typeof turntableState) => {
     turntableState = next
-    syncUi()
+    scene.dataset.webgl = String(next === 'ready')
+    feedback.dataset.state = next
+    feedback.textContent = next === 'error' ? labels.failed : next === 'loading' ? labels.loading : ''
   }
 
   const failTurntable = () => {
-    turntableFailed = true
-    turntableLoading = false
-    scene.dataset.webgl = 'false'
     turntable?.dispose()
     turntable = null
     setTurntableState('error')
   }
 
-  // Expanding the card explicitly starts the WebGL scene; mobile keeps the poster fallback.
   const ensureTurntable = async () => {
-    if (turntable || turntableLoading || turntableFailed || disposed) return
+    if (turntableState !== 'idle' || disposed) return
     if (window.matchMedia('(max-width: 768px)').matches) return
-    turntableLoading = true
     setTurntableState('loading')
     try {
       const { mountVinylTurntable } = await import('./vinyl-turntable-3d')
       if (disposed) return
-      let handle: VinylTurntableHandle | null = null
-      handle = mountVinylTurntable(scene, {
-        tracks,
+      turntable = mountVinylTurntable(scene, {
         reducedMotion: reducedMotionQuery.matches,
         initialTrack: active,
         onReady: () => {
-          if (disposed || !handle) return
-          scene.dataset.webgl = 'true'
+          if (disposed || !turntable) return
           setTurntableState('ready')
-          if (playbackProgress) {
-            handle.syncPlayback(
-              playbackProgress.positionMs,
-              playbackProgress.durationMs,
-              playbackProgress.playing
-            )
-          }
-          if (playing) handle.play()
+          if (progress) turntable.syncPlayback(progress.positionMs, progress.durationMs, playing)
+          if (playing) turntable.play()
         },
-        onLoadError: () => failTurntable()
+        onLoadError: failTurntable
       })
-      if (!handle) {
-        failTurntable()
-        return
-      }
-      turntable = handle
-      handle.setActive(expanded)
+      if (!turntable) return failTurntable()
+      turntable.setActive(expanded)
       const canvas = scene.querySelector('canvas')
       canvas?.addEventListener(
         'webglcontextlost',
@@ -375,16 +304,14 @@ export function initMusicPlayer(root: HTMLElement): void {
       )
     } catch {
       failTurntable()
-    } finally {
-      turntableLoading = false
     }
   }
 
   const onReducedMotion = () => turntable?.setReducedMotion(reducedMotionQuery.matches)
   reducedMotionQuery.addEventListener('change', onReducedMotion)
 
-  toggle.addEventListener('click', () => togglePlay())
-  hit.addEventListener('click', () => togglePlay())
+  toggle.addEventListener('click', togglePlay)
+  hit.addEventListener('click', togglePlay)
   prev.addEventListener('click', () => selectTrack(active - 1))
   next.addEventListener('click', () => selectTrack(active + 1))
   switchButtons.forEach((button, index) => {
@@ -403,10 +330,11 @@ export function initMusicPlayer(root: HTMLElement): void {
     }
   })
 
-  window.addEventListener('pagehide', (event?: PageTransitionEvent) => {
-    if (event?.persisted) return
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return
     disposed = true
-    embedObserver?.disconnect()
+    reducedMotionQuery.removeEventListener('change', onReducedMotion)
+    embedObserver.disconnect()
     controller?.destroy()
     controller = null
     controllerPromise = null
@@ -416,8 +344,8 @@ export function initMusicPlayer(root: HTMLElement): void {
   window.addEventListener('pageshow', (event: PageTransitionEvent) => {
     if (!event.persisted || disposed) return
     syncUi()
-    if (expanded && !turntable && !turntableFailed) void ensureTurntable()
+    if (expanded) void ensureTurntable()
   })
 
-  setActiveTrack(0)
+  syncUi()
 }

@@ -6,18 +6,16 @@ const others = root.querySelectorAll<HTMLElement>('.other')
 let active = 0
 if (cards.length > 1) {
   const navigation = root.querySelector<HTMLElement>('.project-nav')!
+  const spotlight = root.querySelector<HTMLElement>('.spotlight')!
   navigation.hidden = false
   navigation.querySelectorAll('button').forEach((button) =>
     button.addEventListener('click', () => {
       const delta = Number(button.dataset.delta) || 1
       active = (active + delta + cards.length) % cards.length
-      const spotlight = root.querySelector<HTMLElement>('.spotlight')
-      if (spotlight) {
-        spotlight.classList.remove('switched')
-        spotlight.dataset.direction = delta < 0 ? 'prev' : 'next'
-        void spotlight.offsetWidth
-        spotlight.classList.add('switched')
-      }
+      spotlight.classList.remove('switched')
+      spotlight.dataset.direction = delta < 0 ? 'prev' : 'next'
+      void spotlight.offsetWidth
+      spotlight.classList.add('switched')
       cards.forEach((item, index) => {
         item.hidden = index !== active
         others[index].hidden = !item.hidden
@@ -58,16 +56,8 @@ window.addEventListener('offline', network)
 network()
 function tick() {
   const local = new Date()
-  const minute = local.getMinutes()
-  const hour = local.getHours()
-  clock.textContent = [hour, minute].map((value) => String(value).padStart(2, '0')).join(':')
-  for (const [hand, angle] of Object.entries({
-    hour: hour * 30 + minute / 2,
-    minute: minute * 6,
-    second: local.getSeconds() * 6
-  })) {
-    root.querySelector(`[data-${hand}]`)?.setAttribute('transform', `rotate(${angle} 50 50)`)
-  }
+  clock.textContent = local.toTimeString().slice(0, 5)
+  ticker = window.setTimeout(tick, 60000 - (local.getTime() % 60000))
 }
 
 const processCard = root.querySelector<HTMLElement>('.process')!
@@ -135,11 +125,8 @@ new IntersectionObserver(([entry]) => {
   schedule()
 }).observe(processCard)
 function resume() {
-  clearInterval(ticker)
-  if (!document.hidden) {
-    tick()
-    ticker = window.setInterval(tick, 1000)
-  }
+  clearTimeout(ticker)
+  if (!document.hidden) tick()
   schedule()
 }
 document.addEventListener('visibilitychange', resume)

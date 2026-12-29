@@ -1,4 +1,4 @@
-export type FocusLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 
 export interface FocusSummaryItem {
   title: string
@@ -135,8 +135,8 @@ const focusCopy = {
   }
 } as const
 
-export const getCurrentFocusSummary = (locale: FocusLocale): FocusSummaryItem[] =>
+export const getCurrentFocusSummary = (locale: SiteLocale): FocusSummaryItem[] =>
   focusCopy.summary[locale].map((item) => ({ ...item }))
 
-export const getCurrentFocusSections = (locale: FocusLocale): FocusSection[] =>
+export const getCurrentFocusSections = (locale: SiteLocale): FocusSection[] =>
   focusCopy.sections[locale].map((section) => ({ ...section, items: [...section.items] }))

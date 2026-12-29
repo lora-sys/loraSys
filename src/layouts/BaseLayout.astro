@@ -1,5 +1,5 @@
 ---
-import { hasAlternate, localizedPath, type SiteLocale } from '@/i18n/site'
+import { alternatePage, withBasePath, withoutBasePath, type SiteLocale } from '@/i18n/site'
 
 import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 import BaseHead from '@/components/BaseHead.astro'
@@ -40,7 +40,7 @@ const {
   noindex = false,
   notFound = false,
   lang = config.locale,
-  alternatePath: articleAlternatePath,
+  alternatePath: explicitAlternate,
   canonicalPath,
   canonicalId,
   ogImageMeta,
@@ -52,7 +52,7 @@ const description =
   (locale === 'en-US'
     ? config.description
     : 'Lora 的个人网站，记录 AI Agent、开发者工具、公开构建、技术写作与正在进行的实验。')
-const localPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/'
+const localPath = withoutBasePath(Astro.url.pathname)
 const pageKind = /^\/blog\/[^/]+\/?$/.test(localPath)
   ? 'article'
   : /^\/(blog(?:\/|$)|en\/writing(?:\/|$)|terms(?:\/|$))/.test(localPath)
@@ -60,20 +60,12 @@ const pageKind = /^\/blog\/[^/]+\/?$/.test(localPath)
     : /^\/(?:$|en\/?$|projects(?:\/|$)|work(?:\/|$)|en\/work(?:\/|$))/.test(localPath)
       ? 'showcase'
       : 'regular'
-// 只有真实存在对应路由的页面才声明 hreflang alternate。
-// 分页写作列表没有对应的英文分页，不能把第 2 页指向英文第 1 页。
 const usesGiscus =
-  !notFound &&
-  (/^\/blog\/[^/]+\/?$/.test(localPath) || /^\/(?:en\/)?contact\/?$/.test(localPath))
-const otherLocale: SiteLocale = locale === 'zh-CN' ? 'en-US' : 'zh-CN'
-const isPaginatedWriting = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(
-  localPath
-)
-const alternatePath =
-  articleAlternatePath ??
-  (!isPaginatedWriting && hasAlternate(localPath, otherLocale)
-    ? localizedPath(localPath, otherLocale)
-    : undefined)
+  !notFound && (pageKind === 'article' || /^\/(?:en\/)?contact\/?$/.test(localPath))
+const alternatePath = explicitAlternate ?? alternatePage(localPath, locale)
+const alternate = alternatePath && withBasePath(alternatePath)
+// 中文分页可以切到英文列表，但英文列表不是该页的译本。
+const paginated = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+)$/.test(localPath)
 ---
 
 <html {lang}>
@@ -91,7 +83,7 @@ const alternatePath =
       {canonicalPath}
       {canonicalId}
       locale={locale}
-      {alternatePath}
+      alternatePath={paginated ? undefined : alternate}
     />
     <slot name='head' />
     {/* Adapted from Astro Theme Pure (Apache-2.0). Apply the saved mode before first paint. */}
@@ -107,7 +99,7 @@ const alternatePath =
 
   <body
     class='flex justify-center bg-background text-foreground'
-    data-pagefind-filter={`${SEARCH_KIND_FILTER}:${searchKindForPath(Astro.url.pathname, import.meta.env.BASE_URL)}`}
+    data-pagefind-filter={`${SEARCH_KIND_FILTER}:${searchKindForPath(Astro.url.pathname)}`}
     data-not-found={notFound ? '' : undefined}
     {...props}
   >
@@ -130,7 +122,7 @@ const alternatePath =
       >{locale === 'en-US' ? 'Skip to content' : '跳到正文'}</a
     >
     <div id='main-container' class='w-full min-h-[100dvh] flex flex-col justify-between site-frame'>
-      <SiteHeader locale={locale} {alternatePath} />
+      <SiteHeader {locale} {alternate} pathname={localPath} />
       <div
         id='main-content'
         class={`page-content page-content--${pageKind} flex-1 w-full`}

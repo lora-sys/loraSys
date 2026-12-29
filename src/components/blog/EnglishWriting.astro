@@ -11,45 +11,23 @@ import StartHereWriting from '@/components/blog/StartHereWriting.astro'
 import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
-import { articleLanguage, originalArticleId } from '@/utils/article-translations'
-import { publishedPosts, summarizeWriting } from '@/utils/writing-index'
-import { writingLabel, type WritingKind } from '@/utils/writing'
+import { articleLanguage as languageOf, originalArticleId } from '@/utils/article-translations'
+import { selectWriting, type WritingFilter as Props } from '@/utils/writing-index'
+import { writingLabel } from '@/utils/writing'
 
 import { startHereEntries } from './start-here'
 
-interface Props {
-  activeKind?: WritingKind
-  activeValue?: string
-  activeLanguage?: SiteLocale
-}
 const { activeKind, activeValue, activeLanguage } = Astro.props
-const languageOf = articleLanguage
-const allPosts = publishedPosts(await getBlogCollection())
-const posts = allPosts.filter(
-  (post) =>
-    (!activeLanguage || languageOf(post) === activeLanguage) &&
-    (!activeKind ||
-      (activeKind === 'type'
-        ? post.data.contentType === activeValue
-        : activeKind === 'topic'
-          ? post.data.topics.some((topic) => topic === activeValue)
-          : post.data.series === activeValue))
+const { posts, workCount, bilingualPairs, englishCount } = selectWriting(
+  await getBlogCollection(), Astro.props
 )
-const summary = summarizeWriting(posts)
-const englishCount = summary.byLanguage['en-US']
-const chineseCount = summary.byLanguage['zh-CN']
-const publishedCount = summary.editions
-const workCount = summary.works
-const bilingualPairs = summary.bilingualPairs
-const featuredPost = !activeKind
-  ? (featuredPostIds
-      .map((id) =>
-        posts.find((post) => originalArticleId(post) === id && languageOf(post) === 'en-US')
-      )
-      .find((post) => post !== undefined) ??
-    posts.find((post) => languageOf(post) === 'en-US') ??
-    posts[0])
-  : undefined
+const publishedCount = posts.length
+const chineseCount = publishedCount - englishCount
+const englishPosts = posts.filter((post) => languageOf(post) === 'en-US')
+const selectedPosts = featuredPostIds
+  .map((id) => englishPosts.find((post) => originalArticleId(post) === id))
+  .filter((post) => post !== undefined)
+const featuredPost = activeKind ? undefined : selectedPosts[0] ?? englishPosts[0] ?? posts[0]
 const featuredEditions = featuredPost
   ? posts
       .filter((post) => originalArticleId(post) === originalArticleId(featuredPost))
@@ -58,34 +36,22 @@ const featuredEditions = featuredPost
           Number(languageOf(right) === 'en-US') - Number(languageOf(left) === 'en-US')
       )
   : []
-const selectedPosts = featuredPostIds
-  .map((id) =>
-    allPosts.find((post) => originalArticleId(post) === id && languageOf(post) === 'en-US')
-  )
-  .filter((post) => post !== undefined)
-const curatedPosts =
-  !activeKind && featuredPost
-    ? selectedPosts.filter(
-        (post) =>
-          posts.includes(post) && originalArticleId(post) !== originalArticleId(featuredPost)
-      )
-    : []
+const curatedPosts = activeKind ? [] : selectedPosts.slice(1)
 const browsePath =
   activeKind && activeValue
     ? `/en/writing/${activeKind}/${activeValue}`
     : activeLanguage
       ? `/en/writing/language/${activeLanguage}`
       : '/en/writing'
-const showStartHere = !activeKind
 const startHereLanguages: SiteLocale[] = activeLanguage
   ? [activeLanguage]
   : ['en-US', 'zh-CN']
-const startHereForView = showStartHere
+const startHereForView = !activeKind
   ? startHereEntries
       .filter((entry) => !featuredPostIds.includes(entry.id))
       .flatMap((entry) =>
         startHereLanguages.flatMap((language) => {
-          const post = allPosts.find(
+          const post = posts.find(
             (candidate) =>
               originalArticleId(candidate) === entry.id && languageOf(candidate) === language
           )
@@ -94,10 +60,9 @@ const startHereForView = showStartHere
       )
   : []
 const startHereIds = new Set(startHereForView.map(({ post }) => post.id))
-const publicationRows = posts.filter(
+const mainRows = posts.filter(
   (post) => !featuredEditions.includes(post) && !startHereIds.has(post.id)
 )
-const mainRows = publicationRows
 const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US').length
 const pageTitle =
   activeKind && activeValue
@@ -132,17 +97,7 @@ const pageDescription =
           <img class='column-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
         )
       }
-      <h1>
-        {
-          activeKind && activeValue
-            ? writingLabel(activeKind, activeValue, 'en-US')
-            : activeLanguage === 'en-US'
-              ? 'English articles.'
-              : activeLanguage === 'zh-CN'
-                ? '中文文章。'
-                : 'Writing'
-        }
-      </h1>
+      <h1>{pageTitle}{activeLanguage === 'en-US' ? '.' : activeLanguage === 'zh-CN' ? '。' : ''}</h1>
       {
         activeKind || activeLanguage ? (
           <span data-writing-header-count>

@@ -20,12 +20,6 @@ const FRONT_TINT = new THREE.MeshStandardMaterial({
   roughness: 0.78,
   flatShading: true
 })
-const BACK_TINT = new THREE.MeshStandardMaterial({
-  color: '#f2e9d6',
-  roughness: 0.8,
-  flatShading: true
-})
-const INK = new THREE.MeshStandardMaterial({ color: '#2b2620', roughness: 0.72, flatShading: true })
 const VERMILION = new THREE.MeshStandardMaterial({ color: '#c73e2e', roughness: 0.62, flatShading: true })
 
 function createPlumTexture(): THREE.CanvasTexture {
@@ -75,14 +69,10 @@ function createPlumTexture(): THREE.CanvasTexture {
 
 export function mountAnimeCard3D(
   container: HTMLElement,
-  options: { image: string; label: (zh: string, en: string) => string; onFlip?: (flipped: boolean) => void }
+  options: { image: string; label: (zh: string, en: string) => string }
 ): AnimeCard3DHandle | null {
-  const stageOrNull = createPhase2Stage(container, { lowPower: false })
-  if (!stageOrNull || !stageOrNull.ensureSize()) {
-    stageOrNull?.teardown()
-    return null
-  }
-  const stage = stageOrNull
+  const stage = createPhase2Stage(container)
+  if (!stage) return null
   const { scene, camera, renderer } = stage
   camera.position.set(0.55, 0.42, 4.2)
   camera.lookAt(0, 0, 0)
@@ -95,7 +85,6 @@ export function mountAnimeCard3D(
   const backTexture = createPlumTexture()
   const frontMaterial = new THREE.MeshStandardMaterial({ map: frontTexture, roughness: 0.72 })
   const backMaterial = new THREE.MeshStandardMaterial({ map: backTexture, roughness: 0.78 })
-  const edgeMaterial = new THREE.MeshStandardMaterial({ color: '#2b2620', roughness: 0.72, flatShading: true })
 
   const toggle = document.createElement('button')
   toggle.type = 'button'
@@ -114,7 +103,6 @@ export function mountAnimeCard3D(
   let frame = 0
   let active = !document.hidden
   let contextLost = false
-  let frontLoaded = false
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   const render = () => renderer.render(scene, camera)
@@ -124,12 +112,12 @@ export function mountAnimeCard3D(
     flipStart = -1
   }
   const schedule = () => {
-    if (frame || disposed || !active || contextLost || !stage.resized) return
+    if (frame || disposed || !active || contextLost) return
     frame = requestAnimationFrame(animate)
   }
   function animate(now: number) {
     frame = 0
-    if (disposed || !active || contextLost || !stage.resized) return
+    if (disposed || !active || contextLost) return
     if (flipStart >= 0) {
       const progress = Math.min(1, (now - flipStart) / FLIP_DURATION)
       const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2
@@ -159,7 +147,6 @@ export function mountAnimeCard3D(
     fromAngle = card.rotation.y
     flipStart = performance.now()
     schedule()
-    options.onFlip?.(flipped)
   }
 
   const onVisibility = () => {
@@ -208,9 +195,6 @@ export function mountAnimeCard3D(
     seal.position.set(0.58, -0.92, -0.115)
     seal.rotation.y = Math.PI
     card.add(front, back, seal)
-    void edgeMaterial
-    void INK
-    void BACK_TINT
     container.dataset.animeCardReady = 'true'
     render()
   }).catch(() => {
@@ -219,7 +203,6 @@ export function mountAnimeCard3D(
 
   return {
     setImage(url: string) {
-      frontLoaded = false
       const loader = new THREE.TextureLoader()
       loader.load(url, (texture) => {
         if (disposed) { texture.dispose(); return }
@@ -227,10 +210,7 @@ export function mountAnimeCard3D(
         frontMaterial.map?.dispose()
         frontMaterial.map = texture
         frontMaterial.needsUpdate = true
-        frontLoaded = true
         render()
-      }, undefined, () => {
-        frontLoaded = false
       })
     },
     flip: () => setFlipped(!flipped),
@@ -249,12 +229,8 @@ export function mountAnimeCard3D(
       backTexture.dispose()
       frontMaterial.dispose()
       backMaterial.dispose()
-      edgeMaterial.dispose()
-      INK.dispose()
       VERMILION.dispose()
       FRONT_TINT.dispose()
-      BACK_TINT.dispose()
-      void frontLoaded
       stage.teardown()
     }
   }

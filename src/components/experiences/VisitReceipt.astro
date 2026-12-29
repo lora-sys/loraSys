@@ -1,8 +1,8 @@
 ---
-import type { TraceLocale } from '../../lib/experiences/visit-trace'
+import type { SiteLocale } from '@/i18n/site'
 
 interface Props {
-  locale: TraceLocale
+  locale: SiteLocale
 }
 
 const { locale } = Astro.props
@@ -125,6 +125,7 @@ const copy = en
 </section>
 
 <script>
+  import { withoutBasePath } from '@/i18n/site'
   import {
     buildReceiptLines,
     clearTrace,
@@ -181,16 +182,14 @@ const copy = en
       return ok
     }
 
-    const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
-    const stripBase = (pathname: string) =>
-      basePath && pathname.startsWith(basePath) ? pathname.slice(basePath.length) || '/' : pathname
-    const currentPath = normalizeTracePath(stripBase(location.pathname))
+    const pathname = withoutBasePath(location.pathname)
+    const currentPath = normalizeTracePath(pathname)
     if (currentPath) {
       state = recordPageView(state, currentPath, document.title)
       persist()
     }
 
-    if (isArticlePath(stripBase(location.pathname))) {
+    if (isArticlePath(pathname)) {
       let visibleMs = 0
       let visibleSince: number | null = null
       let done = false
@@ -231,7 +230,7 @@ const copy = en
         window.clearTimeout(readTimer)
         readTimer = 0
         visibleSince = null
-        state = markArticleRead(state, stripBase(location.pathname))
+        state = markArticleRead(state, pathname)
         persist()
         window.removeEventListener('scroll', onScroll)
         document.removeEventListener('visibilitychange', onVisibility)

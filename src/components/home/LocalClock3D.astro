@@ -89,53 +89,10 @@ const { locale } = Astro.props
 </style>
 
 <script>
-  import type { FocusClockHandle } from '../../lib/focus-clock-3d'
+  import { initFocusClock } from '../../lib/focus-clock'
 
   const root = document.querySelector<HTMLElement>('[data-local-clock-3d]')
   if (root) {
-    const stage = root.querySelector<HTMLElement>('[data-local-clock-stage]')
-    let clock: FocusClockHandle | null = null
-    let disposed = false
-    const mount = async () => {
-      if (!stage || disposed) return
-      try {
-        const { mountFocusClock } = await import('../../lib/focus-clock-3d')
-        if (disposed) return
-        clock = mountFocusClock(stage, { lang: root.lang.startsWith('en') ? 'en' : 'zh' })
-        stage.style.pointerEvents = 'none'
-        stage.tabIndex = -1
-        stage.setAttribute('aria-hidden', 'true')
-        root.dataset.ready = 'true'
-        if (disposed) {
-          clock.dispose()
-          clock = null
-        }
-      } catch {
-        root.dataset.ready = 'false'
-      }
-    }
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return
-          observer.disconnect()
-          void mount()
-        },
-        { rootMargin: '0px' }
-      )
-      observer.observe(root)
-    } else {
-      void mount()
-    }
-    window.addEventListener('pageshow', (event) => {
-      if (!event.persisted) return
-      disposed = false
-      if (stage && !stage.querySelector('canvas')) void mount()
-    })
-    window.addEventListener('pagehide', () => {
-      disposed = true
-      clock?.dispose()
-      clock = null
-    })
+    initFocusClock(root, root.querySelector<HTMLElement>('[data-local-clock-stage]')!)
   }
 </script>

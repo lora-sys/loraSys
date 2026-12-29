@@ -1,12 +1,12 @@
 ---
 import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { musicTracks } from '@/data/music'
 import {
   dayLabel,
   knobAngle,
   monthLabel,
   rewindDeskNote,
   rewindScopeNote,
-  type RewindDeskTrack,
   type RewindPeriod
 } from '../../lib/experiences/rewind'
 
@@ -16,10 +16,9 @@ interface Props {
   locale: SiteLocale
   periods: RewindPeriod[]
   book: { title: string; author: string }
-  tracks: RewindDeskTrack[]
 }
 
-const { locale, periods, book, tracks } = Astro.props
+const { locale, periods, book } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const copy = {
@@ -256,7 +255,7 @@ const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
                 <div>
                   <dt>{copy.musicLabel}</dt>
                   <dd>
-                    {tracks.map((track) => `${track.name} — ${track.artist}`).join(' · ')}
+                    {musicTracks.map((track) => `${track.name} — ${track.artist}`).join(' · ')}
                   </dd>
                 </div>
               </dl>
@@ -283,16 +282,11 @@ const initialLabel = latestMonth ? monthLabel(latestMonth, locale) : ''
 </section>
 
 <script>
-  import {
-    knobAngle,
-    monthLabel,
-    stepRewindIndex,
-    type RewindLocale
-  } from '../../lib/experiences/rewind'
+  import { knobAngle, monthLabel, stepRewindIndex } from '../../lib/experiences/rewind'
 
   const root = document.querySelector<HTMLElement>('[data-rewind]')
   if (root) {
-    const locale = (root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN') as RewindLocale
+    const locale = root.dataset.locale === 'en-US' ? 'en-US' : 'zh-CN'
     const total = Number(root.dataset.periodCount ?? '0')
     const knob = root.querySelector<HTMLElement>('[data-rewind-knob]')!
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-rewind-panel]'))

@@ -10,6 +10,7 @@ import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import config from '@/site-config'
+import { withBasePath } from '@/i18n/site'
 
 import { getRecentPosts } from '@/utils/blog'
 
@@ -66,9 +67,7 @@ const GET = async (context: AstroGlobal) => {
   return rss({
     trailingSlash: false,
     xmlns: { h: 'http://www.w3.org/TR/html4/' },
-    // `prefix-base.mjs` also rewrites root-relative XML assets after build.
-    // Keep this root-relative here so the project base is applied exactly once.
-    stylesheet: '/scripts/pretty-feed-v3.xsl',
+    stylesheet: withBasePath('/scripts/pretty-feed-v3.xsl'),
     title: config.title,
     description: config.description,
     site: siteUrl.href,

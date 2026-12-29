@@ -1,5 +1,6 @@
 ---
 import { getBlogCollection } from '@/utils/blog'
+import { withBasePath } from '@/i18n/site'
 
 export const prerender = true
 
@@ -12,8 +13,7 @@ export async function getStaticPaths() {
 
 interface Props { title: string; description: string }
 const { title, description } = Astro.props
-const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const destination = `${base}/blog/${Astro.params.id}`
+const destination = withBasePath(`/blog/${Astro.params.id}`)
 const canonical = new URL(destination, Astro.site)
 ---
 

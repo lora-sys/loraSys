@@ -4,12 +4,11 @@ import TravelMap from '@/components/map/TravelMap.astro'
 import PostcardDestination from '@/components/experiences/PostcardDestination.astro'
 import Icon from '@/components/ui/Icon.astro'
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+import { withBasePath } from '@/i18n/site'
 ---
 
 <BaseLayout
   lang='zh-CN'
-  alternatePath='/en/map'
   meta={{
     title: '旅行地图 · Lora',
     description: '西安与鹿儿岛：我现在生活的地方，和我想去看的海湾与火山。'
@@ -21,11 +20,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '')
       <h1>在地图上，看看我在哪。</h1>
       <span>西安是起点，鹿儿岛是下一段旅程。拖拽地图，或切换右侧地点。</span>
     </header>
-    <TravelMap locale='zh-CN' eager />
+    <TravelMap locale='zh-CN' />
     <PostcardDestination locale='zh-CN' />
     <footer class='map-page__footer'>
-      <a href={`${base}/about`}>继续了解我 <Icon name='arrow-up-right' size={14} /></a>
-      <a href={`${base}/contact`}>打个招呼 <Icon name='mail' size={14} /></a>
+      <a href={withBasePath('/about')}>继续了解我 <Icon name='arrow-up-right' size={14} /></a>
+      <a href={withBasePath('/contact')}>打个招呼 <Icon name='mail' size={14} /></a>
     </footer>
   </main>
 </BaseLayout>

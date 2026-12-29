@@ -1,7 +1,7 @@
-export type LabLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 export type ExperimentId = 'emergence' | 'glassbox' | 'ai-company-os' | 'tarot' | 'zhihu-threads'
 
-type Localized = Record<LabLocale, string>
+type Localized = Record<SiteLocale, string>
 
 export const experimentIds: ExperimentId[] = [
   'emergence',

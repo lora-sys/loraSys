@@ -16,15 +16,11 @@ export interface ObjectArtifactHandle {
 
 export function mountObjectArtifact(
   container: HTMLElement,
-  options: { kind: ObjectArtifactKind; lowPower?: boolean }
+  kind: ObjectArtifactKind
 ): ObjectArtifactHandle | null {
-  const stageOrNull = createPhase2Stage(container, { lowPower: options.lowPower })
-  if (!stageOrNull || !stageOrNull.ensureSize()) {
-    stageOrNull?.teardown()
-    return null
-  }
-  const stage = stageOrNull
-  const { scene, camera, renderer, materials, lowPower } = stage
+  const stage = createPhase2Stage(container)
+  if (!stage) return null
+  const { scene, camera, renderer, materials } = stage
   camera.position.set(2.3, 2.1, 3.3)
   camera.lookAt(0, 0.72, 0)
 
@@ -42,8 +38,8 @@ export function mountObjectArtifact(
   base.receiveShadow = true
   rig.add(base)
 
-  const objectMaterial = options.kind === 'glassbox' ? materials.glass : materials.ink
-  const accentMaterial = options.kind === 'glassbox' ? materials.ink : materials.vermilion
+  const objectMaterial = kind === 'glassbox' ? materials.glass : materials.ink
+  const accentMaterial = kind === 'glassbox' ? materials.ink : materials.vermilion
   let disposed = false
   let active = !document.hidden
   let contextLost = false
@@ -54,12 +50,12 @@ export function mountObjectArtifact(
   const render = () => renderer.render(scene, camera)
   const cancelFrame = () => { if (frame) cancelAnimationFrame(frame); frame = 0 }
   const schedule = () => {
-    if (frame || disposed || !active || contextLost || !stage.resized) return
+    if (frame || disposed || !active || contextLost) return
     frame = requestAnimationFrame(animate)
   }
   function animate() {
     frame = 0
-    if (disposed || !active || contextLost || !stage.resized) return
+    if (disposed || !active || contextLost) return
     const targetYaw = hovered ? 0.72 : 0.35
     currentYaw += (targetYaw - currentYaw) * 0.12
     rig.rotation.y = currentYaw
@@ -92,13 +88,13 @@ export function mountObjectArtifact(
   canvas.addEventListener('webglcontextrestored', onContextRestored)
   document.addEventListener('visibilitychange', onVisibility)
 
-  const url = options.kind === 'glassbox' ? PHASE2_MODEL.glassbox : PHASE2_MODEL.trustopsStamp
+  const url = kind === 'glassbox' ? PHASE2_MODEL.glassbox : PHASE2_MODEL.trustopsStamp
   void loadPhase2Model(url, objectMaterial).then((model) => {
     if (disposed) return
     const fitted = fitPhase2Model(model, 1.15)
     fitted.position.y = 0.08
     rig.add(fitted)
-    if (options.kind === 'glassbox') {
+    if (kind === 'glassbox') {
       const inkFrame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.16, 1.06), accentMaterial)
       inkFrame.position.y = 0.66
       inkFrame.material = new THREE.MeshStandardMaterial({
@@ -120,8 +116,6 @@ export function mountObjectArtifact(
     if (!disposed) container.dataset.objectArtifactReady = 'error'
   })
 
-  void lowPower
-  void materials
   return {
     setHovered(next: boolean) {
       hovered = next

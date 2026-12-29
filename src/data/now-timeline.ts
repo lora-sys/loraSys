@@ -1,6 +1,6 @@
-export type NowLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 
-type LocalizedText = Record<NowLocale, string>
+type LocalizedText = Record<SiteLocale, string>
 
 export interface NowTimelineLink {
   href: LocalizedText

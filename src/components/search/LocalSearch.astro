@@ -1,8 +1,9 @@
 ---
 import '@pagefind/default-ui/css/ui.css'
+import type { SiteLocale } from '@/i18n/site'
 
 interface Props {
-  locale: 'zh-CN' | 'en-US'
+  locale: SiteLocale
 }
 const { locale } = Astro.props
 ---
@@ -29,6 +30,7 @@ const { locale } = Astro.props
 </localized-site-search>
 
 <script>
+  import { withBasePath } from '@/i18n/site'
   import {
     readSearchState,
     SEARCH_KIND_FILTER,
@@ -75,7 +77,7 @@ const { locale } = Astro.props
       if (!shell || !this.querySelector('#site-search') || !this.events) return
       const isEnglish = this.dataset.locale === 'en-US'
       const baseUrl = import.meta.env.BASE_URL
-      const bundlePath = `${baseUrl.replace(/\/$/, '')}/pagefind/`
+      const bundlePath = withBasePath('/pagefind/')
       const formatURL = (url: string) => url.replace(/(.)\/(#.*)?$/, '$1$2')
       const buttons = [...shell.querySelectorAll<HTMLButtonElement>('[data-search-type]')]
       const reset = shell.querySelector<HTMLButtonElement>('[data-search-reset]')
@@ -137,10 +139,7 @@ const { locale } = Astro.props
           const link = result.querySelector<HTMLAnchorElement>('.pagefind-ui__result-link')
           if (!link) continue
           loaded += 1
-          const kind = searchKindForPath(
-            new URL(link.href, window.location.origin).pathname,
-            baseUrl
-          )
+          const kind = searchKindForPath(new URL(link.href).pathname)
           result.dataset.searchKind = kind
           let badge = result.querySelector<HTMLElement>('[data-search-kind-badge]')
           if (!badge) {
@@ -296,7 +295,7 @@ const { locale } = Astro.props
               return completed
             }
           })
-          const index = await loadPagefind(baseUrl)
+          const index = await loadPagefind()
           await index.filters()
           if (signal.aborted) return
           buttons.forEach((button) => {

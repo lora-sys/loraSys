@@ -14,7 +14,7 @@ import lxgwWenkai from '@/assets/fonts/lxgw-wenkai-subset.woff2?url'
 type Props = SiteMeta & {
   noindex?: boolean
   giscus?: boolean
-  locale?: SiteLocale
+  locale: SiteLocale
   alternatePath?: string
   canonicalPath?: string
   canonicalId?: string
@@ -33,21 +33,13 @@ const {
   ogImage,
   ogImageMeta,
   title,
-  locale = 'zh-CN',
+  locale,
   alternatePath,
   canonicalPath,
   canonicalId
 } = Astro.props
 const localeInfo = localeMeta(locale)
 const baseUrl = import.meta.env.BASE_URL.replace(/\/?$/, '/')
-const basePath = baseUrl.replace(/\/$/, '')
-// URL resolves a leading slash against the origin, so add the deployment base first.
-const alternateWithBase = alternatePath
-  ? (alternatePath === basePath || alternatePath.startsWith(`${basePath}/`)
-      ? alternatePath
-      : `${basePath}/${alternatePath.replace(/^\/+/, '')}`
-    ).replace(/\/+$/, '') || '/'
-  : undefined
 const hasBrandInTitle = title.toLocaleLowerCase().includes(config.title.toLocaleLowerCase())
 const siteTitle = hasBrandInTitle ? title : `${title} ${config.titleDelimiter} ${config.title}`
 const canonicalURL = new URL(canonicalPath ?? Astro.url.pathname, Astro.site)
@@ -73,7 +65,7 @@ const socialImageAlt =
       ? 'Lora share card — Edition 2026: I build systems that learn.'
       : 'Lora 分享卡片 — Edition 2026：I build systems that learn。'
     : `${config.title} — ${description}`)
-const alternateURL = alternateWithBase ? new URL(alternateWithBase, Astro.site) : undefined
+const alternateURL = alternatePath ? new URL(alternatePath, Astro.site) : undefined
 const twitterCreator = socialLinks.find((link) => link.name === 'X')?.handle
 const contentSecurityPolicy = [
   "default-src 'self'",

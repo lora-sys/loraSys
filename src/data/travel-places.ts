@@ -1,13 +1,14 @@
+import type { SiteLocale } from '@/i18n/site'
+
 export interface TravelPlace {
   id: 'xian' | 'kagoshima'
-  name: Record<'zh-CN' | 'en-US', string>
-  label: Record<'zh-CN' | 'en-US', string>
+  name: Record<SiteLocale, string>
+  label: Record<SiteLocale, string>
   coordinates: [number, number]
   zoom: number
-  copy: Record<'zh-CN' | 'en-US', string>
+  copy: Record<SiteLocale, string>
 }
 
-// Single coordinate source for the compact home map and the /map page.
 export const travelPlaces: TravelPlace[] = [
   {
     id: 'xian',
@@ -33,6 +34,15 @@ export const travelPlaces: TravelPlace[] = [
     }
   }
 ]
+
+export const placesFor = (locale: SiteLocale) =>
+  travelPlaces.map((place) => ({
+    ...place,
+    name: place.name[locale],
+    label: place.label[locale],
+    copy: place.copy[locale],
+    landmark: place.id === 'xian' ? '雁塔' : '鳥居'
+  }))
 
 export const formatCoordinates = ([lat, lng]: [number, number]) =>
   `${lat.toFixed(4)}° N · ${lng.toFixed(4)}° E`

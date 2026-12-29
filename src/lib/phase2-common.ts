@@ -2,12 +2,13 @@ import * as THREE from 'three'
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { withBasePath } from '@/i18n/site'
+import { createWebGLRenderer } from './three-shared'
 
-const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/room/phase2`
-const DRACO_PATH = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/draco/`
+const BASE = withBasePath('/room/phase2')
 
 const dracoLoader = new DRACOLoader()
-dracoLoader.setDecoderPath(DRACO_PATH)
+dracoLoader.setDecoderPath(withBasePath('/draco/'))
 
 const loader = new GLTFLoader()
 loader.setMeshoptDecoder(MeshoptDecoder)
@@ -109,55 +110,15 @@ function createPhase2Materials(): Phase2Materials {
   }
 }
 
-export interface Phase2StageOptions {
-  lowPower?: boolean
-  reducedMotion?: boolean
-  alpha?: boolean
-  background?: string
-}
-
-export interface Phase2Stage {
-  renderer: THREE.WebGLRenderer
-  scene: THREE.Scene
-  camera: THREE.PerspectiveCamera
-  keyLight: THREE.DirectionalLight
-  materials: Phase2Materials
-  lowPower: boolean
-  resized: boolean
-  ensureSize(): boolean
-  teardown(): void
-}
-
-/** Shared renderer, lighting, shadow and observer-ready teardown for phase-2 scenes. */
-export function createPhase2Stage(
-  container: HTMLElement,
-  options: Phase2StageOptions = {}
-): Phase2Stage | null {
-  const lowPower = Boolean(options.lowPower)
-  let renderer: THREE.WebGLRenderer
-  try {
-    renderer = new THREE.WebGLRenderer({
-      antialias: !lowPower,
-      alpha: options.alpha ?? true,
-      powerPreference: lowPower ? 'low-power' : 'high-performance'
-    })
-  } catch {
-    return null
-  }
-  const gl = renderer.getContext()
-  const debug = gl.getExtension('WEBGL_debug_renderer_info')
-  const software = /swiftshader|llvmpipe|softpipe|software|lavapipe/i.test(
-    debug ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : ''
-  )
+export function createPhase2Stage(container: HTMLElement) {
+  const created = createWebGLRenderer()
+  if (!created) return null
+  const { renderer, software } = created
   const coarse = window.matchMedia('(pointer: coarse)').matches
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, software || lowPower ? 1 : coarse ? 1.5 : 2))
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, software ? 1 : coarse ? 1.5 : 2))
   renderer.toneMappingExposure = 1.05
-  renderer.shadowMap.enabled = !lowPower
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
-  if (options.background) renderer.setClearColor(options.background, 1)
-  else renderer.setClearColor(0x000000, 0)
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
 
   const canvas = renderer.domElement
   canvas.setAttribute('aria-hidden', 'true')
@@ -172,7 +133,7 @@ export function createPhase2Stage(
   scene.add(new THREE.HemisphereLight(0xfff5e6, 0x9c876b, 0.95))
   const keyLight = new THREE.DirectionalLight(0xffe6c4, 2.2)
   keyLight.position.set(-3.4, 5.6, 4.2)
-  keyLight.castShadow = !lowPower
+  keyLight.castShadow = true
   keyLight.shadow.mapSize.set(1024, 1024)
   keyLight.shadow.camera.left = -6
   keyLight.shadow.camera.right = 6
@@ -184,7 +145,6 @@ export function createPhase2Stage(
   scene.add(keyLight, fillLight)
 
   const materials = createPhase2Materials()
-  let resized = false
 
   const ensureSize = (): boolean => {
     const width = container.clientWidth
@@ -193,7 +153,6 @@ export function createPhase2Stage(
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
-    resized = true
     return true
   }
 
@@ -212,7 +171,11 @@ export function createPhase2Stage(
     canvas.remove()
   }
 
-  return { renderer, scene, camera, keyLight, materials, lowPower, get resized() { return resized }, ensureSize, teardown }
+  if (!ensureSize()) {
+    teardown()
+    return null
+  }
+  return { renderer, scene, camera, keyLight, materials, ensureSize, teardown }
 }
 
 /** Dispose a single object subtree, leaving shared stage materials alone. */

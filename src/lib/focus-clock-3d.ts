@@ -1,29 +1,12 @@
 import * as THREE from 'three'
+import type { FocusClockState } from './focus-clock'
+import { createFrameLoop, createVisibilityGate } from './phase2/visibility'
 
 import {
   createWebGLRenderer,
   detectRendererProfile,
   disposeSceneResources
 } from './three-shared'
-
-export type FocusClockState = 'idle' | 'running' | 'paused' | 'finished'
-
-export interface FocusClockHandle {
-  setDate: (date: Date) => void
-  start: () => void
-  pause: () => void
-  reset: () => void
-  setDuration: (seconds: number) => void
-  getRemaining: () => number
-  getState: () => FocusClockState
-  isRunning: () => boolean
-  dispose: () => void
-}
-
-export interface FocusClockOptions {
-  lang?: 'zh' | 'en'
-  now?: () => Date
-}
 
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)'
 const TAU = Math.PI * 2
@@ -36,7 +19,6 @@ const MAX_PITCH = 0.14
 const TILT_EASE_RATE = 6.5
 const FOCUS_EASE_RATE = 7.5
 const MAX_FRAME_DELTA = 0.05
-const DEFAULT_DURATION_SECONDS = 25 * 60
 
 const PALETTE = {
   cream: '#f4e8d2',
@@ -49,12 +31,7 @@ const PALETTE = {
   brass: '#b68b57'
 } as const
 
-interface FaceState {
-  state: FocusClockState
-  remainingSeconds: number
-}
-
-function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState): void {
+function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', phase: FocusClockState): void {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const size = canvas.width
@@ -109,26 +86,12 @@ function drawFace(canvas: HTMLCanvasElement, lang: 'zh' | 'en', state: FaceState
   ctx.font = `600 ${Math.round(size * 0.04)}px "IBM Plex Mono", ui-monospace, monospace`
   ctx.fillText(lang === 'zh' ? '专 注 时 钟' : 'FOCUS CLOCK', cx, cy - radius * 0.36)
 
-  // The DOM caption is the single visible time source; the face keeps only the dial and status.
-  ctx.fillStyle = state.state === 'idle' ? PALETTE.inkSoft : PALETTE.orangeDeep
+  ctx.fillStyle = phase === 'idle' ? PALETTE.inkSoft : PALETTE.orangeDeep
   ctx.font = `600 ${Math.round(size * 0.048)}px "Space Grotesk", "PingFang SC", system-ui, sans-serif`
-  const status =
-    state.state === 'finished'
-      ? lang === 'zh'
-        ? '完成'
-        : 'DONE'
-      : state.state === 'running'
-        ? lang === 'zh'
-          ? '专注中'
-          : 'FOCUS'
-        : state.state === 'paused'
-          ? lang === 'zh'
-            ? '已暂停'
-            : 'PAUSED'
-          : lang === 'zh'
-            ? '待专注'
-            : 'READY'
-  ctx.fillText(status, cx, cy + radius * 0.4)
+  const status = lang === 'zh'
+    ? { idle: '待专注', running: '专注中', paused: '已暂停', finished: '完成' }
+    : { idle: 'READY', running: 'FOCUS', paused: 'PAUSED', finished: 'DONE' }
+  ctx.fillText(status[phase], cx, cy + radius * 0.4)
 }
 
 function makeShadowTexture(): THREE.CanvasTexture {
@@ -151,8 +114,9 @@ function makeShadowTexture(): THREE.CanvasTexture {
 
 export function mountFocusClock(
   container: HTMLElement,
-  options: FocusClockOptions = {}
-): FocusClockHandle {
+  lang: 'zh' | 'en',
+  liveRemainingMs: () => number
+) {
   const profile = detectRendererProfile()
   if (!profile.available) throw new Error('WebGL unavailable')
   const created = createWebGLRenderer(profile)
@@ -161,11 +125,9 @@ export function mountFocusClock(
   const lowPower = profile.lowPower || software
 
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
-  const pixelRatioCap = software || lowPower ? 1 : coarsePointer ? 1.5 : 2
+  const pixelRatioCap = lowPower ? 1 : coarsePointer ? 1.5 : 2
   const anisotropy = software ? 1 : lowPower ? 2 : 4
   const faceSize = software ? 384 : 512
-  const lang: 'zh' | 'en' = options.lang === 'en' ? 'en' : 'zh'
-  const nowSource = options.now ?? (() => new Date())
 
   renderer.toneMappingExposure = 1.05
 
@@ -181,12 +143,7 @@ export function mountFocusClock(
   canvas.style.cursor = 'pointer'
   canvas.style.touchAction = 'manipulation'
 
-  const previousPosition = container.style.position
-  if (getComputedStyle(container).position === 'static') container.style.position = 'relative'
-  const hadTabIndex = container.hasAttribute('tabindex')
-  if (!hadTabIndex && container.tabIndex < 0) container.tabIndex = 0
   container.appendChild(canvas)
-  container.dataset.focus = 'false'
 
   const scene = new THREE.Scene()
   const rig = new THREE.Group()
@@ -256,10 +213,7 @@ export function mountFocusClock(
   const faceCanvas = document.createElement('canvas')
   faceCanvas.width = faceSize
   faceCanvas.height = faceSize
-  drawFace(faceCanvas, lang, {
-    state: 'idle',
-    remainingSeconds: DEFAULT_DURATION_SECONDS
-  })
+  drawFace(faceCanvas, lang, 'idle')
   const faceTexture = new THREE.CanvasTexture(faceCanvas)
   faceTexture.colorSpace = THREE.SRGBColorSpace
   faceTexture.anisotropy = anisotropy
@@ -363,49 +317,20 @@ export function mountFocusClock(
   const hoverQuery = window.matchMedia(HOVER_QUERY)
 
   let disposed = false
-  let lost = false
-  let visible = !document.hidden
-  let inView = true
   let sized = false
-  let frame = 0
   let tickTimer = 0
   let lastTime = 0
-  let pointerBound = false
-  let listenersAttached = true
-  let dateOverride: Date | null = null
   let phase: FocusClockState = 'idle'
   let focusProgress = 0
-  let durationMs = DEFAULT_DURATION_SECONDS * 1000
-  let remainingMs = durationMs
-  let endAt: number | null = null
   let tiltX = 0
   let tiltY = 0
   let tiltTargetX = 0
   let tiltTargetY = 0
 
   const isFocused = () => phase === 'running' || phase === 'paused'
-  const currentlyRunning = () => phase === 'running'
-
-  const currentDate = (): Date => dateOverride ?? nowSource()
-
-  const liveRemainingMs = () =>
-    currentlyRunning() && endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
-
-  const remainingSeconds = () => Math.ceil(Math.max(0, liveRemainingMs()) / 1000)
-
-  const updateDataset = () => {
-    container.dataset.remaining = String(remainingSeconds())
-    container.dataset.running = String(currentlyRunning())
-    container.dataset.finished = String(phase === 'finished')
-    container.dataset.focus = String(isFocused())
-    container.dataset.state = phase
-  }
 
   const redrawFace = () => {
-    drawFace(faceCanvas, lang, {
-      state: phase,
-      remainingSeconds: remainingSeconds()
-    })
+    drawFace(faceCanvas, lang, phase)
     faceTexture.needsUpdate = true
   }
 
@@ -418,8 +343,7 @@ export function mountFocusClock(
       secondPivot.rotation.z = -((seconds % 60) / 60) * TAU
       return
     }
-    const date = currentDate()
-    const time = Number.isNaN(date.getTime()) ? new Date() : date
+    const time = new Date()
     const hours = time.getHours() % 12
     const minutes = time.getMinutes()
     const seconds = time.getSeconds() + (reducedMotion.matches ? 0 : time.getMilliseconds() / 1000)
@@ -436,18 +360,13 @@ export function mountFocusClock(
     focusRing.scale.setScalar(1 + focusProgress * 0.045)
   }
 
-  const ensureFrame = () => {
-    if (disposed || lost || frame || !visible || !inView || !sized) return
-    frame = requestAnimationFrame(render)
-  }
+  const loop = createFrameLoop(
+    () => gate.active && sized,
+    () => renderer.render(scene, camera),
+    animate
+  )
 
-  const invalidate = () => {
-    ensureFrame()
-  }
-
-  function render(now: number): void {
-    frame = 0
-    if (disposed || lost || !visible || !inView || !sized) return
+  function animate(now: number): boolean {
     const delta = lastTime ? Math.min((now - lastTime) / 1000, MAX_FRAME_DELTA) : 1 / 60
     lastTime = now
     const reduced = reducedMotion.matches
@@ -479,142 +398,21 @@ export function mountFocusClock(
     }
 
     applyVisuals()
-    renderer.render(scene, camera)
-
-    if (active) {
-      ensureFrame()
-    } else {
-      lastTime = 0
-    }
+    if (!active) lastTime = 0
+    return active
   }
 
-  const clearTick = () => {
-    if (!tickTimer) return
+  const refresh = () => {
     window.clearTimeout(tickTimer)
-    tickTimer = 0
+    if (!gate.active) return
+    loop.schedule()
+    if (phase === 'idle') tickTimer = window.setTimeout(refresh, 1016 - (Date.now() % 1000))
   }
 
-  const finish = () => {
-    if (disposed || lost || phase === 'finished') return
-    remainingMs = 0
-    phase = 'finished'
-    endAt = null
-    clearTick()
-    updateDataset()
-    redrawFace()
-    invalidate()
-    scheduleTick()
-    container.dispatchEvent(new CustomEvent('focusclockcomplete', { bubbles: true, detail: { state: phase } }))
-  }
-
-  const syncRemainingFromClock = (): boolean => {
-    if (!currentlyRunning() || endAt === null) return false
-    remainingMs = Math.max(0, endAt - Date.now())
-    if (remainingMs <= 0) {
-      finish()
-      return true
-    }
-    return false
-  }
-
-  const onTick = () => {
-    tickTimer = 0
-    if (disposed || lost || !visible || !inView) return
-    if (currentlyRunning()) {
-      if (syncRemainingFromClock()) return
-      updateDataset()
-      redrawFace()
-      invalidate()
-      scheduleTick()
-      return
-    }
-    invalidate()
-    scheduleTick()
-  }
-
-  const scheduleTick = () => {
-    clearTick()
-    if (disposed || lost || !visible || !inView) return
-    if (currentlyRunning()) {
-      const left = endAt !== null ? endAt - Date.now() : remainingMs
-      if (left <= 0) {
-        remainingMs = 0
-        finish()
-        return
-      }
-      const delay = left % 1000 || 1000
-      tickTimer = window.setTimeout(onTick, delay)
-      return
-    }
-    if (dateOverride || phase !== 'idle') return
-    const delay = 1000 - (Date.now() % 1000) + 16
-    tickTimer = window.setTimeout(onTick, delay)
-  }
-
-  const resumeClock = () => {
-    if (syncRemainingFromClock()) return
-    updateDataset()
-    if (phase !== 'idle') redrawFace()
-    invalidate()
-    scheduleTick()
-  }
-
-  const startSession = () => {
-    if (disposed || lost || phase === 'running') return
-    if (phase === 'finished' || remainingMs <= 0) remainingMs = durationMs
-    phase = 'running'
-    endAt = Date.now() + remainingMs
-    if (reducedMotion.matches) focusProgress = 1
-    updateDataset()
-    redrawFace()
-    invalidate()
-    scheduleTick()
-  }
-
-  const pauseSession = () => {
-    if (disposed || lost || phase !== 'running') return
-    remainingMs = endAt !== null ? Math.max(0, endAt - Date.now()) : remainingMs
-    endAt = null
-    if (remainingMs <= 0) {
-      remainingMs = 0
-      finish()
-      return
-    }
-    phase = 'paused'
-    updateDataset()
-    redrawFace()
-    invalidate()
-    scheduleTick()
-  }
-
-  const resetSession = () => {
-    if (disposed || lost) return
-    phase = 'idle'
-    endAt = null
-    remainingMs = durationMs
-    updateDataset()
-    redrawFace()
-    invalidate()
-    scheduleTick()
-  }
-
-  const toggleSession = () => {
-    if (disposed || lost) return
-    if (phase === 'running') pauseSession()
-    else startSession()
-  }
-
-  const onClick = (event: MouseEvent) => {
-    event.stopPropagation()
-    toggleSession()
-  }
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.target !== container) return
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
-      event.preventDefault()
-      toggleSession()
-    }
+  const stop = () => {
+    window.clearTimeout(tickTimer)
+    loop.cancel()
+    lastTime = 0
   }
 
   const onPointerMove = (event: PointerEvent) => {
@@ -623,56 +421,13 @@ export function mountFocusClock(
     if (!rect.width || !rect.height) return
     tiltTargetX = THREE.MathUtils.clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1)
     tiltTargetY = THREE.MathUtils.clamp(((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1)
-    invalidate()
+    loop.schedule()
   }
 
   const onPointerLeave = () => {
     tiltTargetX = 0
     tiltTargetY = 0
-    invalidate()
-  }
-
-  const syncPointerBinding = () => {
-    const enabled = hoverQuery.matches && !reducedMotion.matches
-    if (enabled === pointerBound) return
-    pointerBound = enabled
-    if (enabled) {
-      container.addEventListener('pointermove', onPointerMove)
-      container.addEventListener('pointerleave', onPointerLeave)
-    } else {
-      container.removeEventListener('pointermove', onPointerMove)
-      container.removeEventListener('pointerleave', onPointerLeave)
-      tiltX = 0
-      tiltY = 0
-      tiltTargetX = 0
-      tiltTargetY = 0
-      invalidate()
-    }
-  }
-
-  const onMotionChange = () => {
-    if (reducedMotion.matches) {
-      tiltX = 0
-      tiltY = 0
-      tiltTargetX = 0
-      tiltTargetY = 0
-      focusProgress = isFocused() ? 1 : 0
-      applyVisuals()
-    }
-    syncPointerBinding()
-    invalidate()
-  }
-
-  const onVisibility = () => {
-    visible = !document.hidden
-    if (!visible) {
-      if (frame) cancelAnimationFrame(frame)
-      frame = 0
-      lastTime = 0
-      clearTick()
-      return
-    }
-    resumeClock()
+    loop.schedule()
   }
 
   const resize = () => {
@@ -690,160 +445,45 @@ export function mountFocusClock(
     camera.updateProjectionMatrix()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap))
     renderer.setSize(width, height, false)
-    invalidate()
+    loop.schedule()
   }
 
-  const resizeObserver = new ResizeObserver(resize)
-  let intersectionObserver: IntersectionObserver | null = null
-  if (typeof IntersectionObserver !== 'undefined') {
-    intersectionObserver = new IntersectionObserver((entries) => {
-      const entry = entries[entries.length - 1]
-      if (!entry) return
-      const nextInView = entry.isIntersecting
-      if (nextInView === inView) return
-      inView = nextInView
-      if (!inView) {
-        if (frame) cancelAnimationFrame(frame)
-        frame = 0
-        lastTime = 0
-        clearTick()
-        return
-      }
-      resumeClock()
-    })
-  }
-
-  const restoreHost = () => {
-    container.style.position = previousPosition
-    if (!hadTabIndex) container.removeAttribute('tabindex')
-    delete container.dataset.focus
-    delete container.dataset.remaining
-    delete container.dataset.running
-    delete container.dataset.finished
-    delete container.dataset.state
-  }
-
-  const detachListeners = () => {
-    if (!listenersAttached) return
-    listenersAttached = false
-    resizeObserver.disconnect()
-    intersectionObserver?.disconnect()
-    document.removeEventListener('visibilitychange', onVisibility)
-    canvas.removeEventListener('webglcontextlost', onContextLost)
-    canvas.removeEventListener('click', onClick)
-    container.removeEventListener('keydown', onKeyDown)
-    reducedMotion.removeEventListener('change', onMotionChange)
-    hoverQuery.removeEventListener('change', syncPointerBinding)
-    if (pointerBound) {
-      container.removeEventListener('pointermove', onPointerMove)
-      container.removeEventListener('pointerleave', onPointerLeave)
-      pointerBound = false
-    }
-  }
-
-  const onContextLost = (event: Event) => {
-    event.preventDefault()
-    if (disposed || lost) return
-    lost = true
-    const remaining = remainingSeconds()
-    const lostState = phase
-    endAt = null
-    if (frame) cancelAnimationFrame(frame)
-    frame = 0
-    lastTime = 0
-    clearTick()
-    detachListeners()
-    canvas.style.display = 'none'
-    container.dispatchEvent(
-      new CustomEvent('focusclockcontextlost', {
-        bubbles: true,
-        detail: { remaining, state: lostState }
-      })
-    )
-    restoreHost()
-  }
-
-  resizeObserver.observe(container)
-  if (intersectionObserver) intersectionObserver.observe(container)
-  document.addEventListener('visibilitychange', onVisibility)
-  canvas.addEventListener('webglcontextlost', onContextLost)
-  canvas.addEventListener('click', onClick)
-  container.addEventListener('keydown', onKeyDown)
-  reducedMotion.addEventListener('change', onMotionChange)
-  hoverQuery.addEventListener('change', syncPointerBinding)
-  syncPointerBinding()
-
-  applyVisuals()
-  updateHands()
-  updateDataset()
+  const gate = createVisibilityGate(container, {
+    onActivate: refresh,
+    onDeactivate: stop,
+    onResize: resize
+  })
+  const listeners = new AbortController()
+  const { signal } = listeners
+  container.addEventListener('pointermove', onPointerMove, { signal })
+  container.addEventListener('pointerleave', onPointerLeave, { signal })
+  reducedMotion.addEventListener('change', onPointerLeave, { signal })
+  hoverQuery.addEventListener('change', onPointerLeave, { signal })
   resize()
-  scheduleTick()
-
-  if (document.fonts) {
-    document.fonts.ready
-      .then(() => {
-        if (disposed || lost) return
-        redrawFace()
-        invalidate()
-      })
-      .catch(() => {})
-  }
+  void document.fonts.ready.then(() => {
+    if (disposed) return
+    redrawFace()
+    loop.schedule()
+  })
 
   return {
-    setDate(nextDate: Date): void {
-      if (disposed || lost) return
-      if (!(nextDate instanceof Date) || Number.isNaN(nextDate.getTime())) return
-      dateOverride = new Date(nextDate.getTime())
-      invalidate()
-      scheduleTick()
-    },
-    start(): void {
-      startSession()
-    },
-    pause(): void {
-      pauseSession()
-    },
-    reset(): void {
-      resetSession()
-    },
-    setDuration(seconds: number): void {
-      if (disposed || lost) return
-      if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return
-      const nextDurationMs = Math.round(seconds * 1000)
-      if (nextDurationMs <= 0) return
-      durationMs = nextDurationMs
-      resetSession()
-    },
-    getRemaining(): number {
-      if (disposed) return 0
-      if (!lost) syncRemainingFromClock()
-      return remainingSeconds()
-    },
-    getState(): FocusClockState {
-      if (disposed) return 'idle'
-      if (!lost) syncRemainingFromClock()
-      return phase
-    },
-    isRunning(): boolean {
-      if (disposed || lost) return false
-      syncRemainingFromClock()
-      return currentlyRunning()
+    update(next: FocusClockState) {
+      if (phase !== next) {
+        phase = next
+        redrawFace()
+      }
+      refresh()
     },
     dispose(): void {
       if (disposed) return
       disposed = true
-      phase = 'idle'
-      endAt = null
-      if (frame) cancelAnimationFrame(frame)
-      frame = 0
-      lastTime = 0
-      clearTick()
-      detachListeners()
+      stop()
+      listeners.abort()
+      gate.dispose()
       disposeSceneResources(scene)
       renderer.dispose()
-      renderer.forceContextLoss()
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
       canvas.remove()
-      restoreHost()
     }
   }
 }

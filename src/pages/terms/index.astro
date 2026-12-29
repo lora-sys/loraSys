@@ -3,7 +3,8 @@ import { withBasePath } from '@/i18n/site'
 
 import ArrowLink from '@/components/layout/ArrowLink.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
-import LoraVisual from '@/components/lora/LoraVisual.astro'
+import { Image } from 'astro:assets'
+import termsLedger from '@/assets/lora-visual/v2/lora-v2-terms-ledger.webp'
 
 const meta = {
   title: '站点政策',
@@ -22,9 +23,15 @@ const sections = [
   <ArrowLink title='返回' href={withBasePath('/')} variant='back' />
   <main class='terms-page'>
     <div class='terms-intro'>
-      <div><h1>站点政策</h1><p>这里说明内容使用、第三方服务与隐私边界。</p></div><LoraVisual
-        asset='termsLedger'
+      <div><h1>站点政策</h1><p>这里说明内容使用、第三方服务与隐私边界。</p></div>
+      <Image
+        src={termsLedger}
+        class='lora-visual'
         alt=''
+        aria-hidden='true'
+        widths={[480, 768, 1152, 1536]}
+        sizes='(max-width: 760px) 86vw, 38rem'
+        quality={78}
       />
     </div>
     <nav aria-label='站点政策目录'>

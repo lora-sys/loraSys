@@ -1,121 +1,52 @@
+import type { WritingKind } from '@/utils/writing'
+
 export type SiteLocale = 'zh-CN' | 'en-US'
 
-const siteBase = (import.meta.env?.BASE_URL ?? '').replace(/\/$/, '')
+export const siteBase = (import.meta.env?.BASE_URL ?? '').replace(/\/$/, '')
 export const withBasePath = (href: string): string => {
   if (!href.startsWith('/') || href.startsWith('//')) return href
   if (href === '/') return siteBase || '/'
   return `${siteBase}${href}`
 }
 
-const isEnglishPath = (pathname: string) => /^\/en(?:\/|$)/.test(pathname)
-export const getLocale = (pathname: string): SiteLocale =>
-  isEnglishPath(pathname) ? 'en-US' : 'zh-CN'
+export const withoutBasePath = (pathname: string) =>
+  pathname === siteBase || pathname.startsWith(`${siteBase}/`)
+    ? pathname.slice(siteBase.length) || '/'
+    : pathname
 
-export type WritingKind = 'type' | 'topic' | 'series'
+export const localizedPath = (path: string, locale: SiteLocale) =>
+  locale === 'en-US' ? `/en${path === '/' ? '' : path}` : path
+
 export const canonicalWritingPath = (
   kind: WritingKind,
   id: string,
   locale: SiteLocale = 'zh-CN'
-): string => `${locale === 'en-US' ? '/en/writing' : '/writing'}/${kind}/${id}`
+): string => localizedPath(`/writing/${kind}/${id}`, locale)
 
-const zhToEn: Record<string, string> = {
-  '/': '/en',
-  '/work': '/en/work',
-  '/writing': '/en/writing',
-  '/now': '/en/now',
-  '/map': '/en/map',
-  '/about': '/en/about',
-  '/lab': '/en/lab',
-  '/games': '/en/games',
-  '/model-eval': '/en/model-eval',
-  '/contact': '/en/contact',
-  '/resume': '/en/resume',
-  '/search': '/en/search',
-  '/projects/zhihu-threads': '/en/projects/zhihu-threads'
-}
+const bilingualPages = new Set([
+  '/', '/work', '/writing', '/now', '/map', '/about', '/lab', '/games',
+  '/model-eval', '/contact', '/resume', '/search', '/projects/zhihu-threads'
+])
 
-const enToZh = Object.fromEntries(
-  Object.entries(zhToEn).map(([zh, en]) => [en.replace(/\/$/, ''), zh])
-)
-
-const normalizePath = (pathname: string) => {
-  const clean = pathname.replace(/\/+$|^$/g, '')
-  return clean || '/'
-}
-
-export const localizedPath = (pathname: string, target: SiteLocale): string => {
-  const normalized = normalizePath(pathname)
-  if (target === 'en-US') {
-    if (/^\/(?:blog|writing)\/(type|topic|series)\/[^/]+/.test(normalized))
-      return normalized.replace(/^\/(?:blog|writing)/, '/en/writing').replace(/\/\d+$/, '')
-    if (/^\/(?:blog|writing)\/language\//.test(normalized))
-      return normalized.replace(/^\/(?:blog|writing)/, '/en/writing').replace(/\/\d+$/, '')
-    if (/^\/writing\/\d+$/.test(normalized)) return '/en/writing'
-    if (/^\/lab\/[^/]+$/.test(normalized)) return `/en${normalized}`
-    if (normalized in zhToEn) return zhToEn[normalized]
-    return normalized.startsWith('/blog/') ? normalized : '/en'
+export function alternatePage(pathname: string, locale: SiteLocale) {
+  const path = pathname.replace(/^\/en(?=\/|$)/, '').replace(/\/+$/, '') || '/'
+  const target = locale === 'en-US' ? 'zh-CN' : 'en-US'
+  if (bilingualPages.has(path) || /^\/lab\/[^/]+$/.test(path)) return localizedPath(path, target)
+  if (/^\/writing\/\d+$/.test(path)) return '/en/writing'
+  if (/^\/(?:blog|writing)\/(?:language|type|topic|series)\/[^/]+(?:\/\d+)?$/.test(path)) {
+    return localizedPath(path.replace(/^\/blog/, '/writing').replace(/\/\d+$/, ''), target)
   }
-  if (/^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized))
-    return normalized.replace(/^\/en\/writing/, '/writing')
-  if (/^\/en\/writing\/language\/[^/]+$/.test(normalized))
-    return normalized.replace(/^\/en\/writing/, '/writing')
-  if (normalized in enToZh) return enToZh[normalized]
-  if (/^\/en\/lab\/[^/]+$/.test(normalized)) return normalized.replace(/^\/en/, '')
-  if (normalized.startsWith('/en/writing/'))
-    return `/blog/${normalized.slice('/en/writing/'.length)}`
-  return '/'
 }
 
-export const hasAlternate = (pathname: string, target: SiteLocale): boolean => {
-  const normalized = normalizePath(pathname)
-  if (target === 'en-US')
-    return (
-      normalized in zhToEn ||
-      /^\/lab\/[^/]+$/.test(normalized) ||
-      /^\/writing\/\d+$/.test(normalized) ||
-      /^\/(?:blog|writing)\/language\//.test(normalized) ||
-      /^\/(?:blog|writing)\/(type|topic|series)\/[^/]+/.test(normalized)
-    )
-  return (
-    normalized in enToZh ||
-    /^\/en\/lab\/[^/]+$/.test(normalized) ||
-    /^\/en\/writing\/(type|topic|series)\/[^/]+$/.test(normalized) ||
-    /^\/en\/writing\/language\/[^/]+$/.test(normalized)
-  )
+export function primaryNavigation(locale: SiteLocale) {
+  const en = locale === 'en-US'
+  return [
+    { path: '/work', title: en ? 'Work' : '作品', icon: 'folder-open' },
+    { path: '/writing', title: en ? 'Writing' : '写作', icon: 'file-text', footerIcon: 'notebook-pen' },
+    { path: '/now', title: en ? 'Now' : '近况', icon: 'clock-3', footerIcon: 'activity' },
+    { path: '/map', title: en ? 'Map' : '地图', icon: 'map' }
+  ]
 }
-
-export type NavigationIcon =
-  | 'folder-open'
-  | 'file-text'
-  | 'clock-3'
-  | 'map'
-  | 'circle-user-round'
-  | 'armchair'
-  | 'play'
-  | 'chip'
-
-export interface NavigationItem {
-  title: string
-  href: string
-  icon: NavigationIcon
-}
-
-export const primaryNavigation = (locale: SiteLocale): NavigationItem[] =>
-  locale === 'en-US'
-    ? [
-        { title: 'Work', href: '/en/work', icon: 'folder-open' },
-        { title: 'Writing', href: '/en/writing', icon: 'file-text' },
-        { title: 'Now', href: '/en/now', icon: 'clock-3' },
-        { title: 'Map', href: '/en/map', icon: 'map' },
-        { title: 'About', href: '/en/about', icon: 'circle-user-round' }
-      ]
-    : [
-        { title: '作品', href: '/work', icon: 'folder-open' },
-        { title: '写作', href: '/writing', icon: 'file-text' },
-        { title: '近况', href: '/now', icon: 'clock-3' },
-        { title: '地图', href: '/map', icon: 'map' },
-        { title: '关于', href: '/about', icon: 'circle-user-round' }
-      ]
 
 export const localeMeta = (locale: SiteLocale) =>
   locale === 'en-US'

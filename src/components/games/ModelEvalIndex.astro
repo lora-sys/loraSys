@@ -1,5 +1,5 @@
 ---
-import { buildEvalPage, indexEvalModelViews } from '../../lib/games/catalog'
+import { buildEvalPage } from '../../lib/games/catalog'
 import { reviews } from '../../data/benchmark'
 import { score } from '../../lib/games/benchmark'
 import Benchmark from './Benchmark.astro'
@@ -16,15 +16,13 @@ interface Props {
 const { locale } = Astro.props
 const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
-const base = import.meta.env.BASE_URL
 const title = t('模型评测', 'Model evaluation')
 const lead = t(
   '给不同模型同一道题。看看它们做出了什么，再亲手试一遍。',
   'One prompt, different models. Compare the results and try each build yourself.'
 )
 const labels = en ? ['Scope', 'Flow', 'Design', 'Input', 'Load'] : ['需求', '功能', '视觉', '交互', '性能']
-const { cases, catalog } = buildEvalPage(base, locale)
-const modelViews = indexEvalModelViews(cases)
+const { cases, catalog, modelViews } = buildEvalPage(locale)
 ---
 
 <Layout lang={locale} meta={{ title: `${title} · Lora`, description: lead }}>
@@ -240,9 +238,7 @@ const modelViews = indexEvalModelViews(cases)
 <script type='application/json' data-model-views is:inline set:html={JSON.stringify(modelViews)} />
 
 <script>
-  import type { EvalModelSlide } from '../../lib/games/catalog'
-
-  type ModelViewMap = Record<string, Record<string, EvalModelSlide>>
+  import type { ModelViewMap } from '../../lib/games/catalog'
 
   const viewsNode = document.querySelector<HTMLScriptElement>('[data-model-views]')
   const views = viewsNode ? (JSON.parse(viewsNode.textContent ?? '{}') as ModelViewMap) : {}

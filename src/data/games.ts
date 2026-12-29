@@ -1,14 +1,7 @@
-export type GameLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 
-export interface LocalizedText {
-  'zh-CN': string
-  'en-US': string
-}
-
-export interface LocalizedList {
-  'zh-CN': string[]
-  'en-US': string[]
-}
+export type LocalizedText = Record<SiteLocale, string>
+type LocalizedList = Record<SiteLocale, string[]>
 
 export interface GameScreenshot {
   desktop: string
@@ -52,7 +45,7 @@ export interface EvalCase {
   titleEn: string
   summary: LocalizedText
   promptParagraphs: string[]
-  models: EvalModelVersion[]
+  models: [EvalModelVersion, ...EvalModelVersion[]]
 }
 
 const VENDOR_THREE =

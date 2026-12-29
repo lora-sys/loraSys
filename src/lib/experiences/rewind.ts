@@ -1,6 +1,6 @@
-export type RewindLocale = 'zh-CN' | 'en-US'
+import type { SiteLocale } from '@/i18n/site'
 
-type Localized = Record<RewindLocale, string>
+type Localized = Record<SiteLocale, string>
 
 export interface RewindTimelineLink {
   href: Localized
@@ -59,17 +59,11 @@ export interface RewindPeriod {
   total: number
 }
 
-export interface RewindDeskTrack {
-  name: string
-  artist: string
-  release: string
-}
-
 export interface RewindInput {
   timeline: RewindTimelineInput[]
   articles: RewindArticleInput[]
   projects: RewindProjectInput[]
-  locale: RewindLocale
+  locale: SiteLocale
 }
 
 export const REWIND_PERIOD_LIMIT = 8
@@ -84,7 +78,7 @@ export const monthOf = (date: string): string | null => {
   return `${match[1]}-${match[2]}`
 }
 
-export const monthLabel = (month: string, locale: RewindLocale): string =>
+export const monthLabel = (month: string, locale: SiteLocale): string =>
   new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(
     new Date(`${month}-01T00:00:00Z`)
   )
@@ -94,7 +88,7 @@ export const parseRewindDate = (date: string): Date | null => {
   return Number.isNaN(parsed.getTime()) ? null : parsed
 }
 
-export const dayLabel = (date: string, locale: RewindLocale): string => {
+export const dayLabel = (date: string, locale: SiteLocale): string => {
   const parsed = parseRewindDate(date)
   if (!parsed) return date
   return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
