@@ -359,4 +359,14 @@ const { locale } = Astro.props
   #site-search :global(.pagefind-ui__filter-block:has(input[name='search-kind'])) {
     display: none;
   }
+  #site-search :global(mark) {
+    border-radius: 0.2em;
+    padding-inline: 0.08em;
+    background: hsl(var(--field-amber) / 0.26);
+    color: inherit;
+  }
+  #site-search :global(.pagefind-ui__search-clear) {
+    min-width: 2.75rem;
+    padding-inline: 0.5rem;
+  }
 </style>

@@ -1,0 +1,362 @@
+---
+import { reviewDate, reviews } from '../../data/benchmark'
+import type { GameLocale } from '../../data/games'
+import { standings, weights } from '../../lib/games/benchmark'
+import type { EvalCaseView } from '../../lib/games/catalog'
+
+interface Props {
+  cases: EvalCaseView[]
+  locale: GameLocale
+  labels: string[]
+}
+const { cases, locale, labels } = Astro.props
+const t = (zh: string, en: string) => (locale === 'en-US' ? en : zh)
+const rows = standings(cases, reviews)
+const rules = [
+  t(
+    '需求完成度：每题列出四项可见要求，逐项核对。',
+    'Scope: check the four visible requirements listed under each prompt.'
+  ),
+  t(
+    '功能完整性：进入主流程、执行操作、看到反馈、得到预期结果。',
+    'Function: enter the flow, perform the action, see feedback and reach the expected result.'
+  ),
+  t(
+    '视觉设计：桌面和手机页面各无横溢，手机首屏的具名控件未超出左右边界，且至少一个控件字号达到 14 px。',
+    'Design: no horizontal overflow on desktop or mobile, sampled mobile controls fit the width, and at least one uses type of 14 px or larger.'
+  ),
+  t(
+    '交互体验：首次操作和后续操作各有响应，手机首屏抽取的具名控件短边均达到 24 px，且至少一个达到 44 px。',
+    'Interaction: the first and next actions each respond, sampled mobile controls all measure at least 24 px on their shorter side, and one reaches 44 px.'
+  ),
+  t(
+    '稳定与性能：加载出现画布、重开仍可操作；首次页面加载用时不超过 3 秒、1.5 秒各得一分。',
+    'Reliability: a canvas renders, the build works on reopening, and the first page load takes at most 3 s and at most 1.5 s, one point each.'
+  )
+]
+---
+
+<section class='board' id='benchmark' aria-labelledby='board-title'>
+  <div class='top'>
+    <h2 id='board-title'>Lora Benchmark</h2>
+    <div class='switch' role='group' aria-label={t('选择对比方式', 'Compare by')}>
+      <button type='button' aria-pressed='true' data-compare='means'
+        >{t('综合排名', 'Overall')}</button
+      >
+      <button type='button' aria-pressed='false' data-compare='points'
+        >{t('分题对比', 'By prompt')}</button
+      >
+    </div>
+  </div>
+  <p class='caption'>
+    <time datetime={reviewDate}>{reviewDate}</time>
+    <span
+      >{
+        t(
+          `${cases.length} 题 · ${rows.length} 个模型 · 主流程抽测`,
+          `${cases.length} prompts · ${rows.length} models · Sampled tasks`
+        )
+      }</span
+    >
+  </p>
+  {
+    (['means', 'points'] as const).map((view) => (
+      <div data-view={view} hidden={view !== 'means'}>
+        {view === 'points' && (
+          <p class='key'>
+            {cases.map((item, i) => (
+              <span>
+                {i + 1} · {item.title}
+              </span>
+            ))}
+          </p>
+        )}
+        <ol>
+          {rows.map((row) => (
+            <li>
+              <span class='rank'>
+                {row.rank === null ? '—' : String(row.rank).padStart(2, '0')}
+              </span>
+              <strong>
+                {row.name}
+                {row.total === null && (
+                  <small>
+                    {t('未参排', 'Unranked')} · {row.count}/{cases.length}
+                  </small>
+                )}
+              </strong>
+              <dl>
+                {row[view].map((value, i) => (
+                  <div>
+                    <dt>{view === 'means' ? labels[i] : `Q${i + 1}`}</dt>
+                    <dd>
+                      {value === null ? (
+                        '—'
+                      ) : view === 'means' ? (
+                        value.toFixed(1)
+                      ) : (
+                        <a
+                          href={`#case-${cases[i].id}`}
+                          data-result={row.id}
+                          data-prompt={cases[i].id}
+                          aria-label={`${cases[i].title} · ${row.name} · ${value}`}
+                        >
+                          {value.toFixed(1)}
+                        </a>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <span class='total' aria-label={t('总分', 'Total')}>
+                {row.total?.toFixed(1) ?? '—'}
+                <small>/100</small>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p class='hint'>
+          {view === 'means'
+            ? t(
+                '分项满分 4 分。切到「分题对比」，点分数查看实测记录和作品。',
+                'Dimensions are out of 4. Choose “By prompt” and select a score to inspect the run.'
+              )
+            : t(
+                '点击单题分数，查看该版本的实测记录、原题和作品。',
+                'Select a score to see the notes, original prompt and build.'
+              )}
+        </p>
+      </div>
+    ))
+  }
+  <details>
+    <summary>{t('评分方法与测试范围', 'Scoring and test scope')}</summary>
+    <p>
+      {
+        t(
+          'Mac 上使用同一款 Ego Lite 浏览器，桌面 1366 × 820，手机视口 390 × 844。每项通过得 1 分，每个维度最多 4 分。',
+          'All builds ran in Ego Lite on the same Mac at 1366 × 820 and 390 × 844. Each passed check earns one point, up to four per dimension.'
+        )
+      }
+    </p>
+    <ul>
+      {
+        rules.map((rule, i) => (
+          <li>
+            <b>{weights[i]}%</b> {rule}
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      {
+        t(
+          '单题得分为各维度分数除以 4 后乘权重之和。总分按各题原始分等权平均，保留一位小数，同分并列。缺测或条件不同的版本不计零分，未测齐全部题目的模型不参加总排名。',
+          'Multiply each grade by its weight and divide by four. Average the unrounded prompt scores, then round to one decimal. Equal displayed totals share a rank. Missing or incomparable runs have no score. Only complete sets qualify.'
+        )
+      }
+    </p>
+    <p>
+      {
+        t(
+          '只评价下方列出的任务。加载时间为单次观察，受网络影响。未测完整通关、购票、表单提交或长时间运行。',
+          'Scores cover only the tasks below. Load times are single observations affected by the network. Full playthroughs, checkout, form submission and long sessions were outside the test.'
+        )
+      }
+    </p>
+  </details>
+</section>
+<script>
+  const board = document.querySelector('#benchmark')
+  const options = board?.querySelectorAll<HTMLButtonElement>('[data-compare]') ?? []
+  for (const button of options) {
+    button.onclick = () => {
+      for (const option of options) option.setAttribute('aria-pressed', String(option === button))
+      for (const view of board?.querySelectorAll<HTMLElement>('[data-view]') ?? []) {
+        view.hidden = view.dataset.view !== button.dataset.compare
+      }
+    }
+  }
+</script>
+<style>
+  .board {
+    margin-bottom: clamp(2rem, 5vw, 4rem);
+    font-variant-numeric: tabular-nums;
+    scroll-margin-top: 5rem;
+  }
+  .top,
+  .switch,
+  .caption,
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .top {
+    justify-content: space-between;
+  }
+  h2 {
+    margin: 0;
+    font: 700 clamp(1.55rem, 4vw, 2.1rem)/1.15 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+  .switch {
+    gap: 0.1rem;
+    padding: 0.18rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 2rem;
+    background: hsl(var(--card));
+  }
+  button {
+    min-height: 2.35rem;
+    border: 0;
+    background: transparent;
+    border-radius: 2rem;
+    color: hsl(var(--muted-foreground));
+    font-weight: 600;
+    padding: 0.4rem 1rem;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  button:hover:not([aria-pressed='true']),
+  a:hover,
+  summary:hover {
+    color: hsl(var(--field-amber-text));
+  }
+  .caption,
+  .hint,
+  .key,
+  details {
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: hsl(var(--muted-foreground));
+  }
+  .caption {
+    margin: 0.6rem 0 1.15rem;
+    gap: 0.3rem 1rem;
+  }
+  time,
+  .rank,
+  dd,
+  b {
+    font-family: var(--mono);
+  }
+  .key {
+    margin-bottom: 0.9rem;
+    gap: 0.25rem 1rem;
+  }
+  ol,
+  dl,
+  dd,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  ol {
+    border-top: 1.5px solid hsl(var(--foreground));
+  }
+  ol li {
+    display: grid;
+    grid-template-columns: 2.25rem 1.4fr 3fr 6.75rem;
+    gap: 1rem;
+    align-items: center;
+    min-height: 5.6rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid hsl(var(--foreground) / 0.18);
+  }
+  .rank,
+  b {
+    color: hsl(var(--field-amber-text));
+  }
+  strong {
+    font: 650 1.1rem/1.35 var(--font-display);
+  }
+  dl {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    text-align: center;
+    row-gap: 0.15rem;
+  }
+  dt,
+  small {
+    color: hsl(var(--muted-foreground));
+    font: 500 0.77rem/1.4 var(--font-display);
+    letter-spacing: 0;
+  }
+  dd {
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+  dd a {
+    display: block;
+    color: hsl(var(--field-amber-text));
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+    padding: 0.5rem 0;
+    margin-bottom: -0.25rem;
+  }
+  .total {
+    text-align: right;
+    font: 650 1.9rem/1 var(--font-display);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+  small {
+    margin-left: 0.3rem;
+  }
+  .hint {
+    margin: 1rem 0 0;
+  }
+  summary {
+    width: fit-content;
+    padding: 0.6rem 0;
+    cursor: pointer;
+    font-weight: 650;
+    color: hsl(var(--foreground));
+  }
+  details p {
+    max-width: 54rem;
+    margin: 0.65rem 0;
+  }
+  ul li {
+    display: flex;
+    gap: 0.8rem;
+    margin: 0.35rem 0;
+  }
+  @media (max-width: 850px) {
+    ol li {
+      grid-template-columns: auto 1fr auto;
+      gap: 0.7rem;
+      padding: 1.1rem 0;
+    }
+    dl {
+      grid-row: 2;
+      grid-column: 1/-1;
+    }
+    dt {
+      font-size: 0.72rem;
+      overflow-wrap: anywhere;
+    }
+    dd {
+      font-size: 0.9rem;
+    }
+    .total {
+      font-size: 1.6rem;
+    }
+    .total small {
+      display: none;
+    }
+    strong {
+      font-size: 1rem;
+    }
+    .switch {
+      margin-top: 0.2rem;
+    }
+  }
+</style>

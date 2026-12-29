@@ -53,11 +53,11 @@ export class PlayerController {
     return this.state
   }
 
-  open(targetId: string): void {
+  open(targetId: string, trigger?: PlayerFocusTarget | null): void {
     if (this.state.status !== 'closed') return
     const target = this.targets[targetId]
     if (!target) return
-    this.trigger = this.env.getActiveElement()
+    this.trigger = trigger ?? this.env.getActiveElement()
     this.savedScrollY = this.env.getScrollY()
     this.dispatch({ type: 'open', targetId })
     // Fullscreen must be requested inside the same click gesture.
@@ -69,6 +69,17 @@ export class PlayerController {
       () => this.dispatch({ type: 'fullscreen-denied' })
     )
     this.env.pushHistory(targetId)
+    void this.load(target, this.state.attempt)
+  }
+
+  restore(targetId: string): void {
+    if (this.state.status !== 'closed') return
+    const target = this.targets[targetId]
+    if (!target) return
+    this.trigger = this.env.getActiveElement()
+    this.savedScrollY = this.env.getScrollY()
+    this.dispatch({ type: 'open', targetId })
+    this.dispatch({ type: 'fullscreen-denied' })
     void this.load(target, this.state.attempt)
   }
 

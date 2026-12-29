@@ -22,6 +22,10 @@
 
 写作列表保留自己的角色令牌，强调色为 `hsl(18 77% 33%)`，与全站一致；语言徽章使用轻量边框和圆角。
 
+关于、简历与记录页的操作行共用一套 44px 纸面 pill：`inner-pages.css` 统一 `.about-actions`、`.resume-actions`、`.record-actions` 与 `.resume-note > a`，`ResumePreview` 的阅读/预览控件保持同尺寸与同圆角；页面不再各自定义第二套小按钮。承担文字含义的橘色链接与序号统一使用 `--field-amber-text`（实验来源、近况时间线、X-Ray 来源、评测序号、贡献记录），不在主题表面硬编码 `#b23a2a`。搜索高亮使用 `--field-amber` 淡底，不使用浏览器默认纯黄。
+
+主要触控控件的最小热区为 44px：页头工具、文章目录滑条与抽屉条目、返回顶部、筛选 chip、首页操作、项目卡操作、主题快捷导航、触感反馈、氛围时段按钮、地图缩放（粗指针/窄屏）与分页。正文内联链接保持行内。
+
 ## 字体
 
 - LXGW WenKai：中文展示标题，手写楷体，与英文 Patrick Hand 对应。
@@ -142,8 +146,12 @@ PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node scripts/plum-art.mjs src/as
 
 ## 游戏与模型评测（2026-12）
 
-- 路由与数据：游戏 `/games`（英文 `/en/games`）只收作者作品 `skybound-campaign`；模型评测 `/model-eval`（英文 `/en/model-eval`）按题目组织。数据在 `src/data/games.ts`，纯逻辑与播放器控制器在 `src/lib/games/`。首页首屏锁定只为本次要求的入口留最小例外：`.home-intro nav` 在原有三个入口后追加「游戏」与「模型评测」，并允许这两个入口使用 `.home-action--feature` 胶囊样式与图标徽章增强视觉层级；不重排首屏、文章、翻书或房间。
-- 内容边界：评测当前为 5 题 9 份模型成果（`overloaded-delivery`、`reverse-mini-golf`、`ten-second-clone`、`echo-field` 为双模型；`obsidian` 为单模型），作者游戏 `SKYBOUND · 云海救援` 不进入评测。提示词属于题目，截图与 HTML 属于模型版本；单模型只显示模型名，不做空标签；页面不生成评分、排名或结论。网站案例使用「体验网站 / 全屏体验」，不标为游戏。
-- 共用播放器：`GamePlayer.astro` 只在点击后创建单个隔离 iframe（`sandbox="allow-scripts allow-pointer-lock allow-forms allow-downloads"`，不开放 `allow-same-origin`，隔离持久化与个人票面数据），并在同次手势请求 `.player-shell` 全屏；失败或被拒时保留可退出的站内满视口模式。退出、Esc、返回键与全屏退出都卸载 iframe、清空 `src`、恢复滚动位置与触发按钮焦点；加载失败提供重试与返回。`pagehide` 只在非 bfcache 离开时释放控制器，返回后仍可继续游玩。顶部退出栏位于 iframe 外，不遮挡游戏 HUD；iframe 内滚动、触屏、表单与锚点不被拦截。
-- 托管适配：`public/games/runtime/` 保存 10 份 HTML。`skybound-campaign` 与 4 份 GPT 作品（`overloaded-delivery`、`reverse-mini-golf`、`ten-second-clone`、`echo-field` 的 `gpt-6-3-astra`）为逐字节副本；依赖 CDN 的 Claude 版本只把 three.js r128（MIT）与 Google Fonts 子集字体（SIL OFL 1.1，CSS 内嵌 woff2 data URI 以适配隔离 iframe）改为站内文件，玩法代码未改。截图来自真实运行，存于 `public/images/games/`。
-- 校验与审计：`scripts/lib/seo-audit.mjs` 与 `scripts/audit-rendered-site.py` 把 `dist/games/runtime/**` 视为嵌入式应用而非站点页面；`BaseHead.astro` 的 `frame-src` 允许 `'self'`。`test/games-models.test.mjs` 覆盖 ID 关联、单模型展示、提示词归属、播放器状态机、退出清理、子路径资源与运行时外链检查。
+- 游戏列表 `/games`、`/en/games` 收录云海救援与九洞海岛赛。新作在 `src/data/games.ts` 的 `gameWorks` 登记双语标题、说明、操作、实机截图、运行路径和原件 SHA-256。`src/lib/games/catalog.ts` 生成页面与播放器目录；`src/lib/games/play-link.ts` 读写试玩地址；`player-state.ts` 与 `player-controller.ts` 管理播放器。首页、文章、翻书与既有入口保持原样。
+- 九洞海岛赛 2.0 的独立入口为 `/games?play=island-golf` 和 `/en/games?play=island-golf`。两种语言共用中文原件，英文页解释中文按钮。隔离环境不提供跨局存档保证。选择九洞挑战、三洞短局或自由练习后仍需在游戏中开始；直达和刷新只恢复作品入口。模型评测的三份同题高尔夫与这款作者游戏分别存放。
+- `/model-eval`、`/en/model-eval` 保留 5 道题、15 份模型成果和各自提示词。作者游戏不计分。网站案例使用「体验网站 / 全屏体验」。榜单沿用纸色底、细分隔线、等宽分数和朱红强调；窄屏把分项排到模型名下。点分题分数展开对应题目，选中该模型并移交焦点。切换模型时同步更新评分、观测记录、截图和播放器目标。
+- 在 `src/data/benchmark.ts` 按题目与模型 ID 登记同轮测试的双语任务、操作结果、托管 HTML 的 SHA-256 前 12 位、加载毫秒数、手机控件短边范围和五项原始分。换版本需复测；没有结果就留空，条件不一致用 `excluded` 说明原因。日期使用同一批次的 `reviewDate`。`src/lib/games/benchmark.ts` 按需求、功能、视觉、交互、性能分别占 30%、25%、20%、15%、10% 计算：四个验收点各 1 分，按权重折合百分制。总榜仅收齐全部题目的模型，等权平均后保留一位小数，同分并列。具体抽测项见 `src/components/games/Benchmark.astro`。单次加载受网络影响，结果只覆盖列出的检查点。
+- 接入模型：把 HTML 放到 `public/games/runtime/evals/<case-id>/<model-id>/index.html`，把桌面与手机 WebP 截图放到 `public/images/games/<case-id>-<model-id>-desktop.webp` 和 `-mobile.webp`，再在 `src/data/games.ts` 对应题目的 `models` 里登记 `id`、`name`、`runtimePath`、`screenshots`、`shotStage` 与 `source`（原产物 SHA-256 与托管适配说明）。组件和共用播放器无需改动；新题目同样只增加数据与资源。
+- 共用播放器：`GamePlayer.astro` 只在点击后创建单个隔离 iframe（`sandbox="allow-scripts allow-pointer-lock allow-forms allow-downloads"`，不开放 `allow-same-origin`，隔离持久化与个人票面数据），并在同次手势请求 `.player-shell` 全屏；失败或被拒时保留可退出的站内满视口模式。退出、Esc、返回键与全屏退出都卸载 iframe、清空 `src`、恢复滚动位置与触发入口焦点；加载失败提供重试与返回。`pagehide` 只在非 bfcache 离开时释放控制器，返回后仍可继续游玩。顶部退出栏位于 iframe 外，不遮挡游戏 HUD；iframe 内滚动、触屏、表单与锚点不被拦截。
+- 试玩链接：游戏列表唯一的启动入口是原生 `<a class="game-play">`，外观、位置与文案保持「全屏游玩」/`Play fullscreen`，`href` 指向对应语言与部署前缀的列表地址 `?play=<作品 id>`（如 `/games?play=skybound-campaign`、`/en/games?play=skybound-campaign`），不是整项链接，也不添加分享或复制控件。普通单击或 Enter 仍打开现有播放器并在当前列表页更新地址栏，保留语言前缀、部署前缀、其他查询参数与锚点；浏览器原生右键/长按菜单与修饰键、中键新标签行为不被拦截。复制或粘贴该 `href` 在新标签打开或刷新会直接打开同一作品的原有播放器，并保留游戏自身必要的开始手势。关闭、Esc 或浏览器后退会移除 `play` 参数、恢复焦点与滚动；浏览器前进恢复对应播放器。从外站直达后关闭只替换当前地址，不执行 `history.back()` 退到其他网站；未知 `play` 值回正常列表并清理参数，不拼接任意外部地址。模型评测不写入 `play` 参数，保持原有行为。
+- 托管适配：`public/games/runtime/` 保存 17 份 HTML（2 份作者游戏与 15 份评测版本）。两份作者游戏、GPT 作品与除 Obsidian 外的 DeepSeek 作品为逐字节副本；Claude 版本只把 three.js r128（MIT）与 Google Fonts 子集字体（SIL OFL 1.1，CSS 内嵌 woff2 data URI 以适配隔离 iframe）改为站内文件，玩法代码未改；Obsidian 的 DeepSeek 版本使用会话最终单文件构建，仅移除本地 `file://` 场景跳转到 `./dist/index.html` 的守卫。截图来自真实运行，存于 `public/images/games/`。
+- 校验与审计：`scripts/lib/seo-audit.mjs` 与 `scripts/audit-rendered-site.py` 把 `dist/games/runtime/**` 视为嵌入式应用而非站点页面；`BaseHead.astro` 的 `frame-src` 允许 `'self'`。`scripts/audit-release.mjs` 校验构建后的中英文游戏列表都输出带 `?play=<作品 id>` 的 `href`。`test/games-models.test.mjs` 覆盖 ID 关联、单模型夹具、缺失模型、模型切换、提示词归属、播放器状态机、退出清理、`?play=` 链接解析与 `playHref` 生成、直达恢复、子路径资源与运行时外链检查。

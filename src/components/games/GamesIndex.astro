@@ -1,6 +1,6 @@
 ---
-import { gameWorks } from '@/data/games'
-import { buildPlayerCatalog, publicAsset, workPlayerTarget } from '../../lib/games/catalog'
+import { buildWorkPage } from '../../lib/games/catalog'
+import { playHref, workSlugForTarget } from '../../lib/games/play-link'
 import type { SiteLocale } from '@/i18n/site'
 
 import Layout from '@/layouts/BaseLayout.astro'
@@ -17,10 +17,15 @@ const t = (zh: string, english: string) => (en ? english : zh)
 const base = import.meta.env.BASE_URL
 const title = t('游戏', 'Games')
 const lead = t(
-  '这里放可玩的游戏作品。先看真实飞行画面和玩法，再决定要不要进入全屏试玩。',
-  'Playable game works. Look at real gameplay and controls first, then decide whether to play fullscreen.'
+  '在云海上空驾驶飞机，或在海岛球场拦住一记推杆。选一款，直接在浏览器里玩。',
+  'Fly above the clouds or foil a putt on an island. Pick a game to play in your browser.'
 )
-const catalog = buildPlayerCatalog(base, locale, { includeWorks: true, includeEvals: false })
+const { works, catalog } = buildWorkPage(base, locale)
+const listPath = `${base.replace(/\/+$/, '')}${en ? '/en/games' : '/games'}`
+const workPlayHref = (targetId: string): string => {
+  const slug = workSlugForTarget(targetId)
+  return slug ? playHref(listPath, slug) : listPath
+}
 ---
 
 <Layout lang={locale} meta={{ title: `${title} · Lora`, description: lead }}>
@@ -36,90 +41,88 @@ const catalog = buildPlayerCatalog(base, locale, { includeWorks: true, includeEv
       </header>
 
       {
-        gameWorks.map((work) => {
-          const target = workPlayerTarget(work, base, locale)
-          return (
-            <article class='game-feature' data-game-id={work.id}>
-              <div class='game-visual'>
-                <picture>
-                  <source
-                    media='(max-width: 700px)'
-                    srcset={publicAsset(work.screenshots.mobile, base)}
-                  />
-                  <img
-                    src={publicAsset(work.screenshots.desktop, base)}
-                    alt={work.screenshotAlt[locale]}
-                    width='1440'
-                    height='900'
-                    loading='eager'
-                    decoding='async'
-                  />
-                </picture>
-                <span class='game-visual-tag'>{t('实机画面', 'Gameplay')}</span>
-              </div>
+        works.map((work, index) => (
+          <article class='game-feature' data-game-id={work.id}>
+            <div class='game-visual'>
+              <picture>
+                <source media='(max-width: 700px)' srcset={work.mobile} />
+                <img
+                  src={work.desktop}
+                  alt={work.screenshotAlt}
+                  width='1440'
+                  height='900'
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  decoding='async'
+                />
+              </picture>
+              <span class='game-visual-tag'>{t('实机画面', 'Gameplay')}</span>
+            </div>
 
-              <div class='game-copy'>
-                <p class='game-kicker'>
-                  <Icon name='rocket' size={14} />
-                  {t('作者作品', 'Author work')}
-                </p>
-                <h2>{work.title}</h2>
-                <p class='game-summary'>{work.summary[locale]}</p>
-                <button type='button' class='game-play' data-player-target={target.id}>
-                  <Icon name='play' size={18} />
-                  {t('全屏游玩', 'Play fullscreen')}
-                </button>
-                <p class='game-hint'>
-                  <Icon name='arrow-left' size={14} />
-                  {work.exitHint[locale]}
-                </p>
-              </div>
+            <div class='game-copy'>
+              <p class='game-kicker'>
+                <Icon name='rocket' size={14} />
+                {t('作者作品', 'Author work')}
+              </p>
+              <h2>{work.title}</h2>
+              <p class='game-summary'>{work.summary}</p>
+              <a
+                class='game-play'
+                href={workPlayHref(work.targetId)}
+                data-player-target={work.targetId}
+              >
+                <Icon name='play' size={18} />
+                {t('全屏游玩', 'Play fullscreen')}
+              </a>
+              <p class='game-hint'>
+                <Icon name='arrow-left' size={14} />
+                {work.exitHint}
+              </p>
+            </div>
 
-              <div class='game-guide'>
-                <section class='guide-card'>
-                  <h3>
-                    <Icon name='list' size={16} />
-                    {t('玩法', 'How to play')}
-                  </h3>
-                  <ol>
-                    {work.howToPlay[locale].map((step) => (
-                      <li>{step}</li>
-                    ))}
-                  </ol>
-                </section>
-                <section class='guide-card'>
-                  <h3>
-                    <Icon name='keyboard' size={16} />
-                    {t('键盘与鼠标', 'Keyboard and mouse')}
-                  </h3>
-                  <ul class='control-list'>
-                    {work.keyboardControls[locale].map((item) => (
-                      <li>{item}</li>
-                    ))}
-                  </ul>
-                </section>
-                <section class='guide-card'>
-                  <h3>
-                    <Icon name='hand' size={16} />
-                    {t('触屏', 'Touch')}
-                  </h3>
-                  <ul class='control-list'>
-                    {work.touchControls[locale].map((item) => (
-                      <li>{item}</li>
-                    ))}
-                  </ul>
-                </section>
-                <section class='guide-card'>
-                  <h3>
-                    <Icon name='play' size={16} />
-                    {t('开始', 'Start')}
-                  </h3>
-                  <p>{work.startHint[locale]}</p>
-                </section>
-              </div>
-            </article>
-          )
-        })
+            <div class='game-guide'>
+              <section class='guide-card'>
+                <h3>
+                  <Icon name='list' size={16} />
+                  {t('玩法', 'How to play')}
+                </h3>
+                <ol>
+                  {work.howToPlay.map((step) => (
+                    <li>{step}</li>
+                  ))}
+                </ol>
+              </section>
+              <section class='guide-card'>
+                <h3>
+                  <Icon name='keyboard' size={16} />
+                  {t('键盘与鼠标', 'Keyboard and mouse')}
+                </h3>
+                <ul class='control-list'>
+                  {work.keyboardControls.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </section>
+              <section class='guide-card'>
+                <h3>
+                  <Icon name='hand' size={16} />
+                  {t('触屏', 'Touch')}
+                </h3>
+                <ul class='control-list'>
+                  {work.touchControls.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </section>
+              <section class='guide-card'>
+                <h3>
+                  <Icon name='play' size={16} />
+                  {t('开始', 'Start')}
+                </h3>
+                <p>{work.startHint}</p>
+              </section>
+            </div>
+          </article>
+        ))
       }
 
       <GamePlayer locale={locale} catalog={catalog} />
@@ -177,6 +180,9 @@ const catalog = buildPlayerCatalog(base, locale, { includeWorks: true, includeEv
     border-radius: 20px;
     background: hsl(var(--card));
     box-shadow: 0 18px 40px -32px hsl(var(--foreground) / 0.35);
+  }
+  .game-feature + .game-feature {
+    margin-top: clamp(1.5rem, 4vw, 3rem);
   }
   .game-visual {
     position: relative;
@@ -244,6 +250,7 @@ const catalog = buildPlayerCatalog(base, locale, { includeWorks: true, includeEv
     color: hsl(var(--background));
     font: 650 0.95rem/1.2 var(--font-display);
     cursor: pointer;
+    text-decoration: none;
     touch-action: manipulation;
     transition:
       transform var(--motion-quick) ease,
@@ -252,6 +259,7 @@ const catalog = buildPlayerCatalog(base, locale, { includeWorks: true, includeEv
   .game-play:hover {
     background: hsl(var(--primary));
     border-color: hsl(var(--primary));
+    color: hsl(var(--background));
   }
   .game-play:active {
     transform: translateY(1px);

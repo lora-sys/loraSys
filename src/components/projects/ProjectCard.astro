@@ -863,7 +863,7 @@ const filterAttributes = filterable
 
   .project-actions a {
     display: inline-flex;
-    min-height: 2.3rem;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.34rem;
     border: 1px solid hsl(var(--border));
@@ -894,14 +894,14 @@ const filterAttributes = filterable
   }
 
   .project-actions .contribution-action {
-    border-color: hsl(30 92% 48% / 0.36);
-    color: hsl(24 86% 42%);
+    border-color: hsl(var(--field-amber) / 0.4);
+    color: hsl(var(--field-amber-text));
   }
 
   .project-actions .contribution-action:hover,
   .project-actions .contribution-action:focus-visible {
-    border-color: hsl(30 92% 44% / 0.7);
-    background: hsl(30 92% 48% / 0.1);
+    border-color: hsl(var(--field-amber) / 0.7);
+    background: hsl(var(--field-amber) / 0.1);
   }
 
   @media (max-width: 780px) {

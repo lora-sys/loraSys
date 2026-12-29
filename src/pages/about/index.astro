@@ -300,13 +300,16 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   }
   .about-mobile-toc ul {
     display: grid;
-    gap: 0.55rem;
+    gap: 0.15rem;
     margin: 0;
     padding-left: 1rem;
     color: hsl(var(--muted-foreground));
     font-size: var(--type-body);
   }
   .about-mobile-toc a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
     color: inherit;
     text-decoration: none;
   }
@@ -397,9 +400,6 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
     box-shadow: 0 0 0 3px hsl(var(--field-amber-strong) / 0.12);
   }
   .about-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
     margin-block: 1.4rem 3rem;
   }
   .capability-list {

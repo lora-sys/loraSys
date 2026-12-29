@@ -67,6 +67,13 @@ const t = (zh: string, english: string) => (en ? english : zh)
   import { PlayerController } from '../../lib/games/player-controller'
   import type { PlayerFocusTarget, PlayerFrame } from '../../lib/games/player-controller'
   import type { PlayerCatalog, PlayerTarget } from '../../lib/games/catalog'
+  import {
+    readPlaySlug,
+    targetForPlaySlug,
+    withPlaySlug,
+    withoutPlaySlug,
+    workSlugForTarget
+  } from '../../lib/games/play-link'
 
   const dialog = document.querySelector<HTMLDialogElement>('[data-game-player]')
   const catalogNode = document.querySelector<HTMLScriptElement>('[data-player-catalog]')
@@ -84,13 +91,35 @@ const t = (zh: string, english: string) => (en ? english : zh)
     const backButton = dialog.querySelector<HTMLButtonElement>('[data-player-back]')
 
     if (frameMount && shell && loadingNode && errorNode && exitButton && retryButton && backButton) {
-      const historyTarget = (): string | null => {
+      type HistoryEntryState = Record<string, unknown>
+      const historyState = (): HistoryEntryState | null => {
         const state: unknown = history.state
-        if (state && typeof state === 'object' && 'lorasysPlayer' in state) {
-          const value = (state as { lorasysPlayer?: unknown }).lorasysPlayer
-          return typeof value === 'string' ? value : null
+        return state && typeof state === 'object' ? (state as HistoryEntryState) : null
+      }
+      const historyTarget = (): string | null => {
+        const value = historyState()?.lorasysPlayer
+        return typeof value === 'string' ? value : null
+      }
+      const historyStateWithoutPlayer = (): HistoryEntryState | null => {
+        const state = historyState()
+        if (!state) return null
+        const next = { ...state }
+        delete next.lorasysPlayer
+        delete next.lorasysPlay
+        return Object.keys(next).length ? next : null
+      }
+      const findTrigger = (targetId: string): PlayerFocusTarget | null => {
+        const nodes = document.querySelectorAll<HTMLElement>('[data-player-target]')
+        for (const node of nodes) {
+          if (node.dataset.playerTarget === targetId) return node
         }
         return null
+      }
+      const focusTrigger = (targetId: string): void => {
+        const trigger = findTrigger(targetId)
+        if (trigger && 'focus' in trigger && typeof trigger.focus === 'function') {
+          trigger.focus({ preventScroll: true })
+        }
       }
 
       const controller = new PlayerController(
@@ -146,9 +175,17 @@ const t = (zh: string, english: string) => (en ? english : zh)
             if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
           },
           pushHistory: (targetId) => {
-            history.pushState({ lorasysPlayer: targetId }, '', location.href)
+            const slug = workSlugForTarget(targetId)
+            const nextUrl = slug ? withPlaySlug(location.href, slug) : location.href
+            history.pushState({ lorasysPlayer: targetId, lorasysPlay: 'push' }, '', nextUrl)
           },
-          stepBackHistory: () => history.back(),
+          stepBackHistory: () => {
+            if (historyState()?.lorasysPlay === 'push') {
+              history.back()
+              return
+            }
+            history.replaceState(historyStateWithoutPlayer(), '', withoutPlaySlug(location.href))
+          },
           historyTargetId: historyTarget,
           getScrollY: () => window.scrollY,
           scrollToY: (y) => window.scrollTo(0, y),
@@ -197,8 +234,19 @@ const t = (zh: string, english: string) => (en ? english : zh)
         if (!trigger) return
         const targetId = trigger.dataset.playerTarget
         if (!targetId) return
+        if (trigger instanceof HTMLAnchorElement) {
+          const mouse = event as MouseEvent
+          if (
+            mouse.button !== 0 ||
+            mouse.metaKey ||
+            mouse.ctrlKey ||
+            mouse.shiftKey ||
+            mouse.altKey
+          )
+            return
+        }
         event.preventDefault()
-        controller.open(targetId)
+        controller.open(targetId, trigger)
       })
       exitButton.addEventListener('click', () => controller.close())
       backButton.addEventListener('click', () => controller.close())
@@ -218,10 +266,50 @@ const t = (zh: string, english: string) => (en ? english : zh)
       document.addEventListener('fullscreenchange', () => {
         controller.handleFullscreenChange(Boolean(document.fullscreenElement))
       })
-      window.addEventListener('popstate', () => controller.handleHistoryBack())
+      const syncFromHistory = (): void => {
+        const slug = readPlaySlug(location.href)
+        const targetId = targetForPlaySlug(catalog, slug)
+        const state = controller.getState()
+        if (targetId) {
+          if (state.status === 'closed') {
+            focusTrigger(targetId)
+            controller.restore(targetId)
+          } else if (state.targetId !== targetId) {
+            controller.close({ fromHistory: true })
+            focusTrigger(targetId)
+            controller.restore(targetId)
+          }
+          return
+        }
+        if (state.status !== 'closed') {
+          controller.handleHistoryBack()
+          return
+        }
+        if (slug !== null) {
+          history.replaceState(historyStateWithoutPlayer(), '', withoutPlaySlug(location.href))
+        }
+      }
+      window.addEventListener('popstate', syncFromHistory)
       window.addEventListener('pagehide', (event) => {
         if (!event.persisted) controller.dispose()
       })
+
+      const initialSlug = readPlaySlug(location.href)
+      const initialTargetId = targetForPlaySlug(catalog, initialSlug)
+      if (initialTargetId) {
+        const state = historyState()
+        if (state?.lorasysPlay !== 'push' || state?.lorasysPlayer !== initialTargetId) {
+          history.replaceState(
+            { ...(state ?? {}), lorasysPlayer: initialTargetId, lorasysPlay: 'direct' },
+            '',
+            location.href
+          )
+        }
+        focusTrigger(initialTargetId)
+        controller.restore(initialTargetId)
+      } else if (initialSlug !== null) {
+        history.replaceState(historyStateWithoutPlayer(), '', withoutPlaySlug(location.href))
+      }
     }
   }
 </script>
