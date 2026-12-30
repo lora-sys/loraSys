@@ -1,19 +1,10 @@
 ---
-import { type CollectionEntry, render } from 'astro:content'
+import { render, type CollectionEntry } from 'astro:content'
 
-import { getRecentPosts } from '@/utils/blog'
 import PostLayout from '@/layouts/BlogPost.astro'
-import ArticleQuote from '@/components/blog/mdx/ArticleQuote.astro'
-import ArticleTable from '@/components/blog/mdx/ArticleTable.astro'
-import ArchitectureStack from '@/components/blog/mdx/ArchitectureStack.astro'
-import Callout from '@/components/blog/mdx/Callout.astro'
-import ComparePanel from '@/components/blog/mdx/ComparePanel.astro'
-import DataChart from '@/components/blog/mdx/DataChart.astro'
-import EvidenceFlow from '@/components/blog/mdx/EvidenceFlow.astro'
-import OptionTabs from '@/components/blog/mdx/OptionTabs.astro'
-import ProcessSteps from '@/components/blog/mdx/ProcessSteps.astro'
-import StatStrip from '@/components/blog/mdx/StatStrip.astro'
-import TraceExplorer from '@/components/blog/mdx/TraceExplorer.astro'
+import { mdxComponents } from '@/components/blog/mdx/components'
+import { articleLanguage } from '@/utils/article-translations'
+import { getRecentPosts } from '@/utils/blog'
 
 export const prerender = true
 
@@ -31,19 +22,7 @@ type Props = {
 }
 
 const { post, posts } = Astro.props
-const mdxComponents = {
-  blockquote: ArticleQuote,
-  table: ArticleTable,
-  ArchitectureStack,
-  Callout,
-  ComparePanel,
-  DataChart,
-  EvidenceFlow,
-  OptionTabs,
-  ProcessSteps,
-  StatStrip,
-  TraceExplorer
-}
+Astro.locals.articleLanguage = articleLanguage(post)
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 
