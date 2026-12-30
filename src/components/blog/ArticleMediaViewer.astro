@@ -35,7 +35,7 @@ const en = locale === 'en-US'
     let triggerMedia: Element | null = null
     let closing = false
     const animateOpen = (el: Element, from: DOMRect) => {
-      if (reduced.matches || !(el instanceof HTMLElement)) return
+      if (reduced.matches) return
       const to = el.getBoundingClientRect()
       if (!to.width || !to.height || !from.width || !from.height) return
       const scale = Math.min(1, from.width / to.width)
@@ -53,7 +53,7 @@ const en = locale === 'en-US'
       if (!viewer.open || closing) return
       const el = body.firstElementChild
       const target = triggerMedia instanceof Element ? triggerMedia : trigger
-      if (reduced.matches || !(el instanceof HTMLElement) || !target || !target.isConnected) {
+      if (reduced.matches || !el || !target?.isConnected) {
         viewer.close()
         return
       }
@@ -82,7 +82,10 @@ const en = locale === 'en-US'
         })
     }
     const enhance = () => {
-      content.querySelectorAll<HTMLElement>('img, .mermaid-diagram svg').forEach((media) => {
+      const mediaElements = content.querySelectorAll<HTMLImageElement | SVGSVGElement>(
+        'img, .mermaid-diagram svg'
+      )
+      mediaElements.forEach((media) => {
         if (media.closest('a, button') || media.dataset.mediaEnhanced) return
         media.dataset.mediaEnhanced = 'true'
         const description =
@@ -106,19 +109,15 @@ const en = locale === 'en-US'
           trigger = button
           triggerMedia = media
           const sourceRect = media.getBoundingClientRect()
-          let expanded = media.cloneNode(true) as HTMLElement | SVGElement
+          const expanded = media.cloneNode(true) as typeof media
           expanded.removeAttribute('id')
-          if (media instanceof SVGElement) {
-            const image = new Image()
-            image.alt = description
-            image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(media))}`
-            image.className = 'expanded-diagram'
-            expanded = image
-          }
-          if (expanded instanceof HTMLImageElement) {
+          if (expanded instanceof SVGSVGElement) {
+            const width = expanded.viewBox.baseVal.width
+            expanded.style.minWidth = `${width}px`
+            expanded.style.maxWidth = `${width * 2}px`
+          } else {
             expanded.removeAttribute('srcset')
             expanded.removeAttribute('sizes')
-            if (media instanceof HTMLImageElement) expanded.src = media.src
           }
           body.replaceChildren(expanded)
           caption.textContent = description
@@ -155,7 +154,6 @@ const en = locale === 'en-US'
       )
         requestClose()
     })
-    document.addEventListener('article-diagram-ready', enhance)
     enhance()
   }
 </script>
@@ -232,22 +230,11 @@ const en = locale === 'en-US'
     padding: 1rem;
     overscroll-behavior: contain;
   }
-  .media-viewer-body img {
+  .media-viewer-body :is(img, svg) {
     display: block;
     max-width: 100%;
     height: auto;
     margin: auto;
-  }
-  .media-viewer-body svg {
-    display: block;
-    width: max(100%, 50rem);
-    max-width: none !important;
-    height: auto;
-    margin: auto;
-  }
-  .media-viewer-body .expanded-diagram {
-    width: max(100%, 50rem);
-    max-width: none;
   }
   @media print {
     .article-media-viewer {

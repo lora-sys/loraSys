@@ -6,6 +6,7 @@ import { withBasePath } from '@/i18n/site'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
+import { originalArticleId } from '@/utils/article-translations'
 import { writingLabel } from '@/utils/writing'
 import type { buildWritingRoute } from '@/utils/writing-index'
 
@@ -23,8 +24,6 @@ type Props = ReturnType<typeof buildWritingRoute>['props'] & {
 const {
   page,
   collectionsCount,
-  archiveCount,
-  bilingualPairs,
   featuredPosts,
   startHere,
   activeLanguage,
@@ -45,15 +44,13 @@ const curation: Record<string, { theme: string; whyRead: string }> = {
     whyRead: '从一次多智能体运行时构建，看产品原型、事件流和链上结算如何真正接起来。'
   }
 }
-const featuredForView = (page.currentPage === 1 ? featuredPosts : [])
-  .slice(0, 3)
-  .map((post) => ({
-    post,
-    ...(curation[post.data.translationOf ?? post.id] ?? {
-      theme: 'Build Notes',
-      whyRead: '一篇来自公开构建过程的技术记录。'
-    })
-  }))
+const featuredForView = (page.currentPage === 1 ? featuredPosts : []).map((post) => ({
+  post,
+  ...(curation[originalArticleId(post)] ?? {
+    theme: 'Build Notes',
+    whyRead: '一篇来自公开构建过程的技术记录。'
+  })
+}))
 const startHereForView = page.currentPage === 1 ? startHere : []
 const languageTitle =
   activeLanguage === 'zh-CN' ? '中文文章' : activeLanguage === 'en-US' ? '英文文章' : '全部文章'
@@ -79,10 +76,10 @@ const languageFilters = [
     active: activeLanguage === 'zh-CN',
     lang: 'zh-CN'
   },
-  { title: '英文', href: '/en/writing', active: false, lang: 'en-US' }
+  { title: '英文', href: '/en/writing', active: activeLanguage === 'en-US', lang: 'en-US' }
 ]
 const rows = page.data
-const countLabel = `共 ${collectionsCount} 篇${bilingualPairs > 0 ? ` · ${bilingualPairs} 组双语` : ''} · 列表 ${archiveCount} 篇`
+const showLatest = rows.length > 0 && (startHereForView.length > 0 || featuredForView.length > 0)
 const yearGroups = new Map<number, CollectionEntry<'blog'>[]>()
 for (const post of rows) {
   const year = post.data.publishDate.getUTCFullYear()
@@ -99,12 +96,28 @@ for (const post of rows) {
       {!compactHeader && <p class='column-name'>Field notes</p>}
       {
         !compactHeader && (
-          <img class='column-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
+          <img
+            class='column-art'
+            src={withBasePath('/favicon/lora-mark-180.png')}
+            width={288}
+            height={288}
+            alt=''
+            loading='eager'
+          />
         )
       }
       <h1>{compactHeader ? meta.title : '写作'}</h1>
       {!compactHeader && <p class='intro'>写 AI Agent、工程实践和开源项目，记录每次尝试的得失。</p>}
-      <p class='edition' aria-label={countLabel}>{countLabel}</p>
+      <div class='edition'>
+        <span>共 {collectionsCount} 篇</span>
+        {
+          showLatest && (
+            <a href='#content'>
+              跳到最新 <Icon name='arrow-down' size={14} />
+            </a>
+          )
+        }
+      </div>
     </header>
 
     <nav class='writing-toolbar' aria-label='写作页导航'>
@@ -142,31 +155,41 @@ for (const post of rows) {
     }
 
     {
-      page.data.length === 0 ? (
+      collectionsCount === 0 ? (
         <div class='empty-state'>
           <p>暂时没有符合条件的文章。</p>
           {activeLanguage && <a href={withBasePath(browseBase)}>查看全部语言</a>}
           <a href={withBasePath('/writing')}>清除全部筛选</a>
         </div>
       ) : (
-        <section class='all-notes' id='content' aria-label={`${languageTitle} 文章列表`}>
-          {[...yearGroups].map(([year, posts]) => (
-            <section class='year-group' aria-labelledby={`year-${year}`}>
-              <h2 id={`year-${year}`}>{year}年</h2>
-              <ul class='post-list'>
-                {posts.map((post) => (
-                  <BlogPostCard {post} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {(prev || next) && (
-            <nav class='items-center' aria-label='文章分页'>
-              {prev && <a class='me-auto py-2' href={prev}>上一页</a>}
-              {next && <a class='ms-auto py-2' href={next}>下一页</a>}
-            </nav>
-          )}
-        </section>
+        rows.length > 0 && (
+          <section class='all-notes' id='content' tabindex='-1' aria-label={languageTitle}>
+            {[...yearGroups].map(([year, posts]) => (
+              <section class='year-group' aria-labelledby={`year-${year}`}>
+                <h2 id={`year-${year}`}>{year}年</h2>
+                <ul class='post-list'>
+                  {posts.map((post) => (
+                    <BlogPostCard {post} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {(prev || next) && (
+              <nav class='items-center' aria-label='文章分页'>
+                {prev && (
+                  <a class='me-auto py-2' href={prev}>
+                    上一页
+                  </a>
+                )}
+                {next && (
+                  <a class='ms-auto py-2' href={next}>
+                    下一页
+                  </a>
+                )}
+              </nav>
+            )}
+          </section>
+        )
       )
     }
   </main>
@@ -195,9 +218,25 @@ for (const post of rows) {
   }
 
   .edition {
-    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--wi-space-6);
     color: var(--wi-muted);
     font-size: var(--wi-size-meta);
+  }
+
+  .edition a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    color: var(--wi-accent);
+  }
+
+  .edition a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   .writing-toolbar {
@@ -215,7 +254,6 @@ for (const post of rows) {
     min-height: 2.75rem;
     align-items: center;
     gap: 0.4rem;
-    color: var(--wi-accent) !important;
   }
   .language-filter {
     display: flex;

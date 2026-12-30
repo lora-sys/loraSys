@@ -12,7 +12,7 @@ export interface PagefindResultData {
   raw_content?: string
   locations?: number[]
   sub_results?: PagefindSubResult[]
-  meta?: { title?: string; [key: string]: unknown }
+  meta?: { title?: string; description?: string; [key: string]: unknown }
   [key: string]: unknown
 }
 
@@ -21,17 +21,24 @@ const SENTENCE_CLOSERS = new Set(['”', '’', '」', '』', '）', ')', '】',
 const MAX_EXCERPT_LENGTH = 320
 
 function decodeEntities(value: string): string {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (match, entity: string) => {
-    const key = entity.toLowerCase()
-    if (key === 'amp') return '&'
-    if (key === 'lt') return '<'
-    if (key === 'gt') return '>'
-    if (key === 'quot') return '"'
-    if (key === 'apos') return "'"
-    if (key === 'nbsp') return ' '
-    const code = key.startsWith('#x') ? Number.parseInt(key.slice(2), 16) : Number.parseInt(key.slice(1), 10)
-    return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
-  })
+  return value.replace(
+    /&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,
+    (match, entity: string) => {
+      const key = entity.toLowerCase()
+      if (key === 'amp') return '&'
+      if (key === 'lt') return '<'
+      if (key === 'gt') return '>'
+      if (key === 'quot') return '"'
+      if (key === 'apos') return "'"
+      if (key === 'nbsp') return ' '
+      const code = key.startsWith('#x')
+        ? Number.parseInt(key.slice(2), 16)
+        : Number.parseInt(key.slice(1), 10)
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : match
+    }
+  )
 }
 
 function escapeHtml(value: string): string {
@@ -96,7 +103,7 @@ function sentenceEnd(content: string, from: number): number {
   return content.length
 }
 
-function plainExcerptText(html: string): string {
+export function plainExcerptText(html: string): string {
   return parseExcerpt(html).text.replace(/\s+/g, ' ').trim()
 }
 
@@ -157,7 +164,9 @@ function findAnchorStart(
   let found = first
   while (found !== -1) {
     const aligned = parsed.marks.every((mark) =>
-      offsets.some((offset) => offset >= found + mark.start - leading && offset < found + mark.end - leading)
+      offsets.some(
+        (offset) => offset >= found + mark.start - leading && offset < found + mark.end - leading
+      )
     )
     if (aligned) {
       matches += 1
@@ -245,10 +254,19 @@ export function completePagefindResult(result: PagefindResultData): PagefindResu
   const content = typeof result.content === 'string' ? result.content : ''
   if (!content) return result
   const rawContent = typeof result.raw_content === 'string' ? result.raw_content : undefined
-  const next: PagefindResultData = { ...result }
-  if (typeof result.excerpt === 'string') {
-    next.excerpt = completePagefindExcerpt(result.excerpt, content, result.locations, rawContent)
+  const { description, ...meta } = result.meta ?? {}
+  const { title } = meta
+  const complete = (excerpt: string, locations?: number[]) => {
+    const html = completePagefindExcerpt(excerpt, content, locations, rawContent)
+    if (title && description) {
+      const { text, marks } = parseExcerpt(html)
+      if (text.startsWith(title) && marks.every((mark) => mark.end <= title.length))
+        return escapeHtml(description)
+    }
+    return html
   }
+  const next: PagefindResultData = { ...result, meta }
+  if (typeof result.excerpt === 'string') next.excerpt = complete(result.excerpt, result.locations)
   if (Array.isArray(result.sub_results)) {
     const rootUrl = result.meta?.url || result.url
     const hasRoot = result.sub_results[0]?.url === rootUrl
@@ -259,7 +277,7 @@ export function completePagefindResult(result: PagefindResultData): PagefindResu
         typeof sub.excerpt === 'string'
           ? {
               ...sub,
-              excerpt: completePagefindExcerpt(sub.excerpt, content, sub.locations, rawContent)
+              excerpt: complete(sub.excerpt, sub.locations)
             }
           : sub
       )

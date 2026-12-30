@@ -3,7 +3,9 @@
 import type { MarkdownHeading } from 'astro'
 import type { SiteLocale } from '@/i18n/site'
 import { text } from '@/i18n/ui'
+
 import { generateToc } from '@/utils/toc'
+
 import TOCHeading from './TOCHeading.astro'
 
 interface Props {
@@ -42,18 +44,34 @@ const sectionLabel = text(locale, '跳转到章节', 'Go to section')
       const bar = link.previousElementSibling
       if (!heading || !content.contains(heading) || !(bar instanceof HTMLElement)) return []
 
+      return [{ heading, bar }]
+    })
+
+    for (const link of links) {
+      const slug = link.getAttribute('href')?.slice(1)
+      const heading = slug && document.getElementById(slug)
+      if (!heading || !content.contains(heading)) continue
       link.addEventListener('click', (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        )
+          return
         event.preventDefault()
-        history.pushState(null, '', link.hash)
+        const mobile = link.closest<HTMLDetailsElement>('[data-mobile-toc]')
+        if (mobile) mobile.open = false
+        if (location.hash !== link.hash) history.pushState(null, '', link.hash)
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-        scrollingTo = reduced ? undefined : heading
-        heading.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' })
+        scrollingTo = reduced || mobile ? undefined : heading
+        heading.scrollIntoView({ behavior: scrollingTo ? 'smooth' : 'instant' })
         heading.tabIndex = -1
         heading.focus({ preventScroll: true })
       })
-      return [{ heading, bar }]
-    })
+    }
 
     let activeIndex = -1
     const update = () => {

@@ -11,72 +11,77 @@ const { title, items, source } = Astro.props
 const entries = items
   .split('|')
   .map((item) => {
-    const [label = '', summary = '', detailText = ''] = item.split('::', 3).map((part) => part.trim())
+    const [label = '', summary = '', detailText = ''] = item
+      .split('::', 3)
+      .map((part) => part.trim())
     return {
       label,
       summary,
-      details: detailText.split(';;').map((part) => part.trim()).filter(Boolean)
+      details: detailText
+        .split(';;')
+        .map((part) => part.trim())
+        .filter(Boolean)
     }
   })
   .filter((item) => item.label && item.summary)
   .slice(0, 4)
 const tabSetId = `mdx-option-tabs-${randomUUID()}`
-const isEnglish = Astro.url.pathname.split('/').includes('en')
+const isEnglish = Astro.locals.articleLanguage === 'en-US'
 ---
 
-{entries.length > 0 && (
-  <section class='mdx-option-tabs not-prose' data-option-tabs>
-    {title && <h3>{title}</h3>}
-    <div
-      class='mdx-option-tablist'
-      role='tablist'
-      aria-label={title ?? (isEnglish ? 'Options' : '选项')}
-      data-option-tablist
-      data-localized-label={title ? undefined : 'true'}
-      data-label-en='Options'
-      data-label-zh='选项'
-    >
-      {entries.map((item, index) => (
-        <button
-          type='button'
-          role='tab'
-          class='mdx-option-tab'
-          id={`${tabSetId}-tab-${index}`}
-          data-option-tab
-          data-index={index}
-          aria-controls={`${tabSetId}-panel-${index}`}
-          aria-selected={index === 0 ? 'true' : 'false'}
-          tabindex={index === 0 ? 0 : -1}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
+{
+  entries.length > 0 && (
+    <section class='mdx-option-tabs not-prose' data-option-tabs>
+      {title && <h3>{title}</h3>}
+      <div
+        class='mdx-option-tablist'
+        role='tablist'
+        aria-label={title ?? (isEnglish ? 'Options' : '选项')}
+      >
+        {entries.map((item, index) => (
+          <button
+            type='button'
+            role='tab'
+            class='mdx-option-tab'
+            id={`${tabSetId}-tab-${index}`}
+            data-option-tab
+            data-index={index}
+            aria-controls={`${tabSetId}-panel-${index}`}
+            aria-selected={index === 0 ? 'true' : 'false'}
+            tabindex={index === 0 ? 0 : -1}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
-    <div class='mdx-option-panels'>
-      {entries.map((item, index) => (
-        <article
-          role='tabpanel'
-          class='mdx-option-panel'
-          id={`${tabSetId}-panel-${index}`}
-          data-option-panel
-          aria-labelledby={`${tabSetId}-tab-${index}`}
-          data-active={index === 0 ? 'true' : undefined}
-          hidden={index !== 0}
-        >
-          <strong>{item.summary}</strong>
-          {item.details.length > 0 && (
-            <ul>
-              {item.details.map((detail) => <li>{detail}</li>)}
-            </ul>
-          )}
-        </article>
-      ))}
-    </div>
+      <div class='mdx-option-panels'>
+        {entries.map((item, index) => (
+          <article
+            role='tabpanel'
+            class='mdx-option-panel'
+            id={`${tabSetId}-panel-${index}`}
+            data-option-panel
+            aria-labelledby={`${tabSetId}-tab-${index}`}
+            data-active={index === 0 ? 'true' : undefined}
+            hidden={index !== 0}
+          >
+            <strong>{item.summary}</strong>
+            {item.details.length > 0 && (
+              <ul>
+                {item.details.map((detail) => (
+                  <li>{detail}</li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+      </div>
 
-    {source && <p class='mdx-option-source'>{source}</p>}
-  </section>
-)}
+      {source && <p class='mdx-option-source'>{source}</p>}
+    </section>
+  )
+}
 
 <script>
   const setupOptionTabs = () => {
@@ -86,14 +91,6 @@ const isEnglish = Astro.url.pathname.split('/').includes('en')
       const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-option-tab]'))
       const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-option-panel]'))
       if (!tabs.length || tabs.length !== panels.length) return
-      const tablist = root.querySelector<HTMLElement>('[data-option-tablist]')
-      if (tablist?.dataset.localizedLabel === 'true') {
-        const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
-        tablist.setAttribute(
-          'aria-label',
-          isEnglish ? tablist.dataset.labelEn ?? 'Options' : tablist.dataset.labelZh ?? '选项'
-        )
-      }
 
       const activate = (index: number, moveFocus = false) => {
         const safeIndex = Math.max(0, Math.min(index, tabs.length - 1))

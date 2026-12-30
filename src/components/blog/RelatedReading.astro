@@ -14,23 +14,22 @@ interface Props {
 }
 
 const { post, posts } = Astro.props
-const isChinese = post.data.language !== 'en-US'
+const locale = articleLanguage(post)
+const isChinese = locale === 'zh-CN'
 const currentTopics = new Set(post.data.topics)
 const related = posts
   .filter(
     (candidate) =>
       originalArticleId(candidate) !== originalArticleId(post) &&
-      articleLanguage(candidate) === articleLanguage(post)
+      articleLanguage(candidate) === locale
   )
   .map((candidate) => {
     const sharedTopics = candidate.data.topics.filter((tag) => currentTopics.has(tag))
-    const sameLanguage = candidate.data.language === post.data.language
     return {
       candidate,
       sharedTopics,
       score:
         sharedTopics.length * 3 +
-        (sameLanguage ? 1 : 0) +
         (candidate.data.contentType === post.data.contentType ? 2 : 0) +
         (post.data.series && candidate.data.series === post.data.series ? 6 : 0)
     }
@@ -57,18 +56,18 @@ const related = posts
             <a href={withBasePath(`/blog/${candidate.id}`)}>
               <div class='meta'>
                 <LocalDate
-                  locale={isChinese ? 'zh-CN' : 'en-US'}
+                  {locale}
                   date={candidate.data.updatedDate ?? candidate.data.publishDate}
                 />
-                <LanguageBadge language={candidate.data.language} compact />
+                <LanguageBadge language={locale} compact />
               </div>
-              <h3 lang={candidate.data.language}>{candidate.data.title}</h3>
-              <p lang={candidate.data.language}>{candidate.data.description}</p>
+              <h3 lang={locale}>{candidate.data.title}</h3>
+              <p lang={locale}>{candidate.data.description}</p>
               <span class='reason'>
                 {isChinese ? '相关主题：' : 'Shared topics:'}{' '}
                 {sharedTopics
                   .slice(0, 2)
-                  .map((topic) => writingLabel('topic', topic, isChinese ? 'zh-CN' : 'en-US'))
+                  .map((topic) => writingLabel('topic', topic, locale))
                   .join(' / ')}
               </span>
             </a>

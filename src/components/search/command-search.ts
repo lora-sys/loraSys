@@ -1,7 +1,11 @@
 import { localizedPath, siteBase, withBasePath, type SiteLocale } from '@/i18n/site'
 
 import { searchKindForPath } from '@/utils/search'
-import { completePagefindResult, type PagefindResultData } from '@/utils/search-excerpt'
+import {
+  completePagefindResult,
+  plainExcerptText,
+  type PagefindResultData
+} from '@/utils/search-excerpt'
 
 export type CommandResultKind = 'project' | 'article' | 'lab' | 'page'
 
@@ -211,11 +215,6 @@ function canonicalResultUrl(value: string): URL | undefined {
   return url
 }
 
-function plainExcerpt(value: string): string {
-  const document = new DOMParser().parseFromString(value, 'text/html')
-  return (document.body.textContent ?? '').replace(/\s+/g, ' ').trim()
-}
-
 export async function loadPagefind(): Promise<PagefindModule> {
   if (!pagefindPromise) {
     pagefindPromise = (async () => {
@@ -231,10 +230,7 @@ export async function loadPagefind(): Promise<PagefindModule> {
   return pagefindPromise
 }
 
-async function searchPagefind(
-  query: string,
-  limit: number
-): Promise<CommandSearchResult[]> {
+async function searchPagefind(query: string, limit: number): Promise<CommandSearchResult[]> {
   const pagefind = await loadPagefind()
   const response = await pagefind.search(query)
   const results = await Promise.all(
@@ -253,7 +249,7 @@ async function searchPagefind(
             url.pathname.split('/').filter(Boolean).at(-1) ||
             url.hostname,
           url: `${url.pathname}${url.hash}`,
-          excerpt: plainExcerpt(data.excerpt ?? ''),
+          excerpt: plainExcerptText(data.excerpt ?? ''),
           kind
         }
       })

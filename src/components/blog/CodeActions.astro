@@ -2,9 +2,7 @@
 <script>
   const english = document.documentElement.lang.startsWith('en')
   const status = document.querySelector<HTMLElement>('[data-code-feedback]')
-  const copyLabel = english ? 'Copy code' : '复制代码'
   const expandedLabel = english ? 'Collapse code' : '收起代码'
-  const collapsedLabel = english ? 'Expand code' : '展开代码'
   const scrollLabel = english ? 'Scroll horizontally to read the full code' : '横向滚动查看完整代码'
   const updateCodeScroll = (target: Element) => {
     const hint = target.parentElement?.querySelector<HTMLElement>('[data-code-scroll-hint]')
@@ -49,7 +47,7 @@
     if (event.key === 'Escape' && status) status.textContent = ''
   })
   document.querySelectorAll<HTMLButtonElement>('[data-code-copy]').forEach((button) => {
-    button.setAttribute('aria-label', copyLabel)
+    const copyLabel = button.getAttribute('aria-label') ?? ''
     let resetTimer: number | undefined
     button.addEventListener('click', async () => {
       button.disabled = true
@@ -78,18 +76,14 @@
     })
   })
   document.querySelectorAll<HTMLButtonElement>('[data-code-collapse]').forEach((button) => {
-    const update = () => {
-      const expanded = !button.parentElement?.classList.contains('collapsed')
+    const collapsedLabel = button.getAttribute('aria-label') ?? ''
+    button.addEventListener('click', () => {
+      const expanded = !button.parentElement?.classList.toggle('collapsed')
       button.setAttribute('aria-expanded', String(expanded))
       button.setAttribute('aria-label', expanded ? expandedLabel : collapsedLabel)
       const label = button.querySelector('.desc')
       if (label) label.textContent = expanded ? expandedLabel : collapsedLabel
-    }
-    button.addEventListener('click', () => {
-      button.parentElement?.classList.toggle('collapsed')
-      update()
     })
-    update()
   })
 </script>
 <style>

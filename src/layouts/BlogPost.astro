@@ -6,28 +6,28 @@ import { getProjectsForStory } from '@/data/project-stories'
 import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { text } from '@/i18n/ui'
-import { personId } from '@/utils/seo'
-import config from '@/site-config'
 
-import TOC from '@/components/blog/TOC.astro'
 import PageLayout from '@/layouts/ContentLayout.astro'
 import ArticleAttribution from '@/components/blog/ArticleAttribution.astro'
-import Icon from '@/components/ui/Icon.astro'
 import ArticleFieldNote from '@/components/blog/ArticleFieldNote.astro'
 import ArticleHero from '@/components/blog/ArticleHero.astro'
 import ArticleMediaViewer from '@/components/blog/ArticleMediaViewer.astro'
 import RelatedReading from '@/components/blog/RelatedReading.astro'
+import TOC from '@/components/blog/TOC.astro'
 import GiscusComments from '@/components/community/GiscusComments.astro'
+import Icon from '@/components/ui/Icon.astro'
 import {
   adjacentPublishedArticles,
   alternateArticle,
   articleLanguage,
   originalArticleId
 } from '@/utils/article-translations'
+import { personId } from '@/utils/seo'
 import { writingLabel } from '@/utils/writing'
 import mediaWorkbenchMargin from '@/assets/lora-visual/v2/lora-v2-media-workbench.webp'
 import readingMarker from '@/assets/lora-visual/v2/lora-v2-reading-marker.webp'
 import shipLogFragment from '@/assets/lora-visual/v2/lora-v2-shipping-log.webp'
+import config from '@/site-config'
 
 // Plugin styles: only math articles pay for KaTeX's stylesheet.
 const articleBody = Astro.props.post.body ?? ''
@@ -40,15 +40,13 @@ interface Props {
   posts: CollectionEntry<'blog'>[]
   headings: MarkdownHeading[]
   readingMinutes: number
-  lang?: string
 }
 
 const {
   post: { data },
   posts,
   headings,
-  readingMinutes,
-  lang = data.language
+  readingMinutes
 } = Astro.props
 
 const {
@@ -61,7 +59,7 @@ const {
   comment: enableComment
 } = data
 
-const locale: SiteLocale = lang === 'en-US' ? 'en-US' : 'zh-CN'
+const locale: SiteLocale = articleLanguage(Astro.props.post)
 const translation = alternateArticle(Astro.props.post, posts)
 const alternatePath = translation ? `/blog/${translation.id}` : undefined
 const writingIndex = locale === 'en-US' ? '/en/writing/language/en-US' : '/writing'
@@ -96,7 +94,7 @@ const articleJsonLd = {
   '@type': 'BlogPosting',
   headline: title,
   description,
-  inLanguage: lang || 'zh-CN',
+  inLanguage: locale,
   datePublished: publishDate.toISOString(),
   dateModified: articleDate,
   image: socialImageUrl,
@@ -109,7 +107,7 @@ const articleJsonLd = {
   url: canonicalUrl.href
 }
 const breadcrumbLabels =
-  lang === 'en-US' ? { home: 'Home', writing: 'Writing' } : { home: '首页', writing: '写作' }
+  locale === 'en-US' ? { home: 'Home', writing: 'Writing' } : { home: '首页', writing: '写作' }
 const breadcrumbJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -126,9 +124,10 @@ const { newer: previousPost, older: nextPost } = adjacentPublishedArticles(Astro
 const linkedRepositories = getProjectsForStory(`/blog/${originalArticleId(Astro.props.post)}`)
 const linkedProjects = projects.filter((project) => linkedRepositories.includes(project.repository))
 const denseToc = headings.length > 36
-const tocOverview = headings.filter((heading) => heading.depth <= 2).slice(0, 8)
+const mainDepth = Math.min(...headings.map(({ depth }) => depth))
+const tocOverview = headings.filter(({ depth }) => depth === mainDepth)
 const tocLabels =
-  lang === 'en-US'
+  locale === 'en-US'
     ? { overview: 'Reading map', full: 'Full document map', sections: 'sections' }
     : { overview: '阅读地图', full: '展开完整目录', sections: '个章节' }
 const articleFieldNote = {
@@ -162,7 +161,7 @@ const articleFieldNote = {
   articleModifiedAt={updatedDate?.toISOString()}
   highlightColor={primaryColor}
   back={writingIndex}
-  lang={lang}
+  lang={locale}
   {alternatePath}
   showSidebar={!!headings.length}
   showReadingProgress
@@ -187,7 +186,7 @@ const articleFieldNote = {
           <div class='article-toc-overview-heading'>
             <span>{tocLabels.overview}</span>
             <small>
-              {headings.length} {tocLabels.sections}
+              {tocOverview.length} {tocLabels.sections}
             </small>
           </div>
           <nav aria-label={tocLabels.overview}>
@@ -206,7 +205,7 @@ const articleFieldNote = {
   }
 
   <Fragment slot='header'>
-    <ArticleHero {data} {readingMinutes}>
+    <ArticleHero {data} {locale} {readingMinutes}>
       <Fragment slot='description'>
         {
           translation && alternatePath && (
@@ -225,14 +224,18 @@ const articleFieldNote = {
     </ArticleHero>
     {
       headings.length > 0 && (
-        <details class='article-mobile-toc' data-mobile-toc>
+        <details class='article-mobile-toc' data-mobile-toc data-pagefind-ignore='all'>
           <summary>
             <span>{tocLabels.overview}</span>
-            <small>{headings.length} {tocLabels.sections}</small>
+            <small>
+              {headings.length} {tocLabels.sections}
+            </small>
           </summary>
           <nav aria-label={tocLabels.overview}>
-            {tocOverview.map((heading) => (
-              <a href={`#${heading.slug}`}>{heading.text}</a>
+            {headings.map((heading) => (
+              <a href={`#${heading.slug}`} style={`--level:${heading.depth - mainDepth}`}>
+                {heading.text}
+              </a>
             ))}
           </nav>
         </details>
@@ -440,120 +443,6 @@ const articleFieldNote = {
     }
   }
 </style>
-
-<script>
-  const mermaidSelector = '[data-language="mermaid"] pre code, code.language-mermaid'
-  let mermaidLoader: Promise<(typeof import('mermaid'))['default']> | undefined
-
-  const loadMermaid = () => {
-    mermaidLoader ??= import('mermaid').then(({ default: mermaid }) => {
-      const styles = getComputedStyle(document.documentElement)
-      const themeColor = (name: string, fallback: string) => {
-        const value = styles.getPropertyValue(name).trim().split(/\s+/)
-        return value.length >= 3 ? `hsl(${value[0]}, ${value[1]}, ${value[2]})` : fallback
-      }
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme: 'base',
-        themeVariables: {
-          darkMode: document.documentElement.classList.contains('dark'),
-          primaryColor: themeColor('--card', '#f2ece2'),
-          primaryTextColor: themeColor('--foreground', '#211d1a'),
-          primaryBorderColor: themeColor('--border', '#cec4b8'),
-          lineColor: themeColor('--muted-foreground', '#5b544f'),
-          secondaryColor: themeColor('--muted', '#ebe4d9'),
-          tertiaryColor: themeColor('--background', '#fbf8f1'),
-          edgeLabelBackground: themeColor('--background', '#fbf8f1')
-        }
-      })
-      return mermaid
-    })
-    return mermaidLoader
-  }
-
-  const renderMermaidDiagram = async (block: HTMLElement, index: number) => {
-    if (block.dataset.mermaidRendered === 'true') return
-    block.dataset.mermaidRendered = 'true'
-    const container = block.closest('[data-language="mermaid"]') ?? block.closest('pre') ?? block
-    // Read Shiki's source lines only. Its language label and collapse-button
-    // text live in the same outer container and are not Mermaid syntax.
-    const lines = block.querySelectorAll<HTMLElement>('.line')
-    const source = lines.length
-      ? Array.from(lines, (line) => line.textContent ?? '')
-          .join('\n')
-          .trim()
-      : block.textContent?.trim()
-    if (!source) return
-
-    try {
-      const mermaid = await loadMermaid()
-      const { svg, bindFunctions } = await mermaid.render(`mermaid-${index}`, source)
-      const figure = document.createElement('figure')
-      figure.className = 'mermaid-diagram not-prose'
-      figure.setAttribute(
-        'aria-label',
-        document.documentElement.lang.startsWith('en') ? 'Article diagram' : '文章图解'
-      )
-      figure.innerHTML = svg
-      container.replaceWith(figure)
-      document.dispatchEvent(new Event('article-diagram-ready'))
-      bindFunctions?.(figure)
-    } catch (error) {
-      delete block.dataset.mermaidRendered
-      console.error('Unable to render Mermaid diagram', error)
-    }
-  }
-
-  const mobileToc = document.querySelector<HTMLDetailsElement>('[data-mobile-toc]')
-  mobileToc?.addEventListener('click', (event) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    )
-      return
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
-    if (!link || !mobileToc.matches(':open')) return
-    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)))
-    if (!target) return
-    event.preventDefault()
-    mobileToc.open = false
-    target.setAttribute('tabindex', '-1')
-    target.focus({ preventScroll: true })
-    history.replaceState(null, '', link.hash)
-    target.scrollIntoView({ block: 'start', behavior: 'instant' })
-  })
-
-  const observeMermaidDiagrams = () => {
-    const blocks = Array.from(document.querySelectorAll<HTMLElement>(mermaidSelector))
-    if (!blocks.length) return
-
-    if (!('IntersectionObserver' in window)) {
-      blocks.forEach((block, index) => void renderMermaidDiagram(block, index))
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return
-          const block = entry.target as HTMLElement
-          observer.unobserve(block)
-          const index = blocks.indexOf(block)
-          void renderMermaidDiagram(block, index)
-        })
-      },
-      { rootMargin: '360px 0px', threshold: 0.01 }
-    )
-    blocks.forEach((block) => observer.observe(block))
-  }
-
-  observeMermaidDiagrams()
-</script>
 
 <style is:global>
   .article-return {
@@ -810,14 +699,18 @@ const articleFieldNote = {
     text-rendering: optimizeLegibility;
   }
 
-  #content > :where(p, ul, ol) {
-    max-width: 66ch;
-  }
-
   #content > *,
   #content .not-prose {
     max-width: 100%;
     min-width: 0;
+  }
+
+  #content > :is(p, ul, ol, blockquote) {
+    max-width: min(100%, 68ch);
+    font-size: clamp(1rem, 0.95rem + 0.22vw, 1.125rem);
+    line-height: 1.85;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   #content .mdx-compare-grid > section,
@@ -828,14 +721,11 @@ const articleFieldNote = {
 
   #content > p {
     margin-block: 1.08em;
-    text-wrap: pretty;
   }
 
   #content > p:first-child {
     margin-top: 0;
     color: hsl(var(--foreground));
-    font-size: 1.08em;
-    line-height: 1.72;
   }
 
   #content strong {
@@ -859,25 +749,25 @@ const articleFieldNote = {
 
   #content > :where(h2, h3, h4) {
     max-width: 30ch;
+    margin-block: 2em 0.65em;
     color: hsl(var(--foreground));
+    font-family: var(--font-display);
+    font-weight: 650;
+    line-height: 1.35;
     text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  #content > :is(h2, h3, h4):target {
+    text-decoration: underline hsl(var(--primary)) 0.09em;
+    text-underline-offset: 0.22em;
   }
 
   #content > h2 {
-    margin-top: 3.2rem;
-    margin-bottom: 1rem;
     border-top: 1px solid hsl(var(--border));
-    padding-top: 1.35rem;
-    scroll-margin-top: 6rem;
-    font-size: clamp(1.45rem, 1.32rem + 0.62vw, 1.9rem);
-    font-weight: 640;
+    padding-block-start: 1em;
+    font-size: clamp(1.45rem, 2.4vw, 1.95rem);
     letter-spacing: -0.035em;
-    line-height: 1.14;
-  }
-
-  #content > h2:first-of-type {
-    border-top: 0;
-    padding-top: 0;
   }
 
   #content:lang(zh-CN) {
@@ -893,26 +783,16 @@ const articleFieldNote = {
 
   #content:lang(zh-CN) > h2 {
     max-width: none;
-    font-size: clamp(1.65rem, 1.4rem + 0.7vw, 2rem);
     letter-spacing: -0.018em;
-    line-height: 1.38;
   }
 
   #content:lang(zh-CN) > h3 {
     font-size: clamp(1.3rem, 1.2rem + 0.35vw, 1.48rem);
     letter-spacing: -0.012em;
-    line-height: 1.48;
   }
 
   #content:lang(zh-CN) :where(ul, ol) li {
     margin-block: 0.62em;
-  }
-
-  #content-header .article-info h1:lang(zh-CN) {
-    max-width: 24ch;
-    font-size: clamp(2.2rem, 4.6vw, 3.55rem);
-    letter-spacing: -0.028em;
-    line-height: 1.16;
   }
 
   #content-header .article-deck:lang(zh-CN) {
@@ -921,22 +801,13 @@ const articleFieldNote = {
   }
 
   #content > h3 {
-    margin-top: 2.2rem;
-    margin-bottom: 0.75rem;
-    scroll-margin-top: 6rem;
     font-size: clamp(1.12rem, 1.06rem + 0.28vw, 1.3rem);
-    font-weight: 660;
     letter-spacing: -0.022em;
-    line-height: 1.28;
   }
 
   #content > h4 {
-    margin-top: 1.7rem;
-    margin-bottom: 0.55rem;
     font-size: var(--type-body);
-    font-weight: 700;
     letter-spacing: 0.015em;
-    line-height: 1.45;
   }
 
   #content :where(ul, ol) {
@@ -1311,6 +1182,8 @@ const articleFieldNote = {
       border-bottom: 1px solid hsl(var(--border) / 0.6);
       border-radius: 0.35rem;
       padding-inline: 0.45rem;
+      padding-inline-start: calc(0.45rem + var(--level) * 1em);
+      overflow-wrap: anywhere;
       color: hsl(var(--muted-foreground));
       font-size: 0.9rem;
       line-height: 1.5;
@@ -1334,29 +1207,15 @@ const articleFieldNote = {
   }
 
   @media (max-width: 640px) {
-    #content-header .article-info h1:lang(zh-CN) {
-      font-size: clamp(2rem, 9.5vw, 2.75rem);
-      line-height: 1.22;
-    }
-
     #content:lang(zh-CN) {
       font-size: 1.06rem;
       line-height: 1.9;
     }
 
-    #content:lang(zh-CN) > h2 {
-      font-size: 1.55rem;
-      line-height: 1.42;
-    }
-
     #content:lang(zh-CN) > h3 {
       font-size: 1.25rem;
-      line-height: 1.5;
     }
 
-    #content .astro-code {
-      font-size: 0.84rem;
-    }
     .mermaid-diagram {
       padding: 0.75rem;
       overscroll-behavior-inline: contain;
@@ -1373,13 +1232,7 @@ const articleFieldNote = {
       letter-spacing: -0.003em;
     }
 
-    #content > h2 {
-      margin-top: 2.7rem;
-      font-size: 1.42rem;
-    }
-
     #content > h3 {
-      margin-top: 2rem;
       font-size: 1.13rem;
     }
 

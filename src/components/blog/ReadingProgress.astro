@@ -52,7 +52,7 @@ const { locale } = Astro.props
     window.addEventListener('scroll', requestUpdate, { passive: true })
     window.addEventListener('resize', requestUpdate)
     window.addEventListener('pageshow', requestUpdate)
-    // Code expansion, lazy media, and Mermaid can change article height after load.
+    // Code expansion and lazy media can change article height after load.
     if ('ResizeObserver' in window) new ResizeObserver(requestUpdate).observe(content)
     content.addEventListener('load', requestUpdate, true)
     content.addEventListener('animationend', requestUpdate)
