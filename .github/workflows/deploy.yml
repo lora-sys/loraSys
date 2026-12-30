@@ -37,8 +37,12 @@ jobs:
         run: bun run sync:github
       - name: Write sync audit summary
         run: bun scripts/write-actions-summary.mjs
-      - name: Package verified snapshots
-        run: tar -czf sync-data.tar.gz src/data/github-projects.json src/data/external-contributions.json src/data/contributions.json src/data/sync-report.json
+      - name: Package verified snapshots and project posters
+        run: >-
+          tar -czf sync-data.tar.gz
+          src/data/github-projects.json src/data/external-contributions.json
+          src/data/contributions.json src/data/sync-report.json
+          src/assets/projects/*.webp
       - name: Upload verified snapshots
         uses: actions/upload-artifact@v4
         with:
@@ -80,8 +84,10 @@ jobs:
         with:
           name: verified-sync-data
           path: /tmp/verified-sync-data
-      - name: Restore verified snapshots
-        run: tar -xzf /tmp/verified-sync-data/sync-data.tar.gz
+      - name: Restore and validate snapshots and project posters
+        run: |
+          tar -xzf /tmp/verified-sync-data/sync-data.tar.gz
+          bun run validate:sync
       - name: Build site
         run: bun run build
       - name: Upload Pages artifact
