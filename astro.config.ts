@@ -1,20 +1,20 @@
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
-import { defineConfig } from 'astro/config'
-import rehypeKatex from 'rehype-katex'
 import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
-import remarkMath from 'remark-math'
 import {
   transformerNotationDiff,
   transformerNotationHighlight,
   transformerRemoveNotationEscape
 } from '@shikijs/transformers'
+import { defineConfig } from 'astro/config'
+import rehypeKatex from 'rehype-katex'
+import remarkMath from 'remark-math'
 import UnoCSS from 'unocss/astro'
 
-import codeBlock from './src/plugins/shiki-code-block.ts'
-import remarkArticle from './src/plugins/remark-article.ts'
-import rehypeArticle from './src/plugins/rehype-article.ts'
 import { siteBase as base, siteOrigin as site } from './scripts/lib/site.mjs'
+import rehypeArticle from './src/plugins/rehype-article.ts'
+import remarkArticle from './src/plugins/remark-article.ts'
+import codeBlock from './src/plugins/shiki-code-block.ts'
 
 const sitemapPathname = (link: string) => new URL(link).pathname.replace(/\/$/, '')
 const legacyBlogList = new RegExp(
@@ -42,6 +42,17 @@ export default defineConfig({
   scopedStyleStrategy: 'where',
   // Small static pages avoid blocking on several separate stylesheet requests.
   build: { inlineStylesheets: 'always' },
+  vite: {
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.endsWith('/three/build/three.core.js')) return 'three-core'
+          }
+        }
+      }
+    }
+  },
   // Prefetch internal links on hover/focus so MPA navigation starts from a warm cache.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 

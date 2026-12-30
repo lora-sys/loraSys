@@ -1,9 +1,7 @@
 ---
-import { featuredPostIds } from '@/data/featured-posts'
-import { withBasePath, type SiteLocale } from '@/i18n/site'
+import { withBasePath } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import { getBlogCollection } from '@/utils/blog'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleClassification from '@/components/blog/ArticleClassification.astro'
 import LanguageBadge from '@/components/blog/LanguageBadge.astro'
@@ -12,66 +10,32 @@ import WritingTaxonomy from '@/components/blog/WritingTaxonomy.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 import Icon from '@/components/ui/Icon.astro'
 import { articleLanguage as languageOf, originalArticleId } from '@/utils/article-translations'
-import { selectWriting, type WritingFilter as Props } from '@/utils/writing-index'
+import { getBlogCollection } from '@/utils/blog'
 import { writingLabel } from '@/utils/writing'
-
-import { startHereEntries } from './start-here'
+import { buildWritingRoute, type WritingFilter as Props } from '@/utils/writing-index'
 
 const { activeKind, activeValue, activeLanguage } = Astro.props
-const { posts, workCount, bilingualPairs, englishCount } = selectWriting(
-  await getBlogCollection(), Astro.props
-)
-const publishedCount = posts.length
+const initialLanguage = activeLanguage ?? 'en-US'
+const {
+  archiveRows: mainRows,
+  props: {
+    collectionsCount: publishedCount,
+    englishCount,
+    featuredPosts: featuredEditions,
+    startHere
+  }
+} = buildWritingRoute(await getBlogCollection(), { activeKind, activeValue }, 'en-US')
 const chineseCount = publishedCount - englishCount
-const englishPosts = posts.filter((post) => languageOf(post) === 'en-US')
-const selectedPosts = featuredPostIds
-  .map((id) => englishPosts.find((post) => originalArticleId(post) === id))
-  .filter((post) => post !== undefined)
-const featuredPost = activeKind ? undefined : selectedPosts[0] ?? englishPosts[0] ?? posts[0]
-const featuredEditions = featuredPost
-  ? posts
-      .filter((post) => originalArticleId(post) === originalArticleId(featuredPost))
-      .sort(
-        (left, right) =>
-          Number(languageOf(right) === 'en-US') - Number(languageOf(left) === 'en-US')
-      )
-  : []
-const curatedPosts = activeKind ? [] : selectedPosts.slice(1)
+const initialCount = initialLanguage === 'en-US' ? englishCount : chineseCount
 const browsePath =
   activeKind && activeValue
     ? `/en/writing/${activeKind}/${activeValue}`
     : activeLanguage
       ? `/en/writing/language/${activeLanguage}`
       : '/en/writing'
-const startHereLanguages: SiteLocale[] = activeLanguage
-  ? [activeLanguage]
-  : ['en-US', 'zh-CN']
-const startHereForView = !activeKind
-  ? startHereEntries
-      .filter((entry) => !featuredPostIds.includes(entry.id))
-      .flatMap((entry) =>
-        startHereLanguages.flatMap((language) => {
-          const post = posts.find(
-            (candidate) =>
-              originalArticleId(candidate) === entry.id && languageOf(candidate) === language
-          )
-          return post ? [{ post, whyRead: entry.whyRead[language] }] : []
-        })
-      )
-  : []
-const startHereIds = new Set(startHereForView.map(({ post }) => post.id))
-const mainRows = posts.filter(
-  (post) => !featuredEditions.includes(post) && !startHereIds.has(post.id)
-)
-const mainEnglishCount = mainRows.filter((post) => languageOf(post) === 'en-US').length
+const mainCount = mainRows.filter((post) => languageOf(post) === initialLanguage).length
 const pageTitle =
-  activeKind && activeValue
-    ? writingLabel(activeKind, activeValue, 'en-US')
-    : activeLanguage === 'en-US'
-      ? 'English articles'
-      : activeLanguage === 'zh-CN'
-        ? '中文文章'
-        : 'Writing'
+  activeKind && activeValue ? writingLabel(activeKind, activeValue, 'en-US') : 'Writing'
 const pageDescription =
   'Published notes on agent systems, tools, and building in public, in Chinese and English.'
 ---
@@ -80,7 +44,7 @@ const pageDescription =
   lang='en-US'
   data-pagefind-ignore={activeKind ? 'all' : undefined}
   meta={{ title: pageTitle, description: pageDescription }}
-  highlightColor="hsl(8 68% 40%)"
+  highlightColor='hsl(8 68% 40%)'
 >
   <CollectionPageJsonLd name={pageTitle} description={pageDescription} inLanguage='en-US' />
   <main
@@ -88,54 +52,57 @@ const pageDescription =
       'writing-page',
       { 'writing-page--filtered': Boolean(activeKind || activeLanguage) }
     ]}
-    data-active-language={activeLanguage ?? 'en-US'}
+    data-active-language={initialLanguage}
   >
     <header>
-      <p>{activeKind || activeLanguage ? 'Writing' : 'Field notes'}</p>
+      <p>{activeKind ? 'Writing' : 'Field notes'}</p>
       {
         !activeKind && !activeLanguage && (
-          <img class='column-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
+          <img
+            class='column-art'
+            src={withBasePath('/favicon/lora-mark-180.png')}
+            width={288}
+            height={288}
+            alt=''
+            loading='eager'
+          />
         )
       }
-      <h1>{pageTitle}{activeLanguage === 'en-US' ? '.' : activeLanguage === 'zh-CN' ? '。' : ''}</h1>
-      {
-        activeKind || activeLanguage ? (
-          <span data-writing-header-count>
-            {publishedCount} {publishedCount === 1 ? 'article' : 'articles'} · {workCount} works
-            {bilingualPairs > 0 ? ` · ${bilingualPairs} bilingual pairs` : ''}
-          </span>
-        ) : (
-          <span>
-            Browse {englishCount} English articles and {chineseCount} Chinese articles
-            ({`${publishedCount} editions across ${workCount} works, ${bilingualPairs} bilingual pairs`}). English translations link back to their original versions.
-          </span>
-        )
-      }
+      <h1>{pageTitle}</h1>
+      {!activeKind && !activeLanguage && <span>{pageDescription}</span>}
+      <div class='writing-links'>
+        <span id='article-count' aria-live='polite'
+          >{initialCount} {initialCount === 1 ? 'article' : 'articles'}</span
+        >
+        {
+          !activeKind && (
+            <a href='#latest' hidden={mainCount === 0}>
+              Jump to latest <Icon name='arrow-down' size={14} />
+            </a>
+          )
+        }
+        <a href={withBasePath('/rss.xml')}><Icon name='rss' size={15} /> RSS feed</a>
+      </div>
     </header>
-    <a class='rss-route' href={withBasePath('/rss.xml')}>
-      <Icon name='rss' size={16} />
-      RSS feed
-    </a>
     <WritingTaxonomy locale='en-US' {activeKind} {activeValue} />
     <div class='filter'>
-      <label for='language-filter' class='filter-label'>Filter articles</label>
+      <label for='language-filter' class='filter-label'>Language</label>
       <select id='language-filter' name='language' data-writing-language disabled>
         <option value='all'>All articles ({publishedCount})</option>
-        <option value='en-US' selected={!activeLanguage || activeLanguage === 'en-US'}>
+        <option value='en-US' selected={initialLanguage === 'en-US'}>
           English ({englishCount})
         </option>
-        <option value='zh-CN' selected={activeLanguage === 'zh-CN'}>Chinese ({chineseCount})</option
+        <option value='zh-CN' selected={initialLanguage === 'zh-CN'}
+          >Chinese ({chineseCount})</option
         >
       </select>
-      <span id='article-count' aria-live='polite'>{publishedCount} articles across all sections</span>
     </div>
     {
-      !activeKind && !activeLanguage && (
+      !activeKind && (
         <noscript>
           <p>
-            <a href={withBasePath('/en/writing/language/en-US')}>
-              Browse English articles without JavaScript
-            </a>
+            <a href={withBasePath('/en/writing/language/en-US')}>English articles</a> ·
+            <a href={withBasePath('/en/writing/language/zh-CN')}>Chinese articles</a>
           </p>
         </noscript>
       )
@@ -145,7 +112,7 @@ const pageDescription =
         <section
           class='featured'
           aria-labelledby={`featured-title-${featuredPost.id}`}
-          hidden={!activeLanguage && languageOf(featuredPost) !== 'en-US'}
+          hidden={languageOf(featuredPost) !== initialLanguage}
           data-original-id={originalArticleId(featuredPost)}
           data-article
           data-content-type={featuredPost.data.contentType}
@@ -178,111 +145,70 @@ const pageDescription =
         </section>
       ))
     }
-    {startHereForView.length > 0 && <StartHereWriting locale='en-US' entries={startHereForView} />}
     {
-      curatedPosts.length >= 3 && (
-        <section class='curated' aria-labelledby='curated-title' data-curated-navigation>
-          <header class='section-heading'>
-            <div>
-              <p class='section-kicker'>A starting point</p>
-              <h2 id='curated-title'>Selected writing</h2>
-            </div>
-            <span>{curatedPosts.length} notes from the collection</span>
-          </header>
-          <ol class='curated-grid'>
-            {curatedPosts.map((post, index) => (
-              <li>
-                <a
-                  class='curated-card'
-                  lang={languageOf(post)}
-                  href={withBasePath(`/blog/${post.id}`)}
-                  data-language={languageOf(post)}
-                >
-                  <span class='curated-number'>{String(index + 1).padStart(2, '0')}</span>
-                  <span class='curated-title'>{post.data.title}</span>
-                  <span class='curated-description'>{post.data.description}</span>
-                  <span class='curated-read'>
-                    Read this note <span aria-hidden='true'>↗</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </section>
+      startHere.length > 0 && (
+        <StartHereWriting locale='en-US' {initialLanguage} entries={startHere} />
       )
     }
     {
-      posts.length > 0 && (
-        <div class='publication-layout'>
-          {mainRows.length > 0 && (
-            <section
-              class='publication-list publication-list--main'
-              aria-labelledby='publication-title'
-            >
-              <header class='section-heading'>
-                <div>
-                  <p class='section-kicker'>
-                    {!activeKind ? 'Ideas to revisit' : 'Filtered collection'}
-                  </p>
-                  <h2 id='publication-title'>
-                    {activeKind && activeValue
-                      ? writingLabel(activeKind, activeValue, 'en-US')
-                      : 'Long reads and practical guides'}
-                  </h2>
-                </div>
-                <div class='section-counts'>
-                  <span data-section-count='main'>
-                    {mainEnglishCount} {mainEnglishCount === 1 ? 'article' : 'articles'}
-                  </span>
-                </div>
-              </header>
-              <ol class='article-grid' data-section-list='main'>
-                {mainRows.map((post) => (
-                  <li
-                    class='article-card'
-                    hidden={languageOf(post) !== (activeLanguage ?? 'en-US')}
-                    data-original-id={originalArticleId(post)}
-                    data-article
-                    data-content-type={post.data.contentType}
-                    data-series={post.data.series}
-                    data-language={languageOf(post)}
-                  >
-                    <time datetime={post.data.publishDate.toISOString()}>
-                      {dateLabel(post.data.publishDate, 'en-US')}
-                    </time>
-                    <div class='article-card-copy'>
-                      <h3>
-                        <a lang={languageOf(post)} href={withBasePath(`/blog/${post.id}`)}>
-                          {post.data.title}
-                        </a>
-                      </h3>
-                      <p lang={languageOf(post)}>{post.data.description}</p>
-                      <ArticleClassification data={post.data} locale='en-US' />
-                      <LanguageBadge
-                        language={languageOf(post)}
-                        label={languageOf(post) === 'en-US' ? 'English' : 'Chinese'}
-                        compact
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <p class='section-empty' data-section-empty='main' hidden>
-                No articles match this language.
-              </p>
-            </section>
-          )}
+      mainRows.length > 0 && (
+        <div class='publication-layout' id='latest' tabindex='-1' hidden={mainCount === 0}>
+          <section
+            class='publication-list publication-list--main'
+            aria-labelledby='publication-title'
+          >
+            <header class='section-heading'>
+              <div>
+                <h2 id='publication-title'>
+                  {activeKind && activeValue
+                    ? writingLabel(activeKind, activeValue, 'en-US')
+                    : 'Latest articles'}
+                </h2>
+              </div>
+            </header>
+            <ol class='article-grid'>
+              {mainRows.map((post) => (
+                <li
+                  class='article-card'
+                  hidden={languageOf(post) !== initialLanguage}
+                  data-original-id={originalArticleId(post)}
+                  data-article
+                  data-content-type={post.data.contentType}
+                  data-series={post.data.series}
+                  data-language={languageOf(post)}
+                >
+                  <time datetime={post.data.publishDate.toISOString()}>
+                    {dateLabel(post.data.publishDate, 'en-US')}
+                  </time>
+                  <div class='article-card-copy'>
+                    <h3>
+                      <a lang={languageOf(post)} href={withBasePath(`/blog/${post.id}`)}>
+                        {post.data.title}
+                      </a>
+                    </h3>
+                    <p lang={languageOf(post)}>{post.data.description}</p>
+                    <ArticleClassification data={post.data} locale='en-US' />
+                    <LanguageBadge
+                      language={languageOf(post)}
+                      label={languageOf(post) === 'en-US' ? 'English' : 'Chinese'}
+                      compact
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       )
     }
     {
-      posts.length === 0 && (
+      publishedCount === 0 && (
         <p class='empty'>
           {activeKind ? 'No articles match this collection yet.' : 'No articles are published yet.'}
         </p>
       )
     }
-    <p class='empty' id='filter-empty' hidden>
+    <p class='empty' id='filter-empty' hidden={publishedCount === 0 || initialCount > 0}>
       No articles match this language.
       <a href={withBasePath(`${browsePath}?language=all`)}>Show all languages</a>
       <a href={withBasePath('/en/writing')}>Clear all filters</a>
@@ -294,23 +220,18 @@ const pageDescription =
   const languageFilter = document.querySelector<HTMLSelectElement>('#language-filter')
   const articles = [...document.querySelectorAll<HTMLElement>('[data-article]')]
   const articleCount = document.querySelector<HTMLElement>('#article-count')
-  const headerCount = document.querySelector<HTMLElement>('[data-writing-header-count]')
+  const latestLink = document.querySelector<HTMLElement>('.writing-links a[href="#latest"]')
   const filterEmpty = document.querySelector<HTMLElement>('#filter-empty')
-  const curatedNavigation = document.querySelector<HTMLElement>('[data-curated-navigation]')
-  const curatedCards = [
-    ...(curatedNavigation?.querySelectorAll<HTMLElement>('[data-language]') ?? [])
-  ]
   const startHereNavigation = document.querySelector<HTMLElement>('[data-start-here]')
-  const sectionLists = [...document.querySelectorAll<HTMLOListElement>('[data-section-list]')]
-  const sectionEmpties = [...document.querySelectorAll<HTMLElement>('[data-section-empty]')]
-  const mainCount = document.querySelector<HTMLElement>('[data-section-count="main"]')
+  const mainSection = document.querySelector<HTMLElement>('.publication-layout')
 
   const applyLanguage = () => {
-    const requested =
-      new URL(location.href).searchParams.get('language') ??
-      document.querySelector<HTMLElement>('[data-active-language]')?.dataset.activeLanguage ??
-      'en-US'
-    const language = ['all', 'en-US', 'zh-CN'].includes(requested) ? requested : 'en-US'
+    const requested = new URL(location.href).searchParams.get('language')
+    const language =
+      requested === 'all' || requested === 'en-US' || requested === 'zh-CN'
+        ? requested
+        : (document.querySelector<HTMLElement>('[data-active-language]')?.dataset.activeLanguage ??
+          'en-US')
     if (languageFilter) languageFilter.value = language
     for (const link of document.querySelectorAll<HTMLAnchorElement>('.writing-taxonomy a')) {
       const destination = new URL(link.href)
@@ -324,30 +245,12 @@ const pageDescription =
       if (visible) visibleCount += 1
     }
     if (articleCount)
-      articleCount.textContent = `${visibleCount} ${visibleCount === 1 ? 'article' : 'articles'} across all sections`
-    if (headerCount)
-      headerCount.textContent = `${visibleCount} ${visibleCount === 1 ? 'article' : 'articles'}`
-    if (filterEmpty) filterEmpty.hidden = visibleCount !== 0
-    for (const card of curatedCards) {
-      card.hidden = language !== 'all' && card.dataset.language !== language
+      articleCount.textContent = `${visibleCount} ${visibleCount === 1 ? 'article' : 'articles'}`
+    if (filterEmpty) filterEmpty.hidden = articles.length === 0 || visibleCount !== 0
+    for (const section of [startHereNavigation, mainSection]) {
+      if (section) section.hidden = !section.querySelector('[data-article]:not([hidden])')
     }
-    if (curatedNavigation) curatedNavigation.hidden = curatedCards.every((card) => card.hidden)
-    if (startHereNavigation) {
-      startHereNavigation.hidden = [
-        ...startHereNavigation.querySelectorAll<HTMLElement>('[data-article]')
-      ].every((item) => item.hidden)
-    }
-    for (const list of sectionLists) {
-      const rows = [...list.querySelectorAll<HTMLElement>('[data-article]')]
-      const count = rows.filter((article) => !article.hidden).length
-      list.hidden = count === 0
-      const empty = sectionEmpties.find(
-        (item) => item.dataset.sectionEmpty === list.dataset.sectionList
-      )
-      if (empty) empty.hidden = count !== 0
-      if (list.dataset.sectionList === 'main' && mainCount)
-        mainCount.textContent = `${count} ${count === 1 ? 'article' : 'articles'}`
-    }
+    if (latestLink) latestLink.hidden = !mainSection || mainSection.hidden
   }
   languageFilter?.addEventListener('change', () => {
     const url = new URL(location.href)
@@ -356,6 +259,7 @@ const pageDescription =
     applyLanguage()
   })
   window.addEventListener('popstate', applyLanguage)
+  window.addEventListener('pageshow', applyLanguage)
   applyLanguage()
   if (languageFilter) languageFilter.disabled = false
 </script>
@@ -421,32 +325,32 @@ const pageDescription =
     font-size: var(--type-body);
     line-height: 1.7;
   }
-  nav {
+  .writing-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    border-bottom: 1px solid hsl(var(--border));
-    padding-bottom: 1rem;
+    align-items: center;
+    gap: 0 1.25rem;
+    font-size: 0.875rem;
+    color: hsl(var(--muted-foreground));
   }
-  .rss-route {
+  .writing-links a {
     display: inline-flex;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.4rem;
-  }
-  nav a {
-    min-height: 2.5rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 999px;
-    padding: 0.65rem 0.8rem;
-    color: hsl(var(--foreground));
-    font-size: var(--type-meta);
     text-decoration: none;
+    color: inherit;
   }
-  nav a[aria-current] {
-    border-color: hsl(var(--foreground));
-    background: hsl(var(--foreground));
-    color: hsl(var(--background));
+  .writing-links a[href='#latest'] {
+    color: hsl(8 68% 40%);
+    font-weight: 600;
+  }
+  :global(html.dark) .writing-links a[href='#latest'] {
+    color: hsl(8 85% 72%);
+  }
+  .writing-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
   .filter {
     display: flex;
@@ -468,12 +372,6 @@ const pageDescription =
     background: hsl(var(--background));
     color: hsl(var(--foreground));
     font: inherit;
-  }
-  nav a:focus-visible,
-  .rss-route:focus-visible,
-  .writing-page a:focus-visible {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 3px;
   }
   .featured {
     display: grid;
@@ -523,30 +421,12 @@ const pageDescription =
     font-size: var(--type-meta);
     font-weight: 640;
   }
-  .curated,
   .publication-list {
     min-width: 0;
   }
   .section-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
     border-bottom: 1px solid hsl(var(--border));
     padding-block: 1rem;
-  }
-  .section-heading > div {
-    display: grid;
-    gap: 0.25rem;
-  }
-  .section-kicker {
-    margin: 0;
-    color: hsl(8 68% 40%);
-    font-size: var(--type-meta);
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
   .section-heading h2 {
     margin: 0;
@@ -555,80 +435,8 @@ const pageDescription =
     letter-spacing: -0.03em;
     line-height: 1.2;
   }
-  .section-heading > span {
-    flex: 0 0 auto;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-meta);
-    font-variant-numeric: tabular-nums;
-  }
-  .section-counts {
-    display: grid;
-    flex: 0 0 auto;
-    justify-items: end;
-    gap: 0.2rem;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-meta);
-    font-variant-numeric: tabular-nums;
-  }
-  .curated-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin: 0;
-    padding: 1rem 0 0;
-    list-style: none;
-  }
-  .curated-card {
-    display: grid;
-    min-height: 12rem;
-    align-content: start;
-    gap: 0.65rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.85rem;
-    padding: 1rem;
-    color: hsl(var(--foreground));
-    text-decoration: none;
-    transition:
-      transform 160ms ease,
-      opacity 160ms ease;
-  }
-  .curated-card:hover {
-    transform: translateY(-2px);
-  }
-  .curated-card:active {
-    transform: scale(0.99);
-    opacity: 0.84;
-  }
-  .curated-number {
-    color: hsl(8 68% 40%);
-    font-size: 0.67rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.08em;
-  }
-  .curated-title {
-    font-size: clamp(1rem, 1.5vw, 1.22rem);
-    font-weight: 590;
-    letter-spacing: -0.025em;
-    line-height: 1.3;
-  }
-  .curated-description {
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-body);
-    line-height: 1.6;
-  }
-  .curated-read {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-top: auto;
-    color: hsl(var(--foreground));
-    font-size: var(--type-meta);
-    font-weight: 640;
-  }
   .publication-layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: clamp(1.25rem, 4vw, 3.25rem);
+    min-width: 0;
   }
   .article-grid {
     display: grid;
@@ -679,28 +487,14 @@ const pageDescription =
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
-  .curated-card:focus-visible,
   .writing-page a:focus-visible,
   .filter select:focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 3px;
   }
-  .section-empty {
-    border-left: 2px solid hsl(8 68% 40%);
-    margin: 1rem 0 0;
-    padding: 0.35rem 0 0.35rem 0.9rem;
-    color: hsl(var(--muted-foreground));
-    font-size: var(--type-body);
-  }
   .empty {
     border-left: 2px solid hsl(8 68% 40%);
     padding-left: 0.9rem;
-  }
-  @media (max-width: 900px) {
-    .publication-layout {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2rem;
-    }
   }
   @media (max-width: 620px) {
     .writing-page {
@@ -715,36 +509,13 @@ const pageDescription =
       width: 100%;
       min-width: 0;
     }
-    #article-count {
-      grid-column: 1 / -1;
-    }
     .featured-label {
       flex-wrap: wrap;
       justify-content: flex-start;
       gap: 0.5rem 0.75rem;
     }
-    .curated-grid,
     .article-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .curated-card {
-      min-height: auto;
-    }
-    .section-heading {
-      align-items: start;
-    }
-    .section-counts {
-      justify-items: start;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .curated-card {
-      transition: none;
-    }
-    .curated-card:hover,
-    .curated-card:active {
-      transform: none;
-      opacity: 1;
     }
   }
 </style>

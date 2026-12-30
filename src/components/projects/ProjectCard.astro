@@ -1,5 +1,6 @@
 ---
 import { projectCurationFor } from '@/data/project-curation'
+import { demoByRepo } from '@/data/project-demos'
 import { getProjectStories } from '@/data/project-stories'
 import type { Project } from '@/data/projects'
 import { localizeProject } from '@/i18n/project-copy'
@@ -10,6 +11,7 @@ import CopyAction from '@/components/layout/CopyAction.astro'
 import Icon from '@/components/ui/Icon.astro'
 
 import ProjectArtifact3D from './ProjectArtifact3D.astro'
+import ProjectDemo from './ProjectDemo.astro'
 import ProjectMedia from './ProjectMedia.astro'
 
 interface Props {
@@ -45,23 +47,16 @@ const project = curation
     }
   : localizedProject
 const t = (zh: string, en: string) => text(compactLocale, zh, en)
-const caseHref =
-  project.repository.toLowerCase() === 'zhihu-threads'
-    ? compactLocale === 'en-US'
-      ? '/en/projects/zhihu-threads'
-      : '/projects/zhihu-threads'
-    : undefined
 const source = project.links.find((link) => link.type === 'source')
 const website = project.links.find((link) => link.type === 'website')
 const contribution = project.links.find((link) => link.type === 'contribution')
 const stories = getProjectStories(project.repository, compactLocale)
-const base = import.meta.env.BASE_URL.replace(/\/$/, '')
-const projectPath = compactLocale === 'en-US' ? '/en/work' : '/work'
-const leadStory = compact && anchor ? stories.find((story) => story.kind === 'Project') : undefined
-const projectHref = withBasePath(
-  caseHref ?? website?.href ?? leadStory?.href ?? `${projectPath}#${project.repository}`
-)
-const projectIsExternal = !caseHref && Boolean(website || leadStory?.external)
+const projectPath = withBasePath(compactLocale === 'en-US' ? '/en/work' : '/work')
+const projectStory = stories.find((story) => story.kind === 'Project')
+const caseHref = !projectStory?.external ? projectStory?.href : undefined
+const projectHref = caseHref ?? website?.href ?? projectStory?.href
+const projectIsExternal = !caseHref && Boolean(website || projectStory?.external)
+const demo = demoByRepo[project.repository]
 const interactionLabel =
   compactLocale === 'zh-CN'
     ? '查看项目'
@@ -210,17 +205,28 @@ const filterAttributes = filterable
             (compactLocale === 'zh-CN' ? '暂未发布项目说明。' : 'No description published yet.')}
         </p>
         <div class='project-actions'>
-          <a
-            class='primary tactile-action'
-            href={projectHref}
-            target={projectIsExternal ? '_blank' : undefined}
-            rel={projectIsExternal ? 'noopener noreferrer' : undefined}
-            data-interaction='project_website'
-            data-destination={project.repository}
-          >
-            {t('项目说明', 'Project notes')}{' '}
-            <Icon name='arrow-up-right' size={14} data-link-arrow />
-          </a>
+          {projectHref ? (
+            <a
+              class='primary tactile-action'
+              href={withBasePath(projectHref)}
+              target={projectIsExternal ? '_blank' : undefined}
+              rel={projectIsExternal ? 'noopener noreferrer' : undefined}
+              data-interaction='project_website'
+              data-destination={project.repository}
+            >
+              {caseHref ? t('阅读案例', 'Read case study') : t('项目说明', 'Project notes')}
+              <Icon name='arrow-up-right' size={14} data-link-arrow />
+            </a>
+          ) : (
+            demo && (
+              <details class='project-walkthrough'>
+                <summary class='primary tactile-action'>
+                  {demo === 'timeline' ? t('对战流程', 'Match steps') : t('项目演示', 'Demo')}
+                </summary>
+                <ProjectDemo kind={demo} locale={compactLocale} />
+              </details>
+            )
+          )}
           {source && (
             <a
               class='tactile-action'
@@ -259,12 +265,13 @@ const filterAttributes = filterable
           <span translate='no'>{project.repository}</span>
         </div>
         <p>{project.description || t('暂未发布项目说明。', 'No description published yet.')}</p>
-        <slot name='demo' />
-
         {visibleTechnologies.length > 0 && (
           <ul class='technologies' aria-label={t('技术栈', 'Technologies')}>
             {visibleTechnologies.map((technology) => (
-              <li translate='no'><Icon name='chip' size={14} />{displayLabel(technology, compactLocale)}</li>
+              <li translate='no'>
+                <Icon name='chip' size={14} />
+                {displayLabel(technology, compactLocale)}
+              </li>
             ))}
             {technologyOverflow > 0 && (
               <li
@@ -314,11 +321,7 @@ const filterAttributes = filterable
           </div>
 
           <div class='project-actions'>
-            <CopyAction
-              value={`${base}${projectPath}#${project.repository}`}
-              locale={compactLocale}
-              url
-            />
+            <CopyAction value={`${projectPath}#${project.repository}`} locale={compactLocale} url />
             {caseHref && (
               <a class='primary tactile-action' href={withBasePath(caseHref)} data-case-link>
                 {t('项目说明', 'Project notes')}
@@ -861,7 +864,28 @@ const filterAttributes = filterable
     margin-top: 0.85rem;
   }
 
-  .project-actions a {
+  .project-walkthrough {
+    min-width: 0;
+  }
+
+  .project-walkthrough[open] {
+    flex-basis: 100%;
+  }
+
+  .project-walkthrough summary {
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .project-walkthrough summary::after {
+    content: '+';
+  }
+
+  .project-walkthrough[open] summary::after {
+    content: '−';
+  }
+
+  .project-actions :is(a, summary) {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
@@ -876,7 +900,7 @@ const filterAttributes = filterable
     transition: transform 180ms ease;
   }
 
-  .project-actions a.primary {
+  .project-actions .primary {
     border-color: hsl(var(--foreground));
     background: hsl(var(--foreground));
     color: hsl(var(--background));
@@ -888,8 +912,8 @@ const filterAttributes = filterable
     transform: translateY(-1px);
   }
 
-  .project-actions a.primary:hover,
-  .project-actions a.primary:focus-visible {
+  .project-actions .primary:hover,
+  .project-actions .primary:focus-visible {
     background: hsl(var(--foreground) / 0.84);
   }
 

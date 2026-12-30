@@ -1,19 +1,17 @@
 body:has(.writing-index) {
-  /* Color roles, light scheme. Every text role clears 4.5:1 on the surface.
-     The surface itself is the site-wide --background role below, and the hairline is --border. */
-  --wi-ink: hsl(0 0% 0%); /* 21:1 */
-  --wi-text: hsl(220 13% 25%); /* 10.9:1 */
-  --wi-text-soft: hsl(0 0% 33.3%); /* 7.5:1 */
-  --wi-muted: hsl(0 0% 40%); /* 5.7:1 */
-  --wi-accent: hsl(8 68% 40%); /* Text-bearing orange on warm paper. */
+  --wi-ink: hsl(0 0% 0%);
+  --wi-text: hsl(220 13% 25%);
+  --wi-text-soft: hsl(0 0% 33.3%);
+  --wi-muted: hsl(0 0% 40%);
+  --wi-accent: hsl(8 68% 40%);
 }
 
 html.dark body:has(.writing-index) {
-  --wi-ink: hsl(0 0% 100%); /* 20.4:1 */
-  --wi-text: hsl(220 14% 91%); /* 16.5:1 */
-  --wi-text-soft: hsl(0 0% 73.3%); /* 10.6:1 */
-  --wi-muted: hsl(0 0% 60%); /* 7.2:1 */
-  --wi-accent: hsl(8 85% 72%); /* 10.6:1 */
+  --wi-ink: hsl(0 0% 100%);
+  --wi-text: hsl(220 14% 91%);
+  --wi-text-soft: hsl(0 0% 73.3%);
+  --wi-muted: hsl(0 0% 60%);
+  --wi-accent: hsl(8 85% 72%);
 }
 
 .writing-index {

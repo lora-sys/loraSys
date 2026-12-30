@@ -1,3 +1,4 @@
+import overrides from '../../scripts/contribution-overrides.json'
 import snapshot from './external-contributions.json'
 
 export interface ContributionPullRequest {
@@ -20,15 +21,9 @@ export interface ExternalContribution {
   pullRequests: ContributionPullRequest[]
 }
 
-export interface ExternalContributionSnapshot {
-  syncVersion: number
-  lastUpdated: string | null
-  source: string
-  allowlist: string[]
-  contributions: ExternalContribution[]
-  warnings: string[]
-}
-
-// CI replaces this JSON before Astro checks it. Empty arrays must keep the same contract.
-const contributionSnapshot: ExternalContributionSnapshot = snapshot
-export default contributionSnapshot
+// A local build can use a snapshot from before a repository was removed.
+const allowed = new Set(Object.keys(overrides).map((key) => key.toLowerCase()))
+const contributions: ExternalContribution[] = snapshot.contributions
+export const externalContributions = contributions.filter((item) =>
+  allowed.has(item.repository.toLowerCase())
+)

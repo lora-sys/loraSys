@@ -11,7 +11,7 @@ function removeDupsAndLowerCase(array: string[]) {
 }
 
 const blog = defineCollection({
-  loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
+  loader: glob({ base: './src/content/blog', pattern: '**/*.mdx' }),
   schema: ({ image }) =>
     z.object({
       title: z.string().max(60),
@@ -38,7 +38,10 @@ const blog = defineCollection({
         .optional(),
       tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
       language: z.enum(['zh-CN', 'en-US']).optional(),
-      translationOf: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+      translationOf: z
+        .string()
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        .optional(),
       draft: z.boolean().default(false),
       comment: z.boolean().default(true)
     })

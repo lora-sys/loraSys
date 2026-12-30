@@ -1,8 +1,8 @@
 import type { GetStaticPaths } from 'astro'
-import config from '@/site-config'
 
 import { getBlogCollection } from '@/utils/blog'
 import { buildWritingRoute, writingKindOptions } from '@/utils/writing-index'
+import config from '@/site-config'
 
 export const writingPaths = (async ({ paginate }) => {
   const { archiveRows, props } = buildWritingRoute(await getBlogCollection())
@@ -13,7 +13,7 @@ export const writingLanguagePaths = (async ({ paginate }) => {
   const collections = await getBlogCollection()
   return (['zh-CN', 'en-US'] as const).flatMap((language) => {
     const { archiveRows, props } = buildWritingRoute(collections, { activeLanguage: language })
-    return paginate(archiveRows, { params: { language }, props, pageSize: 10 })
+    return paginate(archiveRows, { params: { language }, props, pageSize: config.blogPageSize })
   })
 }) satisfies GetStaticPaths
 
@@ -24,6 +24,6 @@ export const writingKindPaths = (async ({ paginate }) => {
       activeKind: kind,
       activeValue: value
     })
-    return paginate(archiveRows, { params: { kind, value }, props, pageSize: 10 })
+    return paginate(archiveRows, { params: { kind, value }, props, pageSize: config.blogPageSize })
   })
 }) satisfies GetStaticPaths

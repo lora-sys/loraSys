@@ -1,68 +1,98 @@
-import type { AstroGlobal, ImageMetadata } from 'astro'
-import { getImage } from 'astro:assets'
-import type { CollectionEntry } from 'astro:content'
+import type { APIRoute } from 'astro'
+import { loadRenderers } from 'astro:container'
+import { render } from 'astro:content'
+import { getContainerRenderer } from '@astrojs/mdx'
 import rss from '@astrojs/rss'
-import type { Root } from 'mdast'
-import rehypeStringify from 'rehype-stringify'
-import remarkGfm from 'remark-gfm'
-import remarkParse from 'remark-parse'
-import remarkRehype from 'remark-rehype'
-import { unified } from 'unified'
-import { visit } from 'unist-util-visit'
-import config from '@/site-config'
 import { withBasePath } from '@/i18n/site'
+import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import type { Element } from 'hast'
+import rehypeParse from 'rehype-parse'
+import rehypeStringify from 'rehype-stringify'
+import { unified } from 'unified'
+import { SKIP, visit } from 'unist-util-visit'
 
+import { mdxComponents } from '@/components/blog/mdx/components'
+import { articleLanguage } from '@/utils/article-translations'
 import { getRecentPosts } from '@/utils/blog'
+import config from '@/site-config'
 
-const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/content/blog/**/*.{jpeg,jpg,png,gif,avif,webp}' // add more image formats if needed
-)
+const html = unified().use(rehypeParse, { fragment: true }).use(rehypeStringify)
+const feedAttributes = new Set([
+  'href',
+  'src',
+  'alt',
+  'title',
+  'width',
+  'height',
+  'lang',
+  'rel',
+  'target',
+  'colSpan',
+  'rowSpan',
+  'start'
+])
 
-const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
-  function remarkReplaceImageLink() {
-    /**
-     * @param {Root} tree
-     */
-    return async (tree: Root) => {
-      const promises: Promise<void>[] = []
-      visit(tree, 'image', (node) => {
-        if (node.url.startsWith('/images')) {
-          node.url = new URL(node.url.replace(/^\//, ''), site).href
-        } else {
-          const imagePathPrefix = `/src/content/blog/${post.id}/${node.url.replace('./', '')}`
-          const promise = imagesGlob[imagePathPrefix]?.().then(async (res) => {
-            const imagePath = res?.default
-            if (imagePath) {
-              node.url = new URL(
-                (await getImage({ src: imagePath })).src.replace(/^\//, ''),
-                site
-              ).href
-            }
-          })
-          if (promise) promises.push(promise)
-        }
-      })
-      await Promise.all(promises)
+function feedContent(markup: string, article: URL) {
+  const tree = html.parse(markup)
+  const tabLabels = new Map<string, Element['children']>()
+  visit(tree, 'element', (node, index, parent) => {
+    if (!parent || index === undefined) return
+    const props = node.properties
+    const classes = Array.isArray(props.className) ? props.className : []
+    if (props.role === 'tablist') {
+      for (const tab of node.children) {
+        if (tab.type === 'element' && 'dataOptionTab' in tab.properties)
+          tabLabels.set(String(tab.properties.ariaControls), tab.children)
+      }
     }
-  }
+    if (
+      ['script', 'style', 'link', 'output'].includes(node.tagName) ||
+      props.ariaHidden === 'true' ||
+      props.role === 'tablist' ||
+      classes.includes('anchor') ||
+      classes.includes('language') ||
+      classes.includes('collapse-fade') ||
+      'dataCodeCopy' in props ||
+      'dataCodeCollapse' in props
+    ) {
+      parent.children.splice(index, 1)
+      return [SKIP, index]
+    }
 
-  const file = await unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkReplaceImageLink)
-    .use(remarkRehype)
-    .use(rehypeStringify)
-    .process(post.body)
-
-  return String(file)
+    if (node.tagName === 'span') {
+      parent.children.splice(index, 1, ...node.children)
+      return [SKIP, index]
+    }
+    if ('dataTracePanel' in props || classes.includes('mdx-stat-item'))
+      node.children.splice(1, 0, { type: 'text', value: ' ' })
+    if (node.tagName === 'input' && props.type === 'checkbox') {
+      parent.children[index] = { type: 'text', value: props.checked ? '☑' : '☐' }
+      return SKIP
+    }
+    const label = props.id && tabLabels.get(String(props.id))
+    if (label)
+      node.children.unshift({ type: 'element', tagName: 'h4', properties: {}, children: label })
+    if (node.tagName === 'button') {
+      node.tagName = 'p'
+      if ('dataChartPoint' in props)
+        node.children = [{ type: 'text', value: String(props.ariaLabel) }]
+    }
+    if (node.tagName === 'details') node.tagName = 'section'
+    if (node.tagName === 'summary') node.tagName = 'h4'
+    if (typeof props.href === 'string') props.href = new URL(props.href, article).href
+    if (typeof props.src === 'string') props.src = new URL(props.src, article).href
+    node.properties = Object.fromEntries(
+      Object.entries(props).filter(([key]) => feedAttributes.has(key))
+    )
+  })
+  return html.stringify(tree)
 }
 
-const GET = async (context: AstroGlobal) => {
-  const allPostsByDate = await getRecentPosts()
-  const siteUrl = new URL(
-    import.meta.env.BASE_URL.replace(/\/?$/, '/'),
-    context.site ?? new URL(import.meta.env.SITE)
-  )
+export const GET: APIRoute = async ({ site }) => {
+  const posts = await getRecentPosts()
+  const siteUrl = new URL(withBasePath('/'), site ?? import.meta.env.SITE)
+  const renderers = await loadRenderers([getContainerRenderer()])
+  const container = await AstroContainer.create({ renderers })
 
   return rss({
     trailingSlash: false,
@@ -70,20 +100,32 @@ const GET = async (context: AstroGlobal) => {
     stylesheet: withBasePath('/scripts/pretty-feed-v3.xsl'),
     title: config.title,
     description: config.description,
-    site: siteUrl.href,
+    site: siteUrl,
     items: await Promise.all(
-      allPostsByDate.map(async (post) => ({
-        pubDate: post.data.publishDate,
-        link: `blog/${post.id}`,
-        customData: post.data.heroImage
-          ? `<h:img src="${typeof post.data.heroImage.src === 'string' ? post.data.heroImage.src : post.data.heroImage.src.src}" />
-          <enclosure url="${typeof post.data.heroImage.src === 'string' ? post.data.heroImage.src : post.data.heroImage.src.src}" />`
-          : undefined,
-        content: await renderContent(post, siteUrl),
-        ...post.data
-      }))
+      posts.map(async (post) => {
+        const article = new URL(withBasePath(`/blog/${post.id}`), siteUrl)
+        const { Content } = await render(post)
+        const markup = await container.renderToString(Content, {
+          request: new Request(article),
+          locals: { articleLanguage: articleLanguage(post), isFeed: true },
+          props: { components: mdxComponents }
+        })
+        const hero = post.data.heroImage?.src
+        const cover =
+          hero &&
+          new URL(
+            typeof hero === 'string' ? withBasePath(hero) : hero.src,
+            siteUrl
+          ).href.replaceAll('&', '&amp;')
+        return {
+          title: post.data.title,
+          description: post.data.description,
+          pubDate: post.data.publishDate,
+          link: article.href,
+          customData: cover ? `<h:img src="${cover}" /><enclosure url="${cover}" />` : undefined,
+          content: feedContent(markup, article)
+        }
+      })
     )
   })
 }
-
-export { GET }

@@ -2,14 +2,14 @@
 import { withBasePath } from '@/i18n/site'
 import { uiLocale } from '@/i18n/ui'
 
-import BackToTop from '@/components/layout/BackToTop.astro'
-import type { OgImageMeta, SiteMeta } from '@/utils/seo'
-import ArrowLink from '@/components/layout/ArrowLink.astro'
-import SharedIcon from '@/components/ui/Icon.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ArticleBackToTop from '@/components/blog/ArticleBackToTop.astro'
 import CodeActions from '@/components/blog/CodeActions.astro'
 import ReadingProgress from '@/components/blog/ReadingProgress.astro'
+import ArrowLink from '@/components/layout/ArrowLink.astro'
+import BackToTop from '@/components/layout/BackToTop.astro'
+import SharedIcon from '@/components/ui/Icon.astro'
+import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 
 interface Props {
   meta: SiteMeta
@@ -54,12 +54,18 @@ const {
   <slot name='head' slot='head' />
   <CodeActions />
   {showReadingProgress && <ReadingProgress locale={lang === 'en-US' ? 'en-US' : 'zh-CN'} />}
-  <ArrowLink title={lang === 'en-US' ? 'Back' : '返回'} href={withBasePath(back)} variant='back' class='page-back' />
+  <ArrowLink
+    title={lang === 'en-US' ? 'Back' : '返回'}
+    href={withBasePath(back)}
+    variant='back'
+    class='page-back'
+  />
   <main class='mt-6 items-start gap-x-10 md:flex'>
     {
       showSidebar && (
         <Fragment>
           <aside
+            data-pagefind-ignore='all'
             class='article-sidebar animate top-20 min-w-48 basis-60 overflow-y-scroll max-md:hidden z-40 fixed md:sticky md:order-2 lg:shrink-0 max-md:border max-md:px-4 max-md:py-3 max-md:bg-muted max-md:rounded-xl'
             style='height:calc(100vh - 7rem);'
             id='sidebar'
@@ -97,7 +103,7 @@ const {
     </article>
   </main>
 
-  <div class='bottom mt-6 items-start gap-x-10 md:flex'>
+  <div class='bottom mt-6 items-start gap-x-10 md:flex' data-pagefind-ignore='all'>
     <div class='flex-1 text-muted-foreground md:min-w-[50ch]'>
       <slot name='bottom' />
     </div>

@@ -1,9 +1,13 @@
 import type { CollectionEntry } from 'astro:content'
 import type { SiteLocale } from '@/i18n/site'
 
-import { featuredPostIds } from '../data/featured-posts'
 import { startHereEntries } from '../components/blog/start-here'
-import { articleLanguage, compareArticlesByPublication, originalArticleId } from './article-translations'
+import { featuredPostIds } from '../data/featured-posts'
+import {
+  articleLanguage,
+  compareArticlesByPublication,
+  originalArticleId
+} from './article-translations'
 import { writingGroups, type WritingKind } from './writing'
 
 type WritingPost = CollectionEntry<'blog'>
@@ -14,51 +18,52 @@ export interface WritingFilter {
   activeValue?: string
 }
 
-export function selectWriting(posts: WritingPost[], filter: WritingFilter) {
+export function buildWritingRoute(
+  collection: WritingPost[],
+  filter: WritingFilter = {},
+  locale: SiteLocale = 'zh-CN'
+) {
   const { activeLanguage, activeKind, activeValue } = filter
-  const editions = posts.filter((post) => {
-    const { data } = post
-    if (data.draft || (activeLanguage && articleLanguage(post) !== activeLanguage)) return false
-    if (activeKind === 'type') return data.contentType === activeValue
-    if (activeKind === 'topic') return data.topics.some((topic) => topic === activeValue)
-    if (activeKind === 'series') return data.series === activeValue
-    return true
-  }).sort(compareArticlesByPublication)
+  const posts = collection
+    .filter((post) => {
+      const { data } = post
+      if (data.draft || (activeLanguage && articleLanguage(post) !== activeLanguage)) return false
+      if (activeKind === 'type') return data.contentType === activeValue
+      if (activeKind === 'topic') return data.topics.some((topic) => topic === activeValue)
+      if (activeKind === 'series') return data.series === activeValue
+      return true
+    })
+    .sort(compareArticlesByPublication)
 
-  const works = new Set<string>()
-  const pairs = new Set<string>()
-  let englishCount = 0
-  for (const post of editions) {
-    const id = originalArticleId(post)
-    if (works.has(id)) pairs.add(id)
-    works.add(id)
-    if (articleLanguage(post) === 'en-US') englishCount++
-  }
-  return {
-    posts: editions,
-    workCount: works.size,
-    bilingualPairs: pairs.size,
-    englishCount
-  }
-}
+  const english = locale === 'en-US'
+  const editionsFor = (id: string) =>
+    posts
+      .filter((post) => originalArticleId(post) === id)
+      .sort((a, b) => Number(articleLanguage(b) === locale) - Number(articleLanguage(a) === locale))
 
-export function buildWritingRoute(collection: WritingPost[], filter: WritingFilter = {}) {
-  const { posts, bilingualPairs } = selectWriting(collection, filter)
-  const featuredPosts = featuredPostIds
-    .map((id) => posts.find((post) => post.id === id))
-    .filter((post) => post !== undefined)
+  let featuredPosts: WritingPost[] = []
+  if (!activeKind) {
+    if (english) {
+      const lead = featuredPostIds.find((id) =>
+        editionsFor(id).some((post) => articleLanguage(post) === locale)
+      )
+      if (lead) featuredPosts = editionsFor(lead)
+    } else {
+      featuredPosts = featuredPostIds
+        .flatMap((id) => posts.filter((post) => post.id === id))
+        .slice(0, 3)
+    }
+  }
   const featuredBaseIds = new Set(featuredPosts.map(originalArticleId))
-  const startHere =
-    !filter.activeKind && filter.activeLanguage !== 'en-US'
-      ? startHereEntries
-          .filter((entry) => !featuredBaseIds.has(entry.id))
-          .flatMap((entry) => {
-            const post = posts.find(
-              (candidate) => candidate.id === entry.id && articleLanguage(candidate) === 'zh-CN'
-            )
-            return post ? [{ post, whyRead: entry.whyRead['zh-CN'] }] : []
-          })
-      : []
+  const startHere = activeKind
+    ? []
+    : startHereEntries
+        .filter((entry) => !featuredBaseIds.has(entry.id))
+        .flatMap((entry) =>
+          editionsFor(entry.id)
+            .filter((post) => english || articleLanguage(post) === locale)
+            .map((post) => ({ post, whyRead: entry.whyRead[articleLanguage(post)] }))
+        )
   const curatedIds = new Set([
     ...featuredPosts.map((post) => post.id),
     ...startHere.map(({ post }) => post.id)
@@ -70,9 +75,8 @@ export function buildWritingRoute(collection: WritingPost[], filter: WritingFilt
       ...filter,
       featuredPosts,
       startHere,
-      bilingualPairs,
-      collectionsCount: posts.length,
-      archiveCount: archiveRows.length
+      englishCount: posts.filter((post) => articleLanguage(post) === 'en-US').length,
+      collectionsCount: posts.length
     }
   }
 }

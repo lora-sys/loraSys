@@ -1,0 +1,50 @@
+---
+import { render } from 'mermaid'
+
+interface Props {
+  id: string
+  source: string
+}
+
+const { id, source } = Astro.props
+const label = Astro.locals.articleLanguage === 'en-US' ? 'Article diagram' : '文章图解'
+const diagram = Astro.locals.isFeed
+  ? undefined
+  : await render(id, source, {
+      config: {
+        securityLevel: 'strict',
+        theme: 'base',
+        themeVariables: {
+          primaryColor: '#f2ece2',
+          primaryTextColor: '#211d1a',
+          primaryBorderColor: '#96887a',
+          lineColor: '#5b544f',
+          edgeLabelBackground: '#fbf8f1'
+        }
+      }
+    })
+---
+
+{
+  diagram ? (
+    <figure class='mermaid-diagram not-prose' aria-label={label} set:html={diagram.svg} />
+  ) : (
+    <pre>
+      <code>{source}</code>
+    </pre>
+  )
+}
+
+<style>
+  .mermaid-diagram,
+  :global(.article-media-viewer .mermaid) {
+    --mermaid-primaryColor: hsl(var(--card));
+    --mermaid-primaryBorderColor: hsl(var(--muted-foreground));
+    --mermaid-primaryTextColor: hsl(var(--foreground));
+    --mermaid-nodeTextColor: hsl(var(--foreground));
+    --mermaid-lineColor: hsl(var(--muted-foreground));
+    --mermaid-edgeLabelBackground: hsl(var(--background));
+    --mermaid-flowchartEdgeLabelColor: hsl(var(--foreground));
+    --mermaid-transitionLabelColor: hsl(var(--foreground));
+  }
+</style>

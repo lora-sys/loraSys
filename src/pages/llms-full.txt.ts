@@ -4,16 +4,14 @@ import { homepageFeatured } from '@/data/project-curation'
 import { projects } from '@/data/projects'
 import { socialLinks } from '@/data/social'
 
-import { getRecentPosts } from '@/utils/blog'
 import { articleLanguage } from '@/utils/article-translations'
+import { getRecentPosts } from '@/utils/blog'
 import { siteRoot, siteUrl } from '@/utils/seo'
 
 const absolute = (path: string) => new URL(path, siteUrl).href.replace(/\/$/, '')
 
 export const GET: APIRoute = async () => {
-  const posts = (await getRecentPosts())
-    .filter((post) => !post.data.draft)
-    .slice(0, 12)
+  const posts = (await getRecentPosts()).filter((post) => !post.data.draft).slice(0, 12)
   const featured = homepageFeatured(projects)
   const lines = [
     '# Lora — full site brief',
@@ -45,12 +43,12 @@ export const GET: APIRoute = async () => {
     '',
     ...featured.map((project) =>
       [
-        `### ${project!.title}`,
-        project!.description,
-        `- Source: ${project!.source}`,
-        `- Repository: ${project!.repository}`,
-        `- Technologies: ${project!.technologies.join(', ')}`,
-        `- Page: ${absolute(`work#${project!.repository}`)}`,
+        `### ${project.title}`,
+        project.description,
+        `- Source: ${project.source}`,
+        `- Repository: ${project.repository}`,
+        `- Technologies: ${project.technologies.join(', ')}`,
+        `- Page: ${absolute(`work#${project.repository}`)}`,
         ''
       ].join('\n')
     ),

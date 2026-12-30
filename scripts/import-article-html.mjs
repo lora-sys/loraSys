@@ -43,7 +43,8 @@ if (!['md', 'mdx'].includes(format)) {
   throw new Error('--format must be md or mdx')
 }
 
-const escapeYaml = (value) => String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')
+const escapeYaml = (value) =>
+  String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')
 const slugify = (value) =>
   value
     .toLowerCase()
@@ -58,7 +59,12 @@ const resolveDestination = () => {
   if (!outputPath) return path.join(reviewRoot, `${slugify(title)}-candidate.${format}`)
   const destination = path.resolve(repoRoot, outputPath)
   const relative = path.relative(reviewRoot, destination)
-  if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+  if (
+    !relative ||
+    relative === '..' ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
     throw new Error(`--output must stay inside content-drafts/review/ (got: ${outputPath})`)
   }
   if (!['.md', '.mdx'].includes(path.extname(destination))) {
@@ -80,7 +86,25 @@ const turndown = new TurndownService({
 })
 
 turndown.use(gfm)
-turndown.remove(['head', 'title', 'meta', 'link', 'script', 'style', 'noscript', 'template', 'nav', 'footer', 'form', 'button', 'svg', 'iframe', 'canvas', 'video', 'audio'])
+turndown.remove([
+  'head',
+  'title',
+  'meta',
+  'link',
+  'script',
+  'style',
+  'noscript',
+  'template',
+  'nav',
+  'footer',
+  'form',
+  'button',
+  'svg',
+  'iframe',
+  'canvas',
+  'video',
+  'audio'
+])
 turndown.addRule('figure-caption', {
   filter: 'figcaption',
   replacement: (content) => (content.trim() ? `\n\n*${content.trim()}*\n\n` : '')
@@ -95,7 +119,8 @@ turndown.addRule('clean-image', {
   }
 })
 turndown.addRule('code-language', {
-  filter: (node) => node.nodeName === 'PRE' && Boolean(node.querySelector('code[class*="language-"]')),
+  filter: (node) =>
+    node.nodeName === 'PRE' && Boolean(node.querySelector('code[class*="language-"]')),
   replacement: (_content, node) => {
     const code = node.querySelector('code')
     const className = code?.getAttribute('class') ?? ''
@@ -132,6 +157,16 @@ const frontmatter = [
 ].join('\n')
 
 await mkdir(path.dirname(destination), { recursive: true })
-await writeFile(destination, `${frontmatter}${markdown}\n`)
+try {
+  await writeFile(destination, `${frontmatter}${markdown}\n`, { flag: 'wx' })
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error
+  console.error(
+    `Draft already exists: ${path.relative(repoRoot, destination)}. Choose a different --output.`
+  )
+  process.exit(1)
+}
 console.log(`Created local candidate: ${destination}`)
-console.log('Review gate: this file is ignored by Git and is not part of the published Astro content collection.')
+console.log(
+  'Review gate: this file is ignored by Git and is not part of the published Astro content collection.'
+)

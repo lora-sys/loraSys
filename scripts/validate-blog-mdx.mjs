@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { validateArticleTranslations } from './lib/article-translations.mjs'
 
+import { validateArticleTranslations } from './lib/article-translations.mjs'
 import { allowedComponents } from './lib/mdx-components.mjs'
 import { readFrontmatter, validateClassification } from './lib/writing-classification.mjs'
 
@@ -25,7 +25,6 @@ async function collectBlogFiles(directory) {
 
 function stripCode(source) {
   return source
-    .replace(/^---[\s\S]*?^---\s*/m, '')
     .replace(/```[\s\S]*?```/g, '')
     .replace(/~~~[\s\S]*?~~~/g, '')
     .replace(/`[^`\n]*`/g, '')
@@ -35,15 +34,9 @@ function stripDisplayMath(source) {
   return source.replace(/\$\$[\s\S]*?\$\$/g, '')
 }
 
-function validateFile(file, source) {
-  let data
-  try {
-    data = readFrontmatter(source).data
-  } catch (error) {
-    return [`${file}: ${error.message}`]
-  }
+function validateFile(file, data, bodySource) {
   const classificationErrors = validateClassification(data)
-  const visual = visualsBySlug.get(path.basename(file).replace(/\.mdx?$/, ''))
+  const visual = visualsBySlug.get(path.basename(file, '.mdx'))
   if (visual) {
     const actual = data.heroImage?.src
     if (
@@ -57,8 +50,7 @@ function validateFile(file, source) {
     if (!data.heroImage?.alt?.trim())
       classificationErrors.push('reviewed heroImage requires descriptive alt text')
   }
-  if (!file.endsWith('.mdx')) return classificationErrors.map((message) => `${file}: ${message}`)
-  const body = stripCode(source)
+  const body = stripCode(bodySource)
   const expressionScanBody = stripDisplayMath(body)
   const errors = [...classificationErrors]
 
@@ -102,19 +94,29 @@ const blogFiles = await collectBlogFiles(BLOG_DIR)
 const errors = []
 const translationEntries = []
 for (const file of blogFiles) {
-  const source = await readFile(file, 'utf8')
-  errors.push(...validateFile(path.relative(process.cwd(), file), source))
-  try {
-    const { data } = readFrontmatter(source)
-    translationEntries.push({
-      id: path.relative(BLOG_DIR, file).replace(/\.mdx?$/, ''),
-      language: data.language,
-      translationOf: data.translationOf,
-      draft: data.draft
-    })
-  } catch {
-    // The file validator above already reports malformed frontmatter.
+  const relativeFile = path.relative(process.cwd(), file)
+  if (!file.endsWith('.mdx')) {
+    errors.push(
+      `${relativeFile}: publish articles as .mdx; keep Markdown drafts in content-drafts/review/`
+    )
+    continue
   }
+  const source = await readFile(file, 'utf8')
+  let frontmatter
+  try {
+    frontmatter = readFrontmatter(source)
+  } catch (error) {
+    errors.push(`${relativeFile}: ${error.message}`)
+    continue
+  }
+  const { data, body } = frontmatter
+  errors.push(...validateFile(relativeFile, data, body))
+  translationEntries.push({
+    id: path.relative(BLOG_DIR, file).replace(/\.mdx$/, ''),
+    language: data.language,
+    translationOf: data.translationOf,
+    draft: data.draft
+  })
 }
 errors.push(...validateArticleTranslations(translationEntries))
 

@@ -1,21 +1,22 @@
 ---
 import { getImage, Image } from 'astro:assets'
+import { timeline } from '@/data/now-timeline'
 import { homepageFeatured } from '@/data/project-curation'
 import { projects } from '@/data/projects'
 import sync from '@/data/sync-report.json'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import { getRecentPosts } from '@/utils/blog'
 import Layout from '@/layouts/BaseLayout.astro'
 import FavoriteBook from '@/components/home/FavoriteBook.astro'
 import LocalClock3D from '@/components/home/LocalClock3D.astro'
 import MusicPlayer from '@/components/home/MusicPlayer.astro'
-import EvidenceBadge from '@/components/layout/EvidenceBadge.astro'
 import PersonalShowcase from '@/components/lora/PersonalShowcase.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
 import ProjectArtifact3D from '@/components/projects/ProjectArtifact3D.astro'
 import Icon from '@/components/ui/Icon.astro'
+import { articleLanguage, compareArticlesByPublication } from '@/utils/article-translations'
+import { getBlogCollection } from '@/utils/blog'
 import desk from '@/assets/lora-visual/v3/lora-plum-studio.webp'
 
 import '@/assets/styles/home.css'
@@ -28,20 +29,26 @@ const en = locale === 'en-US'
 const t = (zh: string, english: string) => (en ? english : zh)
 const url = (zh: string, english: string) => withBasePath(t(zh, english))
 const work = url('/work', '/en/work')
-const articles = (await getRecentPosts())
-  .filter(({ data }) => !data.draft && data.language === locale)
+const latestUpdate = timeline[0]
+const projectDate = sync.snapshots.projects
+const articles = (await getBlogCollection())
+  .filter((post) => !post.data.draft && articleLanguage(post) === locale)
+  .sort(compareArticlesByPublication)
   .slice(0, 3)
 const art = import.meta.glob<{ default: ImageMetadata }>('/src/assets/projects/*.webp')
 const descriptions: Record<string, string> = {
   'Glassbox-Agent-Harness': t(
-    '回看 AI 助手的每一步操作，找到它做出决定的依据。',
-    'Review an agent’s actions and the evidence behind each decision.'
+    '回放一次工具调用，对照 Agent 发出的请求和收到的结果。',
+    'Replay a tool call to see what the agent asked for and what came back.'
   ),
   'zhihu-threads': t(
-    '把知乎摘录串成可以追问、自测的学习线。',
-    'Turn excerpts into study threads and quizzes.'
+    '自己挑选知乎摘录，用选中的材料追问、自测。',
+    'Choose Zhihu excerpts to study, ask questions and quiz yourself.'
   ),
-  skills: t('把写代码、做设计时常用的工作流装进 Agent。', 'Reusable workflows for code and design.')
+  skills: t(
+    '把反复交代给 Agent 的步骤写成可安装的技能。',
+    'Install the instructions you keep giving your agent as reusable skills.'
+  )
 }
 const selected = await Promise.all(
   homepageFeatured(projects).map(async (project) => {
@@ -67,13 +74,12 @@ const glassboxArticle = en
       href: withBasePath('/blog/agent-review-evidence-independent-history-en'),
       title: 'Keep review evidence separate from compacted agent context',
       summary:
-        'Independent Codex Guardian history shows why generation context and review evidence need separate records, with provenance through resume and rollback.'
+        'What does a reviewer need when the original tool output is missing from the summary?'
     }
   : {
       href: withBasePath('/blog/agent-review-evidence-independent-history'),
       title: '主 Agent 压缩上下文后，审查证据为什么要独立保存',
-      summary:
-        '从 Codex Guardian 历史独立保存出发，解释生成上下文与审查证据为什么不能共用一份压缩摘要，以及 resume、rollback 应如何保留来源。'
+      summary: '摘要里省掉了一次工具返回，审查时还能找回它吗？'
     }
 const glassboxSecond = en
   ? {
@@ -89,30 +95,30 @@ const steps = [
     icon: 'lightbulb',
     name: t('找到问题', 'Notice'),
     detail: t(
-      '回看一次运行记录时，最费时间的是对不上当时的依据：上下文被压缩成摘要后，审查证据也跟着模糊了。我把这一步圈了出来。',
-      'Looking back at a run, the slow part was checking the evidence behind a decision: once context was compacted into a summary, the review trail blurred with it. I circled that step.'
+      '日志里写着「读了 128 行」。可是哪一行让 Agent 做了这个决定？上下文一压缩，摘要里就只剩结论了。',
+      'The log says “128 lines read.” Which line led to the decision? After the session was summarized, all I had was the conclusion.'
     )
   },
   {
     icon: 'wrench',
     name: t('做个小工具', 'Build'),
     detail: t(
-      'Glassbox 想把每次执行沉淀成可追溯的 Memory、Skill、Asset 与 Eval 证据。先把操作记录整理成一个能回看的面板。',
-      'Glassbox aims to turn each run into traceable Memory, Skill, Asset and Eval evidence. The first slice is a panel that makes the run record reviewable.'
+      '我想在 Glassbox 里点开那次读文件的记录，同时看到 Agent 请求了什么、工具又返回了哪 128 行。',
+      'In Glassbox, I want to open that file read and see the request alongside the 128 lines the tool returned.'
     )
   },
   {
     icon: 'notebook-pen',
     name: t('用完再写', 'Reflect'),
     detail: t(
-      '用完再写：把“审查证据为什么要独立保存”写成一篇文章，文中也写到 Glassbox 应该改哪一层。',
-      'After using it, I wrote up why review evidence needs its own record, and which layer of Glassbox should change.'
+      '一份摘要也许够 Agent 继续写代码。可要复查它为什么改了这一行，我得留住当时的原始记录。',
+      'A summary may be enough for an agent to keep coding. To understand why it changed a particular line, I need the original record.'
     )
   }
 ] as const
 const lead = t(
-  '我做 AI Agent 和开发工具，也写下从第一行代码到真正用起来的故事。',
-  'I build AI agents and developer tools, and write about the problems I solve along the way.'
+  '我做 AI Agent 和开发工具。最近在做 Glassbox，想弄清 Agent 出错前看到了什么。',
+  'I build AI agents and developer tools. My current project, Glassbox, helps me see what an agent saw before it made a mistake.'
 )
 ---
 
@@ -141,20 +147,16 @@ const lead = t(
               <Icon name='mail' size={15} />
               {t('打个招呼', 'Contact')}
             </a>
-            <a class='home-action home-action--feature' href={url('/games', '/en/games')}>
-              <span class='home-action__icon' aria-hidden='true'>
-                <Icon name='play' size={16} />
-              </span>
-              {t('游戏', 'Games')}
-              <Icon name='arrow-right' size={16} />
-            </a>
-            <a class='home-action home-action--feature' href={url('/model-eval', '/en/model-eval')}>
-              <span class='home-action__icon' aria-hidden='true'>
-                <Icon name='chip' size={16} />
-              </span>
-              {t('模型评测', 'Model evaluation')}
-              <Icon name='arrow-right' size={16} />
-            </a>
+            <span class='home-experiments'>
+              <a class='home-action' href={url('/games', '/en/games')}>
+                <Icon name='play' size={14} />
+                {t('游戏', 'Games')}
+              </a>
+              <a class='home-action' href={url('/model-eval', '/en/model-eval')}>
+                <Icon name='chip' size={14} />
+                {t('模型评测', 'Model evaluation')}
+              </a>
+            </span>
           </nav>
           {
             currentProject && (
@@ -163,7 +165,7 @@ const lead = t(
                   <Icon name='box' size={16} />
                 </span>
                 <span class='hero-note__copy'>
-                  <small>{t('最近在做', 'Now building')}</small>
+                  <small>{t('查看项目', 'View project')}</small>
                   <strong>{currentProject.name}</strong>
                 </span>
                 <Icon name='arrow-up-right' size={16} data-link-arrow />
@@ -176,10 +178,7 @@ const lead = t(
             class='hero-paper'
             data-hero-paper
             tabindex='-1'
-            aria-label={t(
-              '首页实验构图，C 方案纸角互动',
-              'Experimental home composition, C paper-corner interaction'
-            )}
+            aria-label={t('工作台手稿', 'Desk sketch')}
           >
             <span class='hero-paper__underlay' aria-hidden='true'></span>
             <div class='hero-paper__surface' id='hero-paper'>
@@ -247,13 +246,10 @@ const lead = t(
       </nav>
       <a class='site-update' href={url('/now', '/en/now')}>
         <Icon name='activity' size={14} />
-        <span class='site-update__label'>{t('最近更新', 'Latest updates')}</span>
+        <span class='site-update__label'>{t('个人近况', 'Now')}</span>
         <span class='site-update__text'>
-          {
-            t(
-              `${dateLabel('2026-12-22', 'zh-CN')} · 站点清理、统一图标与 Tripo 3D 接入`,
-              `${dateLabel('2026-12-22', 'en-US')} · Site cleanup, unified icons, Tripo 3D integration`
-            )
+          <time datetime={latestUpdate.date}>{dateLabel(latestUpdate.date, locale)}</time> · {
+            latestUpdate.title[locale]
           }
         </span>
         <Icon name='arrow-up-right' size={14} />
@@ -313,19 +309,14 @@ const lead = t(
               ))
             }
           </div>
-          <div class='section-meta' id='project-update'>
-            <EvidenceBadge kind='verified' {locale} /><time datetime={sync.syncedAt.slice(0, 10)}
-              >{dateLabel(sync.syncedAt, locale)}</time
-            >
-            <span class='section-meta__note'>
-              {
-                t(
-                  'GitHub 项目与贡献快照已通过校验',
-                  'GitHub project and contribution snapshots verified'
-                )
-              }
-            </span>
-          </div>
+          {
+            projectDate && (
+              <div class='section-meta' id='project-update'>
+                <span>{t('GitHub 项目数据更新于', 'GitHub project data as of')}</span>
+                <time datetime={projectDate}>{dateLabel(projectDate, locale)}</time>
+              </div>
+            )
+          }
           <div class='project-nav' hidden>
             {
               [-1, 1].map((n) => (
@@ -447,7 +438,7 @@ const lead = t(
               >
                 <div class='wf-record__bar'>
                   <span>{t('操作记录', 'Run record')}</span>
-                  <em>{t('示意 · 非真实日志', 'Illustration · not a live log')}</em>
+                  <em>{t('示例', 'Example')}</em>
                 </div>
                 <ol class='wf-record__lines'>
                   <li>
@@ -484,27 +475,12 @@ const lead = t(
                   </li>
                   <li class='is-quiet'>
                     <code>review</code>
-                    <span
-                      >{
-                        t(
-                          '想找当时的依据，只能重翻',
-                          'checking the evidence means reading it again'
-                        )
-                      }</span
-                    >
+                    <span>{t('哪一行影响了决定？', 'Which line mattered?')}</span>
                   </li>
                 </ol>
               </figure>
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[0].detail}</p>
-                <p class='wf-note'>
-                  {
-                    t(
-                      '左侧记录为基于站内文章的示意，不是某次真实运行的日志。',
-                      'The record on the left is an illustration based on the site articles, not a real run log.'
-                    )
-                  }
-                </p>
               </div>
             </div>
             <div class='wf-step' data-step hidden>
@@ -545,27 +521,19 @@ const lead = t(
                   </div>
                 </div>
                 <a class='wf-tool__link' href={glassboxHref}>
-                  {t('查看真实项目：Glassbox', 'Open the real project: Glassbox')}
+                  {t('查看 Glassbox', 'Explore Glassbox')}
                   <Icon name='arrow-up-right' size={14} />
                 </a>
               </figure>
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[1].detail}</p>
-                <p class='wf-note'>
-                  {
-                    t(
-                      '界面为手绘缩影，用来示意把记录整理成面板这一步；项目简介与能力以仓库 README 为准。',
-                      'The interface is a sketch of turning the record into a panel; the repository README is the source for what Glassbox actually does.'
-                    )
-                  }
-                </p>
               </div>
             </div>
             <div class='wf-step' data-step hidden>
               <figure class='wf-visual wf-article'>
                 <div class='wf-article__paper'>
                   <p class='wf-article__meta'>
-                    <span>{t('站内文章 · 延伸阅读', 'Site article · further reading')}</span>
+                    <span>{t('延伸阅读', 'Further reading')}</span>
                     <time datetime='2026-09-28'>2026-09-28</time>
                   </p>
                   <a class='wf-article__title' href={glassboxArticle.href}>
@@ -574,21 +542,13 @@ const lead = t(
                   </a>
                   <p class='wf-article__summary'>{glassboxArticle.summary}</p>
                   <p class='wf-article__more'>
-                    {t('也写过：', 'Also written: ')}
+                    {t('另见：', 'See also: ')}
                     <a href={glassboxSecond.href}>{glassboxSecond.title}</a>
                   </p>
                 </div>
               </figure>
               <div class='wf-copy'>
                 <p class='wf-detail'>{steps[2].detail}</p>
-                <p class='wf-note'>
-                  {
-                    t(
-                      '文章是站内真实发布的内容；它是这一主题的延伸阅读，不是 Glassbox 的更新日志。',
-                      'The article is really published on this site; it is further reading on the topic, not a Glassbox changelog.'
-                    )
-                  }
-                </p>
                 <a class='wf-project-link' href={glassboxHref}>
                   {t('相关项目：Glassbox', 'Related project: Glassbox')}
                   <Icon name='arrow-up-right' size={14} />
@@ -902,12 +862,6 @@ const lead = t(
       font-size: clamp(0.98rem, 1.45vw, 1.12rem);
       line-height: 1.65;
       text-wrap: pretty;
-    }
-    .wf-note {
-      margin: 0;
-      color: #ffffffa8;
-      font-size: 0.78rem;
-      line-height: 1.55;
     }
     .wf-record__bar,
     .wf-tool__bar {

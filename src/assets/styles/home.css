@@ -258,7 +258,7 @@ html.dark .hero-paper__image {
 .home-intro nav {
   margin-top: 22px;
   font-size: 14px;
-  gap: clamp(12px, 2vw, 26px);
+  gap: 0 clamp(12px, 1.5vw, 22px);
   flex-wrap: wrap;
 }
 .studio .hero-note {
@@ -333,24 +333,19 @@ html.dark .hero-paper__image {
   padding-block: 11px;
   white-space: nowrap;
 }
-.studio .home-action--feature {
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.3rem 0.8rem 0.3rem 0.3rem;
-  border: 1px solid hsl(var(--field-amber-strong) / 0.42);
-  border-radius: 999px;
-  background: hsl(var(--field-amber) / 0.14);
-  color: hsl(var(--field-amber-text));
-  font-weight: 650;
+.home-experiments {
+  display: flex;
+  flex-basis: 100%;
+  gap: 1.4rem;
+  margin-top: 0.35rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
 }
-.studio .home-action--feature .home-action__icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 50%;
-  background: hsl(var(--field-amber-strong));
-  color: hsl(var(--field-paper));
+.studio .home-action[href='#writing'] {
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--folio-dot);
+  text-underline-offset: 0.35em;
 }
 .studio .hello {
   background: hsl(var(--foreground));
@@ -583,16 +578,6 @@ html.dark .studio .project-art {
   padding: 4px 10px;
   font: 11px var(--mono);
 }
-.studio .section-meta .evidence-badge {
-  border: none;
-  font-size: 12px;
-  letter-spacing: 0;
-  padding: 0;
-  color: inherit;
-}
-.section-meta .evidence-badge i {
-  display: none;
-}
 .recent,
 .others {
   display: flex;
@@ -661,12 +646,6 @@ html.dark .studio .project-art {
 }
 .studio .section-meta {
   flex-wrap: wrap;
-}
-.studio .section-meta__note {
-  flex-basis: 100%;
-  color: var(--quiet);
-  font-size: 11px;
-  line-height: 1.4;
 }
 .local,
 .music {
@@ -1156,10 +1135,6 @@ html.dark .studio .project-art {
   .studio .other:hover,
   .studio a:not(.hello):hover {
     color: hsl(var(--primary));
-  }
-  .studio .home-action--feature:hover {
-    border-color: hsl(var(--field-amber-strong) / 0.72);
-    background: hsl(var(--field-amber) / 0.22);
   }
   .studio .hello:hover,
   .studio button:not([data-select]):hover {

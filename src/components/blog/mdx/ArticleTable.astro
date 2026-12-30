@@ -1,20 +1,14 @@
 ---
 const { class: className, ...props } = Astro.props
-const isEnglish = Astro.url.pathname.split('/').includes('en')
+const isEnglish = Astro.locals.articleLanguage === 'en-US'
 const scrollHint = isEnglish ? 'Scroll horizontally to see all columns' : '横向滚动查看其余列'
 const scrollLabel = isEnglish ? 'Scrollable data table' : '可横向滚动的数据表格'
 ---
 
-<div
-  class='mdx-table-shell not-prose'
-  data-mdx-table
-  data-scroll-label={scrollLabel}
-  data-scroll-label-en='Scrollable data table'
-  data-scroll-label-zh='可横向滚动的数据表格'
-  data-scroll-hint-en='Scroll horizontally to see all columns'
-  data-scroll-hint-zh='横向滚动查看其余列'
->
-  <span class='mdx-table-scroll-hint' aria-hidden='true'>{scrollHint}</span>
+<div class='mdx-table-shell not-prose' data-mdx-table data-scroll-label={scrollLabel}>
+  <span class='mdx-table-scroll-hint' aria-hidden='true' data-pagefind-ignore='all'
+    >{scrollHint}</span
+  >
   <table {...props} class:list={['mdx-table', className]}>
     <slot />
   </table>
@@ -25,16 +19,6 @@ const scrollLabel = isEnglish ? 'Scrollable data table' : '可横向滚动的数
     document.querySelectorAll<HTMLElement>('[data-mdx-table]').forEach((shell) => {
       if (shell.dataset.tableReady === 'true') return
       shell.dataset.tableReady = 'true'
-      const isEnglish = document.documentElement.lang.toLowerCase().startsWith('en')
-      const hint = shell.querySelector<HTMLElement>('.mdx-table-scroll-hint')
-      if (hint) {
-        hint.textContent = isEnglish
-          ? shell.dataset.scrollHintEn ?? 'Scroll horizontally to see all columns'
-          : shell.dataset.scrollHintZh ?? '横向滚动查看其余列'
-      }
-      shell.dataset.scrollLabel = isEnglish
-        ? shell.dataset.scrollLabelEn ?? 'Scrollable data table'
-        : shell.dataset.scrollLabelZh ?? '可横向滚动的数据表格'
       const updateOverflow = () => {
         const overflow = shell.scrollWidth > shell.clientWidth + 1
         if (overflow) {
@@ -72,8 +56,13 @@ const scrollLabel = isEnglish ? 'Scrollable data table' : '可横向滚动的数
     background: hsl(var(--card) / 0.5);
     box-shadow: inset 0 1px hsl(var(--foreground) / 0.03);
   }
-  .mdx-table-shell[data-overflow] { scrollbar-gutter: stable; }
-  .mdx-table-shell:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  .mdx-table-shell[data-overflow] {
+    scrollbar-gutter: stable;
+  }
+  .mdx-table-shell:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 3px;
+  }
   .mdx-table-scroll-hint {
     display: none;
     padding: 0.4rem 0.7rem;
@@ -82,7 +71,9 @@ const scrollLabel = isEnglish ? 'Scrollable data table' : '可横向滚动的数
     font-size: var(--type-meta);
     line-height: 1.45;
   }
-  .mdx-table-shell[data-overflow] .mdx-table-scroll-hint { display: block; }
+  .mdx-table-shell[data-overflow] .mdx-table-scroll-hint {
+    display: block;
+  }
   .mdx-table {
     width: 100%;
     min-width: 36rem;
@@ -114,12 +105,23 @@ const scrollLabel = isEnglish ? 'Scrollable data table' : '可横向滚动的数
     text-align: left;
     caption-side: bottom;
   }
-  .mdx-table :global(tbody tr:last-child td) { border-bottom: 0; }
-  .mdx-table :global(tbody tr:nth-child(even)) { background: hsl(var(--background) / 0.32); }
-  .mdx-table :global(code) { white-space: nowrap; }
+  .mdx-table :global(tbody tr:last-child td) {
+    border-bottom: 0;
+  }
+  .mdx-table :global(tbody tr:nth-child(even)) {
+    background: hsl(var(--background) / 0.32);
+  }
+  .mdx-table :global(code) {
+    white-space: nowrap;
+  }
   @media (max-width: 640px) {
-    .mdx-table { min-width: 32rem; font-size: var(--type-meta); }
+    .mdx-table {
+      min-width: 32rem;
+      font-size: var(--type-meta);
+    }
     .mdx-table :global(th),
-    .mdx-table :global(td) { padding: 0.65rem 0.68rem; }
+    .mdx-table :global(td) {
+      padding: 0.65rem 0.68rem;
+    }
   }
 </style>

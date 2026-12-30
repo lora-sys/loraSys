@@ -23,7 +23,8 @@ const copy =
         loadingHelp:
           'Sign in with GitHub once the comment box is ready, or open the repository discussions directly.',
         fallbackLink: 'Open GitHub Discussions ↗',
-        privacy: 'Comments are published to the public discussions of the lora-sys/loraSys repository.',
+        privacy:
+          'Comments are published to the public discussions of the lora-sys/loraSys repository.',
         ready: 'Comment section loaded.',
         retry: 'Retry',
         failure: 'The comment section failed to load. You can join the discussion on GitHub.'
@@ -144,14 +145,16 @@ const giscus = {
     }
     .giscus .btn-primary { color: #fffaf0 !important; }
   `
-  const giscusTheme = (dark: boolean) =>
-    `data:text/css;base64,${btoa(giscusThemeCss(dark))}`
+  const giscusTheme = (dark: boolean) => `data:text/css;base64,${window.btoa(giscusThemeCss(dark))}`
 
   // The site theme lives on <html class="… dark">, not in prefers-color-scheme;
   // giscus only follows the OS preference, so the host supplies the theme.
   const resolveTheme = () => giscusTheme(document.documentElement.classList.contains('dark'))
 
-  const pending = new WeakMap<HTMLElement, { timer: number; listener: (event: MessageEvent) => void }>()
+  const pending = new WeakMap<
+    HTMLElement,
+    { timer: number; listener: (event: MessageEvent) => void }
+  >()
 
   const clearPending = (frame: HTMLElement) => {
     const entry = pending.get(frame)
@@ -193,7 +196,9 @@ const giscus = {
     delete frame.dataset.giscusFailed
     delete frame.dataset.giscusMounted
     delete frame.dataset.giscusReady
-    frame.querySelectorAll('iframe.giscus-frame, script[src="' + GISCUS_SRC + '"]').forEach((node) => node.remove())
+    frame
+      .querySelectorAll('iframe.giscus-frame, script[src="' + GISCUS_SRC + '"]')
+      .forEach((node) => node.remove())
     const loading = frame.querySelector('.giscus-loading')
     if (loading) {
       const label = loading.querySelector('p')
@@ -262,10 +267,7 @@ const giscus = {
       const script = frame.querySelector<HTMLIFrameElement>('script[src="' + GISCUS_SRC + '"]')
       if (script) script.dataset.theme = theme
       const iframe = frame.querySelector<HTMLIFrameElement>('iframe.giscus-frame')
-      iframe?.contentWindow?.postMessage(
-        { giscus: { setConfig: { theme } } },
-        GISCUS_ORIGIN
-      )
+      iframe?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, GISCUS_ORIGIN)
     })
   }
 
@@ -417,5 +419,4 @@ const giscus = {
     font-size: var(--type-meta);
     line-height: 1.55;
   }
-
 </style>

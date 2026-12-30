@@ -1,25 +1,27 @@
 ---
 import { Image } from 'astro:assets'
 import type { InferEntrySchema } from 'astro:content'
+import type { SiteLocale } from '@/i18n/site'
 import { text } from '@/i18n/ui'
 
+import Icon from '@/components/ui/Icon.astro'
 import { writingLabel } from '@/utils/writing'
 import config from '@/site-config'
 
-import Icon from '@/components/ui/Icon.astro'
 import ArticleClassification from './ArticleClassification.astro'
 import LocalDate from './LocalDate.astro'
 
 interface Props {
   data: InferEntrySchema<'blog'>
+  locale: SiteLocale
   readingMinutes: number
 }
 
 const {
-  data: { title, description, draft, heroImage, publishDate, updatedDate, contentType, language },
+  data: { title, description, draft, heroImage, publishDate, updatedDate, contentType },
+  locale,
   readingMinutes
 } = Astro.props
-const locale = language === 'en-US' ? 'en-US' : 'zh-CN'
 const t = (zh: string, en: string) => text(locale, zh, en)
 const category = writingLabel('type', contentType, locale)
 ---
@@ -27,14 +29,18 @@ const category = writingLabel('type', contentType, locale)
 {draft ? <span class='article-draft'>{t('草稿', 'Draft')}</span> : null}
 
 <header class='article-info'>
-  <p class='article-kicker' data-pagefind-filter={t('内容类型', 'Content type')}>
+  <p
+    class='article-kicker'
+    data-pagefind-ignore
+    data-pagefind-filter={t('内容类型', 'Content type')}
+  >
     <Icon name='tag' size={14} />
     {category}
   </p>
   <h1>{title}</h1>
-  <p class='article-deck'>{description}</p>
+  <p class='article-deck' data-pagefind-meta='description'>{description}</p>
 
-  <dl class='article-meta-inline'>
+  <dl class='article-meta-inline' data-pagefind-ignore='all'>
     <div>
       <dt>{t('作者', 'Author')}</dt>
       <dd><Icon name='user' size={14} />{config.author}</dd>
@@ -48,7 +54,11 @@ const category = writingLabel('type', contentType, locale)
     </div>
     <div>
       <dt>{t('阅读时长', 'Reading time')}</dt>
-      <dd><Icon name='clock' size={14} />{t(`约 ${readingMinutes} 分钟`, `${readingMinutes} min read`)}</dd>
+      <dd>
+        <Icon name='clock' size={14} />{
+          t(`约 ${readingMinutes} 分钟`, `${readingMinutes} min read`)
+        }
+      </dd>
     </div>
     {
       updatedDate && (
@@ -65,7 +75,7 @@ const category = writingLabel('type', contentType, locale)
 
   <ArticleClassification data={Astro.props.data} {locale} includeType={false} searchFilters />
 
-  <div class='article-support'>
+  <div class='article-support' data-pagefind-ignore='all'>
     <slot name='description' />
   </div>
 </header>
@@ -118,14 +128,18 @@ const category = writingLabel('type', contentType, locale)
   }
 
   .article-info h1 {
-    max-width: 19ch;
+    max-width: 24ch;
     margin: 0;
     color: hsl(var(--foreground));
-    font-size: clamp(2.3rem, 5.6vw, 4.1rem);
+    font-size: clamp(2rem, 4.3vw, 3.65rem);
     font-weight: 520;
     letter-spacing: -0.04em;
-    line-height: 1.04;
+    line-height: 1.2;
     text-wrap: balance;
+  }
+
+  .article-info h1:lang(zh-CN) {
+    letter-spacing: -0.028em;
   }
 
   .article-deck {
@@ -209,11 +223,6 @@ const category = writingLabel('type', contentType, locale)
   }
 
   @media (max-width: 520px) {
-    .article-info h1 {
-      font-size: clamp(2rem, 10vw, 2.9rem);
-      line-height: 1.08;
-    }
-
     .article-deck {
       font-size: 0.98rem;
       line-height: 1.55;

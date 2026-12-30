@@ -1,13 +1,14 @@
 ---
-import { buildEvalPage } from '../../lib/games/catalog'
-import { reviews } from '../../data/benchmark'
-import { score } from '../../lib/games/benchmark'
-import Benchmark from './Benchmark.astro'
 import type { SiteLocale } from '@/i18n/site'
 
 import Layout from '@/layouts/BaseLayout.astro'
-import Icon from '@/components/ui/Icon.astro'
 import GamePlayer from '@/components/games/GamePlayer.astro'
+import Icon from '@/components/ui/Icon.astro'
+
+import { reviews } from '../../data/benchmark'
+import { score } from '../../lib/games/benchmark'
+import { buildEvalPage } from '../../lib/games/catalog'
+import Benchmark from './Benchmark.astro'
 
 interface Props {
   locale: SiteLocale
@@ -21,7 +22,9 @@ const lead = t(
   '给不同模型同一道题。看看它们做出了什么，再亲手试一遍。',
   'One prompt, different models. Compare the results and try each build yourself.'
 )
-const labels = en ? ['Scope', 'Flow', 'Design', 'Input', 'Load'] : ['需求', '功能', '视觉', '交互', '性能']
+const labels = en
+  ? ['Scope', 'Flow', 'Design', 'Input', 'Load']
+  : ['需求', '功能', '视觉', '交互', '性能']
 const { cases, catalog, modelViews } = buildEvalPage(locale)
 ---
 
@@ -104,20 +107,38 @@ const { cases, catalog, modelViews } = buildEvalPage(locale)
 
                   <div class='run-notes' aria-live='polite'>
                     {review && <p>{review.task[locale]}</p>}
-                    {item.models.map(model => {
+                    {item.models.map((model) => {
                       const result = review?.results[model.id]
-                      return <div data-run={model.id} hidden={model.id !== selected.id}>
-                        {result && 'grades' in result ? (
-                          <>
-                            <div class='grades'>
-                              <strong>{score(result.grades).toFixed(1)} / 100</strong>
-                              {result.grades.map((grade,i) => <span>{labels[i]} {grade}/4</span>)}
-                            </div>
-                            <p>{result.observation[locale]}</p>
-                            <small>{t('加载', 'Load')} {result.loadMs} ms · {t('手机控件短边', 'Mobile target sizes')} {result.minTarget}–{result.maxTarget} px · SHA-256 {result.version}</small>
-                          </>
-                        ) : <p>{result?.excluded[locale] ?? t('尚未实测，本题不计分。','Not tested yet. No score for this prompt.')}</p>}
-                      </div>
+                      return (
+                        <div data-run={model.id} hidden={model.id !== selected.id}>
+                          {result && 'grades' in result ? (
+                            <>
+                              <div class='grades'>
+                                <strong>{score(result.grades).toFixed(1)} / 100</strong>
+                                {result.grades.map((grade, i) => (
+                                  <span>
+                                    {labels[i]} {grade}/4
+                                  </span>
+                                ))}
+                              </div>
+                              <p>{result.observation[locale]}</p>
+                              <small>
+                                {t('加载', 'Load')} {result.loadMs} ms ·{' '}
+                                {t('手机控件短边', 'Mobile target sizes')} {result.minTarget}–
+                                {result.maxTarget} px · SHA-256 {result.version}
+                              </small>
+                            </>
+                          ) : (
+                            <p>
+                              {result?.excluded[locale] ??
+                                t(
+                                  '尚未实测，本题不计分。',
+                                  'Not tested yet. No score for this prompt.'
+                                )}
+                            </p>
+                          )}
+                        </div>
+                      )
                     })}
                   </div>
                   <div
@@ -198,12 +219,21 @@ const { cases, catalog, modelViews } = buildEvalPage(locale)
                           class='prompt-copy'
                           data-copy-prompt={item.id}
                           data-copied-label={t('已复制', 'Copied')}
-                          data-failed-label={t('复制失败', 'Copy failed')}
+                          data-failed-label={t('请手动复制', 'Copy manually')}
+                          data-copy-help={t(
+                            '无法访问剪贴板，请手动复制上方提示词。',
+                            'Clipboard unavailable. Copy the prompt above manually.'
+                          )}
                         >
                           <Icon name='copy' size={15} />
                           <span>{t('复制提示词', 'Copy prompt')}</span>
                         </button>
-                        <p class='prompt-status' role='status' aria-live='polite' data-copy-status={item.id}></p>
+                        <p
+                          class='prompt-status'
+                          role='status'
+                          aria-live='polite'
+                          data-copy-status={item.id}
+                        />
                       </div>
                     </div>
                   </details>
@@ -257,9 +287,7 @@ const { cases, catalog, modelViews } = buildEvalPage(locale)
       tab.tabIndex = active ? 0 : -1
     }
     const image = details.querySelector<HTMLImageElement>(`[data-shot-image="${caseId}"]`)
-    const mobileSource = details.querySelector<HTMLSourceElement>(
-      `[data-shot-mobile="${caseId}"]`
-    )
+    const mobileSource = details.querySelector<HTMLSourceElement>(`[data-shot-mobile="${caseId}"]`)
     if (image) {
       image.src = view.desktop
       image.alt = view.alt
@@ -349,35 +377,25 @@ const { cases, catalog, modelViews } = buildEvalPage(locale)
     const paragraphs = [...container.querySelectorAll('p')].map((node) => node.textContent ?? '')
     const text = paragraphs.join('\n\n')
     const label = button.querySelector('span')
+    if (button.dataset.copyState) return
     const originalLabel = label?.textContent ?? ''
+    button.dataset.copyState = 'pending'
     let ok = false
     try {
       await navigator.clipboard.writeText(text)
       ok = true
     } catch {
-      try {
-        const area = document.createElement('textarea')
-        area.value = text
-        area.setAttribute('readonly', '')
-        area.style.position = 'fixed'
-        area.style.opacity = '0'
-        document.body.append(area)
-        area.select()
-        ok = document.execCommand('copy')
-        area.remove()
-      } catch {
-        ok = false
-      }
+      window.getSelection()?.selectAllChildren(container)
     }
     const message = ok
       ? (button.dataset.copiedLabel ?? 'Copied')
       : (button.dataset.failedLabel ?? 'Copy failed')
-    if (status) status.textContent = message
+    if (status) status.textContent = ok ? message : (button.dataset.copyHelp ?? message)
     button.dataset.copyState = ok ? 'copied' : 'failed'
     if (label) label.textContent = message
     window.setTimeout(() => {
       if (label) label.textContent = originalLabel
-      if (status) status.textContent = ''
+      if (ok && status) status.textContent = ''
       delete button.dataset.copyState
     }, 1800)
   }
@@ -499,16 +517,36 @@ const { cases, catalog, modelViews } = buildEvalPage(locale)
     transform: rotate(45deg);
   }
   .run-notes {
-    font-size: .91rem;
+    font-size: 0.91rem;
     line-height: 1.65;
     border-left: 2px solid var(--folio-dot);
     padding-left: 1rem;
   }
-  .run-notes p {margin:0}
-  .run-notes > p, .run-notes small {color: hsl(var(--muted-foreground))}
-  .run-notes small {display:block; margin-top:.25rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
-  .grades {display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem 1rem; margin:.35rem 0; font-size:.83rem}
-  .grades strong {font:700 1.12rem var(--font-display); color:hsl(var(--field-amber-text))}
+  .run-notes p {
+    margin: 0;
+  }
+  .run-notes > p,
+  .run-notes small {
+    color: hsl(var(--muted-foreground));
+  }
+  .run-notes small {
+    display: block;
+    margin-top: 0.25rem;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .grades {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.15rem 1rem;
+    margin: 0.35rem 0;
+    font-size: 0.83rem;
+  }
+  .grades strong {
+    font: 700 1.12rem var(--font-display);
+    color: hsl(var(--field-amber-text));
+  }
   .eval-body {
     display: grid;
     gap: 1.1rem;

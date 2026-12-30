@@ -21,9 +21,11 @@ const en = locale === 'en-US'
     <div class='poster-title'>
       <h1>{en ? 'Projects' : '作品集'}</h1>
       <p class='hero-copy'>
-        {en
-          ? 'Personal agents, learning tools and open-source experiments.'
-          : '个人 Agent、学习工具和开源实验。点开项目，看看它解决了什么问题。'}
+        {
+          en
+            ? 'What did the agent see? Which sources shaped an answer? These are the questions behind my tools.'
+            : 'Agent 为什么这么做？一条回答引用了哪些材料？这些工具从我想查清的小问题开始。'
+        }
       </p>
     </div>
     <nav aria-label={locale === 'en-US' ? 'Project index' : '项目索引'}>

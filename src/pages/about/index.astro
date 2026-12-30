@@ -5,14 +5,14 @@ import { homepageFeatured } from '@/data/project-curation'
 import { appearances } from '@/data/talks'
 import { withBasePath } from '@/i18n/site'
 
-import ArrowLink from '@/components/layout/ArrowLink.astro'
 import PageLayout from '@/layouts/CommonPage.astro'
-import Icon from '@/components/ui/Icon.astro'
+import ArrowLink from '@/components/layout/ArrowLink.astro'
 import ContributionGraph from '@/components/lora/ContributionGraph.astro'
 import TravelMap from '@/components/map/TravelMap.astro'
 import ResumePreview from '@/components/resume/ResumePreview.astro'
 import ProfilePageJsonLd from '@/components/seo/ProfilePageJsonLd.astro'
 import CredentialsArchive from '@/components/talks/CredentialsArchive.astro'
+import Icon from '@/components/ui/Icon.astro'
 
 const headings = [
   { depth: 2, slug: 'direction', text: '当前方向' },
@@ -22,7 +22,7 @@ const headings = [
   { depth: 2, slug: 'appearances', text: '公开分享' },
   { depth: 2, slug: 'credentials-title', text: '证书档案' },
   { depth: 2, slug: 'contributions', text: '公开贡献' },
-  { depth: 2, slug: 'personal', text: '工作之外' },
+  { depth: 2, slug: 'personal', text: '工作之外' }
 ]
 const capabilityGroups = [
   {
@@ -46,7 +46,7 @@ const capabilityGroups = [
     description: '把项目、笔记和外部反馈连起来，让一次实验能沉淀成下一次构建的输入。'
   }
 ]
-const openSourceProjects = homepageFeatured(projects.filter((project) => project.featured))
+const openSourceProjects = homepageFeatured(projects)
 const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   ['reading', 'listening'].includes(section.id)
 )
@@ -162,9 +162,7 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
   </div>
 
   <h2 id='appearances'><Icon name='mic' size={16} />公开分享</h2>
-  <p>
-    这里只列出有源码、视频或幻灯片的公开分享。学生社群和开源社区可以邀请项目演示。
-  </p>
+  <p>这里只列出有源码、视频或幻灯片的公开分享。学生社群和开源社区可以邀请项目演示。</p>
   <div class='not-prose appearances'>
     <div class='legend' aria-hidden='true'>
       <span>时间与地点</span><span>活动</span><span>公开记录</span>
@@ -173,28 +171,28 @@ const personalNow = getCurrentFocusSections('zh-CN').filter((section) =>
       [...appearances]
         .sort((left, right) => (right.sortDate ?? '').localeCompare(left.sortDate ?? ''))
         .map((appearance, index) => (
-        <article data-tilt='2'>
-          <div class='when'>
-            <time datetime={appearance.sortDate}>{appearance.date}</time>
-            <span>{appearance.location}</span>
-          </div>
-          <div class='event'>
-            <p>{appearance.role}</p>
-            <h3>{appearance.title}</h3>
-            <strong>{appearance.project}</strong>
-            <span>{appearance.description}</span>
-          </div>
-          <div class='evidence'>
-            {appearance.source ? (
-              <a href={appearance.source} target='_blank' rel='noopener noreferrer'>
-                {appearance.sourceLabel ?? '源码'} <span aria-hidden='true'>↗</span>
-              </a>
-            ) : (
-              <span class='recorded'>暂无公开链接</span>
-            )}
-            <small>{String(index + 1).padStart(2, '0')}</small>
-          </div>
-        </article>
+          <article data-tilt='2'>
+            <div class='when'>
+              <time datetime={appearance.sortDate}>{appearance.date}</time>
+              <span>{appearance.location}</span>
+            </div>
+            <div class='event'>
+              <p>{appearance.role}</p>
+              <h3>{appearance.title}</h3>
+              <strong>{appearance.project}</strong>
+              <span>{appearance.description}</span>
+            </div>
+            <div class='evidence'>
+              {appearance.source ? (
+                <a href={appearance.source} target='_blank' rel='noopener noreferrer'>
+                  {appearance.sourceLabel ?? '源码'} <span aria-hidden='true'>↗</span>
+                </a>
+              ) : (
+                <span class='recorded'>暂无公开链接</span>
+              )}
+              <small>{String(index + 1).padStart(2, '0')}</small>
+            </div>
+          </article>
         ))
     }
   </div>

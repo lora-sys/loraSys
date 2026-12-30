@@ -8,9 +8,8 @@ export interface LabelOptions {
   variation?: number
 }
 
-const LABEL_UV = { x: 0.5, y: 0.5, radius: 0.18, size: 512 }
+const LABEL_UV = { x: 0.5, y: 0.5, radius: 0.18 }
 
-/** Paint a per-track Mochi label onto the Tripo disc's own 1024px UV texture. */
 export function applyLabelToDiscTexture(
   base: THREE.Texture,
   options: LabelOptions

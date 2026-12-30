@@ -1,64 +1,38 @@
 ---
-import { getContentOpportunities } from '@/data/content-intelligence'
-import contributionSnapshot from '@/data/external-contributions'
-import { demoByRepo } from '@/data/project-demos'
-import { getProjectStories } from '@/data/project-stories'
+import { externalContributions } from '@/data/external-contributions'
+import { workFeatured } from '@/data/project-curation'
+import { getProjectStories, projectChannelUrls } from '@/data/project-stories'
 import { projects } from '@/data/projects'
+import { localizedSocial, socialLinks } from '@/data/social'
 import syncReport from '@/data/sync-report.json'
 import { getThemeRoadmap } from '@/data/theme-roadmap'
 import { withBasePath } from '@/i18n/site'
-import { dateLabel } from '@/i18n/ui'
+import { dateLabel, displayLabel } from '@/i18n/ui'
 
-import { getRecentPosts } from '@/utils/blog'
 import PageLayout from '@/layouts/BaseLayout.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import ContentDirectory, { type DirectoryItem } from '@/components/projects/ContentDirectory.astro'
 import ContentGraph from '@/components/projects/ContentGraph.astro'
 import Experiments from '@/components/projects/Experiments.astro'
-import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
-import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
-import ProjectDemo from '@/components/projects/ProjectDemo.astro'
+import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectSection from '@/components/projects/ProjectSection.astro'
 import ThemeQuickNav from '@/components/projects/ThemeQuickNav.astro'
 import ThemeRoadmap from '@/components/projects/ThemeRoadmap.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
+import { getRecentPosts } from '@/utils/blog'
 
-const selectedRepositories = [
-  'Glassbox-Agent-Harness',
-  'zhihu-threads',
-  'skills',
-  'AgentArena',
-  'trustops',
-  'mossguard'
-]
-const selectedWork = selectedRepositories.flatMap((repository) => {
-  const project = projects.find((item) => item.repository === repository)
-  return project ? [project] : []
-})
+const selectedWork = workFeatured(projects)
 const [leadProject, ...supportingProjects] = selectedWork
 const graphProjects = projects.filter((project) => getProjectStories(project.repository).length > 0)
-const linkedRepositories = new Set(graphProjects.map((project) => project.repository))
-const contentOpportunities = getContentOpportunities({ projects, linkedRepositories })
 const allPosts = await getRecentPosts()
 const themeRoadmap = getThemeRoadmap(
   projects,
   allPosts.map((post) => ({ id: post.id, title: post.data.title }))
 )
-const contributionAllowlist = new Set(
-  (contributionSnapshot.allowlist ?? []).map((repository) => repository.toLowerCase())
-)
-const selectedContributions = contributionSnapshot.contributions.filter(
-  (contribution) =>
-    contributionAllowlist.size === 0 ||
-    contributionAllowlist.has(contribution.repository.toLowerCase())
-)
-const contributionSyncDate = syncReport.snapshots?.contributions ?? contributionSnapshot.lastUpdated
-const contributionWarningCount =
-  (syncReport.warnings?.length ?? 0) + (contributionSnapshot.warnings?.length ?? 0)
 
-const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repository]
 const formatDirectoryDate = (date: Date) => dateLabel(date, 'zh-CN')
 const directoryItems: DirectoryItem[] = [
   ...allPosts.map((post) => ({
@@ -67,9 +41,18 @@ const directoryItems: DirectoryItem[] = [
     meta: formatDirectoryDate(post.data.updatedDate ?? post.data.publishDate),
     href: withBasePath(`/blog/${post.id}`),
     source: 'lora-sys' as const,
-    detail: post.data.language === 'zh-CN' ? '中文长文' : '英文原文'
+    detail: `${post.data.language === 'en-US' ? '英文' : '中文'}${post.data.translationOf ? '译文' : '原文'}`
   })),
-  ...selectedContributions.map((contribution) => ({
+  ...socialLinks
+    .filter((link) => projectChannelUrls.has(link.href))
+    .map((link) => ({
+      kind: 'Channel' as const,
+      title: link.name,
+      meta: localizedSocial(link, 'zh-CN').description,
+      href: link.href,
+      source: 'lora-sys' as const
+    })),
+  ...externalContributions.map((contribution) => ({
     kind: 'Contribution' as const,
     title: contribution.repository,
     meta: contribution.label,
@@ -77,14 +60,17 @@ const directoryItems: DirectoryItem[] = [
     source: 'External' as const,
     detail: `${contribution.pullRequests.length} PR${contribution.pullRequests.length === 1 ? '' : 's'} · ${contribution.note}`
   })),
-  ...graphProjects.map((project) => ({
-    kind: 'Project' as const,
-    title: project.title,
-    meta: project.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys',
-    href: withBasePath(`/work#${project.repository}`),
-    source: project.source === 'ACAMLab' ? ('ACAMLab' as const) : ('lora-sys' as const),
-    detail: `${{ building: '构建中', active: '持续维护', archived: '已归档' }[project.status]} · ${getProjectStories(project.repository).length} 条内容链接`
-  }))
+  ...projects.map(
+    (project): DirectoryItem => ({
+      kind: 'Project' as const,
+      title: project.title,
+      meta: displayLabel(project.source, 'zh-CN'),
+      href: withBasePath(`/work#${project.repository}`),
+      source:
+        project.source === 'ACAMLab' || project.source === 'External' ? project.source : 'lora-sys',
+      detail: project.technologies.slice(0, 3).join(' · ')
+    })
+  )
 ]
 ---
 
@@ -120,9 +106,7 @@ const directoryItems: DirectoryItem[] = [
               compact
               compactLocale='zh-CN'
               anchor
-            >
-              {demoFor(project) && <ProjectDemo kind={demoFor(project)} slot='demo' />}
-            </ProjectCard>
+            />
           ))
         }
       </div>
@@ -131,33 +115,27 @@ const directoryItems: DirectoryItem[] = [
     <LabPlayground locale='zh-CN' experiments={['glassbox']} />
     <Experiments locale='zh-CN' />
     <aside class='work-principle'>
-      <span>怎么浏览</span>
-      <p>不需要按时间翻项目。可以直接按你感兴趣的主题进去看。</p>
-      <a href={withBasePath('/writing')}>也可以先读文章 <span aria-hidden='true'>→</span></a>
+      <span>继续探索</span>
+      <p>按主题找项目，或从一篇开发手记读起。</p>
+      <a href={withBasePath('/writing')}>浏览文章 <span aria-hidden='true'>→</span></a>
     </aside>
 
     <ThemeQuickNav themes={themeRoadmap} />
 
     <details class='work-archive' id='archive' data-work-archive>
       <summary class='tactile-action'
-        ><span
-          ><b>展开完整档案</b><small>查看全部同步项目、贡献关系、内容路线与筛选工具</small></span
-        ><em data-archive-state aria-live='polite'>目录已收起</em><i aria-hidden='true'>+</i
-        ></summary
+        ><span><b>完整档案</b><small>查找项目、相关文章和开源贡献</small></span><em
+          data-archive-state
+          aria-live='polite'>目录已收起</em
+        ><i aria-hidden='true'>+</i></summary
       >
       <div class='archive-content'>
-        <ContentGraph projects={graphProjects} />
         <ContentDirectory
           items={directoryItems}
-          opportunities={contentOpportunities}
-          audit={{
-            status: syncReport.status,
-            syncedAt: contributionSyncDate,
-            allowlistCount: contributionAllowlist.size,
-            contributionCount: selectedContributions.length,
-            warningCount: contributionWarningCount
-          }}
+          syncedAt={syncReport.snapshots.contributions}
+          warningCount={syncReport.warnings.length}
         />
+        <ContentGraph projects={graphProjects} />
         <ThemeRoadmap themes={themeRoadmap} />
         <ProjectSection
           {projects}

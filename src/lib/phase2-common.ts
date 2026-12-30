@@ -1,18 +1,16 @@
-import * as THREE from 'three'
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { withBasePath } from '@/i18n/site'
+import * as THREE from 'three'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
 import { createWebGLRenderer } from './three-shared'
 
 const BASE = withBasePath('/room/phase2')
 
-const dracoLoader = new DRACOLoader()
-dracoLoader.setDecoderPath(withBasePath('/draco/'))
-
 const loader = new GLTFLoader()
 loader.setMeshoptDecoder(MeshoptDecoder)
-loader.setDRACOLoader(dracoLoader)
+loader.setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG))
 
 export const PHASE2_MODEL = {
   vinylBase: `${BASE}/lora-vinyl-base.glb`,
@@ -68,7 +66,9 @@ export function fitPhase2Model(
     root.position[flatAxis] = 0
   }
   wrapper.add(root)
-  const scaled = flatAxis ? new THREE.Box3().setFromObject(wrapper).getSize(new THREE.Vector3()) : size
+  const scaled = flatAxis
+    ? new THREE.Box3().setFromObject(wrapper).getSize(new THREE.Vector3())
+    : size
   const ratio = scaled.y > 0 ? targetHeight / scaled.y : 1
   wrapper.scale.setScalar(ratio)
   return wrapper

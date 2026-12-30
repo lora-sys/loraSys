@@ -23,36 +23,112 @@ const explicitlyExcluded = new Map([
 /** Repositories verified by the portfolio owner that must remain project-visible despite delayed GitHub size metadata. */
 const explicitlyIncluded = new Set(['skills', 'zhihu-threads'])
 
-const featuredRanks = new Map([
-  ['zhihu-threads', 13],
-  ['glassbox-agent-harness', 1],
-  ['agentarena', 2],
-  ['ai-engineering-harness', 3],
-  ['free-vision-skill', 4],
-  ['ecomatrix', 5],
-  ['second-brain', 6],
-  ['mulitimodal', 7],
-  ['nano-vllm-interactive-guide', 9],
-  ['trandingos', 10],
-  ['packify-skill', 11],
-  ['mossguard', 12]
-])
-
 /** Human-curated product visuals. These original local assets must never be replaced by remote preview images. */
 const curatedPosters = new Map([
-  ['zhihu-threads', { kind: 'generated', sourceUrl: 'local://lora-v3-project-zhihu-threads-zh.webp', localFile: 'lora-v3-project-zhihu-threads-zh.webp' }],
-  ['glassbox-agent-harness', { kind: 'generated', sourceUrl: 'local://lora-v1-project-glassbox.webp', localFile: 'lora-v1-project-glassbox.webp' }],
-  ['agentarena', { kind: 'generated', sourceUrl: 'local://lora-v1-project-agentarena.webp', localFile: 'lora-v1-project-agentarena.webp' }],
-  ['ai-engineering-harness', { kind: 'generated', sourceUrl: 'local://lora-v1-project-ai-engineering-harness.webp', localFile: 'lora-v1-project-ai-engineering-harness.webp' }],
-  ['free-vision-skill', { kind: 'generated', sourceUrl: 'local://lora-v1-project-free-vision.webp', localFile: 'lora-v1-project-free-vision.webp' }],
-  ['ecomatrix', { kind: 'generated', sourceUrl: 'local://lora-v1-project-ecomatrix.webp', localFile: 'lora-v1-project-ecomatrix.webp' }],
-  ['second-brain', { kind: 'generated', sourceUrl: 'local://lora-v1-project-second-brain.webp', localFile: 'lora-v1-project-second-brain.webp' }],
-  ['mulitimodal', { kind: 'generated', sourceUrl: 'local://lora-v1-project-multimodal-health.webp', localFile: 'lora-v1-project-multimodal-health.webp' }],
-  ['nano-vllm-interactive-guide', { kind: 'generated', sourceUrl: 'local://lora-v1-project-nano-vllm.webp', localFile: 'lora-v1-project-nano-vllm.webp' }],
-  ['trandingos', { kind: 'generated', sourceUrl: 'local://lora-v1-project-trading-os.webp', localFile: 'lora-v1-project-trading-os.webp' }],
-  ['packify-skill', { kind: 'generated', sourceUrl: 'local://lora-v1-project-packify.webp', localFile: 'lora-v1-project-packify.webp' }],
-  ['mossguard', { kind: 'generated', sourceUrl: 'local://lora-v1-project-mossguard.webp', localFile: 'lora-v1-project-mossguard.webp' }],
-  ['skills', { kind: 'generated', sourceUrl: 'local://lora-v1-project-lora-skills.webp', localFile: 'lora-v1-project-lora-skills.webp' }]
+  [
+    'zhihu-threads',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v3-project-zhihu-threads-zh.webp',
+      localFile: 'lora-v3-project-zhihu-threads-zh.webp'
+    }
+  ],
+  [
+    'glassbox-agent-harness',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-glassbox.webp',
+      localFile: 'lora-v1-project-glassbox.webp'
+    }
+  ],
+  [
+    'agentarena',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-agentarena.webp',
+      localFile: 'lora-v1-project-agentarena.webp'
+    }
+  ],
+  [
+    'ai-engineering-harness',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-ai-engineering-harness.webp',
+      localFile: 'lora-v1-project-ai-engineering-harness.webp'
+    }
+  ],
+  [
+    'free-vision-skill',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-free-vision.webp',
+      localFile: 'lora-v1-project-free-vision.webp'
+    }
+  ],
+  [
+    'ecomatrix',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-ecomatrix.webp',
+      localFile: 'lora-v1-project-ecomatrix.webp'
+    }
+  ],
+  [
+    'second-brain',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-second-brain.webp',
+      localFile: 'lora-v1-project-second-brain.webp'
+    }
+  ],
+  [
+    'mulitimodal',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-multimodal-health.webp',
+      localFile: 'lora-v1-project-multimodal-health.webp'
+    }
+  ],
+  [
+    'nano-vllm-interactive-guide',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-nano-vllm.webp',
+      localFile: 'lora-v1-project-nano-vllm.webp'
+    }
+  ],
+  [
+    'trandingos',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-trading-os.webp',
+      localFile: 'lora-v1-project-trading-os.webp'
+    }
+  ],
+  [
+    'packify-skill',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-packify.webp',
+      localFile: 'lora-v1-project-packify.webp'
+    }
+  ],
+  [
+    'mossguard',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-mossguard.webp',
+      localFile: 'lora-v1-project-mossguard.webp'
+    }
+  ],
+  [
+    'skills',
+    {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-lora-skills.webp',
+      localFile: 'lora-v1-project-lora-skills.webp'
+    }
+  ]
 ])
 
 /** Explicitly curated external contribution. It is marked as External rather than being represented as a lora-sys-owned repository. */
@@ -61,7 +137,8 @@ const curatedExternalProjects = {
     name: 'StagePoster',
     owner: 'Ripped-sys',
     fullName: 'Ripped-sys/StagePoster',
-    description: 'AI-native live-event poster engine contributed to the AMD AI DevMaster Hackathon 2026 multimodal content creation track.',
+    description:
+      'AI-native live-event poster engine contributed to the AMD AI DevMaster Hackathon 2026 multimodal content creation track.',
     topics: ['multimodal', 'image-generation', 'video-generation', 'hackathon'],
     homepage: null,
     url: 'https://github.com/Ripped-sys/StagePoster',
@@ -77,13 +154,19 @@ const curatedExternalProjects = {
     defaultBranch: 'main',
     size: 0,
     title: 'StagePoster',
-    summary: 'AMD Hackathon contribution: an AI-native live-event poster engine that combines music rhythm, stage lighting, and real-time visual composition.',
+    summary:
+      'AMD Hackathon contribution: an AI-native live-event poster engine that combines music rhythm, stage lighting, and real-time visual composition.',
     kind: 'owned',
     source: 'External',
     status: 'active',
-    categories: ['Featured', 'Contribution', 'Hackathon', 'Multimodal'],
-    featuredRank: 8,
-    poster: { kind: 'generated', sourceUrl: 'local://lora-v1-project-stageposter.webp', localFile: 'lora-v1-project-stageposter.webp', fit: 'cover', objectPosition: 'center' }
+    categories: ['Contribution', 'Hackathon', 'Multimodal'],
+    poster: {
+      kind: 'generated',
+      sourceUrl: 'local://lora-v1-project-stageposter.webp',
+      localFile: 'lora-v1-project-stageposter.webp',
+      fit: 'cover',
+      objectPosition: 'center'
+    }
   }
 }
 
@@ -99,8 +182,14 @@ const buildingRepositories = new Set([
 
 const summaryOverrides = new Map([
   // Reviewed against the public Glassbox README on 2026-09-29.
-  ['glassbox-agent-harness', '以 Pi 为引擎的 QQ 个人 Agent，管理身份、授权、记忆与执行记录。编码任务通过 Herdr 在隔离工作区中执行，结果需人工验收。Workbench 与持久长任务仍在开发。'],
-  ['lora-pi-kit', 'Lora 的可复现 Pi 发行版，把个人 Agent、Coding Agent 与委派 Worker 需要的 Skills、MCP、Profiles 和运行配置固定下来。'],
+  [
+    'glassbox-agent-harness',
+    '以 Pi 为引擎的 QQ 个人 Agent，管理身份、授权、记忆与执行记录。编码任务通过 Herdr 在隔离工作区中执行，结果需人工验收。Workbench 与持久长任务仍在开发。'
+  ],
+  [
+    'lora-pi-kit',
+    'Lora 的可复现 Pi 发行版，把个人 Agent、Coding Agent 与委派 Worker 需要的 Skills、MCP、Profiles 和运行配置固定下来。'
+  ],
   ['zhihu-threads', '从知乎回答与专栏摘录中选择来源，生成可追问、自测和导出的学习线。'],
   ['lorasys', '基于 Astro 的个人站，收录项目、构建笔记和公开贡献，通过 GitHub Pages 发布。'],
   [
@@ -246,7 +335,8 @@ async function fetchLanguages(repository, fallback = {}) {
 
 async function fetchReadme(repository) {
   try {
-    const repositoryOwner = repository.owner?.login ?? repository.owner?.name ?? repository.ownerName
+    const repositoryOwner =
+      repository.owner?.login ?? repository.owner?.name ?? repository.ownerName
     const response = await fetch(
       `https://api.github.com/repos/${repositoryOwner}/${encodeURIComponent(repository.name)}/readme`,
       { headers }
@@ -562,7 +652,6 @@ function categoriesFor(repository) {
     categories.push('Learning')
   if (/app|dashboard|website|clone|game|reader|chat|casino|portfolio|frontend|three/.test(value))
     categories.push('Apps')
-  if (featuredRanks.has(repository.name.toLowerCase())) categories.unshift('Featured')
   return [...new Set(categories)]
 }
 
@@ -608,10 +697,15 @@ async function mapLimited(items, limit, callback) {
 
 let repositories
 try {
-  repositories = (await Promise.all(sources.map((source) => fetchPublicRepositories(source)))).flat()
+  repositories = (
+    await Promise.all(sources.map((source) => fetchPublicRepositories(source)))
+  ).flat()
 } catch (error) {
-  const message = `GitHub inventory refresh failed; keeping stored snapshot: ${error.message}`
-  warnings.push(message)
+  if (!stored.lastUpdated || !Object.keys(stored.projects ?? {}).length) throw error
+  const prefix = 'GitHub inventory refresh failed;'
+  const message = `${prefix} keeping stored snapshot: ${error.message}`
+  stored.warnings = [...(stored.warnings ?? []).filter((item) => !item.startsWith(prefix)), message]
+  await writeFile(outputUrl, `${JSON.stringify(stored, null, 2)}\n`)
   console.warn(message)
   console.log(
     `GitHub project metadata: cached ${Object.keys(stored.projects ?? {}).length} projects from ${stored.lastUpdated ?? 'unknown date'}.`
@@ -632,7 +726,9 @@ const enrichedRepositories = await mapLimited(repositories, 8, async (repository
   const cached =
     stored.projects?.[key] ??
     stored.projects?.[nameKey] ??
-    stored.inventory?.find((item) => item.fullName?.toLowerCase() === key || item.name.toLowerCase() === nameKey)
+    stored.inventory?.find(
+      (item) => item.fullName?.toLowerCase() === key || item.name.toLowerCase() === nameKey
+    )
   const languages = await fetchLanguages(repository, cached?.languages ?? {})
   const normalized = normalizedRepository(repository, languages)
   const reason = exclusionReason(repository)
@@ -643,8 +739,7 @@ const enrichedRepositories = await mapLimited(repositories, 8, async (repository
     return null
   }
 
-      return { repository, key, nameKey, cached, normalized }
-
+  return { repository, key, nameKey, cached, normalized }
 })
 
 const projectEntries = await mapLimited(enrichedRepositories.filter(Boolean), 4, async (entry) => {
@@ -661,7 +756,6 @@ const projectEntries = await mapLimited(enrichedRepositories.filter(Boolean), 4,
     if (!poster) throw new Error(`No cached poster for ${repository.name}`)
   }
 
-  const featuredRank = featuredRanks.get(repository.name.toLowerCase()) ?? null
   return [
     key,
     {
@@ -679,7 +773,6 @@ const projectEntries = await mapLimited(enrichedRepositories.filter(Boolean), 4,
           ? 'building'
           : 'active',
       categories: categoriesFor(repository),
-      featuredRank,
       poster: {
         ...poster,
         fit: poster.kind === 'readme' ? 'contain' : 'cover',

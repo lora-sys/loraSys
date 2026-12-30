@@ -13,8 +13,10 @@ export interface ProjectStoryLink {
  * per-post URLs are available; never infer or fabricate social posts.
  */
 const projectStories: Record<string, ProjectStoryLink[]> = {
-  'zhihu-threads': [{ kind: 'Project', label: '来源选择与学习线', href: '/projects/zhihu-threads' }],
-  'skills': [
+  'zhihu-threads': [
+    { kind: 'Project', label: '来源选择与学习线', href: '/projects/zhihu-threads' }
+  ],
+  skills: [
     {
       kind: 'Project',
       label: '13 个可安装 Agent Skills',
@@ -94,7 +96,13 @@ const projectStories: Record<string, ProjectStoryLink[]> = {
       external: true
     }
   ],
-  'ai-engineering-harness': [{ kind: 'Writing', label: 'AI Engineering Harness: 从 Vibe Coding 到工程化', href: '/blog/ai-engineering-harness' }],
+  'ai-engineering-harness': [
+    {
+      kind: 'Writing',
+      label: 'AI Engineering Harness: 从 Vibe Coding 到工程化',
+      href: '/blog/ai-engineering-harness'
+    }
+  ],
   'free-vision-skill': [
     {
       kind: 'Writing',
@@ -136,14 +144,20 @@ const projectStories: Record<string, ProjectStoryLink[]> = {
   ]
 }
 
+export const projectChannelUrls = new Set(
+  Object.values(projectStories).flatMap((stories) =>
+    stories.filter((story) => story.kind === 'Channel').map((story) => story.href)
+  )
+)
+
 const storyLabels: Record<string, [string, string]> = {
   '13 个可安装 Agent Skills': ['13 个可安装 Agent Skills', '13 installable Agent Skills'],
-  '当前能力与规划': ['当前能力与规划', 'Available capabilities and roadmap'],
+  当前能力与规划: ['当前能力与规划', 'Available capabilities and roadmap'],
   'Pi 运行环境': ['Pi 运行环境', 'Pi runtime distribution'],
-  '可信证据链': ['可信证据链', 'Trust evidence chain'],
-  '链上验证证据': ['链上验证证据', 'On-chain verification evidence'],
-  '多智能体经济模拟': ['多智能体经济模拟', 'Multi-agent economy simulation'],
-  '来源选择与学习线': ['来源选择与学习线', 'Source selection and learning threads'],
+  可信证据链: ['可信证据链', 'Trust evidence chain'],
+  链上验证证据: ['链上验证证据', 'On-chain verification evidence'],
+  多智能体经济模拟: ['多智能体经济模拟', 'Multi-agent economy simulation'],
+  来源选择与学习线: ['来源选择与学习线', 'Source selection and learning threads'],
   'Bilibili channel': ['哔哩哔哩主页', 'Bilibili profile'],
   '小红书 channel': ['小红书主页', 'Xiaohongshu profile'],
   '知乎 channel': ['知乎主页', 'Zhihu profile']
@@ -151,9 +165,15 @@ const storyLabels: Record<string, [string, string]> = {
 export const getProjectStories = (repository: string, locale: 'zh-CN' | 'en-US' = 'zh-CN') =>
   (projectStories[repository] ?? []).map((story) => ({
     ...story,
-    href: story.kind === 'Project' && !story.external && locale === 'en-US' ? `/en${story.href}` : story.href,
-    label: storyLabels[story.label]?.[locale === 'en-US' ? 1 : 0] ??
-      (locale === 'en-US' && story.kind === 'Writing' ? 'Read the original Chinese article' : story.label)
+    href:
+      story.kind === 'Project' && !story.external && locale === 'en-US'
+        ? `/en${story.href}`
+        : story.href,
+    label:
+      storyLabels[story.label]?.[locale === 'en-US' ? 1 : 0] ??
+      (locale === 'en-US' && story.kind === 'Writing'
+        ? 'Read the original Chinese article'
+        : story.label)
   }))
 
 export const getProjectsForStory = (href: string) =>
