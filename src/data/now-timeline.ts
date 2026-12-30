@@ -15,8 +15,6 @@ export interface NowTimelineEntry {
   links: NowTimelineLink[]
 }
 
-export const nowUpdatedAt = '2026-12-22'
-
 const nowTimeline: NowTimelineEntry[] = [
   {
     date: '2026-12-22',
@@ -48,7 +46,8 @@ const nowTimeline: NowTimelineEntry[] = [
       'en-US': 'Connected the portfolio and writing archive through an interactive book'
     },
     description: {
-      'zh-CN': '首页书架现在能打开作品与写作档案，访客可以从同一个入口继续浏览，也可以直接翻到常读的一本书。',
+      'zh-CN':
+        '首页书架现在能打开作品与写作档案，访客可以从同一个入口继续浏览，也可以直接翻到常读的一本书。',
       'en-US':
         'The home shelf now opens the portfolio and writing archive, so visitors can keep exploring from one place or go straight to a favorite book.'
     },
@@ -244,5 +243,4 @@ const nowTimeline: NowTimelineEntry[] = [
   }
 ]
 
-export const getNowTimeline = (): NowTimelineEntry[] =>
-  [...nowTimeline].sort((a, b) => b.date.localeCompare(a.date))
+export const timeline = nowTimeline.sort((a, b) => b.date.localeCompare(a.date))

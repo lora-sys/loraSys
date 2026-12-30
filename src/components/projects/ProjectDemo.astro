@@ -2,52 +2,80 @@
 // 产品微演示：默认可见，进入视口单次播放，支持访客点击/Tab 互动探索。
 // 只动 transform 与 opacity；reduced-motion 下展示静态终态，不循环播放。
 import type { ProjectDemoKind as DemoKind } from '@/data/project-demos'
+
 type Props = { kind: DemoKind; locale?: 'zh-CN' | 'en-US' }
 const { kind, locale = 'zh-CN' } = Astro.props
 
 const meta: Record<DemoKind, Record<'zh-CN' | 'en-US', { name: string; note: string }>> = {
   timeline: {
-    'zh-CN': { name: 'AgentArena · 对战时间线', note: '流程示意。点击节点查看说明。' },
-    'en-US': { name: 'AgentArena · Match timeline', note: 'Illustrative match flow. Select a step to inspect.' }
+    'zh-CN': { name: '对战示例', note: '选一步，看看裁判如何比较两份结果。' },
+    'en-US': {
+      name: 'Example match',
+      note: 'Choose a step to see how the judge compares two runs.'
+    }
   },
   pipeline: {
     'zh-CN': { name: 'Harness · 闭环流水线', note: '流程示意。点击步骤查看说明。' },
-    'en-US': { name: 'Harness · Closed loop', note: 'Illustrative engineering flow. Select a step to inspect.' }
+    'en-US': {
+      name: 'Harness · Closed loop',
+      note: 'Illustrative engineering flow. Select a step to inspect.'
+    }
   },
   terminal: {
     'zh-CN': { name: 'Glassbox · 审批与回放', note: '本地流程示意，操作不会更改真实任务。' },
-    'en-US': { name: 'Glassbox · Review and replay', note: 'Local flow example. Actions do not change real tasks.' }
+    'en-US': {
+      name: 'Glassbox · Review and replay',
+      note: 'Local flow example. Actions do not change real tasks.'
+    }
   },
   learning: {
     'zh-CN': { name: 'Zhihu Threads · 学习线', note: '选来源，再生成学习线。点击步骤查看说明。' },
-    'en-US': { name: 'Zhihu Threads · Learning thread', note: 'Choose sources first, then build a learning thread.' }
+    'en-US': {
+      name: 'Zhihu Threads · Learning thread',
+      note: 'Choose sources first, then build a learning thread.'
+    }
   },
   gate: {
     'zh-CN': { name: 'MossGuard · 签名前验证', note: 'Agent 提议，证据验证，人类最后签名。' },
-    'en-US': { name: 'MossGuard · Pre-sign gate', note: 'Agent proposes, evidence verifies, the human signs last.' }
+    'en-US': {
+      name: 'MossGuard · Pre-sign gate',
+      note: 'Agent proposes, evidence verifies, the human signs last.'
+    }
   },
   economy: {
     'zh-CN': { name: 'EcoMatrix · Agent 经济', note: 'Agent 发布需求、协商并执行交易。' },
-    'en-US': { name: 'EcoMatrix · Agent economy', note: 'Agents publish needs, negotiate and execute trades.' }
+    'en-US': {
+      name: 'EcoMatrix · Agent economy',
+      note: 'Agents publish needs, negotiate and execute trades.'
+    }
   },
   evidence: {
     'zh-CN': { name: 'TrustOps · 承诺证据链', note: '从问题到证据、审批和可验证导出。' },
-    'en-US': { name: 'TrustOps · Evidence chain', note: 'Question, evidence, approval and verified export.' }
+    'en-US': {
+      name: 'TrustOps · Evidence chain',
+      note: 'Question, evidence, approval and verified export.'
+    }
   }
 }
 
 const timelineData = {
   'zh-CN': [
-    { label: '提交', note: '01 提交 · 封装 Agent 镜像、沙盒指令与提示词规范' },
-    { label: '对战', note: '02 对战 · 多智能体在隔离环境中针对真实任务交锋' },
-    { label: '评审', note: '03 评审 · 裁判模型多维度盲评打分，生成胜率矩阵' },
-    { label: '复盘', note: '04 复盘 · 检查动作轨迹与失误归因证据' }
+    { label: '提交', note: '给两个 Agent 同一条任务：修好一个失败的测试。' },
+    { label: '对战', note: '两个 Agent 分别提交修改，附上各自的运行记录。' },
+    { label: '评审', note: '测试都通过了。裁判还要看谁修了代码，谁只改了预期结果。' },
+    { label: '复盘', note: '回看两份改动和测试输出，核对裁判给出的理由。' }
   ],
   'en-US': [
-    { label: 'Commit', note: '01 Commit · Package runtime, sandbox instructions & prompts' },
-    { label: 'Arena', note: '02 Arena · Multi-agents compete in isolated environment' },
-    { label: 'Review', note: '03 Review · Blind judging matrix & score verdict' },
-    { label: 'Retro', note: '04 Retro · Inspect action logs and failure evidence' }
+    { label: 'Task', note: 'Give both agents the same task: fix a failing test.' },
+    { label: 'Run', note: 'Each agent submits its patch and a record of the run.' },
+    {
+      label: 'Judge',
+      note: 'Both tests pass. Who fixed the code, and who just changed the expected result?'
+    },
+    {
+      label: 'Review',
+      note: 'Check the judge’s reasoning against both patches and the test output.'
+    }
   ]
 }
 
@@ -68,7 +96,10 @@ const pipelineData = {
   ]
 }
 
-const extraData: Record<Exclude<DemoKind, 'timeline' | 'pipeline' | 'terminal'>, Record<'zh-CN' | 'en-US', { label: string; note: string }[]>> = {
+const extraData: Record<
+  Exclude<DemoKind, 'timeline' | 'pipeline' | 'terminal'>,
+  Record<'zh-CN' | 'en-US', { label: string; note: string }[]>
+> = {
   learning: {
     'zh-CN': [
       { label: '提问', note: '先把模糊问题整理成明确的学习目标。' },
@@ -120,7 +151,10 @@ const extraData: Record<Exclude<DemoKind, 'timeline' | 'pipeline' | 'terminal'>,
     ],
     'en-US': [
       { label: 'Question', note: 'Start from the customer’s actual trust question.' },
-      { label: 'Evidence', note: 'Policies, controls and prior commitments keep separate sources.' },
+      {
+        label: 'Evidence',
+        note: 'Policies, controls and prior commitments keep separate sources.'
+      },
       { label: 'Approval', note: 'Human approval binds to an exact answer and risk result.' },
       { label: 'Export', note: 'A deliverable manifest exists only after every gate passes.' }
     ]
@@ -129,8 +163,7 @@ const extraData: Record<Exclude<DemoKind, 'timeline' | 'pipeline' | 'terminal'>,
 
 const currentTimeline = timelineData[locale]
 const currentPipeline = pipelineData[locale]
-const currentExtra =
-  kind in extraData ? extraData[kind as keyof typeof extraData][locale] : []
+const currentExtra = kind in extraData ? extraData[kind as keyof typeof extraData][locale] : []
 const copy = meta[kind][locale]
 ---
 
@@ -146,8 +179,7 @@ const copy = meta[kind][locale]
               class='demo-node tactile-action'
               data-step={index}
               data-note={item.note}
-              style={`--i:${index}`}
-              aria-label={`${item.label} · ${item.note}`}
+              aria-pressed='false'
             >
               <i aria-hidden='true' />
               <span>{item.label}</span>
@@ -201,7 +233,10 @@ const copy = meta[kind][locale]
               {locale === 'zh-CN' ? 'Task · REVIEW' : 'Task · REVIEW'}
             </output>
           </div>
-          <ol class='review-trace' aria-label={locale === 'zh-CN' ? '示例运行记录' : 'Example run trace'}>
+          <ol
+            class='review-trace'
+            aria-label={locale === 'zh-CN' ? '示例运行记录' : 'Example run trace'}
+          >
             <li data-review-event>
               <span>{locale === 'zh-CN' ? 'Worker' : 'Worker'}</span>
               <strong>done</strong>
@@ -216,10 +251,18 @@ const copy = meta[kind][locale]
             </li>
             <li data-review-result='rework' hidden>
               <span>{locale === 'zh-CN' ? 'Review' : 'Review'}</span>
-              <strong>{locale === 'zh-CN' ? 'Rework → next Attempt' : 'Rework → next Attempt'}</strong>
+              <strong>
+                {locale === 'zh-CN' ? 'Rework → next Attempt' : 'Rework → next Attempt'}
+              </strong>
             </li>
           </ol>
-          <div class='review-actions' role='group' aria-label={locale === 'zh-CN' ? '选择示例审查结果' : 'Choose an example review outcome'}>
+          <div
+            class='review-actions'
+            role='group'
+            aria-label={
+              locale === 'zh-CN' ? '选择示例审查结果' : 'Choose an example review outcome'
+            }
+          >
             <button type='button' data-review-decision='accept' aria-pressed='false'>
               {locale === 'zh-CN' ? '接受结果' : 'Accept result'}
             </button>
@@ -232,7 +275,7 @@ const copy = meta[kind][locale]
               ? '示例流程与示例事件，不连接 Glassbox 服务。'
               : 'Example flow and events. No Glassbox service is connected.'}
           </p>
-          <span class='sr-only' data-review-announcement aria-live='polite'></span>
+          <span class='sr-only' data-review-announcement aria-live='polite' />
         </div>
       )
     }
@@ -249,9 +292,16 @@ const copy = meta[kind][locale]
       data-review-replay={kind === 'terminal' ? '' : undefined}
       aria-label={locale === 'zh-CN' ? '重播示例轨迹' : 'Replay example trace'}
     >
-      {kind === 'terminal'
-        ? locale === 'zh-CN' ? '重播轨迹' : 'Replay trace'
-        : locale === 'zh-CN' ? '重播' : 'Replay'} <span aria-hidden='true'>↻</span>
+      {
+        kind === 'terminal'
+          ? locale === 'zh-CN'
+            ? '重播轨迹'
+            : 'Replay trace'
+          : locale === 'zh-CN'
+            ? '重播'
+            : 'Replay'
+      }
+      <span aria-hidden='true'>↻</span>
     </button>
   </div>
 </div>
@@ -275,7 +325,6 @@ const copy = meta[kind][locale]
 
   /* 未播放前（视口外或等待 IntersectionObserver）保持静态初始态，避免页面加载即全部播完。 */
   .project-demo[data-playing='false'] .demo-sweep,
-  .project-demo[data-playing='false'] .demo-node,
   .project-demo[data-playing='false'] .demo-chip,
   .project-demo[data-playing='false'] .demo-chip::after {
     animation: none;
@@ -286,10 +335,10 @@ const copy = meta[kind][locale]
     min-height: 3.4rem;
   }
 
-  /* timeline：进度扫线 + 节点依次点亮（单次 2.1s），支持点击探索。 */
   .demo-track {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem;
@@ -313,17 +362,17 @@ const copy = meta[kind][locale]
     gap: 0.28rem;
     border: none;
     background: transparent;
-    padding: 0.2rem 0.35rem; min-height: 2.75rem;
+    padding: 0.2rem 0.35rem;
+    min-height: 2.75rem;
     border-radius: 999px;
-    color: hsl(var(--muted-foreground) / 0.65);
+    color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
     font-weight: 650;
-    opacity: 0;
-    transform: translateY(3px);
     cursor: pointer;
-    animation: demo-node-on 240ms ease forwards;
-    animation-delay: calc(var(--i) * 480ms);
-    transition: color 160ms ease, background 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    transition:
+      color 160ms ease,
+      background 160ms ease,
+      transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
   }
   .demo-node i {
     width: 0.42rem;
@@ -331,17 +380,19 @@ const copy = meta[kind][locale]
     border: 1px solid hsl(var(--field-amber-strong));
     border-radius: 999px;
     background: hsl(var(--background));
-    transition: background 160ms ease, transform 160ms ease;
+    transition:
+      background 160ms ease,
+      transform 160ms ease;
   }
   .demo-node:hover,
   .demo-node:focus-visible,
-  .demo-node[data-active='true'] {
+  .demo-node[aria-pressed='true'] {
     color: hsl(var(--foreground));
     background: hsl(var(--field-amber) / 0.12);
   }
   .demo-node:hover i,
   .demo-node:focus-visible i,
-  .demo-node[data-active='true'] i {
+  .demo-node[aria-pressed='true'] i {
     background: hsl(var(--field-amber));
     box-shadow: 0 0 0 3px hsl(var(--field-amber) / 0.2);
     transform: scale(1.15);
@@ -358,7 +409,8 @@ const copy = meta[kind][locale]
     position: relative;
     border: 1px solid hsl(var(--border));
     border-radius: 0.45rem;
-    padding: 0.24rem 0.5rem; min-height: 2.75rem;
+    padding: 0.24rem 0.5rem;
+    min-height: 2.75rem;
     background: hsl(var(--background) / 0.8);
     color: hsl(var(--muted-foreground) / 0.7);
     font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -368,7 +420,11 @@ const copy = meta[kind][locale]
     opacity: 0.45;
     animation: demo-chip-on 260ms var(--motion-spring) forwards;
     animation-delay: calc(var(--i) * 440ms);
-    transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 140ms ease;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease,
+      background 160ms ease,
+      transform 140ms ease;
   }
   .demo-chip::after {
     position: absolute;
@@ -433,7 +489,9 @@ const copy = meta[kind][locale]
     padding-inline: 0.2rem;
     color: hsl(var(--muted-foreground));
     list-style: none;
-    transition: background-color 160ms ease, color 160ms ease;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease;
   }
   .review-trace li[hidden] {
     display: none;
@@ -465,7 +523,9 @@ const copy = meta[kind][locale]
     font-size: var(--type-meta);
     font-weight: 640;
     cursor: pointer;
-    transition: border-color 160ms ease, background-color 160ms ease;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease;
   }
   .review-actions button:hover,
   .review-actions button:focus-visible,
@@ -498,8 +558,8 @@ const copy = meta[kind][locale]
   }
   .demo-name small {
     color: hsl(var(--muted-foreground));
-    font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-    font-size: 0.58rem;
+    font-size: var(--type-meta);
+    line-height: 1.55;
     transition: color 180ms ease;
   }
   .demo-name small[data-highlight='true'] {
@@ -508,6 +568,8 @@ const copy = meta[kind][locale]
   }
   .demo-replay {
     display: inline-flex;
+    flex-shrink: 0;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.3rem;
     border: 1px solid hsl(var(--border));
@@ -524,12 +586,6 @@ const copy = meta[kind][locale]
   @keyframes demo-sweep {
     to {
       transform: scaleX(1);
-    }
-  }
-  @keyframes demo-node-on {
-    to {
-      opacity: 1;
-      transform: none;
     }
   }
   @keyframes demo-chip-on {
@@ -549,7 +605,6 @@ const copy = meta[kind][locale]
       transition: none;
     }
     .demo-sweep,
-    .demo-node,
     .demo-chip,
     .demo-chip::after {
       animation: none;
@@ -557,7 +612,6 @@ const copy = meta[kind][locale]
     .demo-sweep {
       transform: scaleX(1);
     }
-    .demo-node,
     .demo-chip {
       opacity: 1;
       transform: none;
@@ -569,7 +623,7 @@ const copy = meta[kind][locale]
     }
     .demo-node:hover i,
     .demo-node:focus-visible i,
-    .demo-node[data-active='true'] i,
+    .demo-node[aria-pressed='true'] i,
     .demo-chip:hover,
     .demo-chip:focus-visible,
     .demo-chip[data-active='true'] {
@@ -591,7 +645,9 @@ const copy = meta[kind][locale]
         const announcement = demo.querySelector<HTMLElement>('[data-review-announcement]')
         const decisions = demo.querySelectorAll<HTMLButtonElement>('[data-review-decision]')
         const results = demo.querySelectorAll<HTMLElement>('[data-review-result]')
-        const events = [...demo.querySelectorAll<HTMLElement>('[data-review-event], [data-review-result]')]
+        const events = [
+          ...demo.querySelectorAll<HTMLElement>('[data-review-event], [data-review-result]')
+        ]
         let replayTimer: number | undefined
 
         const clearReplay = () => {
@@ -611,41 +667,48 @@ const copy = meta[kind][locale]
               result.hidden = result.dataset.reviewResult !== outcome
             })
             if (status) {
-              status.textContent = outcome === 'accept'
-                ? 'Task · DONE'
-                : 'Review · REWORK'
+              status.textContent = outcome === 'accept' ? 'Task · DONE' : 'Review · REWORK'
             }
             if (announcement) {
-              announcement.textContent = outcome === 'accept'
-                ? (demo.dataset.locale === 'en-US' ? 'Example outcome: Accept, then DONE.' : '示例结果：接受后进入 DONE。')
-                : (demo.dataset.locale === 'en-US' ? 'Example outcome: Rework, then the next attempt.' : '示例结果：要求返工后进入下一次 Attempt。')
+              announcement.textContent =
+                outcome === 'accept'
+                  ? demo.dataset.locale === 'en-US'
+                    ? 'Example outcome: Accept, then DONE.'
+                    : '示例结果：接受后进入 DONE。'
+                  : demo.dataset.locale === 'en-US'
+                    ? 'Example outcome: Rework, then the next attempt.'
+                    : '示例结果：要求返工后进入下一次 Attempt。'
             }
           })
         })
 
-        demo.querySelector<HTMLButtonElement>('[data-review-replay]')?.addEventListener('click', () => {
-          clearReplay()
-          const visibleEvents = events.filter((event) => !event.hidden)
-          if (reducedMotion.matches) {
-            visibleEvents.at(-1)?.setAttribute('data-active', 'true')
-            if (announcement) announcement.textContent = demo.dataset.locale === 'en-US'
-              ? 'Example trace shown.'
-              : '已显示示例轨迹。'
-            return
-          }
+        demo
+          .querySelector<HTMLButtonElement>('[data-review-replay]')
+          ?.addEventListener('click', () => {
+            clearReplay()
+            const visibleEvents = events.filter((event) => !event.hidden)
+            if (reducedMotion.matches) {
+              visibleEvents.at(-1)?.setAttribute('data-active', 'true')
+              if (announcement)
+                announcement.textContent =
+                  demo.dataset.locale === 'en-US' ? 'Example trace shown.' : '已显示示例轨迹。'
+              return
+            }
 
-          let index = 0
-          const highlightNext = () => {
-            visibleEvents.forEach((event) => event.removeAttribute('data-active'))
-            visibleEvents[index]?.setAttribute('data-active', 'true')
-            if (announcement) announcement.textContent = demo.dataset.locale === 'en-US'
-              ? `Example trace event ${index + 1} of ${visibleEvents.length}.`
-              : `示例轨迹第 ${index + 1} 项，共 ${visibleEvents.length} 项。`
-            index += 1
-            if (index < visibleEvents.length) replayTimer = window.setTimeout(highlightNext, 420)
-          }
-          if (visibleEvents.length) highlightNext()
-        })
+            let index = 0
+            const highlightNext = () => {
+              visibleEvents.forEach((event) => event.removeAttribute('data-active'))
+              visibleEvents[index]?.setAttribute('data-active', 'true')
+              if (announcement)
+                announcement.textContent =
+                  demo.dataset.locale === 'en-US'
+                    ? `Example trace event ${index + 1} of ${visibleEvents.length}.`
+                    : `示例轨迹第 ${index + 1} 项，共 ${visibleEvents.length} 项。`
+              index += 1
+              if (index < visibleEvents.length) replayTimer = window.setTimeout(highlightNext, 420)
+            }
+            if (visibleEvents.length) highlightNext()
+          })
         continue
       }
 
@@ -662,7 +725,9 @@ const copy = meta[kind][locale]
           noteResetTimer = window.setTimeout(() => {
             noteEl.textContent = defaultNote
             noteEl.dataset.highlight = 'false'
-            demo.querySelectorAll('[data-active="true"]').forEach((el) => el.removeAttribute('data-active'))
+            demo
+              .querySelectorAll('[data-active="true"]')
+              .forEach((el) => el.removeAttribute('data-active'))
           }, 3600)
         }
       }
@@ -670,17 +735,14 @@ const copy = meta[kind][locale]
       const nodes = demo.querySelectorAll<HTMLButtonElement>('[data-step]')
       nodes.forEach((node) => {
         const handleInspect = () => {
-          nodes.forEach((n) => n.removeAttribute('data-active'))
-          node.dataset.active = 'true'
+          nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node)))
           const note = node.dataset.note
-          if (note) setNote(note, true)
+          if (note) setNote(note, false)
           try {
             if (document.documentElement.dataset.haptics === 'on') navigator.vibrate?.(8)
           } catch {}
         }
         node.addEventListener('click', handleInspect)
-        node.addEventListener('mouseenter', handleInspect)
-        node.addEventListener('focus', handleInspect)
       })
 
       const chips = demo.querySelectorAll<HTMLButtonElement>('[data-chip]')
@@ -698,7 +760,10 @@ const copy = meta[kind][locale]
 
       const play = () => {
         demo.dataset.playing = 'false'
-        demo.querySelectorAll('[data-active="true"]').forEach((el) => el.removeAttribute('data-active'))
+        nodes.forEach((node) => node.setAttribute('aria-pressed', 'false'))
+        demo
+          .querySelectorAll('[data-active="true"]')
+          .forEach((el) => el.removeAttribute('data-active'))
         if (noteEl) {
           noteEl.textContent = defaultNote
           noteEl.dataset.highlight = 'false'
@@ -717,7 +782,7 @@ const copy = meta[kind][locale]
           for (const entry of entries) {
             if (entry.isIntersecting) {
               observer.disconnect()
-              play()
+              if (!demo.querySelector('[aria-pressed="true"]')) play()
             }
           }
         },

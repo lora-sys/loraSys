@@ -1,14 +1,14 @@
 ---
 import { alternatePage, withBasePath, withoutBasePath, type SiteLocale } from '@/i18n/site'
 
-import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 import BaseHead from '@/components/BaseHead.astro'
-import IconSprite from '@/components/ui/IconSprite.astro'
 import BackgroundCompanion from '@/components/layout/BackgroundCompanion.astro'
 import PlumBranch from '@/components/layout/PlumBranch.astro'
 import SiteFooter from '@/components/layout/SiteFooter.astro'
 import SiteHeader from '@/components/layout/SiteHeader.astro'
+import IconSprite from '@/components/ui/IconSprite.astro'
 import { SEARCH_KIND_FILTER, searchKindForPath } from '@/utils/search'
+import type { OgImageMeta, SiteMeta } from '@/utils/seo'
 import config from '@/site-config'
 
 import '@/assets/styles/global.css'
@@ -90,7 +90,10 @@ const paginated = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+
     <script is:inline>
       try {
         const theme = localStorage.getItem('theme')
-        if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
           document.documentElement.classList.add('dark')
         }
       } catch {}
@@ -130,7 +133,7 @@ const paginated = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+
       >
         <slot />
       </div>
-      <div class='site-footer'>
+      <div class='site-footer' data-pagefind-ignore='all'>
         <SiteFooter locale={locale} />
         <script>
           if (
@@ -321,7 +324,12 @@ const paginated = /^\/writing\/(?:\d+|(?:type|topic|series|language)\/[^/]+\/\d+
           const url = new URL(link.href, location.href)
           if (url.origin !== location.origin || !ARTICLE_PATH.test(url.pathname)) return
           if (url.pathname === location.pathname) return
-          if (!link.closest('.writing-item, .featured-writing, .post-card, .related-reading, #writing')) return
+          if (
+            !link.closest(
+              '.writing-item, .featured-writing, .post-card, .related-reading, #writing'
+            )
+          )
+            return
           clearNames()
           assign(cardTitle(link))
           store.set(LAST_KEY, url.pathname)

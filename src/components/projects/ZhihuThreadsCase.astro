@@ -5,8 +5,8 @@ import { withBasePath } from '@/i18n/site'
 import { text } from '@/i18n/ui'
 
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import CopyAction from '@/components/layout/CopyAction.astro'
 import LabPlayground from '@/components/experiences/LabPlayground.astro'
+import CopyAction from '@/components/layout/CopyAction.astro'
 import coverEn from '@/assets/projects/lora-v3-project-zhihu-threads-en.webp'
 import coverZh from '@/assets/projects/lora-v3-project-zhihu-threads-zh.webp'
 import flowEn from '@/assets/projects/lora-v3-zhihu-workflow-en.webp'
@@ -21,36 +21,36 @@ const t = (zh: string, english: string) => text(locale, zh, english)
 const repository = 'https://github.com/lora-sys/zhihu-threads'
 const reviewedSource = `${repository}/tree/6c34a81e750b418620c0bb5be148427fd1f68d80`
 const description = t(
-  '从知乎摘要摘录中选择来源，组织可追问、自测的学习线。',
-  'Choose Zhihu source excerpts and build a learning thread with follow-up questions and self-tests.'
+  '收藏了十篇回答，再看时却想不起哪一篇讲清了问题。我把选材料这一步留给读者，再让 AI 用选中的知乎摘录出题、回答追问。',
+  'Which of those ten saved answers actually explained the idea? In Zhihu Threads, you pick the excerpts. The AI uses only those passages to write quizzes and answer follow-up questions.'
 )
 const steps = [
   {
     title: t('澄清问题', 'Clarify the question'),
     body: t(
-      '先明确学习意图，再检索候选。输入不够具体时，AI 帮助补充问题范围。',
-      'Clarify the learning intent before retrieval. When the question is vague, AI helps narrow its scope.'
+      '「学缓存」太宽了。先把问题缩小到「明明还能读到数据，为什么要设置过期时间？」',
+      'Narrow “Teach me caching” to one question: “Why set an expiration time if I can still read the data?”'
     )
   },
   {
     title: t('检索摘录', 'Retrieve excerpts'),
     body: t(
-      '搜索返回知乎回答或专栏的摘要级摘录。每条候选保留来源类型和链接，不能当作完整正文。',
-      'Search returns summary-level excerpts from Zhihu answers or articles. Candidates retain their source type and link; they are not full article bodies.'
+      '搜「缓存过期」，你也许会看到一篇讲数据更新的回答和一篇排障记录。列表里只有摘要，点来源链接才能读到全文。',
+      'A search for “cache expiration” might turn up an answer about stale data and an incident report. Each result includes a short excerpt and a link to the full text.'
     )
   },
   {
     title: t('手动选源', 'Select sources'),
     body: t(
-      'AI 解释候选的用途和相关性，用户决定勾选哪些来源。未勾选的摘录不进入当前学习线的证据范围。',
-      'AI explains relevance and possible use. The user chooses the sources. Unselected excerpts stay outside the thread’s evidence boundary.'
+      'AI 会说明每条摘录和问题的关系。想先弄懂原理，就勾选解释数据何时会变旧的回答，把排障记录留到下次。',
+      'The AI explains how each excerpt relates to your question. To focus on the idea first, choose the explanations of stale data and save the incident report for later.'
     )
   },
   {
     title: t('追问自测', 'Follow up and self-test'),
     body: t(
-      'AI 根据选中的摘录生成学习节点、开放追问与自测题。线程内追问仍受这组证据约束，不足时保留未知项。',
-      'AI organizes selected excerpts into learning nodes, open questions and self-tests. Follow-up answers remain grounded in those excerpts and retain evidence gaps.'
+      '试着回答「缓存里的价格还能读到，为什么结账时可能已经变了？」再追问该缓存多久。摘录没给出时长，AI 就会标明资料不足。',
+      'Try a quiz question: “Why might a cached price differ from the one at checkout?” Then ask how long to cache it. If the excerpts give no duration, the answer flags that gap.'
     )
   }
 ]
@@ -95,8 +95,8 @@ const steps = [
       <p>
         {
           t(
-            '用户选择知乎摘录，AI 将选中的材料组织成学习线。AI 可以解释候选来源，但不会替用户修改来源选择。',
-            'The user selects Zhihu excerpts. AI organizes the selected material into a learning thread without silently changing the evidence boundary.'
+            '我把检索和选材料分成两步。搜「缓存过期」能找到很多相关内容，但想弄懂原理和排查一次故障，需要读的材料不同。下面用同一个问题走一遍。',
+            'I separated search from selection. A search for “cache expiration” finds plenty to read, but the best sources depend on whether you want to learn the concept or investigate an outage.'
           )
         }
       </p>
@@ -186,8 +186,8 @@ const steps = [
           <dt>{t('运行记录', 'Run records')}</dt><dd>
             {
               t(
-                '仓库包含评测数据、JSON 运行轨迹和本地评测看板。此页不把测试数量当作质量分数，也不声称已经验证线上模型效果。',
-                'The repository includes evaluation data, JSON traces and a local evaluation dashboard. Test counts are not quality scores; this page does not claim verified live-model performance.'
+                '可以在仓库里查看评测数据和 JSON 运行记录，也可以在本地看板里逐次核对。线上模型的回答质量尚未验证。',
+                'Review the evaluation data and JSON traces in the repository, or inspect each run in the local dashboard. Answer quality on live models remains unverified.'
               )
             }
           </dd>

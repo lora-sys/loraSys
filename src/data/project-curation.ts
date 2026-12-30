@@ -1,18 +1,33 @@
-const homepageFeaturedRepositories = [
+const selectedRepositories = [
   'Glassbox-Agent-Harness',
   'zhihu-threads',
   'skills',
-  'AgentArena'
+  'AgentArena',
+  'trustops',
+  'mossguard'
 ] as const
 
-/**
- * Editorial rank overrides belong to the site, not the GitHub snapshot.
- * The snapshot records repository facts; this file decides what the portfolio should foreground.
- */
-const featuredRankOverrides = new Map<string, number>([['skills', 2.5]])
+const archiveOrder = [
+  'glassbox-agent-harness',
+  'agentarena',
+  'skills',
+  'ai-engineering-harness',
+  'free-vision-skill',
+  'ecomatrix',
+  'second-brain',
+  'mulitimodal',
+  'stageposter',
+  'nano-vllm-interactive-guide',
+  'trandingos',
+  'packify-skill',
+  'mossguard',
+  'zhihu-threads'
+]
 
-export const featuredRankFor = (repository: string, snapshotRank: number | null) =>
-  featuredRankOverrides.get(repository.toLowerCase()) ?? snapshotRank
+export const featuredRankFor = (repository: string) => {
+  const index = archiveOrder.indexOf(repository.toLowerCase())
+  return index < 0 ? undefined : index + 1
+}
 
 /**
  * Owner-confirmed offline deployments. The GitHub snapshot keeps the metadata
@@ -23,16 +38,23 @@ const offlineHomepages = new Set([
   'https://demo-monad-hackthon.vercel.app'
 ])
 
-export const isOfflineHomepage = (href: string) =>
-  offlineHomepages.has(href.replace(/\/$/, ''))
+export const isOfflineHomepage = (href: string) => offlineHomepages.has(href.replace(/\/$/, ''))
 
-export const homepageFeatured = <T extends { repository: string }>(projects: T[]) => {
+const selectProjects = <T extends { repository: string }>(
+  projects: T[],
+  repositories: readonly string[]
+) => {
   const byRepository = new Map(projects.map((project) => [project.repository, project]))
-  return homepageFeaturedRepositories
+  return repositories
     .map((repository) => byRepository.get(repository))
     .filter((project): project is T => Boolean(project))
-    .slice(0, 3)
 }
+
+export const workFeatured = <T extends { repository: string }>(projects: T[]) =>
+  selectProjects(projects, selectedRepositories)
+
+export const homepageFeatured = <T extends { repository: string }>(projects: T[]) =>
+  selectProjects(projects, selectedRepositories.slice(0, 4)).slice(0, 3)
 
 interface ProjectCuration {
   cover?: string
@@ -44,50 +66,56 @@ interface ProjectCuration {
 const projectCuration: Record<string, ProjectCuration> = {
   'glassbox-agent-harness': {
     description: {
-      'zh-CN': '打开回放，逐条检查任务输入、上下文和行动轨迹，定位 Agent 的决策依据与执行结果。',
+      'zh-CN':
+        '任务显示「完成」，我还想知道 Agent 凭什么这么判断。用 Glassbox 回放那一步，把它读到的内容、调用的工具和返回结果放在一起看。',
       'en-US':
-        'Open a replay to inspect task inputs, context and actions, then locate the evidence behind each agent decision and outcome.'
+        'The task says “done.” What convinced the agent? I built Glassbox to replay that step and compare what the agent saw with the tool it called and the result it got.'
     }
   },
   agentarena: {
     cover: 'curated-AgentArena.webp',
     posterFit: 'contain',
     description: {
-      'zh-CN': '让 Agent 在真实任务中竞赛，由裁判审查提交的证据并积累声誉。',
+      'zh-CN':
+        '两个 Agent 都说自己做完了，怎么判胜负？让它们做同一道题，再让裁判看各自提交的证据。',
       'en-US':
-        'Pits agents against real tasks, with judges reviewing submitted evidence and awarding reputation.'
+        'Both agents say they finished. Who did better? They take on the same task, and a judge compares the evidence they submit.'
     }
   },
   mossguard: {
     cover: 'curated-mossguard.webp',
     posterFit: 'contain',
     description: {
-      'zh-CN': '为 Monad Hackathon 校验链上 Agent 意图，验证失败时拒绝进入人工签名。',
+      'zh-CN':
+        '钱包弹出签名请求前，先核对 Agent 提交的交易和你的原意。模拟结果对不上，就停在签名前。',
       'en-US':
-        'Checks on-chain agent intent for a Monad hackathon and blocks signing unless deterministic evidence passes.'
+        'Before your wallet asks for a signature, MossGuard checks the simulated transaction against what you requested. A mismatch stops the request.'
     }
   },
   skills: {
     description: {
-      'zh-CN': '把写代码、做设计和发布文章的常用流程装进 Agent。',
+      'zh-CN':
+        '每次改完页面，我都要提醒 Agent 在浏览器里走一遍。我把这类反复交代的步骤写成了可以安装的技能。',
       'en-US':
-        'An installable collection of agent skills for common coding, design, and publishing workflows.'
+        'I kept asking agents to open the browser and try the page after each change. I turned instructions like these into reusable skills.'
     }
   },
   trustops: {
     description: {
-      'zh-CN': '把 B2B SaaS 的政策、系统控制、历史承诺、风险审查和人工责任连成可审计的证据链。',
+      'zh-CN':
+        '客户问「你们能保证吗？」时，先查政策、系统记录和过去的承诺。发出去的每一版答复，都能查到依据和审批人。',
       'en-US':
-        'Connects B2B SaaS policies, system controls, prior commitments, risk review and human responsibility into an auditable evidence chain.'
+        'When a customer asks for a guarantee, check it against policy, system records and past commitments. See who approved each version of the reply and why.'
     }
   },
   'zhihu-threads': {
     cover: 'curated-zhihu-threads.webp',
     posterFit: 'contain',
     description: {
-      'zh-CN': '从知乎回答与专栏摘录中提取来源，生成可追问、自测和导出的学习线。',
+      'zh-CN':
+        '两篇知乎回答说法不同，先挑出你想比较的段落。后面的追问和自测只用这些摘录，随时可以回到原文核对。',
       'en-US':
-        'Turns sourced Zhihu answers and columns into a learning path with follow-up questions, self-tests and export.'
+        'When two Zhihu answers disagree, choose the excerpts to compare. Follow-up questions and quizzes use only those passages, with links back to the originals.'
     }
   }
 }

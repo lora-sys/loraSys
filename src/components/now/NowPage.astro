@@ -1,22 +1,18 @@
 ---
 import { getCurrentFocusSummary } from '@/data/current-focus'
-import {
-  getNowTimeline,
-  nowUpdatedAt,
-  type NowTimelineEntry
-} from '@/data/now-timeline'
+import { timeline, type NowTimelineEntry } from '@/data/now-timeline'
+import { projects } from '@/data/projects'
 import { withBasePath, type SiteLocale } from '@/i18n/site'
 import { dateLabel } from '@/i18n/ui'
 
-import Icon from '@/components/ui/Icon.astro'
-
-
-import FocusClock from './FocusClock.astro'
 import PostcardStudio from '@/components/experiences/PostcardStudio.astro'
 import RewindSection from '@/components/experiences/RewindSection.astro'
-import { projects } from '@/data/projects'
+import Icon from '@/components/ui/Icon.astro'
+import { articleLanguage } from '@/utils/article-translations'
 import { getRecentPosts } from '@/utils/blog'
+
 import { buildRewindPeriods } from '../../lib/experiences/rewind'
+import FocusClock from './FocusClock.astro'
 
 interface Props {
   locale: SiteLocale
@@ -48,12 +44,12 @@ const focusItems = getCurrentFocusSummary(locale)
 
 const rewindPosts = (await getRecentPosts()).filter(({ data }) => !data.draft)
 const rewindPeriods = buildRewindPeriods({
-  timeline: getNowTimeline(),
-  articles: rewindPosts.map(({ id, data }) => ({
-    id,
-    title: data.title,
-    date: data.publishDate.toISOString().slice(0, 10),
-    language: data.language ?? 'zh-CN'
+  timeline,
+  articles: rewindPosts.map((post) => ({
+    id: post.id,
+    title: post.data.title,
+    date: post.data.publishDate.toISOString().slice(0, 10),
+    language: articleLanguage(post)
   })),
   projects: projects.map((project) => ({
     repository: project.repository,
@@ -69,7 +65,7 @@ const rewindBook =
     : { title: '金字塔原理', author: '芭芭拉·明托' }
 
 const grouped = new Map<string, NowTimelineEntry[]>()
-for (const entry of getNowTimeline()) {
+for (const entry of timeline) {
   const month = entry.date.slice(0, 7)
   grouped.set(month, [...(grouped.get(month) ?? []), entry])
 }
@@ -96,11 +92,18 @@ const resolveHref = (href: NowTimelineEntry['links'][number]['href']) => {
 
 <div class='not-prose now-page'>
   <div class='now-meta'>
-    <img class='now-art' src={withBasePath('/favicon/lora-mark-180.png')} width={288} height={288} alt='' loading='eager' />
+    <img
+      class='now-art'
+      src={withBasePath('/favicon/lora-mark-180.png')}
+      width={288}
+      height={288}
+      alt=''
+      loading='eager'
+    />
     <p class='now-summary'>{copy.intro}</p>
     <p class='now-updated'>
       {copy.updated}
-      <time datetime={nowUpdatedAt}>{formatUpdated(nowUpdatedAt)}</time>
+      <time datetime={timeline[0].date}>{formatUpdated(timeline[0].date)}</time>
     </p>
     <div class='now-clock'>
       <FocusClock locale={locale} />

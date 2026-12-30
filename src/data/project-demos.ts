@@ -8,7 +8,7 @@ export type ProjectDemoKind =
   | 'economy'
   | 'evidence'
 
-export const demoByRepo: Record<string, ProjectDemoKind> = {
+export const demoByRepo: Partial<Record<string, ProjectDemoKind>> = {
   AgentArena: 'timeline',
   'ai-engineering-harness': 'pipeline',
   'Glassbox-Agent-Harness': 'terminal',

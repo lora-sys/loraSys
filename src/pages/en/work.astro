@@ -1,32 +1,19 @@
 ---
 import { projects } from '@/data/profile'
-import { demoByRepo } from '@/data/project-demos'
+import { workFeatured } from '@/data/project-curation'
 import { withBasePath } from '@/i18n/site'
 
 import PageLayout from '@/layouts/BaseLayout.astro'
+import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import HapticsToggle from '@/components/lora/HapticsToggle.astro'
 import Experiments from '@/components/projects/Experiments.astro'
-import LabPlayground from '@/components/experiences/LabPlayground.astro'
 import LeadProjectStage from '@/components/projects/LeadProjectStage.astro'
-import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import ProjectCard from '@/components/projects/ProjectCard.astro'
-import ProjectDemo from '@/components/projects/ProjectDemo.astro'
+import ProjectIndex from '@/components/projects/ProjectIndex.astro'
 import CollectionPageJsonLd from '@/components/seo/CollectionPageJsonLd.astro'
 
-const selectedRepositories = [
-  'Glassbox-Agent-Harness',
-  'zhihu-threads',
-  'skills',
-  'AgentArena',
-  'trustops',
-  'mossguard'
-]
-const selectedWork = selectedRepositories.flatMap((repository) => {
-  const project = projects.find((item) => item.repository === repository)
-  return project ? [project] : []
-})
+const selectedWork = workFeatured(projects)
 const [leadProject, ...supportingProjects] = selectedWork
-const demoFor = (project: (typeof projects)[number]) => demoByRepo[project.repository]
 const pageDescription =
   'Projects by Lora: personal agents, learning products, developer tools, hackathon builds, and open-source experiments.'
 ---
@@ -65,11 +52,7 @@ const pageDescription =
                   compact
                   compactLocale='en-US'
                   anchor
-                >
-                  {demoFor(project) && (
-                    <ProjectDemo kind={demoFor(project)!} locale='en-US' slot='demo' />
-                  )}
-                </ProjectCard>
+                />
               ))}
             </div>
           )}

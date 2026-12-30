@@ -1,6 +1,4 @@
 ---
-import type { ContentOpportunity } from '@/data/content-intelligence'
-import { withBasePath } from '@/i18n/site'
 import { dateLabel, displayLabel } from '@/i18n/ui'
 
 import Icon from '@/components/ui/Icon.astro'
@@ -18,18 +16,11 @@ export interface DirectoryItem {
 
 interface Props {
   items: DirectoryItem[]
-  opportunities: ContentOpportunity[]
-  audit: {
-    status: string
-    syncedAt: string
-    allowlistCount: number
-    contributionCount: number
-    warningCount: number
-  }
+  syncedAt: string | null
+  warningCount: number
 }
 
-const { items, opportunities, audit } = Astro.props
-const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
+const { items, syncedAt, warningCount } = Astro.props
 ---
 
 <section id='content-directory' class='content-directory' aria-labelledby='content-directory-title'>
@@ -39,15 +30,15 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
       <h2 id='content-directory-title'>文章、项目与公开贡献</h2>
     </div>
     <div>
-      <p>按类型和来源浏览文章、项目、创作主页与外部贡献。</p>
-      <p class='directory-audit' aria-label='内容目录同步状态'>
-        <span
-          class:list={['audit-dot', { 'audit-dot--warning': audit.warningCount > 0 }]}
-          aria-hidden='true'></span>
-        GitHub 同步于 {syncDate} · 已收录 {audit.contributionCount} 项外部贡献 · {
-          audit.warningCount > 0 ? `${audit.warningCount} 条同步提示` : '同步检查通过'
-        }
-      </p>
+      <p>按名称、技术或来源查找，也可以直接浏览创作主页。</p>
+      {
+        syncedAt && (
+          <small>
+            外部贡献更新于 <time datetime={syncedAt}>{dateLabel(syncedAt, 'zh-CN')}</time>
+          </small>
+        )
+      }
+      {warningCount > 0 && <small> 本次同步有 {warningCount} 条提示，部分数据可能未更新。</small>}
     </div>
   </div>
 
@@ -67,7 +58,13 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
         <span>类型</span>
         <button type='button' data-kind-filter='all' aria-pressed='true'>全部</button>
         <button type='button' data-kind-filter='Writing' aria-pressed='false'>文章</button>
-        <button type='button' data-kind-filter='Channel' aria-pressed='false'>创作主页</button>
+        {
+          items.some((item) => item.kind === 'Channel') && (
+            <button type='button' data-kind-filter='Channel' aria-pressed='false'>
+              创作主页
+            </button>
+          )
+        }
         <button type='button' data-kind-filter='Project' aria-pressed='false'>项目</button>
         <button type='button' data-kind-filter='Contribution' aria-pressed='false'>贡献</button>
       </div>
@@ -90,58 +87,38 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     </div>
   </div>
 
-  <div class='directory-layout'>
-    <div class='directory-list' data-content-list>
-      {
-        items.map((item) => (
-          <a
-            class='directory-item'
-            href={item.href}
-            data-content-item
-            data-content-kind={item.kind}
-            data-content-owner={item.source}
-            data-content-search={`${item.title} ${item.meta} ${item.detail ?? ''}`.toLocaleLowerCase()}
-            data-interaction='content_directory_item'
-            data-destination={item.kind}
-          >
-            <span class='directory-kind'>{displayLabel(item.kind, 'zh-CN')}</span>
-            <span class='directory-main'>
-              <strong>{item.title}</strong>
-              <small>
-                {item.meta}
-                {item.detail ? ` · ${item.detail}` : ''}
-              </small>
-            </span>
-            <Icon name='arrow-up-right' size={14} data-link-arrow />
-          </a>
-        ))
-      }
-      <p class='directory-empty' hidden data-content-empty>没有匹配的内容。</p>
-    </div>
-
-    <aside class='coverage-panel' aria-labelledby='coverage-title'>
-      <p class='eyebrow'>内容待补充</p>
-      <h3 id='coverage-title'>{opportunities.length} 个项目尚无关联记录</h3>
-      <p>这些项目尚未关联构建笔记、技术文章或创作主页。</p>
-      <ul>
-        {
-          opportunities.slice(0, 6).map((opportunity) => (
-            <li>
-              <a href={withBasePath(`/work#${opportunity.repository}`)}>
-                {opportunity.title}
-                <Icon name='arrow-up-right' size={14} data-link-arrow />
-              </a>
-              <small>
-                <strong>{displayLabel(opportunity.priority, 'zh-CN')}</strong> ·{' '}
-                {displayLabel(opportunity.format, 'zh-CN')} ·{' '}
-                {opportunity.source === 'ACAMLab' ? 'ACAMLab' : 'lora-sys'}
-              </small>
-              <small>{displayLabel(opportunity.reason, 'zh-CN')}</small>
-            </li>
-          ))
-        }
-      </ul>
-    </aside>
+  <div class='directory-list' data-content-list>
+    {
+      items.map((item) => (
+        <a
+          class='directory-item'
+          href={item.href}
+          target={item.kind === 'Channel' || item.kind === 'Contribution' ? '_blank' : undefined}
+          rel={
+            item.kind === 'Channel' || item.kind === 'Contribution'
+              ? 'noopener noreferrer'
+              : undefined
+          }
+          data-content-item
+          data-content-kind={item.kind}
+          data-content-owner={item.source}
+          data-content-search={`${item.title} ${item.meta} ${item.source} ${item.detail ?? ''}`.toLocaleLowerCase()}
+          data-interaction='content_directory_item'
+          data-destination={item.kind}
+        >
+          <span class='directory-kind'>{displayLabel(item.kind, 'zh-CN')}</span>
+          <span class='directory-main'>
+            <strong>{item.title}</strong>
+            <small>
+              {item.meta}
+              {item.detail ? ` · ${item.detail}` : ''}
+            </small>
+          </span>
+          <Icon name='arrow-up-right' size={14} data-link-arrow />
+        </a>
+      ))
+    }
+    <p class='directory-empty' hidden data-content-empty>没有匹配的内容。</p>
   </div>
 </section>
 
@@ -156,12 +133,8 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     const kindButtons = [...browser.querySelectorAll<HTMLButtonElement>('[data-kind-filter]')]
     const ownerButtons = [...browser.querySelectorAll<HTMLButtonElement>('[data-owner-filter]')]
     const reset = browser.querySelector<HTMLButtonElement>('[data-content-reset]')
-    const params = new URLSearchParams(window.location.search)
-    let kind = params.get('type') || 'all'
-    let owner = params.get('owner') || 'all'
-    if (!['all', 'Writing', 'Channel', 'Project', 'Contribution'].includes(kind)) kind = 'all'
-    if (!['all', 'lora-sys', 'ACAMLab', 'External'].includes(owner)) owner = 'all'
-    if (search && params.get('content-q')) search.value = params.get('content-q') || ''
+    let kind = 'all'
+    let owner = 'all'
     const summary = browser.querySelector<HTMLElement>('[data-content-filter-summary]')
     const receipt = browser.querySelector<HTMLButtonElement>('[data-content-receipt]')
 
@@ -192,7 +165,9 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
         owner === 'all' ? '' : ` · 来源：${owner === 'External' ? '外部贡献' : owner}`
       const hasFilters = kind !== 'all' || owner !== 'all' || Boolean(query)
       if (status) {
-        const message = `${visible} / ${items.length} 条内容${kindLabel}${ownerLabel}`
+        const message = hasFilters
+          ? `${visible} / ${items.length} 条内容${kindLabel}${ownerLabel}`
+          : `共 ${visible} 条内容`
         const changed = status.textContent !== message
         status.textContent = message
         if (feedback && changed) enterFeedback(status)
@@ -264,7 +239,7 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
       apply(true)
       search?.focus()
     })
-    window.addEventListener('popstate', () => {
+    const restoreFilters = () => {
       const current = new URLSearchParams(window.location.search)
       const nextKind = current.get('type') || 'all'
       const nextOwner = current.get('owner') || 'all'
@@ -275,11 +250,10 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
       if (search) search.value = current.get('content-q') || ''
       setPressed(kindButtons, 'kindFilter', kind)
       setPressed(ownerButtons, 'ownerFilter', owner)
-      apply(true)
-    })
-    setPressed(kindButtons, 'kindFilter', kind)
-    setPressed(ownerButtons, 'ownerFilter', owner)
-    apply()
+      apply()
+    }
+    window.addEventListener('popstate', restoreFilters)
+    restoreFilters()
     browser.dataset.contentReady = 'true'
   })
 </script>
@@ -313,29 +287,13 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     letter-spacing: -0.05em;
     line-height: 1.02;
   }
-  .directory-heading > div > p,
-  .coverage-panel > p {
-    margin: 0;
+  .directory-heading > div:last-child {
     color: hsl(var(--muted-foreground));
+  }
+  .directory-heading > div:last-child > p {
+    margin: 0;
     font-size: var(--type-body);
     line-height: 1.65;
-  }
-  .directory-audit {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-top: 0.75rem !important;
-    font-size: 0.75rem !important;
-  }
-  .audit-dot {
-    width: 0.42rem;
-    height: 0.42rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    background: hsl(var(--field-amber-strong));
-  }
-  .audit-dot--warning {
-    background: hsl(var(--primary));
   }
   .directory-controls {
     display: grid;
@@ -437,14 +395,10 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     outline: 2px solid hsl(var(--foreground));
     outline-offset: 3px;
   }
-  .directory-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 0.75fr);
-    gap: 1.4rem;
-    align-items: start;
-  }
   .directory-list {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
     border-top: 1px solid hsl(var(--border));
   }
   .directory-item {
@@ -477,14 +431,13 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     min-width: 0;
   }
   .directory-main strong {
-    overflow: hidden;
-    font-size: var(--type-meta);
+    font-size: var(--type-body);
     font-weight: 540;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
-  .directory-main small,
-  .coverage-panel small {
+  .directory-main small {
+    overflow-wrap: anywhere;
     color: hsl(var(--muted-foreground));
     font-size: 0.75rem;
   }
@@ -493,51 +446,11 @@ const syncDate = dateLabel(audit.syncedAt, 'zh-CN')
     color: hsl(var(--muted-foreground));
     font-size: var(--type-meta);
   }
-  .coverage-panel {
-    display: grid;
-    gap: 0.6rem;
-    border: 1px solid hsl(var(--border));
-    border-radius: 0.7rem;
-    padding: 1rem;
-    background: hsl(var(--card));
-  }
-  .coverage-panel h3 {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 560;
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-  }
-  .coverage-panel ul {
-    display: grid;
-    gap: 0.7rem;
-    margin: 0.35rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .coverage-panel li {
-    display: grid;
-    gap: 0.18rem;
-    border-top: 1px solid hsl(var(--border));
-    padding-top: 0.6rem;
-  }
-  .coverage-panel li a {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    color: hsl(var(--foreground));
-    font-size: var(--type-meta);
-    text-decoration: none;
-  }
-  .coverage-panel li a:hover,
-  .coverage-panel li a:focus-visible {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
   @media (max-width: 760px) {
     .directory-heading,
-    .directory-layout {
-      grid-template-columns: 1fr;
+    .directory-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
     }
   }
   @media (max-width: 520px) {

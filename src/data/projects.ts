@@ -16,7 +16,6 @@ export interface Project {
   technologies: string[]
   image: string
   links: Link[]
-  featured?: boolean
   featuredRank?: number
   kind: 'owned'
   status: ProjectStatus
@@ -47,7 +46,6 @@ interface GitHubProjectRecord {
   kind: 'owned'
   status: ProjectStatus
   categories: string[]
-  featuredRank: number | null
   poster: {
     localFile: string
     fit: 'cover' | 'contain'
@@ -118,7 +116,9 @@ const technologiesFor = (project: GitHubProjectRecord) => {
 const records = Object.values(githubSnapshot.projects) as GitHubProjectRecord[]
 
 const toProject = (project: GitHubProjectRecord): Project => {
-  const featuredRank = featuredRankFor(project.name, project.featuredRank)
+  const featuredRank = featuredRankFor(project.name)
+  const categories = project.categories.filter((category) => category !== 'Featured')
+  if (featuredRank !== undefined) categories.unshift('Featured')
   const homepage =
     project.homepage && !isOfflineHomepage(project.homepage) ? project.homepage : undefined
   return {
@@ -128,11 +128,10 @@ const toProject = (project: GitHubProjectRecord): Project => {
     description: project.summary,
     technologies: technologiesFor(project),
     image: project.poster.localFile,
-    featured: featuredRank !== null,
-    featuredRank: featuredRank ?? undefined,
+    featuredRank,
     kind: project.kind,
     status: project.status,
-    categories: project.categories,
+    categories,
     posterFit: project.poster.fit,
     objectPosition: project.poster.objectPosition,
     repository: project.name,
@@ -153,12 +152,10 @@ const toProject = (project: GitHubProjectRecord): Project => {
   }
 }
 
-export const projects: Project[] = records
-  .map(toProject)
-  .sort((left, right) => {
-    if (left.featuredRank !== undefined && right.featuredRank !== undefined)
-      return left.featuredRank - right.featuredRank
-    if (left.featuredRank !== undefined) return -1
-    if (right.featuredRank !== undefined) return 1
-    return new Date(right.pushedAt).getTime() - new Date(left.pushedAt).getTime()
-  })
+export const projects: Project[] = records.map(toProject).sort((left, right) => {
+  if (left.featuredRank !== undefined && right.featuredRank !== undefined)
+    return left.featuredRank - right.featuredRank
+  if (left.featuredRank !== undefined) return -1
+  if (right.featuredRank !== undefined) return 1
+  return new Date(right.pushedAt).getTime() - new Date(left.pushedAt).getTime()
+})

@@ -10,7 +10,11 @@ const { title, href, variant, class: className } = Astro.props
 ---
 
 <a
-  class:list={['group inline-flex items-center gap-x-1 rounded-lg bg-muted border px-2 py-1 text-sm text-muted-foreground transition-all hover:bg-card no-underline', className]}
+  data-pagefind-ignore='all'
+  class:list={[
+    'group inline-flex items-center gap-x-1 rounded-lg bg-muted border px-2 py-1 text-sm text-muted-foreground transition-all hover:bg-card no-underline',
+    className
+  ]}
   href={href}
   data-astro-prefetch
 >
