@@ -65,8 +65,10 @@ for (const project of projects) {
   }
   try {
     const poster = new URL(`../assets/projects/${file}`, root)
-    const { format } = await sharp(fileURLToPath(poster)).metadata()
+    const posterPath = fileURLToPath(poster)
+    const { format } = await sharp(posterPath).metadata()
     if (format !== 'webp') failures.push(`project ${key}: ${file} is not WebP`)
+    await sharp(posterPath).raw().toBuffer()
   } catch {
     failures.push(`project ${key}: missing or unreadable poster ${file}`)
   }

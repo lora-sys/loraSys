@@ -237,9 +237,16 @@ export async function refreshExternalContributions({ token, login, overrides, pr
   try {
     requireValue(typeof token === 'string' && token.length > 0, 'GITHUB_TOKEN is unavailable')
     const result = await collectExternalContributions({ token, login, allowed })
+    const hadAllowedCachedContribution =
+      Array.isArray(previous?.contributions) &&
+      previous.contributions.some(
+        (item) =>
+          isRecord(item) &&
+          typeof item.repository === 'string' &&
+          allowed.has(item.repository.toLowerCase())
+      )
     const warnings =
-      previous?.contributions?.some((item) => allowed.has(item.repository.toLowerCase())) &&
-      result.contributions.length === 0
+      hadAllowedCachedContribution && result.contributions.length === 0
         ? [
             `${warningPrefix} complete scan returned no eligible public contributions; review the allowlist and repository visibility.`
           ]
