@@ -1,6 +1,6 @@
 import { FOCUS_DURATION_SECONDS } from '../focus-clock'
 
-export const POSTCARD_STORAGE_KEY = 'lora-postcards-v1'
+const POSTCARD_STORAGE_KEY = 'lora-postcards-v1'
 const POSTCARD_COLLECTION_LIMIT = 24
 export const POSTCARD_NOTE_LIMIT = 60
 

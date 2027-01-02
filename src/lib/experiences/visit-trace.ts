@@ -1,7 +1,7 @@
 import type { SiteLocale } from '@/i18n/site'
 
-export const TRACE_STORAGE_KEY = 'lora-visit-trace-v1'
-export const TRACE_PAGE_LIMIT = 40
+const TRACE_STORAGE_KEY = 'lora-visit-trace-v1'
+const TRACE_PAGE_LIMIT = 40
 
 export interface TracePage {
   path: string
