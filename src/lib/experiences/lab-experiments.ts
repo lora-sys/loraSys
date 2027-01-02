@@ -425,7 +425,7 @@ export const zhihuClues: ZhihuClue[] = [
   }
 ]
 
-export const zhihuCorrectOrder = zhihuClues.map((clue) => clue.id)
+const zhihuCorrectOrder = zhihuClues.map((clue) => clue.id)
 
 export interface ZhihuState {
   placed: string[]

@@ -66,11 +66,11 @@ export interface RewindInput {
   locale: SiteLocale
 }
 
-export const REWIND_PERIOD_LIMIT = 8
+const REWIND_PERIOD_LIMIT = 8
 
 const monthPattern = /^(\d{4})-(\d{2})/
 
-export const monthOf = (date: string): string | null => {
+const monthOf = (date: string): string | null => {
   const match = monthPattern.exec(date)
   if (!match) return null
   const month = Number(match[2])
@@ -83,7 +83,7 @@ export const monthLabel = (month: string, locale: SiteLocale): string =>
     new Date(`${month}-01T00:00:00Z`)
   )
 
-export const parseRewindDate = (date: string): Date | null => {
+const parseRewindDate = (date: string): Date | null => {
   const parsed = new Date(date.includes('T') ? date : `${date}T00:00:00Z`)
   return Number.isNaN(parsed.getTime()) ? null : parsed
 }
